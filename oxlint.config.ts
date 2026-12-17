@@ -79,6 +79,10 @@ export default defineConfig({
     eqeqeq: 'error',
     'no-console': ['error', { allow: ['warn', 'error'] }],
     'import/no-cycle': 'error',
+    'import/no-unassigned-import': [
+      'error',
+      { allow: ['**/*.css', '@testing-library/jest-dom/vitest'] },
+    ],
     'import/no-default-export': 'off',
     'unicorn/prefer-node-protocol': 'error',
   },

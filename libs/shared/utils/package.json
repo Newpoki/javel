@@ -13,14 +13,14 @@
     },
     "./package.json": "./package.json"
   },
+  "dependencies": {
+    "cn": "^0.5.2"
+  },
   "nx": {
     "name": "shared-utils",
     "tags": [
       "type:util",
       "platform:shared"
     ]
-  },
-  "dependencies": {
-    "cn": "^0.5.2"
   }
 }

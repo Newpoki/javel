@@ -1,0 +1,6 @@
+{
+  "extends": "../../../tsconfig.base.web.json",
+  "files": [],
+  "include": [],
+  "references": [{ "path": "./tsconfig.lib.json" }, { "path": "./tsconfig.spec.json" }]
+}
