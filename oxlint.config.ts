@@ -45,6 +45,13 @@ export default defineConfig({
   ignorePatterns: ['**/dist/**', '**/coverage/**', '**/*.gen.ts', '**/generated/**'],
   overrides: [
     {
+      // The router library is the only one allowed to use TanStack Router directly.
+      files: ['libs/javel/router/**'],
+      rules: {
+        'no-restricted-imports': 'off',
+      },
+    },
+    {
       // Tests may render literal fixtures.
       files: ['**/*.test.ts', '**/*.test.tsx'],
       rules: {
@@ -60,6 +67,20 @@ export default defineConfig({
         enforceBuildableLibDependency: true,
         banTransitiveDependencies: true,
         depConstraints,
+      },
+    ],
+
+    // Packages that must be consumed through a workspace library.
+    'no-restricted-imports': [
+      'error',
+      {
+        paths: [
+          {
+            name: '@tanstack/react-router',
+            message:
+              'Import from @javel/javel-router, which registers the route tree and makes links type-safe.',
+          },
+        ],
       },
     ],
 

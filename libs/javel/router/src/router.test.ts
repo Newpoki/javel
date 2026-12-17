@@ -1,0 +1,20 @@
+import { createQueryClient } from '@javel/shared-data';
+
+import { createAppRouter, type RouterIds } from './router.ts';
+
+describe('createAppRouter', () => {
+  it('declares every page of the application', () => {
+    const router = createAppRouter({ queryClient: createQueryClient() });
+
+    const expected: RouterIds[] = [
+      '__root__',
+      '/',
+      '/login',
+      '/_authenticated',
+      '/_authenticated/dashboard',
+      '/_authenticated/groceries',
+      '/_authenticated/sw-coupon',
+    ];
+    expect(Object.keys(router.routesById).toSorted()).toEqual(expected.toSorted());
+  });
+});
