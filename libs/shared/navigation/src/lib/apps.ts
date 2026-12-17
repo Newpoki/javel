@@ -14,12 +14,12 @@ const DEV_PORTS: Record<AppId, number> = {
   swCode: 4203,
 };
 
-/** URLs configured at build time (`VITE_*_URL`); see `.env.example`. */
+/** Origins configured in the root .env (`WEB_ORIGIN_*`), shared with the API; see `.env.example`. */
 const CONFIGURED_URLS: Record<AppId, string | undefined> = {
-  hub: import.meta.env.VITE_HUB_URL,
-  groceries: import.meta.env.VITE_GROCERIES_URL,
-  portfolio: import.meta.env.VITE_PORTFOLIO_URL,
-  swCode: import.meta.env.VITE_SW_CODE_URL,
+  hub: import.meta.env.WEB_ORIGIN_HUB,
+  groceries: import.meta.env.WEB_ORIGIN_GROCERIES,
+  portfolio: import.meta.env.WEB_ORIGIN_PORTFOLIO,
+  swCode: import.meta.env.WEB_ORIGIN_SW_CODE,
 };
 
 /** Public URL of an application, e.g. `https://groceries.example.com`. */

@@ -231,19 +231,10 @@ The API reads `.env` (see `.env.example`); in production:
 | `AUTH_COOKIE_DOMAIN`   | `.jasonsavelli.fr`, so the session cookie is shared by every subdomain |
 | `ADMIN_EMAILS`         | the email(s) allowed into the portfolio's admin panel                  |
 
-The web apps read the URLs of the other apps at build time, from the environment of
-`pnpm build` (Vite exposes `VITE_*` variables); without them, links point to the development
-ports:
-
-```sh
-VITE_HUB_URL=https://jasonsavelli.fr \
-VITE_GROCERIES_URL=https://groceries.jasonsavelli.fr \
-VITE_PORTFOLIO_URL=https://portfolio.jasonsavelli.fr \
-VITE_SW_CODE_URL=https://swcode.jasonsavelli.fr \
-pnpm build
-```
-
-`VITE_PORTFOLIO_URL` is also the base of the portfolio's canonical URLs and sitemap.
+The web apps read the same `WEB_ORIGIN_*` variables when they are built, from the root `.env` or
+from the environment of `pnpm build`, to link to each other; `WEB_ORIGIN_PORTFOLIO` is also the
+base of the portfolio's canonical URLs and sitemap. They are the only variables of `.env` that
+reach the browser. Without them, everything points to the development ports.
 
 In the Google Cloud console, add `https://jasonsavelli.fr` as an authorized JavaScript origin and
 `https://jasonsavelli.fr/api/auth/callback/google` as the authorized redirect URI.

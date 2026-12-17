@@ -1,6 +1,6 @@
 import { appUrl } from '@javel/shared-navigation';
 
-/** Public URL of the portfolio (`VITE_PORTFOLIO_URL`), used by canonical URLs and the sitemap. */
+/** Public URL of the portfolio (`WEB_ORIGIN_PORTFOLIO`), used by canonical URLs and the sitemap. */
 export const SITE_URL = appUrl('portfolio');
 
 /**

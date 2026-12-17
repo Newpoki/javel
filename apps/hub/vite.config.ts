@@ -10,6 +10,11 @@ const routerLibrary = resolve(import.meta.dirname, '../../libs/hub/router');
 export default defineConfig({
   root: import.meta.dirname,
   cacheDir: '../../node_modules/.vite/apps/hub',
+  // The root .env configures every app, the API included; of its variables, only the
+  // public WEB_ORIGIN_* ones reach the browser. Tests ignore it, so that they always see
+  // the development defaults.
+  envDir: process.env['VITEST'] === undefined ? '../..' : false,
+  envPrefix: ['VITE_', 'WEB_ORIGIN_'],
   plugins: [
     // Routes live in the hub-router library; regenerate its route tree on change.
     tanstackRouter({
