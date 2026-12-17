@@ -1,7 +1,8 @@
 import { mockSession } from '@javel/auth-data/mocks';
 import { createMemoryHistory } from '@javel/javel-router';
 import { LOCALE_STORAGE_KEY } from '@javel/shared-i18n';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
@@ -66,5 +67,29 @@ describe('Javel application', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Tableau de bord' }),
     ).toBeInTheDocument();
+  });
+
+  it('keeps the current page on screen until the next one is ready', async () => {
+    await renderAppAt('/');
+    const main = await screen.findByRole('main');
+    await screen.findByRole('heading', { level: 1, name: 'Accueil' });
+    let blank = false;
+    // A suspended page is either removed or hidden with `display: none`.
+    const observer = new MutationObserver(() => {
+      blank ||= ![...main.children].some((page) => getComputedStyle(page).display !== 'none');
+    });
+    observer.observe(main, { childList: true, subtree: true, attributes: true });
+
+    const nav = screen.getAllByRole('navigation', { name: 'Navigation principale' })[0];
+    if (nav === undefined) {
+      throw new Error('The main navigation is missing.');
+    }
+    await userEvent.click(within(nav).getByRole('link', { name: 'Paramètres' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Paramètres' }),
+    ).toBeInTheDocument();
+    observer.disconnect();
+    expect(blank).toBe(false);
   });
 });
