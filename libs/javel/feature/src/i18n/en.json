@@ -1,0 +1,10 @@
+{
+  "appName": "Javel",
+  "nav": {
+    "label": "Main navigation",
+    "dashboard": "Dashboard",
+    "groceries": "Groceries",
+    "swCoupon": "SW coupons"
+  },
+  "loading": "Loading…"
+}

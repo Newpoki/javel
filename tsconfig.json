@@ -17,6 +17,9 @@
     },
     {
       "path": "./libs/javel/router"
+    },
+    {
+      "path": "./libs/javel/feature"
     }
   ],
   "compilerOptions": {}

@@ -120,6 +120,8 @@ export default defineConfig({
 
     // General hygiene.
     eqeqeq: 'error',
+    // `__root__` is TanStack Router's identifier of the root route.
+    'no-underscore-dangle': ['error', { allow: ['__root__'] }],
     'no-console': ['error', { allow: ['warn', 'error'] }],
     'import/no-cycle': 'error',
     'import/no-unassigned-import': [
