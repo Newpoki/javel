@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prepares a fresh Ubuntu 24.04 server for Javel. Run it once as root; running it again is
+# Prepares a fresh Ubuntu server (24.04 or later) for Javel. Run it once as root; running it again is
 # harmless. Its only argument is the public key GitHub Actions deploys with:
 #
 #   scp deploy/setup-server.sh root@<server>:
@@ -27,14 +27,19 @@ dpkg-reconfigure -f noninteractive unattended-upgrades
 
 echo '==> Docker'
 if ! command -v docker >/dev/null; then
-  install -m 0755 -d /etc/apt/keyrings
-  curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
-  chmod a+r /etc/apt/keyrings/docker.asc
   . /etc/os-release
-  echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu ${VERSION_CODENAME} stable" \
-    > /etc/apt/sources.list.d/docker.list
-  apt-get update
-  apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+  if curl -fsI "https://download.docker.com/linux/ubuntu/dists/${VERSION_CODENAME}/Release" >/dev/null; then
+    install -m 0755 -d /etc/apt/keyrings
+    curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+    chmod a+r /etc/apt/keyrings/docker.asc
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu ${VERSION_CODENAME} stable" \
+      > /etc/apt/sources.list.d/docker.list
+    apt-get update
+    apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+  else
+    # Docker does not publish packages for this release yet: use Ubuntu's.
+    apt-get install -y docker.io docker-compose-v2 docker-buildx
+  fi
 fi
 # Keeps the container logs from filling the disk.
 cat > /etc/docker/daemon.json <<'JSON'
@@ -65,7 +70,10 @@ PasswordAuthentication no
 KbdInteractiveAuthentication no
 PermitRootLogin prohibit-password
 SSHD
-systemctl reload ssh
+# Checks the configuration first: a broken one would lock everyone out.
+install -d -m 755 /run/sshd
+sshd -t
+systemctl reload ssh || systemctl restart ssh
 
 echo '==> Firewall'
 ufw allow OpenSSH

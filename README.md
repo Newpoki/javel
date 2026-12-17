@@ -206,7 +206,7 @@ Preferences an app kept in its own local storage before are moved to the cookies
 
 ## Deployment
 
-Every app runs on one server (a Hetzner VPS with Ubuntu 24.04) with Docker Compose, each on its
+Every app runs on one server (a Hostinger VPS with Ubuntu 26.04) with Docker Compose, each on its
 own subdomain. GitHub Actions checks every push, and deploys what a push to `main` affects.
 
 | Domain                      | `/api/*` | Everything else                                  |
@@ -259,7 +259,7 @@ require an approval or restrict deployments to `main`.
 
 Done once:
 
-1. Create the server (Ubuntu 24.04, 4 GB of RAM) with your personal SSH key.
+1. Create the server (Ubuntu 24.04 or later, 4 GB of RAM) with your personal SSH key.
 2. Create a key pair for the CI (`ssh-keygen -t ed25519 -f ~/.ssh/javel-deploy -N ""`), then run
    `deploy/setup-server.sh` as root with its public key (see the script's header). It installs
    Docker and creates the `deploy` user.
