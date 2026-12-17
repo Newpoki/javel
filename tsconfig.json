@@ -74,6 +74,9 @@
     },
     {
       "path": "./apps/sw-code"
+    },
+    {
+      "path": "./libs/portfolio/utils"
     }
   ],
   "compilerOptions": {}

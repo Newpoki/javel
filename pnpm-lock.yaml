@@ -484,6 +484,8 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1
 
+  libs/portfolio/utils: {}
+
   libs/settings/feature:
     dependencies:
       '@javel/shared-i18n':
