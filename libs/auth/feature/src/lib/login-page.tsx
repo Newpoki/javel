@@ -1,4 +1,4 @@
-import { useSignInWithGoogle } from '@javel/auth-data';
+import { safeRedirectPath, useSignInWithGoogle } from '@javel/auth-data';
 import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
 import {
@@ -10,6 +10,10 @@ import {
 } from '@javel/shared-ui/components/card';
 import { LogInIcon } from 'lucide-react';
 
+/**
+ * Signs the user in with Google, then brings them back to the page of the
+ * `redirect` query parameter (the application's home by default).
+ */
 export function LoginPage() {
   const { t } = useTranslation('auth');
   const signIn = useSignInWithGoogle();
@@ -29,7 +33,8 @@ export function LoginPage() {
           className="w-full"
           disabled={redirecting}
           onClick={() => {
-            signIn.mutate();
+            const redirect = new URLSearchParams(window.location.search).get('redirect');
+            signIn.mutate(safeRedirectPath(redirect));
           }}
         >
           <LogInIcon />

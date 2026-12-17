@@ -6,12 +6,14 @@ import { LogOutIcon } from 'lucide-react';
 
 export type SignOutButtonProps = {
   className?: string;
-  /** Called once the user is signed out, before going to the login page. */
+  /** Called once the user is signed out, before leaving the page. */
   onSignedOut?: () => void;
+  /** Where to go once signed out: the login page by default; public applications prefer their home. */
+  to?: string;
 };
 
-/** Signs the user out, then sends them back to the login page. */
-export function SignOutButton({ className, onSignedOut }: SignOutButtonProps) {
+/** Signs the user out, then sends them to the login page (or `to`). */
+export function SignOutButton({ className, onSignedOut, to = '/login' }: SignOutButtonProps) {
   const { t } = useTranslation('auth');
   const navigate = useNavigate();
   const signOut = useSignOut();
@@ -25,7 +27,7 @@ export function SignOutButton({ className, onSignedOut }: SignOutButtonProps) {
         signOut.mutate(undefined, {
           onSuccess: () => {
             onSignedOut?.();
-            void navigate({ to: '/login' });
+            void navigate({ to });
           },
         });
       }}

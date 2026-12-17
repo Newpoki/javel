@@ -53,6 +53,31 @@ describe('LoginPage', () => {
     expect(screen.getByRole('button', { name: fr.login.redirecting })).toBeDisabled();
   });
 
+  it('asks Google to bring the user back to the page they wanted', async () => {
+    vi.stubGlobal('location', {
+      origin: window.location.origin,
+      href: window.location.href,
+      search: '?redirect=%2Flists%2F1',
+      assign: vi.fn(),
+    });
+    let callbackURL: unknown;
+    server.use(
+      http.post('/api/auth/sign-in/social', async ({ request }) => {
+        const body = await request.json();
+        callbackURL =
+          typeof body === 'object' && body !== null ? Reflect.get(body, 'callbackURL') : undefined;
+        return HttpResponse.json({ url: 'https://accounts.google.com/o/oauth2', redirect: true });
+      }),
+    );
+    renderLoginPage();
+
+    await userEvent.click(screen.getByRole('button', { name: fr.login.google }));
+
+    await vi.waitFor(() => {
+      expect(callbackURL).toBe(`${window.location.origin}/lists/1`);
+    });
+  });
+
   it('tells the user when signing in fails', async () => {
     server.use(
       http.post('/api/auth/sign-in/social', () => new HttpResponse(null, { status: 500 })),

@@ -7,6 +7,8 @@ const userSchema = z.object({
   name: z.string(),
   email: z.email(),
   image: z.string().nullish(),
+  /** Whether the user may enter the admin areas. */
+  isAdmin: z.boolean().default(false),
 });
 
 const sessionSchema = z

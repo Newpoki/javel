@@ -14,11 +14,18 @@ export const mockSession = {
     name: 'Ada Lovelace',
     email: 'ada@example.com',
     image: null,
+    isAdmin: false,
   },
   session: {
     id: 'mock-session',
     expiresAt: new Date('2099-01-01T00:00:00.000Z'),
   },
+} satisfies NonNullable<Session>;
+
+/** Fake user allowed into the admin areas. */
+export const mockAdminSession = {
+  ...mockSession,
+  user: { ...mockSession.user, isAdmin: true },
 } satisfies NonNullable<Session>;
 
 /**
