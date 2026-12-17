@@ -1,12 +1,98 @@
-import { useGroceryList } from '@javel/groceries-data';
+import { useGroceryList, useSetProductChecked } from '@javel/groceries-data';
 import { getRouteApi } from '@javel/javel-router';
+import { useTranslation } from '@javel/shared-i18n';
+import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@javel/shared-ui/components/collapsible';
+import { toast } from '@javel/shared-ui/components/sonner';
+import { ChevronDownIcon, ShoppingCartIcon } from 'lucide-react';
+
+import { ProductRow } from './product-row.tsx';
 
 const route = getRouteApi('/_authenticated/groceries/$groceryListId');
 
-/** A grocery list and its products. */
+/**
+ * A grocery list: the products still to buy, then, folded away, those already
+ * in the cart. Tapping a product moves it from one part to the other.
+ */
 export function GroceryListPage() {
+  const { t } = useTranslation('groceries');
   const { groceryListId } = route.useParams();
   const list = useGroceryList(groceryListId);
+  const setChecked = useSetProductChecked(groceryListId);
 
-  return <h1 className="text-2xl font-semibold break-words">{list.name}</h1>;
+  const products = list.products.filter((product) => product.inList);
+  const toBuy = products.filter((product) => !product.checked);
+  const inCart = products.filter((product) => product.checked);
+
+  const toggle = (productId: string, checked: boolean) => {
+    setChecked.mutate(
+      { productId, checked },
+      {
+        onError: () => {
+          toast.error(t('list.checkFailed'));
+        },
+      },
+    );
+  };
+
+  return (
+    <div className="flex flex-col gap-6 pb-24">
+      <h1 className="text-2xl font-semibold break-words">{list.name}</h1>
+
+      {products.length === 0 ? (
+        <Card className="items-center text-center">
+          <ShoppingCartIcon className="size-10 text-muted-foreground" aria-hidden />
+          <CardHeader className="w-full">
+            <CardTitle>
+              <h2>{t('list.empty.title')}</h2>
+            </CardTitle>
+            <CardDescription>{t('list.empty.description')}</CardDescription>
+          </CardHeader>
+        </Card>
+      ) : (
+        <ul className="flex flex-col">
+          {toBuy.map((product) => (
+            <li key={product.id}>
+              <ProductRow
+                product={product}
+                onToggle={() => {
+                  toggle(product.id, true);
+                }}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {inCart.length > 0 && (
+        <Collapsible className="flex flex-col gap-1 border-t pt-4">
+          <CollapsibleTrigger className="group flex items-center gap-2 self-start rounded-md px-2 py-1 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+            <ChevronDownIcon
+              className="size-4 -rotate-90 transition-transform group-data-[state=open]:rotate-0"
+              aria-hidden
+            />
+            {t('list.showChecked', { count: inCart.length })}
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <ul className="flex flex-col">
+              {inCart.map((product) => (
+                <li key={product.id}>
+                  <ProductRow
+                    product={product}
+                    onToggle={() => {
+                      toggle(product.id, false);
+                    }}
+                  />
+                </li>
+              ))}
+            </ul>
+          </CollapsibleContent>
+        </Collapsible>
+      )}
+    </div>
+  );
 }

@@ -24,5 +24,13 @@
     "title": "List not found",
     "description": "This list does not exist or you cannot access it.",
     "back": "Back to the lists"
+  },
+  "list": {
+    "empty": {
+      "title": "No products",
+      "description": "Tap the + button at the bottom right to add products to this list."
+    },
+    "showChecked": "({{count}}) Show checked items",
+    "checkFailed": "The product could not be updated. Please try again."
   }
 }

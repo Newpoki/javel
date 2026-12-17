@@ -24,5 +24,13 @@
     "title": "Liste introuvable",
     "description": "Cette liste n’existe pas ou vous n’y avez pas accès.",
     "back": "Retour aux listes"
+  },
+  "list": {
+    "empty": {
+      "title": "Aucun produit",
+      "description": "Appuyez sur le bouton + en bas à droite pour ajouter des produits à cette liste."
+    },
+    "showChecked": "({{count}}) Afficher les produits cochés",
+    "checkFailed": "Le produit n’a pas pu être mis à jour. Réessayez."
   }
 }

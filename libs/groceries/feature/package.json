@@ -17,6 +17,7 @@
     "@javel/shared-data": "workspace:*",
     "@javel/shared-i18n": "workspace:*",
     "@javel/shared-ui": "workspace:*",
+    "@javel/shared-utils": "workspace:*",
     "@tanstack/react-form": "^1.33.6",
     "lucide-react": "^1.93.0",
     "msw": "^3.0.11",

@@ -1,8 +1,12 @@
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 
 import { GroceryListCardSkeleton } from './lib/grocery-list-card.tsx';
+import { ProductRowSkeleton } from './lib/product-row.tsx';
 
 const LIST_PLACEHOLDERS = ['first', 'second', 'third', 'fourth'] as const;
+
+/** Widths of the placeholder product labels, so they read like a real list. */
+const PRODUCT_PLACEHOLDER_WIDTHS = ['w-32', 'w-24', 'w-40', 'w-28', 'w-20'] as const;
 
 /** Placeholder of the grocery lists page while it loads. */
 export function GroceryListsPageSkeleton() {
@@ -37,8 +41,15 @@ export function NewGroceryListPageSkeleton() {
 /** Placeholder of a grocery list while it loads. */
 export function GroceryListPageSkeleton() {
   return (
-    <div className="flex flex-col gap-6" aria-busy="true">
+    <div className="flex flex-col gap-6 pb-24" aria-busy="true">
       <Skeleton className="h-8 w-48" />
+      <ul className="flex flex-col">
+        {PRODUCT_PLACEHOLDER_WIDTHS.map((width) => (
+          <li key={width}>
+            <ProductRowSkeleton width={width} />
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
