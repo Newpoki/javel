@@ -68,6 +68,11 @@ export type ResponsiveDialogContentProps = ComponentProps<'div'> & {
   dialogClassName?: string;
   /** Shows the dialog's close button; drawers close by dragging or tapping outside. */
   showCloseButton?: boolean;
+  /**
+   * Closes on Escape or a click outside (the default). Without, only the content's own
+   * actions close it, and dragging a drawer down.
+   */
+  dismissible?: boolean;
 };
 
 export function ResponsiveDialogContent({
@@ -75,16 +80,29 @@ export function ResponsiveDialogContent({
   drawerClassName,
   dialogClassName,
   showCloseButton = true,
+  dismissible = true,
   ...props
 }: ResponsiveDialogContentProps) {
+  const keepOpen = dismissible
+    ? {}
+    : {
+        onEscapeKeyDown: (event: KeyboardEvent) => {
+          event.preventDefault();
+        },
+        onPointerDownOutside: (event: Event) => {
+          event.preventDefault();
+        },
+      };
+
   return useContext(IsDesktop) ? (
     <DialogContent
       showCloseButton={showCloseButton}
       className={cn(className, dialogClassName)}
+      {...keepOpen}
       {...props}
     />
   ) : (
-    <DrawerContent className={cn(className, drawerClassName)} {...props} />
+    <DrawerContent className={cn(className, drawerClassName)} {...keepOpen} {...props} />
   );
 }
 

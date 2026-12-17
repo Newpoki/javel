@@ -11,11 +11,11 @@ import {
   ResponsiveDialogTitle,
 } from './responsive-dialog.tsx';
 
-function renderDialog() {
+function renderDialog({ dismissible = true } = {}) {
   const onOpenChange = vi.fn<(open: boolean) => void>();
   renderWithI18n(
     <ResponsiveDialog open onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent>
+      <ResponsiveDialogContent dismissible={dismissible}>
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>Options</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>Pick one.</ResponsiveDialogDescription>
@@ -50,5 +50,21 @@ describe('ResponsiveDialog', () => {
     expect(dialog).toHaveAttribute('data-slot', 'dialog-content');
     await userEvent.click(screen.getByRole('button', { name: fr.dialog.close }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('closes on Escape by default', async () => {
+    const { onOpenChange } = renderDialog();
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('stays open on Escape when it is not dismissible', async () => {
+    const { onOpenChange } = renderDialog({ dismissible: false });
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 });
