@@ -8,4 +8,10 @@ export {
   type Locale,
 } from './lib/locales.ts';
 export type { Namespaces, TranslationLoaders } from './lib/types.ts';
-export { useLocale, type UseLocaleResult } from './lib/use-locale.ts';
+export {
+  LocaleProvider,
+  useLocale,
+  type ChangeLocale,
+  type LocaleProviderProps,
+  type UseLocaleResult,
+} from './lib/use-locale.ts';
