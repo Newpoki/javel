@@ -1,3 +1,4 @@
+import { SignOutButton } from '@javel/auth-feature';
 import { Link, Outlet, type LinkProps } from '@javel/javel-router';
 import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
@@ -31,6 +32,9 @@ export function AuthenticatedLayout() {
             </Button>
           ))}
         </nav>
+        <div className="ml-auto">
+          <SignOutButton />
+        </div>
       </AppHeader>
       <main className="mx-auto max-w-5xl p-6">
         <Outlet />

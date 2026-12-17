@@ -11,6 +11,9 @@
   "references": [
     {
       "path": "../../shared/data/tsconfig.lib.json"
+    },
+    {
+      "path": "../../auth/data/tsconfig.lib.json"
     }
   ]
 }

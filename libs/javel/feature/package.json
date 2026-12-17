@@ -8,6 +8,8 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
+    "@javel/auth-data": "workspace:*",
+    "@javel/auth-feature": "workspace:*",
     "@javel/javel-router": "workspace:*",
     "@javel/shared-data": "workspace:*",
     "@javel/shared-i18n": "workspace:*",

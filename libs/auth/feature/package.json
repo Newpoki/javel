@@ -1,0 +1,27 @@
+{
+  "name": "@javel/auth-feature",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@javel/auth-data": "workspace:*",
+    "@javel/javel-router": "workspace:*",
+    "@javel/shared-data": "workspace:*",
+    "@javel/shared-i18n": "workspace:*",
+    "@javel/shared-ui": "workspace:*",
+    "lucide-react": "^1.93.0",
+    "msw": "^3.0.11",
+    "react": "^19.3.1"
+  },
+  "nx": {
+    "name": "auth-feature",
+    "tags": [
+      "type:feature",
+      "platform:web"
+    ]
+  }
+}

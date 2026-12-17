@@ -1,0 +1,10 @@
+{
+  "login": {
+    "title": "Sign in",
+    "description": "Sign in with your Google account to access Javel.",
+    "google": "Sign in with Google",
+    "redirecting": "Redirecting to Google…",
+    "error": "Sign-in failed. Please try again."
+  },
+  "signOut": "Sign out"
+}

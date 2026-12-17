@@ -142,6 +142,33 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
 
+  libs/auth/feature:
+    dependencies:
+      '@javel/auth-data':
+        specifier: workspace:*
+        version: link:../data
+      '@javel/javel-router':
+        specifier: workspace:*
+        version: link:../../javel/router
+      '@javel/shared-data':
+        specifier: workspace:*
+        version: link:../../shared/data
+      '@javel/shared-i18n':
+        specifier: workspace:*
+        version: link:../../shared/i18n
+      '@javel/shared-ui':
+        specifier: workspace:*
+        version: link:../../shared/ui
+      lucide-react:
+        specifier: ^1.93.0
+        version: 1.93.0(@types/react@19.3.4)(react@19.3.1)
+      msw:
+        specifier: ^3.0.11
+        version: 3.0.11(@types/node@24.19.5)(supports-color@8.1.1)(typescript@6.0.3)(vite@8.4.4(@types/node@24.19.5)(jiti@2.4.2)(yaml@2.9.0))
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+
   libs/dashboard/feature:
     dependencies:
       '@javel/shared-i18n':
@@ -180,6 +207,12 @@ importers:
 
   libs/javel/feature:
     dependencies:
+      '@javel/auth-data':
+        specifier: workspace:*
+        version: link:../../auth/data
+      '@javel/auth-feature':
+        specifier: workspace:*
+        version: link:../../auth/feature
       '@javel/javel-router':
         specifier: workspace:*
         version: link:../router
@@ -201,6 +234,9 @@ importers:
 
   libs/javel/router:
     dependencies:
+      '@javel/auth-data':
+        specifier: workspace:*
+        version: link:../../auth/data
       '@javel/shared-data':
         specifier: workspace:*
         version: link:../../shared/data

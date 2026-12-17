@@ -1,5 +1,7 @@
+import { sessionQueryOptions } from '@javel/auth-data';
+import { mockSession } from '@javel/auth-data/mocks';
 import { createAppRouter, createMemoryHistory, RouterProvider } from '@javel/javel-router';
-import { createQueryClient } from '@javel/shared-data';
+import { createQueryClient, QueryClientProvider } from '@javel/shared-data';
 import { I18nProvider } from '@javel/shared-i18n';
 import { createTestI18n } from '@javel/shared-i18n/testing';
 import { render, screen } from '@testing-library/react';
@@ -9,8 +11,10 @@ import { AuthenticatedLayout } from './authenticated-layout.tsx';
 import { RootLayout } from './root-layout.tsx';
 
 async function renderAt(path: string) {
+  const queryClient = createQueryClient();
+  queryClient.setQueryData(sessionQueryOptions.queryKey, mockSession);
   const router = createAppRouter(
-    { queryClient: createQueryClient() },
+    { queryClient },
     { history: createMemoryHistory({ initialEntries: [path] }) },
   );
   router.routesById.__root__.update({ component: RootLayout });
@@ -19,9 +23,11 @@ async function renderAt(path: string) {
   await router.load();
 
   render(
-    <I18nProvider i18n={createTestI18n({ javel: fr })}>
-      <RouterProvider router={router} />
-    </I18nProvider>,
+    <QueryClientProvider client={queryClient}>
+      <I18nProvider i18n={createTestI18n({ javel: fr })}>
+        <RouterProvider router={router} />
+      </I18nProvider>
+    </QueryClientProvider>,
   );
 }
 

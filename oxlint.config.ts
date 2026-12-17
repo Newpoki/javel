@@ -116,7 +116,19 @@ export default defineConfig({
     'typescript/no-unnecessary-condition': 'error',
     'typescript/prefer-nullish-coalescing': 'error',
     'typescript/restrict-template-expressions': 'error',
-    'typescript/only-throw-error': 'error',
+    'typescript/only-throw-error': [
+      'error',
+      {
+        // TanStack Router navigates by throwing `redirect()` and `notFound()`.
+        allow: [
+          {
+            from: 'package',
+            package: '@tanstack/router-core',
+            name: ['Redirect', 'NotFoundError'],
+          },
+        ],
+      },
+    ],
 
     // General hygiene.
     eqeqeq: 'error',

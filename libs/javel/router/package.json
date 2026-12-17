@@ -8,6 +8,7 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
+    "@javel/auth-data": "workspace:*",
     "@javel/shared-data": "workspace:*",
     "@tanstack/react-router": "^1.171.0",
     "react": "^19.3.1"

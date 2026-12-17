@@ -1,0 +1,10 @@
+{
+  "login": {
+    "title": "Connexion",
+    "description": "Connectez-vous avec votre compte Google pour accéder à Javel.",
+    "google": "Se connecter avec Google",
+    "redirecting": "Redirection vers Google…",
+    "error": "La connexion a échoué. Veuillez réessayer."
+  },
+  "signOut": "Se déconnecter"
+}
