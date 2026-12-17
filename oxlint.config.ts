@@ -1,6 +1,33 @@
 import { defineConfig } from 'oxlint';
 
+/**
+ * Architecture rules enforced by `@nx/enforce-module-boundaries`.
+ *
+ * Every project carries one `type:*` tag (what kind of code it holds) and one
+ * `platform:*` tag (where that code runs). See the README for the full list.
+ */
+const depConstraints = [
+  // Library types.
+  { sourceTag: 'type:app', onlyDependOnLibsWithTags: ['*'] },
+  {
+    sourceTag: 'type:feature',
+    onlyDependOnLibsWithTags: ['type:feature', 'type:router', 'type:ui', 'type:data', 'type:util'],
+  },
+  { sourceTag: 'type:router', onlyDependOnLibsWithTags: ['type:data', 'type:util'] },
+  { sourceTag: 'type:ui', onlyDependOnLibsWithTags: ['type:ui', 'type:util'] },
+  { sourceTag: 'type:data', onlyDependOnLibsWithTags: ['type:data', 'type:util'] },
+  { sourceTag: 'type:util', onlyDependOnLibsWithTags: ['type:util'] },
+  { sourceTag: 'type:api', onlyDependOnLibsWithTags: ['type:api', 'type:db', 'type:util'] },
+  { sourceTag: 'type:db', onlyDependOnLibsWithTags: ['type:util'] },
+
+  // Runtime platforms: browser code and Node code never import each other.
+  { sourceTag: 'platform:web', onlyDependOnLibsWithTags: ['platform:web', 'platform:shared'] },
+  { sourceTag: 'platform:node', onlyDependOnLibsWithTags: ['platform:node', 'platform:shared'] },
+  { sourceTag: 'platform:shared', onlyDependOnLibsWithTags: ['platform:shared'] },
+];
+
 export default defineConfig({
+  jsPlugins: ['@nx/oxlint/boundaries-plugin'],
   plugins: ['typescript', 'unicorn', 'oxc', 'import', 'promise', 'node'],
   categories: {
     correctness: 'error',
@@ -17,6 +44,16 @@ export default defineConfig({
   },
   ignorePatterns: ['**/dist/**', '**/coverage/**', '**/*.gen.ts', '**/generated/**'],
   rules: {
+    // Monorepo architecture.
+    '@nx/enforce-module-boundaries': [
+      'error',
+      {
+        enforceBuildableLibDependency: true,
+        banTransitiveDependencies: true,
+        depConstraints,
+      },
+    ],
+
     // TypeScript strictness.
     'typescript/no-explicit-any': 'error',
     'typescript/no-non-null-assertion': 'error',
