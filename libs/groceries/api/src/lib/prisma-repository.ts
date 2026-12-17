@@ -159,6 +159,13 @@ export function createPrismaGroceryRepository(prisma: PrismaClient): GroceryRepo
       return saved ? detail(userId, groceryListId) : null;
     },
 
+    async deleteProduct(userId, groceryListId, productId) {
+      const { count } = await prisma.groceryProduct.deleteMany({
+        where: { id: productId, groceryListId, groceryList: accessibleBy(userId) },
+      });
+      return count > 0;
+    },
+
     async setProductChecked(userId, groceryListId, productId, checked) {
       const where = {
         id: productId,

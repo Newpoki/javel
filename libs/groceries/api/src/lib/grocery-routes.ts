@@ -185,6 +185,24 @@ export async function groceryRoutes(
     },
   );
 
+  app.delete(
+    '/api/grocery-lists/:groceryListId/products/:productId',
+    {
+      schema: {
+        params: groceryProductParamsSchema,
+        response: { 204: z.null(), 401: errorSchema, 404: errorSchema },
+      },
+    },
+    async (request, reply) => {
+      const deleted = await repository.deleteProduct(
+        userOf(request),
+        request.params.groceryListId,
+        request.params.productId,
+      );
+      return deleted ? reply.status(204).send(null) : fail(reply, 404, 'PRODUCT_NOT_FOUND');
+    },
+  );
+
   app.patch(
     '/api/grocery-lists/:groceryListId/products/:productId',
     {

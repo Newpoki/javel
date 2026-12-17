@@ -186,6 +186,35 @@ describe('grocery list routes', () => {
     expect((await check(true)).json()).toEqual({ code: 'PRODUCT_NOT_FOUND' });
   });
 
+  it('deletes a product of the list for good, history included', async () => {
+    const id = await createList('ada', 'Weekend');
+    await saveProducts('ada', id, ['Milk', 'Eggs']);
+    const [milk, eggs] = (await saveProducts('ada', id, ['Milk'])).json<GroceryListDetail>()
+      .products;
+    if (milk === undefined || eggs === undefined) {
+      throw new Error('The products were not saved.');
+    }
+    const remove = (productId: string, user = 'ada') =>
+      app.inject({
+        method: 'DELETE',
+        url: `/api/grocery-lists/${id}/products/${productId}`,
+        headers: { 'x-user': user },
+      });
+
+    expect((await remove(milk.id, 'grace')).statusCode).toBe(404);
+    expect((await remove(milk.id)).statusCode).toBe(204);
+    // Products of the history can be deleted too.
+    expect((await remove(eggs.id)).statusCode).toBe(204);
+    expect((await remove(milk.id)).json()).toEqual({ code: 'PRODUCT_NOT_FOUND' });
+
+    const list = await app.inject({
+      method: 'GET',
+      url: `/api/grocery-lists/${id}`,
+      headers: { 'x-user': 'ada' },
+    });
+    expect(list.json<GroceryListDetail>().products).toEqual([]);
+  });
+
   it('renames a list of its owner only', async () => {
     const id = await createList('ada', 'Weekend');
 

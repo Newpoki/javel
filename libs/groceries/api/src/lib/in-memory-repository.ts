@@ -147,6 +147,18 @@ export function createInMemoryGroceryRepository({
       return detail(list);
     },
 
+    async deleteProduct(userId, groceryListId, productId) {
+      const list = findList(userId, groceryListId);
+      const index = products.findIndex(
+        (product) => product.id === productId && product.groceryListId === list?.id,
+      );
+      if (index === -1) {
+        return false;
+      }
+      products.splice(index, 1);
+      return true;
+    },
+
     async setProductChecked(userId, groceryListId, productId, checked) {
       const list = findList(userId, groceryListId);
       const product = products.find(

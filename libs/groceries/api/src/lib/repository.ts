@@ -37,6 +37,11 @@ export type GroceryRepository = {
     groceryListId: string,
     labels: readonly string[],
   ): Promise<GroceryListDetail | null>;
+  /**
+   * Deletes a product from the list for good, history included; false when the product
+   * cannot be reached.
+   */
+  deleteProduct(userId: string, groceryListId: string, productId: string): Promise<boolean>;
   setProductChecked(
     userId: string,
     groceryListId: string,
