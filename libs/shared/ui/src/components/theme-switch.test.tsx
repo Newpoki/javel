@@ -1,0 +1,27 @@
+import { renderWithI18n } from '@javel/shared-i18n/testing';
+import { screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+
+import { applyTheme } from '../hooks/use-theme.ts';
+import fr from '../i18n/fr.json';
+import { ThemeSwitch } from './theme-switch.tsx';
+
+describe('ThemeSwitch', () => {
+  afterEach(() => {
+    localStorage.clear();
+    applyTheme('light');
+  });
+
+  it('switches to the dark theme and back', async () => {
+    renderWithI18n(<ThemeSwitch />, { resources: { common: fr } });
+    const toggle = screen.getByRole('switch', { name: fr.themeSwitch.label });
+
+    expect(toggle).not.toBeChecked();
+    await userEvent.click(toggle);
+    expect(toggle).toBeChecked();
+    expect(document.documentElement).toHaveClass('dark');
+
+    await userEvent.click(toggle);
+    expect(document.documentElement).not.toHaveClass('dark');
+  });
+});

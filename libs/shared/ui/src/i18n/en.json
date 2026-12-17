@@ -1,5 +1,8 @@
 {
   "languageSwitcher": {
     "label": "Change language"
+  },
+  "themeSwitch": {
+    "label": "Dark theme"
   }
 }
