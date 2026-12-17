@@ -12,7 +12,6 @@ import {
 import { useState } from 'react';
 
 import { HamburgerIcon } from './hamburger-icon.tsx';
-import { Preferences } from './preferences.tsx';
 import { useNavItems } from './use-nav-items.ts';
 
 const ACTIVE_LINK_PROPS = { 'aria-current': 'page', className: 'bg-muted' } as const;
@@ -50,15 +49,11 @@ export function AppHeader() {
               ))}
             </nav>
 
-            <div className="ml-auto hidden items-center gap-2 md:flex">
-              {session === null ? (
-                <Preferences />
-              ) : (
-                <UserMenu user={session.user}>
-                  <Preferences />
-                </UserMenu>
-              )}
-            </div>
+            {session !== null && (
+              <div className="ml-auto hidden items-center md:flex">
+                <UserMenu user={session.user} />
+              </div>
+            )}
 
             <PopoverTrigger asChild>
               <Button
@@ -96,15 +91,12 @@ export function AppHeader() {
             ))}
           </nav>
 
-          <div className="mt-auto flex flex-col gap-4 border-t pt-4">
-            <Preferences />
-            {session !== null && (
-              <div className="flex items-center justify-between gap-3">
-                <UserIdentity user={session.user} />
-                <SignOutButton onSignedOut={closeMenu} />
-              </div>
-            )}
-          </div>
+          {session !== null && (
+            <div className="mt-auto flex items-center justify-between gap-3 border-t pt-4">
+              <UserIdentity user={session.user} />
+              <SignOutButton onSignedOut={closeMenu} />
+            </div>
+          )}
         </div>
       </PopoverContent>
     </Popover>

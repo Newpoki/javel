@@ -48,7 +48,11 @@ describe('AppHeader', () => {
     );
     expect(within(menu).queryByRole('link', { name: fr.nav.groceries })).not.toBeInTheDocument();
     expect(within(menu).queryByRole('button', { name: authFr.signOut })).not.toBeInTheDocument();
-    expect(within(menu).getByRole('switch', { name: commonFr.themeSwitch.label })).toBeVisible();
+    expect(within(menu).getByRole('link', { name: fr.nav.settings })).toHaveAttribute(
+      'href',
+      '/settings',
+    );
+    expect(within(menu).queryByRole('switch')).not.toBeInTheDocument();
   });
 
   it('links to the sub-applications and shows the user when signed in', async () => {
@@ -63,6 +67,10 @@ describe('AppHeader', () => {
     expect(within(menu).getByRole('link', { name: fr.nav.swCoupon })).toHaveAttribute(
       'href',
       '/sw-coupon',
+    );
+    expect(within(menu).getByRole('link', { name: fr.nav.settings })).toHaveAttribute(
+      'href',
+      '/settings',
     );
     expect(within(menu).queryByRole('link', { name: fr.nav.login })).not.toBeInTheDocument();
     expect(within(menu).getByText(mockSession.user.name)).toBeInTheDocument();
