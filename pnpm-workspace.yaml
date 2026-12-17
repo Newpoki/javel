@@ -1,0 +1,8 @@
+packages:
+  - 'apps/*'
+  - 'libs/*/*'
+
+# Dependencies allowed to run install scripts (pnpm blocks them by default).
+allowBuilds:
+  '@swc/core': true
+  nx: true

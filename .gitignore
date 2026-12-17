@@ -1,0 +1,51 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+out-tsc/
+tmp/
+*.tsbuildinfo
+
+# Test & coverage
+coverage/
+test-output/
+vite.config.*.timestamp*
+vitest.config.*.timestamp*
+
+# Nx
+.nx/cache
+.nx/workspace-data
+.nx/polygraph
+.nx/self-healing
+.nx/migrate-runs
+
+# Environment files (keep only examples)
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Generated Prisma client
+libs/shared/db/src/generated/
+
+# Editors
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.sublime-workspace
+
+# Claude Code (local, per-user)
+.claude/settings.local.json
+.claude/worktrees/
+.claude/.cc-writes/
+
+# OS
+.DS_Store
+Thumbs.db
