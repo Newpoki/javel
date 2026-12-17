@@ -37,7 +37,7 @@
     ],
     "targets": {
       "start": {
-        "command": "srvx serve --prod --entry dist/server/server.js --static dist/client --port 4202",
+        "command": "srvx serve --prod --dir . --entry dist/server/server.js --static dist/client --port 4202",
         "options": {
           "cwd": "{projectRoot}"
         },
