@@ -25,4 +25,17 @@ describe('ThemeSwitch', () => {
     await userEvent.click(toggle);
     expect(document.documentElement).not.toHaveClass('dark');
   });
+
+  it('shows the switch before its label, styled from its state', async () => {
+    renderWithI18n(<ThemeSwitch />, { resources: { common: fr } });
+    const toggle = screen.getByRole('switch', { name: fr.themeSwitch.label });
+    const label = screen.getByText(fr.themeSwitch.label);
+
+    expect(toggle.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(toggle).toHaveAttribute('data-state', 'unchecked');
+    expect(toggle.className).toContain('data-[state=checked]:bg-primary');
+
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('data-state', 'checked');
+  });
 });
