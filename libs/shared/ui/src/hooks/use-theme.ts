@@ -27,6 +27,16 @@ export function applyTheme(theme: Theme): void {
   root.style.colorScheme = theme;
 }
 
+/**
+ * Inline `<head>` script of server-rendered pages: applies the stored theme
+ * (as {@link applyTheme} does) before the first paint, so the page never
+ * flashes the other theme while the JavaScript loads.
+ */
+export const APPLY_THEME_SCRIPT = `(function(){try{var t=localStorage.getItem('${STORAGE_KEY}');if(t!=='light'&&t!=='dark'){t=window.matchMedia&&window.matchMedia('${DARK_QUERY}').matches?'dark':'light'}var r=document.documentElement;r.classList.toggle('dark',t==='dark');r.style.colorScheme=t}catch(e){}})();`;
+
+/** The server knows no stored theme: pages render light, then the script above applies the right one. */
+const serverTheme = (): Theme => 'light';
+
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
@@ -36,7 +46,7 @@ function subscribe(listener: () => void): () => void {
 
 /** Current theme and a setter that applies and remembers the user's choice. */
 export function useTheme(): { theme: Theme; setTheme: (theme: Theme) => void } {
-  const theme = useSyncExternalStore(subscribe, readTheme);
+  const theme = useSyncExternalStore(subscribe, readTheme, serverTheme);
 
   const setTheme = useCallback((next: Theme) => {
     localStorage.setItem(STORAGE_KEY, next);
