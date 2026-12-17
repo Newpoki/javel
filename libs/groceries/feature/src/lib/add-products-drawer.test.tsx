@@ -42,8 +42,10 @@ describe('AddProductsDrawer', () => {
 
     expect(row(drawer, 'Milk')).toHaveAttribute('aria-pressed', 'true');
     expect(row(drawer, 'Eggs')).toHaveAttribute('aria-pressed', 'false');
-    expect(within(drawer).getByRole('button', { name: 'Retirer Milk' })).toBeInTheDocument();
-    expect(within(drawer).queryByRole('button', { name: 'Retirer Eggs' })).not.toBeInTheDocument();
+    expect(within(drawer).getByRole('button', { name: 'Supprimer Milk' })).toBeInTheDocument();
+    expect(
+      within(drawer).queryByRole('button', { name: 'Supprimer Eggs' }),
+    ).not.toBeInTheDocument();
   });
 
   it('focuses the search field on opening', async () => {
@@ -63,16 +65,47 @@ describe('AddProductsDrawer', () => {
     expect(screen.getByRole('dialog', { name: fr.add.title })).toBeInTheDocument();
   });
 
-  it('selects a product with a tap and unselects it with the remove button only', async () => {
+  it('selects a product with a tap, which another tap does not undo', async () => {
     const { drawer } = await openDrawer([product('Eggs', false)]);
 
     await userEvent.click(row(drawer, 'Eggs'));
     expect(row(drawer, 'Eggs')).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(row(drawer, 'Eggs'));
     expect(row(drawer, 'Eggs')).toHaveAttribute('aria-pressed', 'true');
+  });
 
-    await userEvent.click(within(drawer).getByRole('button', { name: 'Retirer Eggs' }));
-    expect(row(drawer, 'Eggs')).toHaveAttribute('aria-pressed', 'false');
+  it('deletes a product from the list for good with its bin', async () => {
+    const { drawer, mocks } = await openDrawer([product('Milk', true), product('Eggs', false)]);
+
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Supprimer Milk' }));
+
+    expect(within(drawer).queryByRole('button', { name: 'Milk' })).not.toBeInTheDocument();
+    await vi.waitFor(() => {
+      expect(mocks.lists[0]?.products.map((item) => item.label)).toEqual(['Eggs']);
+    });
+  });
+
+  it('deletes a product typed but not saved yet without calling the API', async () => {
+    const { drawer } = await openDrawer([]);
+
+    await userEvent.type(within(drawer).getByRole('searchbox'), 'Bread{Enter}');
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Supprimer Bread' }));
+
+    expect(within(drawer).queryByRole('button', { name: 'Bread' })).not.toBeInTheDocument();
+  });
+
+  it('puts the product back and tells when deleting it fails', async () => {
+    const { drawer } = await openDrawer([product('Milk', true)]);
+    server.use(
+      http.delete('/api/grocery-lists/:id/products/:productId', () =>
+        HttpResponse.json({ code: 'PRODUCT_NOT_FOUND' }, { status: 404 }),
+      ),
+    );
+
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Supprimer Milk' }));
+
+    expect(await screen.findByText(fr.product.deleteFailed)).toBeInTheDocument();
+    expect(row(drawer, 'Milk')).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('filters products while searching, ignoring case and accents', async () => {
@@ -103,7 +136,7 @@ describe('AddProductsDrawer', () => {
   it('saves the selection, tells it and closes', async () => {
     const { drawer, mocks } = await openDrawer([product('Milk', true), product('Eggs', false)]);
     await userEvent.click(row(drawer, 'Eggs'));
-    await userEvent.click(within(drawer).getByRole('button', { name: 'Retirer Milk' }));
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Supprimer Milk' }));
     await userEvent.type(within(drawer).getByRole('searchbox'), 'Bread{Enter}');
 
     await userEvent.click(within(drawer).getByRole('button', { name: fr.add.done }));
@@ -112,9 +145,10 @@ describe('AddProductsDrawer', () => {
     await vi.waitFor(() => {
       expect(screen.queryByRole('dialog', { name: fr.add.title })).not.toBeInTheDocument();
     });
-    expect(
-      mocks.lists[0]?.products.filter((item) => item.inList).map((item) => item.label),
-    ).toEqual(['Eggs', 'Bread']);
+    expect(mocks.lists[0]?.products.map(({ label, inList }) => ({ label, inList }))).toEqual([
+      { label: 'Eggs', inList: true },
+      { label: 'Bread', inList: true },
+    ]);
     expect(screen.getAllByRole('checkbox').map((item) => item.textContent)).toEqual([
       'Eggs',
       'Bread',

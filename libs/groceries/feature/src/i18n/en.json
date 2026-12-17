@@ -54,7 +54,6 @@
     "searchLabel": "Search or add a product",
     "searchPlaceholder": "Search for a product",
     "suggestion": "Add “{{label}}”",
-    "remove": "Remove {{label}}",
     "hint": "Type the name of a product to add it to the list.",
     "done": "Done",
     "saved": "List updated",
@@ -84,5 +83,9 @@
     "save": "Save",
     "saved": "List renamed",
     "failed": "The list could not be renamed. Please try again."
+  },
+  "product": {
+    "delete": "Delete {{label}}",
+    "deleteFailed": "The product could not be deleted. Please try again."
   }
 }

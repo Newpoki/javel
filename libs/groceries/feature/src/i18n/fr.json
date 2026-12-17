@@ -54,7 +54,6 @@
     "searchLabel": "Rechercher ou ajouter un produit",
     "searchPlaceholder": "Rechercher un produit",
     "suggestion": "Ajouter « {{label}} »",
-    "remove": "Retirer {{label}}",
     "hint": "Tapez le nom d’un produit pour l’ajouter à la liste.",
     "done": "Valider",
     "saved": "Liste mise à jour",
@@ -84,5 +83,9 @@
     "save": "Enregistrer",
     "saved": "Liste renommée",
     "failed": "La liste n’a pas pu être renommée. Réessayez."
+  },
+  "product": {
+    "delete": "Supprimer {{label}}",
+    "deleteFailed": "Le produit n’a pas pu être supprimé. Réessayez."
   }
 }

@@ -1,4 +1,8 @@
-import { useGroceryList, useSetProductChecked } from '@javel/groceries-data';
+import {
+  useDeleteGroceryProduct,
+  useGroceryList,
+  useSetProductChecked,
+} from '@javel/groceries-data';
 import { getRouteApi, Link } from '@javel/groceries-router';
 import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
@@ -27,14 +31,16 @@ const route = getRouteApi('/_authenticated/$groceryListId');
 
 /**
  * A grocery list: the products still to buy (or a "done" message once they are
- * all in the cart), then, folded away, those already in the cart. Tapping a product moves it from one part to the other; the
- * floating button opens the drawer adding products.
+ * all in the cart), then, folded away, those already in the cart. Tapping a product moves it
+ * from one part to the other, its bin deletes it for good; the floating button opens the
+ * drawer adding products.
  */
 export function GroceryListPage() {
   const { t } = useTranslation('groceries');
   const { groceryListId } = route.useParams();
   const list = useGroceryList(groceryListId);
   const setChecked = useSetProductChecked(groceryListId);
+  const deleteProduct = useDeleteGroceryProduct(groceryListId);
   const [adding, setAdding] = useState(false);
 
   const products = list.products.filter((product) => product.inList);
@@ -50,6 +56,14 @@ export function GroceryListPage() {
         },
       },
     );
+  };
+
+  const remove = (productId: string) => {
+    deleteProduct.mutate(productId, {
+      onError: () => {
+        toast.error(t('product.deleteFailed'));
+      },
+    });
   };
 
   return (
@@ -93,6 +107,9 @@ export function GroceryListPage() {
                 onToggle={() => {
                   toggle(product.id, true);
                 }}
+                onDelete={() => {
+                  remove(product.id);
+                }}
               />
             </li>
           ))}
@@ -116,6 +133,9 @@ export function GroceryListPage() {
                     product={product}
                     onToggle={() => {
                       toggle(product.id, false);
+                    }}
+                    onDelete={() => {
+                      remove(product.id);
                     }}
                   />
                 </li>

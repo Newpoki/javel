@@ -1,4 +1,4 @@
-import { useSaveGroceryProducts } from '@javel/groceries-data';
+import { useDeleteGroceryProduct, useSaveGroceryProducts } from '@javel/groceries-data';
 import {
   normalizeProductLabel,
   productLabelKey,
@@ -6,7 +6,6 @@ import {
   type GroceryListDetail,
 } from '@javel/groceries-utils';
 import { useTranslation } from '@javel/shared-i18n';
-import { Button } from '@javel/shared-ui/components/button';
 import { FloatingActionButton } from '@javel/shared-ui/components/floating-action-button';
 import { Input } from '@javel/shared-ui/components/input';
 import {
@@ -18,8 +17,10 @@ import {
 } from '@javel/shared-ui/components/responsive-dialog';
 import { toast } from '@javel/shared-ui/components/sonner';
 import { cn } from '@javel/shared-utils';
-import { CheckIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { CheckIcon, PlusIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
+
+import { DeleteProductButton } from './product-row.tsx';
 
 /** A product that can be put in the list, identified by its label key. */
 type Candidate = {
@@ -36,8 +37,8 @@ export type AddProductsDrawerProps = {
 /**
  * Full-screen drawer choosing the products of a list among those it ever had,
  * or new ones typed in the search field. Choices stay local until "Done"
- * saves them all at once, which closes it. Only "Done" closes it, or dragging the
- * drawer down, which drops the choices.
+ * saves them all at once, which closes it; a bin deletes a product for good at
+ * once. Only "Done" closes it, or dragging the drawer down, which drops the choices.
  */
 export function AddProductsDrawer({ list, open, onOpenChange }: AddProductsDrawerProps) {
   const { t } = useTranslation('groceries');
@@ -70,7 +71,12 @@ export function AddProductsDrawer({ list, open, onOpenChange }: AddProductsDrawe
 function ProductPicker({ list, onSaved }: { list: GroceryListDetail; onSaved: () => void }) {
   const { t } = useTranslation('groceries');
   const save = useSaveGroceryProducts(list.id);
+  const deleteProduct = useDeleteGroceryProduct(list.id);
   const search = useRef<HTMLInputElement>(null);
+  // Products already saved, which a bin deletes through the API.
+  const [productIds] = useState(
+    () => new Map(list.products.map(({ id, label }) => [productLabelKey(label), id])),
+  );
   const [candidates, setCandidates] = useState<Candidate[]>(() =>
     list.products.map(({ label }) => ({ key: productLabelKey(label), label })),
   );
@@ -95,11 +101,24 @@ function ProductPicker({ list, onSaved }: { list: GroceryListDetail; onSaved: ()
   const select = (key: string) => {
     setSelected((current) => new Set(current).add(key));
   };
-  const unselect = (key: string) => {
+  const remove = (candidate: Candidate) => {
+    const previous = { candidates, selected };
+    setCandidates((current) => current.filter(({ key }) => key !== candidate.key));
     setSelected((current) => {
       const next = new Set(current);
-      next.delete(key);
+      next.delete(candidate.key);
       return next;
+    });
+    const productId = productIds.get(candidate.key);
+    if (productId === undefined) {
+      return;
+    }
+    deleteProduct.mutate(productId, {
+      onError: () => {
+        setCandidates(previous.candidates);
+        setSelected(previous.selected);
+        toast.error(t('product.deleteFailed'));
+      },
     });
   };
   const addSuggestion = (label: string) => {
@@ -199,16 +218,12 @@ function ProductPicker({ list, onSaved }: { list: GroceryListDetail; onSaved: ()
                 <span className="min-w-0 break-words">{candidate.label}</span>
               </button>
               {isSelected && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={t('add.remove', { label: candidate.label })}
+                <DeleteProductButton
+                  label={candidate.label}
                   onClick={() => {
-                    unselect(candidate.key);
+                    remove(candidate);
                   }}
-                >
-                  <Trash2Icon aria-hidden />
-                </Button>
+                />
               )}
             </li>
           );
