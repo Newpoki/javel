@@ -95,6 +95,8 @@ export function useSetAllProductsChecked(groceryListId: string) {
     onSuccess: (list) => {
       queryClient.setQueryData(queryKey, list);
     },
+    // The lists show how many products are checked.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: groceryKeys.lists() }),
   });
 }
 
@@ -151,5 +153,7 @@ export function useSetProductChecked(groceryListId: string) {
     onSuccess: (product) => {
       patch(product.id, product.checked);
     },
+    // The lists show how many products are checked.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: groceryKeys.lists() }),
   });
 }

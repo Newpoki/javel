@@ -40,6 +40,7 @@ export function createGroceryMocks({
           id,
           name,
           productCount: products.filter((product) => product.inList).length,
+          checkedCount: products.filter((product) => product.inList && product.checked).length,
         })),
         nextCursor: end < lists.length ? String(end) : null,
       });
@@ -52,7 +53,10 @@ export function createGroceryMocks({
       }
       const list = { id: nextId('list'), name: body.data.name, products: [] };
       lists.unshift(list);
-      return HttpResponse.json({ id: list.id, name: list.name, productCount: 0 }, { status: 201 });
+      return HttpResponse.json(
+        { id: list.id, name: list.name, productCount: 0, checkedCount: 0 },
+        { status: 201 },
+      );
     }),
 
     http.get('/api/grocery-lists/:groceryListId', ({ params }) => {

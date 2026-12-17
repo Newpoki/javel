@@ -200,4 +200,16 @@ describe('grocery lists data', () => {
     });
     expect(detail(queryClient)?.products.map(({ checked }) => checked)).toEqual([true, false]);
   });
+
+  it('refreshes the checked counts of the lists once a product is checked', async () => {
+    const { queryClient, wrapper } = setup({ lists: [weekend] });
+    await queryClient.fetchInfiniteQuery(groceryListsInfiniteQueryOptions);
+
+    const { result } = renderHook(() => useSetProductChecked(weekend.id), { wrapper });
+    await act(() => result.current.mutateAsync({ productId: 'milk', checked: true }));
+
+    expect(
+      queryClient.getQueryState(groceryListsInfiniteQueryOptions.queryKey)?.isInvalidated,
+    ).toBe(true);
+  });
 });
