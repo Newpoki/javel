@@ -1,5 +1,6 @@
 import type { User } from '@javel/auth-data';
 import { Avatar, AvatarFallback, AvatarImage } from '@javel/shared-ui/components/avatar';
+import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { cn } from '@javel/shared-utils';
 
 /** Up to two initials, shown while the avatar loads or when there is none. */
@@ -28,6 +29,16 @@ export function UserIdentity({ user, className }: UserIdentityProps) {
         <AvatarFallback>{initials(user.name)}</AvatarFallback>
       </Avatar>
       <span className="truncate font-medium">{user.name}</span>
+    </span>
+  );
+}
+
+/** Placeholder of {@link UserIdentity} while the session loads. */
+export function UserIdentitySkeleton({ className }: { className?: string }) {
+  return (
+    <span className={cn('flex min-w-0 items-center gap-2', className)}>
+      <Skeleton className="size-8 shrink-0 rounded-full" />
+      <Skeleton className="h-4 w-28" />
     </span>
   );
 }
