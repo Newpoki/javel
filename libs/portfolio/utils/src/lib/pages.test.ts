@@ -1,4 +1,10 @@
-import { isPortfolioLocale, localizedPath, localizedUrl } from './pages.ts';
+import {
+  isPortfolioLocale,
+  localeOfPath,
+  localizedPath,
+  localizedUrl,
+  localizePath,
+} from './pages.ts';
 
 describe('localizedPath', () => {
   it.each([
@@ -24,5 +30,30 @@ describe('isPortfolioLocale', () => {
     expect(isPortfolioLocale('en')).toBe(true);
     expect(isPortfolioLocale('de')).toBe(false);
     expect(isPortfolioLocale(undefined)).toBe(false);
+  });
+});
+
+describe('localeOfPath', () => {
+  it.each([
+    ['/', 'fr'],
+    ['/projects', 'fr'],
+    ['/english', 'fr'],
+    ['/en', 'en'],
+    ['/en/about', 'en'],
+  ] as const)('reads the locale of %s', (path, locale) => {
+    expect(localeOfPath(path)).toBe(locale);
+  });
+});
+
+describe('localizePath', () => {
+  it.each([
+    ['/', 'en', '/en'],
+    ['/settings', 'en', '/en/settings'],
+    ['/en/settings', 'en', '/en/settings'],
+    ['/en', 'fr', '/'],
+    ['/en/projects', 'fr', '/projects'],
+    ['/english', 'fr', '/english'],
+  ] as const)('gives %s in %s', (path, locale, localized) => {
+    expect(localizePath(path, locale)).toBe(localized);
   });
 });

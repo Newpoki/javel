@@ -95,6 +95,9 @@
     },
     {
       "path": "./libs/portfolio/home-feature"
+    },
+    {
+      "path": "./apps/portfolio"
     }
   ],
   "compilerOptions": {}

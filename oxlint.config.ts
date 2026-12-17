@@ -48,8 +48,9 @@ export default defineConfig({
   ignorePatterns: ['**/dist/**', '**/coverage/**', '**/*.gen.ts', '**/generated/**'],
   overrides: [
     {
-      // Router libraries are the only ones allowed to use TanStack Router directly.
-      files: ['libs/*/router/**'],
+      // Router libraries are the only ones allowed to use TanStack Router directly,
+      // with the portfolio, whose routes live in the app as TanStack Start expects.
+      files: ['libs/*/router/**', 'apps/portfolio/src/**'],
       rules: {
         'no-restricted-imports': 'off',
       },

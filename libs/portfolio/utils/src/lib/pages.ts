@@ -40,3 +40,17 @@ export function localizedUrl(
 ): string {
   return `${siteUrl.replace(/\/+$/u, '')}${localizedPath(locale, page)}`;
 }
+
+/** The locale of a path: English under `/en`, French otherwise. */
+export function localeOfPath(pathname: string): PortfolioLocale {
+  return /^\/en(?:\/|$)/u.test(pathname) ? 'en' : DEFAULT_PORTFOLIO_LOCALE;
+}
+
+/** Path of any page (`/settings`, `/en/projects`…) in a locale. */
+export function localizePath(pathname: string, locale: PortfolioLocale): string {
+  const path = pathname.replace(/^\/en(?=\/|$)/u, '');
+  if (locale === DEFAULT_PORTFOLIO_LOCALE) {
+    return path === '' ? '/' : path;
+  }
+  return path === '' || path === '/' ? `/${locale}` : `/${locale}${path}`;
+}

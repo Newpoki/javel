@@ -1,0 +1,58 @@
+{
+  "extends": "../../tsconfig.base.web.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "out-tsc/app",
+    "tsBuildInfoFile": "out-tsc/app/tsconfig.app.tsbuildinfo",
+    "types": ["vite/client"]
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx"],
+  "exclude": ["src/test-setup.ts", "src/**/*.test.ts", "src/**/*.test.tsx"],
+  "references": [
+    {
+      "path": "../../libs/shared/ui/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/shared/router/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/shared/navigation/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/shared/i18n/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/shared/data/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/settings/feature/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/portfolio/utils/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/portfolio/references-feature/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/portfolio/projects-feature/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/portfolio/home-feature/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/portfolio/experiences-feature/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/portfolio/admin-feature/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/portfolio/about-feature/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/auth/feature/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/auth/data/tsconfig.lib.json"
+    }
+  ]
+}

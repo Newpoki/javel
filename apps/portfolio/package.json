@@ -1,0 +1,37 @@
+{
+  "name": "@javel/portfolio",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@javel/auth-data": "workspace:*",
+    "@javel/auth-feature": "workspace:*",
+    "@javel/portfolio-about-feature": "workspace:*",
+    "@javel/portfolio-admin-feature": "workspace:*",
+    "@javel/portfolio-experiences-feature": "workspace:*",
+    "@javel/portfolio-home-feature": "workspace:*",
+    "@javel/portfolio-projects-feature": "workspace:*",
+    "@javel/portfolio-references-feature": "workspace:*",
+    "@javel/portfolio-utils": "workspace:*",
+    "@javel/settings-feature": "workspace:*",
+    "@javel/shared-data": "workspace:*",
+    "@javel/shared-i18n": "workspace:*",
+    "@javel/shared-navigation": "workspace:*",
+    "@javel/shared-router": "workspace:*",
+    "@javel/shared-ui": "workspace:*",
+    "@tanstack/react-router": "^1.171.0",
+    "@tanstack/react-start": "1.170.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "msw": "^3.0.11"
+  },
+  "nx": {
+    "name": "portfolio",
+    "tags": [
+      "type:app",
+      "platform:web"
+    ]
+  }
+}

@@ -1,8 +1,10 @@
 export {
   DEFAULT_PORTFOLIO_LOCALE,
   isPortfolioLocale,
+  localeOfPath,
   localizedPath,
   localizedUrl,
+  localizePath,
   PORTFOLIO_LOCALES,
   PORTFOLIO_PAGES,
   type PortfolioLocale,

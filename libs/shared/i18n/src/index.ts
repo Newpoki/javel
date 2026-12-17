@@ -8,6 +8,7 @@ export {
   type Locale,
 } from './lib/locales.ts';
 export type { Namespaces, TranslationLoaders } from './lib/types.ts';
+export type { i18n as I18n } from 'i18next';
 export {
   LocaleProvider,
   useLocale,
