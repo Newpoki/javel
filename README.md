@@ -206,47 +206,95 @@ Preferences an app kept in its own local storage before are moved to the cookies
 
 ## Deployment
 
-Each app is deployed on its own subdomain, behind a reverse proxy that also forwards `/api` to
-the API on every domain. Only code and configuration examples live in this repository.
+Every app runs on one server (a Hetzner VPS with Ubuntu 24.04) with Docker Compose, each on its
+own subdomain. GitHub Actions checks every push, and deploys what a push to `main` affects.
 
-### DNS
+| Domain                      | `/api/*` | Everything else                                  |
+| --------------------------- | -------- | ------------------------------------------------ |
+| `jasonsavelli.fr`           | API      | hub (static files, falling back to `index.html`) |
+| `groceries.jasonsavelli.fr` | API      | groceries (static files)                         |
+| `swcode.jasonsavelli.fr`    | API      | sw-code (static files)                           |
+| `portfolio.jasonsavelli.fr` | API      | the portfolio server, rendering each page        |
 
-Point `jasonsavelli.fr` and the `groceries`, `portfolio` and `swcode` subdomains to the server
-(A/AAAA records, or a wildcard `*.jasonsavelli.fr`), with a TLS certificate for each name.
+`deploy/` holds everything the server runs: `compose.yaml` (Caddy, PostgreSQL, the API, the
+migrations and the apps), the `Caddyfile` of the reverse proxy, which obtains a TLS certificate
+for each name, the Dockerfiles of the images, `.env.example` and `setup-server.sh`.
 
-### Reverse proxy
+### Pipeline
 
-| Domain                      | `/api/*`                      | Everything else                                      |
-| --------------------------- | ----------------------------- | ---------------------------------------------------- |
-| `jasonsavelli.fr`           | API (`pnpm nx run api:start`) | `apps/hub/dist`, falling back to `index.html`        |
-| `groceries.jasonsavelli.fr` | API                           | `apps/groceries/dist`, falling back to `index.html`  |
-| `swcode.jasonsavelli.fr`    | API                           | `apps/sw-code/dist`, falling back to `index.html`    |
-| `portfolio.jasonsavelli.fr` | API                           | the portfolio server (`pnpm nx run portfolio:start`) |
+`.github/workflows/ci.yml` runs on pull requests and on pushes to `main`:
 
-The SPAs are static files: unknown paths must serve `index.html`, and the router takes over. The
-portfolio is a Node server rendering each page; it serves its own assets.
+1. **Checks**: `format:check`, the workspace lint, then `nx affected -t lint typecheck test build`
+   on the projects changed since the last successful run of `main` (`nrwl/nx-set-shas`), with
+   the Nx cache kept between runs.
+2. **Images** (pushes to `main` only): each affected app is packaged and pushed to GHCR as
+   `ghcr.io/newpoki/javel-<app>`, tagged `latest` and with the commit SHA. A deployed API also
+   ships the migrations image (`javel-migrate`).
+3. **Deploy**: over SSH, the server receives `compose.yaml` and the `Caddyfile`, pulls the new
+   images, applies the migrations, and `docker compose up -d` restarts the changed services.
+
+A run triggered by hand (_Actions → CI → Run workflow_, with _all_ checked) checks and deploys
+every app. A failed run leaves its changes to the next one, which compares with the last
+successful commit.
+
+### GitHub configuration
+
+In _Settings → Secrets and variables → Actions_:
+
+| Kind     | Name                   | Value                                   |
+| -------- | ---------------------- | --------------------------------------- |
+| Variable | `WEB_ORIGIN_HUB`       | `https://jasonsavelli.fr`               |
+| Variable | `WEB_ORIGIN_GROCERIES` | `https://groceries.jasonsavelli.fr`     |
+| Variable | `WEB_ORIGIN_PORTFOLIO` | `https://portfolio.jasonsavelli.fr`     |
+| Variable | `WEB_ORIGIN_SW_CODE`   | `https://swcode.jasonsavelli.fr`        |
+| Secret   | `DEPLOY_HOST`          | the server's IP address                 |
+| Secret   | `DEPLOY_USER`          | `deploy`                                |
+| Secret   | `DEPLOY_SSH_KEY`       | the private key the CI connects with    |
+| Secret   | `DEPLOY_KNOWN_HOSTS`   | the output of `ssh-keyscan <server IP>` |
+
+The deploy job runs in the `production` environment (_Settings → Environments_), which can
+require an approval or restrict deployments to `main`.
+
+### Server setup
+
+Done once:
+
+1. Create the server (Ubuntu 24.04, 4 GB of RAM) with your personal SSH key.
+2. Create a key pair for the CI (`ssh-keygen -t ed25519 -f ~/.ssh/javel-deploy -N ""`), then run
+   `deploy/setup-server.sh` as root with its public key (see the script's header). It installs
+   Docker and creates the `deploy` user.
+3. As `deploy`, log Docker in to GHCR with a token that can only read packages
+   (`docker login ghcr.io -u <github user>`), unless the packages are public.
+4. Point `jasonsavelli.fr` and the `www`, `groceries`, `portfolio` and `swcode` subdomains to the
+   server (OVH: _Domain names → DNS zone_, `A` and `AAAA` records).
+5. Copy `deploy/.env.example` to `/opt/javel/.env` and fill it in.
+6. In the Google Cloud console, add `https://jasonsavelli.fr` as an authorized JavaScript origin
+   and `https://jasonsavelli.fr/api/auth/callback/google` as the authorized redirect URI.
+7. Run the workflow by hand with _all_ checked.
+
+### Operations
+
+Run from `/opt/javel` on the server, as `deploy`:
+
+| Task                  | Command                                                                          |
+| --------------------- | -------------------------------------------------------------------------------- |
+| State of the services | `docker compose ps`                                                              |
+| Logs of a service     | `docker compose logs -f api`                                                     |
+| Roll an app back      | `API_TAG=<commit sha> docker compose up -d api` (`HUB_TAG`, `PORTFOLIO_TAG`…)    |
+| Back up the database  | `docker compose exec -T postgres pg_dump -U javel javel \| gzip > backup.sql.gz` |
+| Restore a backup      | `gunzip -c backup.sql.gz \| docker compose exec -T postgres psql -U javel javel` |
+| Open a database shell | `docker compose exec postgres psql -U javel javel`                               |
+
+A rollback lasts until the next deploy, which brings every service back to `latest`. Security
+updates of the system are installed automatically.
 
 ### Environment
 
-The API reads `.env` (see `.env.example`); in production:
-
-| Variable               | Value                                                                  |
-| ---------------------- | ---------------------------------------------------------------------- |
-| `BETTER_AUTH_URL`      | `https://jasonsavelli.fr` (the hub, which serves the Google callback)  |
-| `WEB_ORIGIN_HUB`       | `https://jasonsavelli.fr`                                              |
-| `WEB_ORIGIN_GROCERIES` | `https://groceries.jasonsavelli.fr`                                    |
-| `WEB_ORIGIN_PORTFOLIO` | `https://portfolio.jasonsavelli.fr`                                    |
-| `WEB_ORIGIN_SW_CODE`   | `https://swcode.jasonsavelli.fr`                                       |
-| `AUTH_COOKIE_DOMAIN`   | `.jasonsavelli.fr`, so the session cookie is shared by every subdomain |
-| `ADMIN_EMAILS`         | the email(s) allowed into the portfolio's admin panel                  |
-
-The web apps read the same `WEB_ORIGIN_*` variables when they are built, from the root `.env` or
-from the environment of `pnpm build`, to link to each other; `WEB_ORIGIN_PORTFOLIO` is also the
-base of the portfolio's canonical URLs and sitemap. They are the only variables of `.env` that
-reach the browser. Without them, everything points to the development ports.
-
-In the Google Cloud console, add `https://jasonsavelli.fr` as an authorized JavaScript origin and
-`https://jasonsavelli.fr/api/auth/callback/google` as the authorized redirect URI.
+The API reads the server's `/opt/javel/.env` (see `deploy/.env.example`). The web apps read the
+`WEB_ORIGIN_*` variables when they are built, from the root `.env` locally or from the Actions
+variables in the CI, to link to each other; `WEB_ORIGIN_PORTFOLIO` is also the base of the
+portfolio's canonical URLs and sitemap. They are the only variables that reach the browser.
+Without them, everything points to the development ports.
 
 ### Search engines
 
