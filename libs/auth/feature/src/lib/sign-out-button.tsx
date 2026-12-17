@@ -27,7 +27,7 @@ export function SignOutButton({ className, onSignedOut, to = '/login' }: SignOut
         signOut.mutate(undefined, {
           onSuccess: () => {
             onSignedOut?.();
-            void navigate({ to });
+            void navigate({ href: to });
           },
         });
       }}

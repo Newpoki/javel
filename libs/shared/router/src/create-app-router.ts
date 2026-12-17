@@ -1,0 +1,37 @@
+import { Router, type AnyRoute, type RouterHistory } from '@tanstack/react-router';
+
+import type { RouterContext } from './router-context.ts';
+
+export type CreateAppRouterOptions = {
+  /** Defaults to the browser history; tests pass a memory history. */
+  history?: RouterHistory;
+};
+
+/**
+ * Creates the router of an application from its route tree, with the
+ * behaviour every application shares.
+ *
+ * Routes only declare navigation logic (guards, loaders, search params); the
+ * application attaches the page components to them.
+ */
+export function createAppRouter<TRouteTree extends AnyRoute>(
+  routeTree: TRouteTree,
+  context: RouterContext,
+  options: CreateAppRouterOptions = {},
+): Router<TRouteTree> {
+  // `new Router` rather than `createRouter`, whose declared return type lives
+  // in a package the applications do not depend on.
+  return new Router({
+    routeTree,
+    context,
+    ...options,
+    defaultPreload: 'intent',
+    // Quick loads keep the current page; slower ones show the page's skeleton,
+    // long enough not to flash.
+    defaultPendingMs: 150,
+    defaultPendingMinMs: 300,
+    // Loaders read from TanStack Query, which handles caching itself.
+    defaultPreloadStaleTime: 0,
+    scrollRestoration: true,
+  });
+}

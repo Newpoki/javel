@@ -13,7 +13,10 @@ const depConstraints = [
     sourceTag: 'type:feature',
     onlyDependOnLibsWithTags: ['type:feature', 'type:router', 'type:ui', 'type:data', 'type:util'],
   },
-  { sourceTag: 'type:router', onlyDependOnLibsWithTags: ['type:data', 'type:util'] },
+  {
+    sourceTag: 'type:router',
+    onlyDependOnLibsWithTags: ['type:router', 'type:data', 'type:util'],
+  },
   { sourceTag: 'type:ui', onlyDependOnLibsWithTags: ['type:ui', 'type:util'] },
   { sourceTag: 'type:data', onlyDependOnLibsWithTags: ['type:data', 'type:util'] },
   { sourceTag: 'type:util', onlyDependOnLibsWithTags: ['type:util'] },
@@ -45,8 +48,8 @@ export default defineConfig({
   ignorePatterns: ['**/dist/**', '**/coverage/**', '**/*.gen.ts', '**/generated/**'],
   overrides: [
     {
-      // The router library is the only one allowed to use TanStack Router directly.
-      files: ['libs/javel/router/**'],
+      // Router libraries are the only ones allowed to use TanStack Router directly.
+      files: ['libs/*/router/**'],
       rules: {
         'no-restricted-imports': 'off',
       },
@@ -81,7 +84,7 @@ export default defineConfig({
           {
             name: '@tanstack/react-router',
             message:
-              'Import from @javel/javel-router, which registers the route tree and makes links type-safe.',
+              "Import from the application's router library (or @javel/shared-router in shared libraries), which makes links type-safe.",
           },
         ],
       },

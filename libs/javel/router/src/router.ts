@@ -1,33 +1,17 @@
-import { createRouter, type RouteIds, type RouterHistory } from '@tanstack/react-router';
+import {
+  createAppRouter as createRouter,
+  type CreateAppRouterOptions,
+  type RouteIds,
+  type RouterContext,
+} from '@javel/shared-router';
 
 import { routeTree } from './route-tree.gen.ts';
-import type { RouterContext } from './router-context.ts';
 
-export type CreateAppRouterOptions = {
-  /** Defaults to the browser history; tests pass a memory history. */
-  history?: RouterHistory;
-};
+export type { CreateAppRouterOptions };
 
-/**
- * Creates the Javel router.
- *
- * Routes only declare navigation logic (guards, loaders, search params); the
- * application attaches the page components to them (see `apps/javel`).
- */
+/** Creates the Javel router; the application attaches the page components (see `apps/javel`). */
 export function createAppRouter(context: RouterContext, options: CreateAppRouterOptions = {}) {
-  return createRouter({
-    routeTree,
-    context,
-    ...options,
-    defaultPreload: 'intent',
-    // Quick loads keep the current page; slower ones show the page's skeleton,
-    // long enough not to flash.
-    defaultPendingMs: 150,
-    defaultPendingMinMs: 300,
-    // Loaders read from TanStack Query, which handles caching itself.
-    defaultPreloadStaleTime: 0,
-    scrollRestoration: true,
-  });
+  return createRouter(routeTree, context, options);
 }
 
 export type AppRouter = ReturnType<typeof createAppRouter>;

@@ -62,6 +62,9 @@
     },
     {
       "path": "./libs/auth/api"
+    },
+    {
+      "path": "./libs/shared/router"
     }
   ],
   "compilerOptions": {}

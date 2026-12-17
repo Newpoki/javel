@@ -64,10 +64,10 @@ describe('Javel application', () => {
     expect(screen.getByRole('navigation', { name: 'Navigation principale' })).toBeInTheDocument();
   });
 
-  it('sends signed-in users from the login page to the dashboard', async () => {
+  it('sends signed-in users from the login page where they were heading', async () => {
     signIn();
 
-    await renderAppAt('/login');
+    await renderAppAt('/login?redirect=%2Fdashboard');
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Tableau de bord' }),

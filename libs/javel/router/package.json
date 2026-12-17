@@ -11,6 +11,7 @@
     "@javel/auth-data": "workspace:*",
     "@javel/groceries-data": "workspace:*",
     "@javel/shared-data": "workspace:*",
+    "@javel/shared-router": "workspace:*",
     "@tanstack/react-router": "^1.171.0",
     "react": "^19.3.1"
   },
