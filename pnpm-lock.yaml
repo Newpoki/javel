@@ -144,6 +144,9 @@ importers:
       '@javel/auth-api':
         specifier: workspace:*
         version: link:../../libs/auth/api
+      '@javel/groceries-api':
+        specifier: workspace:*
+        version: link:../../libs/groceries/api
       '@javel/shared-db':
         specifier: workspace:*
         version: link:../../libs/shared/db

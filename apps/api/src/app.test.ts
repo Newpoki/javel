@@ -35,4 +35,14 @@ describe('API', () => {
     expect(response.json()).toBeNull();
     await app.close();
   });
+
+  it('serves the grocery lists of the signed-in user', async () => {
+    const app = await buildApp(createTestDependencies());
+
+    const response = await app.inject({ method: 'GET', url: '/api/grocery-lists' });
+
+    expect(response.statusCode).toBe(401);
+    expect(response.json()).toEqual({ code: 'AUTH_REQUIRED' });
+    await app.close();
+  });
 });

@@ -1,4 +1,5 @@
 import { createAuth } from '@javel/auth-api';
+import { createInMemoryGroceryRepository } from '@javel/groceries-api';
 import { memoryAdapter } from 'better-auth/adapters/memory';
 
 import type { AppDependencies } from './app.ts';
@@ -13,7 +14,7 @@ export const TEST_ENV_VARIABLES = {
   GOOGLE_CLIENT_SECRET: 'google-client-secret',
 };
 
-/** Dependencies of the API for tests: auth data is kept in memory. */
+/** Dependencies of the API for tests: every piece of data is kept in memory. */
 export function createTestDependencies(): AppDependencies {
   const env = parseEnv(TEST_ENV_VARIABLES);
   const auth = createAuth({
@@ -23,5 +24,5 @@ export function createTestDependencies(): AppDependencies {
     trustedOrigins: [env.WEB_ORIGIN],
     google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET },
   });
-  return { env, auth };
+  return { env, auth, groceryRepository: createInMemoryGroceryRepository() };
 }

@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { createAuth, prismaDatabase } from '@javel/auth-api';
+import { createPrismaGroceryRepository } from '@javel/groceries-api';
 import { createPrismaClient } from '@javel/shared-db';
 
 import { buildApp } from './app.ts';
@@ -23,7 +24,11 @@ const auth = createAuth({
   google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET },
 });
 
-const app = await buildApp({ env, auth });
+const app = await buildApp({
+  env,
+  auth,
+  groceryRepository: createPrismaGroceryRepository(prisma),
+});
 app.addHook('onClose', async () => {
   await prisma.$disconnect();
 });

@@ -13,6 +13,9 @@
       "path": "../../libs/shared/db/tsconfig.lib.json"
     },
     {
+      "path": "../../libs/groceries/api/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/auth/api/tsconfig.lib.json"
     }
   ]
