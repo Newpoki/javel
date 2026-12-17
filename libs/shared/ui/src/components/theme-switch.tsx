@@ -1,5 +1,4 @@
 import { useTranslation } from '@javel/shared-i18n';
-import { MoonIcon } from 'lucide-react';
 import { useId } from 'react';
 
 import { useTheme } from '../hooks/use-theme.ts';
@@ -20,10 +19,7 @@ export function ThemeSwitch() {
           setTheme(checked ? 'dark' : 'light');
         }}
       />
-      <Label htmlFor={id} className="flex items-center gap-2">
-        <MoonIcon className="size-4" aria-hidden />
-        {t('themeSwitch.label')}
-      </Label>
+      <Label htmlFor={id}>{t('themeSwitch.label')}</Label>
     </div>
   );
 }
