@@ -3,6 +3,12 @@
 # made by the CI with `pnpm deploy`. The command is set by compose.yaml.
 FROM node:24-slim
 
+# Prisma's migration engine links against OpenSSL: without it, Prisma cannot detect its version
+# and looks for an engine other than the one the CI installed.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends openssl \
+  && rm -rf /var/lib/apt/lists/*
+
 ENV NODE_ENV=production
 WORKDIR /app
 # ADD extracts the archive, keeping the symbolic links of the pnpm node_modules.
