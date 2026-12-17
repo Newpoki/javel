@@ -4,5 +4,8 @@
   },
   "themeSwitch": {
     "label": "Thème sombre"
+  },
+  "dialog": {
+    "close": "Fermer"
   }
 }

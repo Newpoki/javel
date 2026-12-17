@@ -4,5 +4,8 @@
   },
   "themeSwitch": {
     "label": "Dark theme"
+  },
+  "dialog": {
+    "close": "Close"
   }
 }
