@@ -2,7 +2,9 @@ export {
   fetchSession,
   sessionQueryOptions,
   useSession,
+  useSessionState,
   type Session,
+  type SessionState,
   type User,
 } from './lib/session.ts';
 export { SIGN_IN_CALLBACK_PATH, startGoogleSignIn, useSignInWithGoogle } from './lib/sign-in.ts';

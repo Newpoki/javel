@@ -38,3 +38,15 @@ export function useSession(): Session {
   const { data } = useQuery(sessionQueryOptions);
   return data ?? null;
 }
+
+export type SessionState = {
+  /** True until the first answer about the session arrives. */
+  isPending: boolean;
+  session: Session;
+};
+
+/** Current session along with whether it is still loading, to show placeholders meanwhile. */
+export function useSessionState(): SessionState {
+  const { data, isPending } = useQuery(sessionQueryOptions);
+  return { isPending, session: data ?? null };
+}
