@@ -1,6 +1,6 @@
-import { AppLayout } from './app-layout.tsx';
+import { Outlet } from '@javel/javel-router';
 
 /** Layout of the pages that require a signed-in user. */
 export function AuthenticatedLayout() {
-  return <AppLayout />;
+  return <Outlet />;
 }

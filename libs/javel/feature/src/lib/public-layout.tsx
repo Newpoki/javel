@@ -1,6 +1,6 @@
-import { AppLayout } from './app-layout.tsx';
+import { Outlet } from '@javel/javel-router';
 
 /** Layout of the pages reachable without being signed in. */
 export function PublicLayout() {
-  return <AppLayout />;
+  return <Outlet />;
 }
