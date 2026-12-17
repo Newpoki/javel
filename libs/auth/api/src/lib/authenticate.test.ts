@@ -29,11 +29,12 @@ describe('createAuthenticate', () => {
 
   it('returns the user of the session read from the request headers', async () => {
     const getSession = vi.fn<SessionReader['api']['getSession']>(async ({ headers }) =>
-      headers.get('cookie') === 'session=valid' ? { user: { id: 'user-1' } } : null,
+      headers.get('cookie') === 'session=valid' ? { user: { id: 'user-1', isAdmin: true } } : null,
     );
 
     expect(await whoAmI({ api: { getSession } }, { cookie: 'session=valid' })).toEqual({
       id: 'user-1',
+      isAdmin: true,
     });
   });
 });

@@ -26,6 +26,25 @@ describe('API', () => {
     await app.close();
   });
 
+  it('allows every web application origin', async () => {
+    const app = await buildApp(createTestDependencies());
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/health',
+      headers: { origin: 'http://localhost:4203' },
+    });
+    const other = await app.inject({
+      method: 'GET',
+      url: '/api/health',
+      headers: { origin: 'https://evil.example' },
+    });
+
+    expect(response.headers['access-control-allow-origin']).toBe('http://localhost:4203');
+    expect(other.headers['access-control-allow-origin']).toBeUndefined();
+    await app.close();
+  });
+
   it('serves the auth endpoints', async () => {
     const app = await buildApp(createTestDependencies());
 

@@ -9,9 +9,43 @@ describe('parseEnv', () => {
       NODE_ENV: 'development',
       HOST: 'localhost',
       PORT: 3000,
-      WEB_ORIGIN: 'http://localhost:4200',
+      WEB_ORIGINS: [
+        'http://localhost:4200',
+        'http://localhost:4201',
+        'http://localhost:4202',
+        'http://localhost:4203',
+      ],
+      ADMIN_EMAILS: [],
       BETTER_AUTH_URL: 'http://localhost:4200',
     });
+    expect(parseEnv(required).AUTH_COOKIE_DOMAIN).toBeUndefined();
+  });
+
+  it('reads the production setup of the applications on subdomains', () => {
+    expect(
+      parseEnv({
+        ...TEST_ENV_VARIABLES,
+        WEB_ORIGINS: 'https://example.com, https://groceries.example.com',
+        AUTH_COOKIE_DOMAIN: '.example.com',
+        ADMIN_EMAILS: 'ada@example.com,',
+      }),
+    ).toMatchObject({
+      WEB_ORIGINS: ['https://example.com', 'https://groceries.example.com'],
+      AUTH_COOKIE_DOMAIN: '.example.com',
+      ADMIN_EMAILS: ['ada@example.com'],
+    });
+  });
+
+  it('treats an empty cookie domain as unset', () => {
+    expect(parseEnv({ ...TEST_ENV_VARIABLES, AUTH_COOKIE_DOMAIN: '' }).AUTH_COOKIE_DOMAIN).toBe(
+      undefined,
+    );
+  });
+
+  it('rejects an origin that is not a URL', () => {
+    expect(() => parseEnv({ ...TEST_ENV_VARIABLES, WEB_ORIGINS: 'example.com' })).toThrow(
+      /WEB_ORIGINS/,
+    );
   });
 
   it('rejects invalid values with a readable message', () => {

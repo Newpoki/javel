@@ -21,7 +21,9 @@ export function createTestDependencies(): AppDependencies {
     database: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.BETTER_AUTH_URL,
-    trustedOrigins: [env.WEB_ORIGIN],
+    trustedOrigins: env.WEB_ORIGINS,
+    cookieDomain: env.AUTH_COOKIE_DOMAIN,
+    adminEmails: env.ADMIN_EMAILS,
     google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET },
   });
   return { env, auth, groceryRepository: createInMemoryGroceryRepository() };

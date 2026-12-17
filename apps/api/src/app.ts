@@ -33,7 +33,7 @@ export async function buildApp({
   app.setSerializerCompiler(serializerCompiler);
 
   await app.register(helmet);
-  await app.register(cors, { origin: env.WEB_ORIGIN, credentials: true });
+  await app.register(cors, { origin: [...env.WEB_ORIGINS], credentials: true });
 
   await app.register(authRoutes, { auth });
   await app.register(groceryRoutes, {
