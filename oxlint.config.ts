@@ -27,7 +27,7 @@ const depConstraints = [
 ];
 
 export default defineConfig({
-  jsPlugins: ['@nx/oxlint/boundaries-plugin'],
+  jsPlugins: ['@nx/oxlint/boundaries-plugin', 'eslint-plugin-i18next'],
   plugins: ['typescript', 'unicorn', 'oxc', 'import', 'promise', 'node'],
   categories: {
     correctness: 'error',
@@ -43,6 +43,15 @@ export default defineConfig({
     es2024: true,
   },
   ignorePatterns: ['**/dist/**', '**/coverage/**', '**/*.gen.ts', '**/generated/**'],
+  overrides: [
+    {
+      // Tests may render literal fixtures.
+      files: ['**/*.spec.ts', '**/*.spec.tsx', '**/*.test.ts', '**/*.test.tsx'],
+      rules: {
+        'i18next/no-literal-string': 'off',
+      },
+    },
+  ],
   rules: {
     // Monorepo architecture.
     '@nx/enforce-module-boundaries': [
@@ -51,6 +60,19 @@ export default defineConfig({
         enforceBuildableLibDependency: true,
         banTransitiveDependencies: true,
         depConstraints,
+      },
+    ],
+
+    // Every text shown to users must go through i18n: no literal strings in JSX
+    // text nor in user-facing attributes.
+    'i18next/no-literal-string': [
+      'error',
+      {
+        mode: 'jsx-only',
+        // Only attributes rendered to users are checked; technical ones (className, variant…) are not.
+        'jsx-attributes': {
+          exclude: ['^(?!(aria-label|aria-description|title|alt|placeholder|label)$).*$'],
+        },
       },
     ],
 
