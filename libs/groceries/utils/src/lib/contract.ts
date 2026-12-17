@@ -38,6 +38,8 @@ export const groceryListSummarySchema = z.object({
   name: z.string(),
   /** Products currently in the list, checked or not. */
   productCount: z.number().int().nonnegative(),
+  /** Products of the list already in the cart. */
+  checkedCount: z.number().int().nonnegative(),
 });
 export type GroceryListSummary = z.infer<typeof groceryListSummarySchema>;
 

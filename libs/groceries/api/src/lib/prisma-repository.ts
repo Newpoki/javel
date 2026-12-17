@@ -72,12 +72,28 @@ export function createPrismaGroceryRepository(prisma: PrismaClient): GroceryRepo
       });
       const page = lists.slice(0, limit);
       const last = page.at(-1);
+      // A relation is counted once per select: the checked products need their own query.
+      const checked = await prisma.groceryProduct.groupBy({
+        by: ['groceryListId'],
+        where: {
+          groceryListId: { in: page.map((list) => list.id) },
+          inList: true,
+          checkedAt: { not: null },
+        },
+        // oxlint-disable-next-line no-underscore-dangle -- name given by Prisma.
+        _count: { _all: true },
+      });
+      const checkedCounts = new Map(
+        // oxlint-disable-next-line no-underscore-dangle -- name given by Prisma.
+        checked.map((group) => [group.groceryListId, group._count._all]),
+      );
       return {
         items: page.map((list) => ({
           id: list.id,
           name: list.name,
           // oxlint-disable-next-line no-underscore-dangle -- name given by Prisma.
           productCount: list._count.products,
+          checkedCount: checkedCounts.get(list.id) ?? 0,
         })),
         nextCursor: lists.length > limit && last !== undefined ? encodeCursor(last) : null,
       };
@@ -88,7 +104,7 @@ export function createPrismaGroceryRepository(prisma: PrismaClient): GroceryRepo
         data: { name, ownerId: userId },
         select: { id: true, name: true },
       });
-      return { ...list, productCount: 0 };
+      return { ...list, productCount: 0, checkedCount: 0 };
     },
 
     getGroceryList: detail,

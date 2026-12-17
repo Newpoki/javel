@@ -158,7 +158,10 @@ describe('grocery list routes', () => {
       url: '/api/grocery-lists',
       headers: { 'x-user': 'ada' },
     });
-    expect(lists.json<GroceryListPage>().items[0]?.productCount).toBe(2);
+    expect(lists.json<GroceryListPage>().items[0]).toMatchObject({
+      productCount: 2,
+      checkedCount: 1,
+    });
   });
 
   it('checks and unchecks a product of the list only', async () => {

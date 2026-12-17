@@ -64,13 +64,17 @@ export function createInMemoryGroceryRepository({
       const page = visible.slice(0, limit);
       const last = page.at(-1);
       return {
-        items: page.map((list) => ({
-          id: list.id,
-          name: list.name,
-          productCount: products.filter(
+        items: page.map((list) => {
+          const inList = products.filter(
             (product) => product.groceryListId === list.id && product.inList,
-          ).length,
-        })),
+          );
+          return {
+            id: list.id,
+            name: list.name,
+            productCount: inList.length,
+            checkedCount: inList.filter((product) => product.checkedAt !== null).length,
+          };
+        }),
         nextCursor: visible.length > limit && last !== undefined ? encodeCursor(last) : null,
       };
     },
@@ -78,7 +82,7 @@ export function createInMemoryGroceryRepository({
     async createGroceryList(userId, name) {
       const list = { id: nextId('list'), name, ownerId: userId, createdAt: now() };
       lists.push(list);
-      return { id: list.id, name: list.name, productCount: 0 };
+      return { id: list.id, name: list.name, productCount: 0, checkedCount: 0 };
     },
 
     async getGroceryList(userId, groceryListId) {
