@@ -47,6 +47,16 @@ describe('GroceryListPage', () => {
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   });
 
+  it('goes back to the lists from the arrow beside the title', async () => {
+    await openList([product('Milk')]);
+
+    await userEvent.click(screen.getByRole('link', { name: fr.list.back }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: fr.lists.title }),
+    ).toBeInTheDocument();
+  });
+
   it('congratulates once every product is in the cart', async () => {
     await openList([product('Milk'), product('Bread', { checked: true })]);
     expect(screen.queryByRole('heading', { name: fr.list.done.title })).not.toBeInTheDocument();

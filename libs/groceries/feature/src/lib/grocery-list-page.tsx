@@ -1,6 +1,7 @@
 import { useGroceryList, useSetProductChecked } from '@javel/groceries-data';
-import { getRouteApi } from '@javel/javel-router';
+import { getRouteApi, Link } from '@javel/javel-router';
 import { useTranslation } from '@javel/shared-i18n';
+import { Button } from '@javel/shared-ui/components/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
 import {
   Collapsible,
@@ -9,7 +10,13 @@ import {
 } from '@javel/shared-ui/components/collapsible';
 import { FloatingActionButton } from '@javel/shared-ui/components/floating-action-button';
 import { toast } from '@javel/shared-ui/components/sonner';
-import { ChevronDownIcon, PartyPopperIcon, PlusIcon, ShoppingCartIcon } from 'lucide-react';
+import {
+  ArrowLeftIcon,
+  ChevronDownIcon,
+  PartyPopperIcon,
+  PlusIcon,
+  ShoppingCartIcon,
+} from 'lucide-react';
 import { useState } from 'react';
 
 import { AddProductsDrawer } from './add-products-drawer.tsx';
@@ -46,7 +53,14 @@ export function GroceryListPage() {
 
   return (
     <div className="flex flex-col gap-6 pb-24">
-      <h1 className="text-2xl font-semibold break-words">{list.name}</h1>
+      <div className="flex items-start gap-1">
+        <Button variant="ghost" size="icon-lg" className="-ml-2 shrink-0" asChild>
+          <Link to="/groceries" aria-label={t('list.back')}>
+            <ArrowLeftIcon aria-hidden />
+          </Link>
+        </Button>
+        <h1 className="min-w-0 flex-1 text-2xl font-semibold break-words">{list.name}</h1>
+      </div>
 
       {products.length === 0 ? (
         <Card className="items-center text-center">

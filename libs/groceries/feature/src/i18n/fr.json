@@ -36,7 +36,8 @@
     "done": {
       "title": "Terminé !",
       "description": "Ajoutez d’autres produits ou passez en caisse."
-    }
+    },
+    "back": "Retour aux listes"
   },
   "add": {
     "title": "Ajouter des produits",

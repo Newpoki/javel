@@ -36,7 +36,8 @@
     "done": {
       "title": "Done!",
       "description": "Add more products or go to checkout."
-    }
+    },
+    "back": "Back to the lists"
   },
   "add": {
     "title": "Add products",
