@@ -1,6 +1,7 @@
 export {
   createGroceryList,
   deleteGroceryList,
+  deleteGroceryProduct,
   fetchGroceryList,
   fetchGroceryListsPage,
   renameGroceryList,
@@ -11,6 +12,7 @@ export {
 export {
   useCreateGroceryList,
   useDeleteGroceryList,
+  useDeleteGroceryProduct,
   useRenameGroceryList,
   useSaveGroceryProducts,
   useSetAllProductsChecked,

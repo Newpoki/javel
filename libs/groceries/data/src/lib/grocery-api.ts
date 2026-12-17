@@ -69,6 +69,15 @@ export async function saveGroceryProducts(
   return groceryListDetailSchema.parse(response.data);
 }
 
+export async function deleteGroceryProduct(
+  groceryListId: string,
+  productId: string,
+): Promise<void> {
+  await httpClient.delete(
+    `/grocery-lists/${encodeURIComponent(groceryListId)}/products/${encodeURIComponent(productId)}`,
+  );
+}
+
 export async function setProductChecked(
   groceryListId: string,
   productId: string,

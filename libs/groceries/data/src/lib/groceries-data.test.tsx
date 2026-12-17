@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { createGroceryMocks, mockGroceryList } from '../mocks/handlers.ts';
 import {
   useDeleteGroceryList,
+  useDeleteGroceryProduct,
   useRenameGroceryList,
   useSaveGroceryProducts,
   useSetAllProductsChecked,
@@ -139,6 +140,39 @@ describe('grocery lists data', () => {
     );
 
     expect(detail(queryClient)?.products[0]?.checked).toBe(false);
+  });
+
+  it('deletes a product for good before the API answers', async () => {
+    const { mocks, queryClient, wrapper } = setup({ lists: [weekend] });
+    await queryClient.fetchQuery(groceryListQueryOptions(weekend.id));
+
+    const { result } = renderHook(() => useDeleteGroceryProduct(weekend.id), { wrapper });
+    act(() => {
+      result.current.mutate('milk');
+    });
+
+    await waitFor(() => {
+      expect(detail(queryClient)?.products.map((product) => product.id)).toEqual(['eggs']);
+    });
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+    expect(mocks.lists[0]?.products.map((product) => product.id)).toEqual(['eggs']);
+  });
+
+  it('restores the product when deleting it fails', async () => {
+    const { queryClient, wrapper } = setup({ lists: [weekend] });
+    await queryClient.fetchQuery(groceryListQueryOptions(weekend.id));
+    server.use(
+      http.delete('/api/grocery-lists/:id/products/:productId', () =>
+        HttpResponse.json({ code: 'PRODUCT_NOT_FOUND' }, { status: 404 }),
+      ),
+    );
+
+    const { result } = renderHook(() => useDeleteGroceryProduct(weekend.id), { wrapper });
+    await act(() => result.current.mutateAsync('milk').catch(() => undefined));
+
+    expect(detail(queryClient)?.products.map((product) => product.id)).toEqual(['milk', 'eggs']);
   });
 
   it('renames a list and caches the result', async () => {

@@ -118,6 +118,16 @@ export function createGroceryMocks({
       return HttpResponse.json(list);
     }),
 
+    http.delete('/api/grocery-lists/:groceryListId/products/:productId', ({ params }) => {
+      const products = find(params['groceryListId'])?.products;
+      const index = products?.findIndex((product) => product.id === params['productId']) ?? -1;
+      if (products === undefined || index === -1) {
+        return HttpResponse.json({ code: 'PRODUCT_NOT_FOUND' }, { status: 404 });
+      }
+      products.splice(index, 1);
+      return new HttpResponse(null, { status: 204 });
+    }),
+
     http.patch(
       '/api/grocery-lists/:groceryListId/products/:productId',
       async ({ params, request }) => {

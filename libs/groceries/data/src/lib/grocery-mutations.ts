@@ -4,6 +4,7 @@ import { useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-
 import {
   createGroceryList,
   deleteGroceryList,
+  deleteGroceryProduct,
   renameGroceryList,
   saveGroceryProducts,
   setAllProductsChecked,
@@ -110,6 +111,33 @@ export function useSaveGroceryProducts(groceryListId: string) {
       queryClient.setQueryData(groceryKeys.list(groceryListId), list);
       await queryClient.invalidateQueries({ queryKey: groceryKeys.lists() });
     },
+  });
+}
+
+/** Deletes a product from a list for good, removing it before the API confirms it. */
+export function useDeleteGroceryProduct(groceryListId: string) {
+  const queryClient = useQueryClient();
+  const queryKey = groceryKeys.list(groceryListId);
+
+  return useMutation({
+    mutationFn: (productId: string) => deleteGroceryProduct(groceryListId, productId),
+    onMutate: async (productId) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<GroceryListDetail>(queryKey);
+      queryClient.setQueryData<GroceryListDetail>(queryKey, (list) =>
+        list === undefined
+          ? list
+          : { ...list, products: list.products.filter((product) => product.id !== productId) },
+      );
+      return { previous };
+    },
+    onError: (_error, _productId, context) => {
+      if (context?.previous !== undefined) {
+        queryClient.setQueryData(queryKey, context.previous);
+      }
+    },
+    // The lists show how many products each one has.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: groceryKeys.lists() }),
   });
 }
 
