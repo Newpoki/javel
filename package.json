@@ -13,7 +13,9 @@
     "build": "nx run-many -t build",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
-    "graph": "nx graph"
+    "graph": "nx graph",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down"
   },
   "dependencies": {
     "react": "^19.0.0",
