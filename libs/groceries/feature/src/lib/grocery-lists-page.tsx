@@ -1,8 +1,64 @@
+import { useGroceryLists } from '@javel/groceries-data';
+import { Link } from '@javel/javel-router';
 import { useTranslation } from '@javel/shared-i18n';
+import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
+import { FloatingActionButton } from '@javel/shared-ui/components/floating-action-button';
+import { useOnVisible } from '@javel/shared-ui/hooks/use-on-visible';
+import { PlusIcon, ShoppingBasketIcon } from 'lucide-react';
 
-/** The grocery lists the user can access. */
+import { GroceryListCard, GroceryListCardSkeleton } from './grocery-list-card.tsx';
+
+/** Placeholders shown at the end of the lists while the next page loads. */
+const NEXT_PAGE_PLACEHOLDERS = ['first', 'second'] as const;
+
+/** The grocery lists the user can access, newest first, loaded as the user scrolls. */
 export function GroceryListsPage() {
   const { t } = useTranslation('groceries');
+  const { data, fetchNextPage, hasNextPage, isFetchingNextPage } = useGroceryLists();
+  const lists = data.pages.flatMap((page) => page.items);
+  const endOfList = useOnVisible(
+    () => {
+      void fetchNextPage();
+    },
+    { enabled: hasNextPage && !isFetchingNextPage },
+  );
 
-  return <h1 className="text-2xl font-semibold">{t('lists.title')}</h1>;
+  return (
+    <div className="flex flex-col gap-6 pb-24">
+      <h1 className="text-2xl font-semibold">{t('lists.title')}</h1>
+
+      {lists.length === 0 ? (
+        <Card className="items-center text-center">
+          <ShoppingBasketIcon className="size-10 text-muted-foreground" aria-hidden />
+          <CardHeader className="w-full">
+            <CardTitle>
+              <h2>{t('lists.empty.title')}</h2>
+            </CardTitle>
+            <CardDescription>{t('lists.empty.description')}</CardDescription>
+          </CardHeader>
+        </Card>
+      ) : (
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {lists.map((list) => (
+            <li key={list.id}>
+              <GroceryListCard list={list} />
+            </li>
+          ))}
+          {isFetchingNextPage &&
+            NEXT_PAGE_PLACEHOLDERS.map((key) => (
+              <li key={key} aria-hidden>
+                <GroceryListCardSkeleton />
+              </li>
+            ))}
+        </ul>
+      )}
+      <div ref={endOfList} aria-hidden />
+
+      <FloatingActionButton asChild>
+        <Link to="/groceries/new" aria-label={t('lists.create')}>
+          <PlusIcon aria-hidden />
+        </Link>
+      </FloatingActionButton>
+    </div>
+  );
 }

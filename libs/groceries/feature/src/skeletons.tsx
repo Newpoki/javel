@@ -1,10 +1,21 @@
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 
+import { GroceryListCardSkeleton } from './lib/grocery-list-card.tsx';
+
+const LIST_PLACEHOLDERS = ['first', 'second', 'third', 'fourth'] as const;
+
 /** Placeholder of the grocery lists page while it loads. */
 export function GroceryListsPageSkeleton() {
   return (
-    <div className="flex flex-col gap-6" aria-busy="true">
+    <div className="flex flex-col gap-6 pb-24" aria-busy="true">
       <Skeleton className="h-8 w-56" />
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {LIST_PLACEHOLDERS.map((key) => (
+          <li key={key}>
+            <GroceryListCardSkeleton />
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

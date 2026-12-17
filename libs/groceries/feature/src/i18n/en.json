@@ -1,6 +1,13 @@
 {
   "lists": {
-    "title": "Grocery lists"
+    "title": "Grocery lists",
+    "create": "Create a list",
+    "productCount_one": "{{count}} product",
+    "productCount_other": "{{count}} products",
+    "empty": {
+      "title": "No list yet",
+      "description": "Tap the + button at the bottom right to create your first grocery list."
+    }
   },
   "new": {
     "title": "New list"

@@ -71,3 +71,32 @@ export async function renderGroceriesAt(
   );
   return { router, queryClient };
 }
+
+const visibilityCallbacks = new Set<IntersectionObserverCallback>();
+
+/** Stands in for jsdom's missing IntersectionObserver; see {@link scrollToEnd}. */
+export function installIntersectionObserver(): void {
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      readonly #callback: IntersectionObserverCallback;
+      constructor(callback: IntersectionObserverCallback) {
+        this.#callback = callback;
+      }
+      observe() {
+        visibilityCallbacks.add(this.#callback);
+      }
+      disconnect() {
+        visibilityCallbacks.delete(this.#callback);
+      }
+    },
+  );
+}
+
+/** Makes every watched element visible, as when scrolling to the end of a page. */
+export function scrollToEnd(): void {
+  for (const callback of visibilityCallbacks) {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only these fields are read.
+    callback([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver);
+  }
+}
