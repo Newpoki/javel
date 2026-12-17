@@ -73,7 +73,7 @@ libs/
   auth/feature/      Login page, sign-out button
   auth/data/         Session queries, sign-in/out mutations, MSW mocks
   auth/api/          Better Auth configuration and Fastify routes
-  home|dashboard|groceries|sw-coupon/feature/   Pages
+  home|dashboard|groceries|sw-coupon|settings/feature/   Pages
 ```
 
 Code is grouped by **scope** (a business domain, or `shared`), then split by **type**, following
