@@ -18,7 +18,7 @@ import {
 import { toast } from '@javel/shared-ui/components/sonner';
 import { cn } from '@javel/shared-utils';
 import { CheckIcon, PlusIcon } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 
 import { DeleteProductButton } from './product-row.tsx';
 
@@ -42,13 +42,15 @@ export type AddProductsDrawerProps = {
  */
 export function AddProductsDrawer({ list, open, onOpenChange }: AddProductsDrawerProps) {
   const { t } = useTranslation('groceries');
+  const search = useRef<HTMLInputElement>(null);
 
   return (
-    // The search field, its first field, is focused on opening.
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange} autoFocus>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent
         showCloseButton={false}
         dismissible={false}
+        // Once the drawer has slid in: the keyboard would otherwise open over it.
+        initialFocus={search}
         drawerClassName="h-dvh data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:max-h-none data-[vaul-drawer-direction=bottom]:rounded-none"
         dialogClassName="flex h-[min(44rem,85dvh)] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg"
       >
@@ -59,6 +61,7 @@ export function AddProductsDrawer({ list, open, onOpenChange }: AddProductsDrawe
         {/* Mounted only while open, so every opening starts from the saved list. */}
         <ProductPicker
           list={list}
+          search={search}
           onSaved={() => {
             onOpenChange(false);
           }}
@@ -68,11 +71,17 @@ export function AddProductsDrawer({ list, open, onOpenChange }: AddProductsDrawe
   );
 }
 
-function ProductPicker({ list, onSaved }: { list: GroceryListDetail; onSaved: () => void }) {
+type ProductPickerProps = {
+  list: GroceryListDetail;
+  /** The search field, focused once the drawer is open and after adding a product. */
+  search: RefObject<HTMLInputElement | null>;
+  onSaved: () => void;
+};
+
+function ProductPicker({ list, search, onSaved }: ProductPickerProps) {
   const { t } = useTranslation('groceries');
   const save = useSaveGroceryProducts(list.id);
   const deleteProduct = useDeleteGroceryProduct(list.id);
-  const search = useRef<HTMLInputElement>(null);
   // Products already saved, which a bin deletes through the API.
   const [productIds] = useState(
     () => new Map(list.products.map(({ id, label }) => [productLabelKey(label), id])),

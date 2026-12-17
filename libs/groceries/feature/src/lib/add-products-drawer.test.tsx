@@ -1,6 +1,6 @@
 import { createGroceryMocks, mockGroceryList } from '@javel/groceries-data/mocks';
 import type { GroceryProduct } from '@javel/groceries-utils';
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
@@ -48,12 +48,15 @@ describe('AddProductsDrawer', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('focuses the search field on opening', async () => {
+  it('focuses the search field once the drawer has slid in, not before', async () => {
     const { drawer } = await openDrawer([product('Milk', true)]);
+    const search = within(drawer).getByRole('searchbox');
 
-    await vi.waitFor(() => {
-      expect(within(drawer).getByRole('searchbox')).toHaveFocus();
-    });
+    // Focusing it earlier opens the phone's keyboard while the drawer moves, over it.
+    expect(search).not.toHaveFocus();
+    fireEvent.animationEnd(drawer);
+
+    expect(search).toHaveFocus();
   });
 
   it('closes with "Done" only: no close button, Escape keeps it open', async () => {
