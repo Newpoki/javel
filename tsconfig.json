@@ -29,6 +29,9 @@
     },
     {
       "path": "./libs/groceries/feature"
+    },
+    {
+      "path": "./libs/sw-coupon/feature"
     }
   ],
   "compilerOptions": {}
