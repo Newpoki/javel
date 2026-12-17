@@ -31,6 +31,20 @@
       "description": "Tap the + button at the bottom right to add products to this list."
     },
     "showChecked": "({{count}}) Show checked items",
-    "checkFailed": "The product could not be updated. Please try again."
+    "checkFailed": "The product could not be updated. Please try again.",
+    "addProducts": "Add products"
+  },
+  "add": {
+    "title": "Add products",
+    "description": "Select the products of the list, then confirm.",
+    "close": "Close",
+    "searchLabel": "Search or add a product",
+    "searchPlaceholder": "Search for a product",
+    "suggestion": "Add “{{label}}”",
+    "remove": "Remove {{label}}",
+    "hint": "Type the name of a product to add it to the list.",
+    "done": "Done",
+    "saved": "List updated",
+    "failed": "The list could not be updated. Please try again."
   }
 }

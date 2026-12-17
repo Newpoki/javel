@@ -7,22 +7,27 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@javel/shared-ui/components/collapsible';
+import { FloatingActionButton } from '@javel/shared-ui/components/floating-action-button';
 import { toast } from '@javel/shared-ui/components/sonner';
-import { ChevronDownIcon, ShoppingCartIcon } from 'lucide-react';
+import { ChevronDownIcon, PlusIcon, ShoppingCartIcon } from 'lucide-react';
+import { useState } from 'react';
 
+import { AddProductsDrawer } from './add-products-drawer.tsx';
 import { ProductRow } from './product-row.tsx';
 
 const route = getRouteApi('/_authenticated/groceries/$groceryListId');
 
 /**
  * A grocery list: the products still to buy, then, folded away, those already
- * in the cart. Tapping a product moves it from one part to the other.
+ * in the cart. Tapping a product moves it from one part to the other; the
+ * floating button opens the drawer adding products.
  */
 export function GroceryListPage() {
   const { t } = useTranslation('groceries');
   const { groceryListId } = route.useParams();
   const list = useGroceryList(groceryListId);
   const setChecked = useSetProductChecked(groceryListId);
+  const [adding, setAdding] = useState(false);
 
   const products = list.products.filter((product) => product.inList);
   const toBuy = products.filter((product) => !product.checked);
@@ -93,6 +98,16 @@ export function GroceryListPage() {
           </CollapsibleContent>
         </Collapsible>
       )}
+
+      <FloatingActionButton
+        aria-label={t('list.addProducts')}
+        onClick={() => {
+          setAdding(true);
+        }}
+      >
+        <PlusIcon aria-hidden />
+      </FloatingActionButton>
+      <AddProductsDrawer list={list} open={adding} onOpenChange={setAdding} />
     </div>
   );
 }
