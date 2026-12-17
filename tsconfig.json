@@ -26,6 +26,9 @@
     },
     {
       "path": "./libs/dashboard/feature"
+    },
+    {
+      "path": "./libs/groceries/feature"
     }
   ],
   "compilerOptions": {}

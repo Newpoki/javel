@@ -139,6 +139,18 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1
 
+  libs/groceries/feature:
+    dependencies:
+      '@javel/shared-i18n':
+        specifier: workspace:*
+        version: link:../../shared/i18n
+      '@javel/shared-ui':
+        specifier: workspace:*
+        version: link:../../shared/ui
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+
   libs/home/feature:
     dependencies:
       '@javel/shared-i18n':
