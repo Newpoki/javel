@@ -1,0 +1,33 @@
+import type { User } from '@javel/auth-data';
+import { Avatar, AvatarFallback, AvatarImage } from '@javel/shared-ui/components/avatar';
+import { cn } from '@javel/shared-utils';
+
+/** Up to two initials, shown while the avatar loads or when there is none. */
+function initials(name: string): string {
+  return name
+    .split(/\s+/u)
+    .filter((part) => part !== '')
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join('')
+    .toLocaleUpperCase();
+}
+
+export type UserIdentityProps = {
+  user: User;
+  className?: string;
+};
+
+/** Avatar of the user's Google account next to their full name. */
+export function UserIdentity({ user, className }: UserIdentityProps) {
+  return (
+    <span className={cn('flex min-w-0 items-center gap-2', className)}>
+      <Avatar>
+        {/* Google serves profile pictures only without a referrer. */}
+        <AvatarImage src={user.image ?? undefined} alt="" referrerPolicy="no-referrer" />
+        <AvatarFallback>{initials(user.name)}</AvatarFallback>
+      </Avatar>
+      <span className="truncate font-medium">{user.name}</span>
+    </span>
+  );
+}
