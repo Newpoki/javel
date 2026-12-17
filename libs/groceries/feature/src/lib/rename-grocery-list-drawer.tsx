@@ -2,14 +2,14 @@ import { useRenameGroceryList } from '@javel/groceries-data';
 import { GROCERY_LIST_NAME_MAX_LENGTH, renameGroceryListBodySchema } from '@javel/groceries-utils';
 import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
-import {
-  Drawer,
-  DrawerContent,
-  DrawerHeader,
-  DrawerTitle,
-} from '@javel/shared-ui/components/drawer';
 import { Field, FieldError, FieldLabel } from '@javel/shared-ui/components/field';
 import { Input } from '@javel/shared-ui/components/input';
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from '@javel/shared-ui/components/responsive-dialog';
 import { toast } from '@javel/shared-ui/components/sonner';
 import { useForm } from '@tanstack/react-form';
 import { useId } from 'react';
@@ -33,12 +33,12 @@ export function RenameGroceryListDrawer({
 
   return (
     // Focuses the first field on opening: the name, ready to edit.
-    <Drawer open={open} onOpenChange={onOpenChange} autoFocus>
-      <DrawerContent>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange} autoFocus>
+      <ResponsiveDialogContent dialogClassName="gap-0 p-0">
         <div className="mx-auto flex w-full max-w-md flex-col">
-          <DrawerHeader>
-            <DrawerTitle>{t('rename.title')}</DrawerTitle>
-          </DrawerHeader>
+          <ResponsiveDialogHeader className="p-4">
+            <ResponsiveDialogTitle>{t('rename.title')}</ResponsiveDialogTitle>
+          </ResponsiveDialogHeader>
           {/* Mounted only while open, so every opening starts from the current name. */}
           <RenameForm
             list={list}
@@ -47,8 +47,8 @@ export function RenameGroceryListDrawer({
             }}
           />
         </div>
-      </DrawerContent>
-    </Drawer>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   );
 }
 

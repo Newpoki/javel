@@ -3,14 +3,14 @@ import { Link } from '@javel/javel-router';
 import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
 import { Card, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
-import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHeader,
-  DrawerTitle,
-} from '@javel/shared-ui/components/drawer';
 import { Progress } from '@javel/shared-ui/components/progress';
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from '@javel/shared-ui/components/responsive-dialog';
 import { Separator } from '@javel/shared-ui/components/separator';
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { EllipsisVerticalIcon, PencilIcon, Trash2Icon } from 'lucide-react';
@@ -99,13 +99,17 @@ function GroceryListCardMenu({ list }: { list: GroceryListSummary }) {
         <EllipsisVerticalIcon aria-hidden />
       </Button>
 
-      <Drawer open={open} onOpenChange={setOpen}>
-        <DrawerContent>
+      <ResponsiveDialog open={open} onOpenChange={setOpen}>
+        <ResponsiveDialogContent dialogClassName="gap-0 p-0 pt-6">
           <div className="mx-auto flex w-full max-w-md flex-col pb-[env(safe-area-inset-bottom)]">
-            <DrawerHeader className="sr-only">
-              <DrawerTitle>{t('lists.menu.title', { name: list.name })}</DrawerTitle>
-              <DrawerDescription>{t('lists.menu.description')}</DrawerDescription>
-            </DrawerHeader>
+            <ResponsiveDialogHeader className="sr-only">
+              <ResponsiveDialogTitle>
+                {t('lists.menu.title', { name: list.name })}
+              </ResponsiveDialogTitle>
+              <ResponsiveDialogDescription>
+                {t('lists.menu.description')}
+              </ResponsiveDialogDescription>
+            </ResponsiveDialogHeader>
             <section className="p-2">
               <Button
                 variant="ghost"
@@ -130,8 +134,8 @@ function GroceryListCardMenu({ list }: { list: GroceryListSummary }) {
               </Button>
             </section>
           </div>
-        </DrawerContent>
-      </Drawer>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
 
       <RenameGroceryListDrawer list={list} open={renaming} onOpenChange={setRenaming} />
       <DeleteGroceryListDialog list={list} open={deleting} onOpenChange={setDeleting} />

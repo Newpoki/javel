@@ -7,16 +7,16 @@ import {
 } from '@javel/groceries-utils';
 import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
-import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHeader,
-  DrawerTitle,
-} from '@javel/shared-ui/components/drawer';
 import { FloatingActionButton } from '@javel/shared-ui/components/floating-action-button';
 import { Input } from '@javel/shared-ui/components/input';
+import {
+  ResponsiveDialog,
+  ResponsiveDialogClose,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from '@javel/shared-ui/components/responsive-dialog';
 import { toast } from '@javel/shared-ui/components/sonner';
 import { cn } from '@javel/shared-utils';
 import { CheckIcon, PlusIcon, Trash2Icon, XIcon } from 'lucide-react';
@@ -43,12 +43,17 @@ export function AddProductsDrawer({ list, open, onOpenChange }: AddProductsDrawe
   const { t } = useTranslation('groceries');
 
   return (
-    <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="h-dvh data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:max-h-none data-[vaul-drawer-direction=bottom]:rounded-none">
-        <DrawerHeader className="sr-only">
-          <DrawerTitle>{t('add.title')}</DrawerTitle>
-          <DrawerDescription>{t('add.description')}</DrawerDescription>
-        </DrawerHeader>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+      <ResponsiveDialogContent
+        // Its own close button sits beside the search field.
+        showCloseButton={false}
+        drawerClassName="h-dvh data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:max-h-none data-[vaul-drawer-direction=bottom]:rounded-none"
+        dialogClassName="flex h-[min(44rem,85dvh)] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg"
+      >
+        <ResponsiveDialogHeader className="sr-only">
+          <ResponsiveDialogTitle>{t('add.title')}</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>{t('add.description')}</ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
         {/* Mounted only while open, so every opening starts from the saved list. */}
         <ProductPicker
           list={list}
@@ -56,8 +61,8 @@ export function AddProductsDrawer({ list, open, onOpenChange }: AddProductsDrawe
             onOpenChange(false);
           }}
         />
-      </DrawerContent>
-    </Drawer>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   );
 }
 
@@ -120,11 +125,11 @@ function ProductPicker({ list, onSaved }: { list: GroceryListDetail; onSaved: ()
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-2 border-b p-4">
-        <DrawerClose asChild>
+        <ResponsiveDialogClose asChild>
           <Button variant="ghost" size="icon" aria-label={t('add.close')}>
             <XIcon aria-hidden />
           </Button>
-        </DrawerClose>
+        </ResponsiveDialogClose>
         <Input
           type="search"
           value={query}

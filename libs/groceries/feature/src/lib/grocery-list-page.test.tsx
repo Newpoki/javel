@@ -14,6 +14,7 @@ beforeAll(() => {
   server.listen({ onUnhandledFrame: 'error' });
 });
 afterEach(() => {
+  vi.unstubAllGlobals();
   server.resetHandlers();
 });
 afterAll(() => {
@@ -146,6 +147,23 @@ describe('GroceryListPage', () => {
       expect(screen.getByText(fr.rename.saved)).toBeInTheDocument();
       expect(screen.queryByRole('dialog', { name: fr.rename.title })).not.toBeInTheDocument();
       expect(mocks.lists[0]?.name).toBe('Party');
+    });
+
+    it('opens as centred dialogs on wider screens', async () => {
+      vi.stubGlobal('matchMedia', () => ({
+        matches: true,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }));
+      await openList([product('Milk')]);
+
+      const menu = await openMenu();
+      expect(menu).toHaveAttribute('data-slot', 'dialog-content');
+      await userEvent.click(within(menu).getByRole('button', { name: fr.menu.rename }));
+
+      const dialog = await screen.findByRole('dialog', { name: fr.rename.title });
+      expect(dialog).toHaveAttribute('data-slot', 'dialog-content');
+      expect(within(dialog).getByRole('textbox', { name: fr.rename.nameLabel })).toHaveFocus();
     });
 
     it('checks then unchecks every product', async () => {
