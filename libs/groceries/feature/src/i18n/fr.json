@@ -7,6 +7,13 @@
     "empty": {
       "title": "Aucune liste pour l’instant",
       "description": "Appuyez sur le bouton + en bas à droite pour créer votre première liste de courses."
+    },
+    "menu": {
+      "open": "Options de « {{name}} »",
+      "title": "Options de « {{name}} »",
+      "description": "Renommer ou supprimer la liste.",
+      "rename": "Renommer",
+      "delete": "Supprimer"
     }
   },
   "new": {
@@ -53,7 +60,6 @@
     "failed": "La liste n’a pas pu être mise à jour. Réessayez."
   },
   "delete": {
-    "open": "Supprimer « {{name}} »",
     "title": "Supprimer « {{name}} » ?",
     "description": "La liste et tous ses produits seront définitivement supprimés.",
     "cancel": "Annuler",

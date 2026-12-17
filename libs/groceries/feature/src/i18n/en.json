@@ -7,6 +7,13 @@
     "empty": {
       "title": "No list yet",
       "description": "Tap the + button at the bottom right to create your first grocery list."
+    },
+    "menu": {
+      "open": "Options of “{{name}}”",
+      "title": "Options of “{{name}}”",
+      "description": "Rename or delete the list.",
+      "rename": "Rename",
+      "delete": "Delete"
     }
   },
   "new": {
@@ -53,7 +60,6 @@
     "failed": "The list could not be updated. Please try again."
   },
   "delete": {
-    "open": "Delete “{{name}}”",
     "title": "Delete “{{name}}”?",
     "description": "The list and all its products will be permanently deleted.",
     "cancel": "Cancel",

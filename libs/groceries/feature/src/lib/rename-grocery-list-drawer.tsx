@@ -1,9 +1,5 @@
 import { useRenameGroceryList } from '@javel/groceries-data';
-import {
-  GROCERY_LIST_NAME_MAX_LENGTH,
-  renameGroceryListBodySchema,
-  type GroceryListDetail,
-} from '@javel/groceries-utils';
+import { GROCERY_LIST_NAME_MAX_LENGTH, renameGroceryListBodySchema } from '@javel/groceries-utils';
 import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
 import {
@@ -18,8 +14,11 @@ import { toast } from '@javel/shared-ui/components/sonner';
 import { useForm } from '@tanstack/react-form';
 import { useId } from 'react';
 
+/** The list to rename, as both the lists and a list's page know it. */
+type RenamedList = { id: string; name: string };
+
 export type RenameGroceryListDrawerProps = {
-  list: GroceryListDetail;
+  list: RenamedList;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
@@ -52,7 +51,7 @@ export function RenameGroceryListDrawer({
   );
 }
 
-function RenameForm({ list, onRenamed }: { list: GroceryListDetail; onRenamed: () => void }) {
+function RenameForm({ list, onRenamed }: { list: RenamedList; onRenamed: () => void }) {
   const { t } = useTranslation('groceries');
   const rename = useRenameGroceryList(list.id);
   const errorId = useId();

@@ -25,6 +25,11 @@ function lists(count: number) {
   );
 }
 
+async function openCardMenu(name: string) {
+  await userEvent.click(await screen.findByRole('button', { name: `Options de « ${name} »` }));
+  return screen.getByRole('dialog', { name: `Options de « ${name} »` });
+}
+
 describe('GroceryListsPage', () => {
   it('shows the lists of the user, linking to each one', async () => {
     const weekend = mockGroceryList({
@@ -104,21 +109,49 @@ describe('GroceryListsPage', () => {
     expect(document.querySelector('[aria-busy="true"]')).toBeNull();
   });
 
-  it('deletes a list once the deletion is confirmed', async () => {
+  it('renames a list from its menu', async () => {
     const mocks = createGroceryMocks({ lists: lists(2) });
     server.use(...mocks.handlers);
     await renderGroceriesAt('/groceries');
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer « List 1 »' }));
-    const dialog = screen.getByRole('alertdialog', { name: 'Supprimer « List 1 » ?' });
+    const menu = await openCardMenu('List 1');
+    expect(within(menu).getByRole('button', { name: fr.lists.menu.rename })).toBeInTheDocument();
+    await userEvent.click(within(menu).getByRole('button', { name: fr.lists.menu.rename }));
+
+    expect(screen.queryByRole('dialog', { name: 'Options de « List 1 »' })).not.toBeInTheDocument();
+    const drawer = await screen.findByRole('dialog', { name: fr.rename.title });
+    const name = within(drawer).getByRole('textbox', { name: fr.rename.nameLabel });
+    expect(name).toHaveValue('List 1');
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Party');
+    await userEvent.click(within(drawer).getByRole('button', { name: fr.rename.save }));
+
+    expect(await screen.findByRole('link', { name: /Party/u })).toBeInTheDocument();
+    expect(screen.getByText(fr.rename.saved)).toBeInTheDocument();
+    expect(mocks.lists[0]?.name).toBe('Party');
+  });
+
+  it('deletes a list from its menu once the deletion is confirmed', async () => {
+    const mocks = createGroceryMocks({ lists: lists(2) });
+    server.use(...mocks.handlers);
+    await renderGroceriesAt('/groceries');
+
+    await userEvent.click(
+      within(await openCardMenu('List 1')).getByRole('button', { name: fr.lists.menu.delete }),
+    );
+    const dialog = await screen.findByRole('alertdialog', { name: 'Supprimer « List 1 » ?' });
     await userEvent.click(within(dialog).getByRole('button', { name: fr.delete.cancel }));
 
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(mocks.lists).toHaveLength(2);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Supprimer « List 1 »' }));
     await userEvent.click(
-      within(screen.getByRole('alertdialog')).getByRole('button', { name: fr.delete.confirm }),
+      within(await openCardMenu('List 1')).getByRole('button', { name: fr.lists.menu.delete }),
+    );
+    await userEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', {
+        name: fr.delete.confirm,
+      }),
     );
 
     expect(await screen.findByText(fr.delete.deleted)).toBeInTheDocument();
@@ -136,9 +169,13 @@ describe('GroceryListsPage', () => {
     );
     await renderGroceriesAt('/groceries');
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer « List 1 »' }));
     await userEvent.click(
-      within(screen.getByRole('alertdialog')).getByRole('button', { name: fr.delete.confirm }),
+      within(await openCardMenu('List 1')).getByRole('button', { name: fr.lists.menu.delete }),
+    );
+    await userEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', {
+        name: fr.delete.confirm,
+      }),
     );
 
     expect(await screen.findByText(fr.delete.failed)).toBeInTheDocument();
