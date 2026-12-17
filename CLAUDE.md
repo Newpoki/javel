@@ -21,3 +21,17 @@
 - The `nx-generate` skill handles generator discovery internally - don't call nx_docs just to look up generator syntax
 
 <!-- nx configuration end-->
+
+# Javel project conventions
+
+- Read README.md for the architecture, dependency rules, routing and i18n conventions.
+- Write everything in the repository in English (code, comments, docs, commits), even when the
+  conversation is in another language.
+- ESM only; TypeScript for every file, configuration included; never loosen tsconfig strictness.
+- Tests: `*.test.ts(x)` only (never `.spec`), Vitest globals enabled.
+- No literal text in JSX: add keys to the library's `src/i18n/{fr,en}.json`.
+- Import TanStack Router from `@javel/javel-router` and i18n from `@javel/shared-i18n`.
+- New libraries follow the existing ones (package.json `nx` tags, tsconfig.lib/test.json,
+  vitest.config.ts); run `pnpm nx sync` after adding a dependency between workspace projects.
+- One Conventional Commit per precise goal; every commit passes lint, typecheck, test and
+  format:check.
