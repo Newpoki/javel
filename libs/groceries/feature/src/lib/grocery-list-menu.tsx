@@ -74,16 +74,15 @@ export function GroceryListMenu({ list, hasUnchecked, hasChecked }: GroceryListM
       <Drawer open={open} onOpenChange={setOpen}>
         {/* Leaves the top 10% of the screen showing the page behind. */}
         <DrawerContent className="h-[90dvh] data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:max-h-[90dvh]">
-          <div className="mx-auto flex w-full max-w-md flex-col gap-2 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
+          <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col gap-2 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
             <DrawerHeader className="sr-only">
               <DrawerTitle>{t('menu.title')}</DrawerTitle>
               <DrawerDescription>{t('menu.description')}</DrawerDescription>
             </DrawerHeader>
-            <section className="p-4">
+            <section className="flex flex-col items-start p-4">
               <Button
-                variant="outline"
+                variant="ghost"
                 size="lg"
-                className="w-full"
                 onClick={choose(() => {
                   setRenaming(true);
                 })}
@@ -112,10 +111,13 @@ export function GroceryListMenu({ list, hasUnchecked, hasChecked }: GroceryListM
                 <RotateCcwIcon aria-hidden />
                 {t('menu.uncheckAll')}
               </Button>
+            </section>
+            {/* At the very bottom of the drawer, apart from the everyday options. */}
+            <section className="mt-auto p-4">
               <Button
                 variant="ghost"
                 size="lg"
-                className="text-destructive hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20"
+                className="w-full text-destructive hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20"
                 onClick={choose(() => {
                   setDeleting(true);
                 })}
