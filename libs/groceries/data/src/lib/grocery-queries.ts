@@ -1,5 +1,10 @@
 import { isHttpError } from '@javel/shared-data';
-import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
+import {
+  infiniteQueryOptions,
+  queryOptions,
+  useSuspenseInfiniteQuery,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
 
 import { fetchGroceryList, fetchGroceryListsPage } from './grocery-api.ts';
 
@@ -30,4 +35,14 @@ export function groceryListQueryOptions(groceryListId: string) {
     // A missing list stays missing: no point in asking again.
     retry: (failureCount, error) => !isGroceryListNotFound(error) && failureCount < 1,
   });
+}
+
+/** The lists of the user, loaded page after page (the route loader fetched the first one). */
+export function useGroceryLists() {
+  return useSuspenseInfiniteQuery(groceryListsInfiniteQueryOptions);
+}
+
+/** A grocery list, loaded beforehand by its route. */
+export function useGroceryList(groceryListId: string) {
+  return useSuspenseQuery(groceryListQueryOptions(groceryListId)).data;
 }

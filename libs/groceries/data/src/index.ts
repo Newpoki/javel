@@ -16,4 +16,6 @@ export {
   groceryListQueryOptions,
   groceryListsInfiniteQueryOptions,
   isGroceryListNotFound,
+  useGroceryList,
+  useGroceryLists,
 } from './lib/grocery-queries.ts';

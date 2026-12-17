@@ -1,5 +1,4 @@
 import { createQueryClient, QueryClientProvider, type QueryClient } from '@javel/shared-data';
-import { useInfiniteQuery } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
@@ -9,8 +8,8 @@ import { createGroceryMocks, mockGroceryList } from '../mocks/handlers.ts';
 import { useSaveGroceryProducts, useSetProductChecked } from './grocery-mutations.ts';
 import {
   groceryListQueryOptions,
-  groceryListsInfiniteQueryOptions,
   isGroceryListNotFound,
+  useGroceryLists,
 } from './grocery-queries.ts';
 
 const server = setupServer();
@@ -51,7 +50,7 @@ describe('grocery lists data', () => {
     const lists = ['A', 'B', 'C'].map((name) => mockGroceryList({ id: name, name }));
     const { wrapper } = setup({ lists, pageSize: 2 });
 
-    const { result } = renderHook(() => useInfiniteQuery(groceryListsInfiniteQueryOptions), {
+    const { result } = renderHook(() => useGroceryLists(), {
       wrapper,
     });
     await waitFor(() => {
@@ -63,7 +62,7 @@ describe('grocery lists data', () => {
       expect(result.current.hasNextPage).toBe(false);
     });
     expect(
-      result.current.data?.pages.flatMap((page) => page.items.map((list) => list.name)),
+      result.current.data.pages.flatMap((page) => page.items.map((list) => list.name)),
     ).toEqual(['A', 'B', 'C']);
   });
 
