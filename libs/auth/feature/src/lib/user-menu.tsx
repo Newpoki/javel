@@ -1,19 +1,17 @@
 import type { User } from '@javel/auth-data';
 import { Button } from '@javel/shared-ui/components/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@javel/shared-ui/components/popover';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 
 import { SignOutButton } from './sign-out-button.tsx';
 import { UserIdentity } from './user-identity.tsx';
 
 export type UserMenuProps = {
   user: User;
-  /** Extra content shown above the sign-out button (e.g. preferences). */
-  children?: ReactNode;
 };
 
 /** The signed-in user's avatar and name; opens a popover to sign out. */
-export function UserMenu({ user, children }: UserMenuProps) {
+export function UserMenu({ user }: UserMenuProps) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -23,8 +21,7 @@ export function UserMenu({ user, children }: UserMenuProps) {
           <UserIdentity user={user} />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-64 gap-4 p-4">
-        {children}
+      <PopoverContent align="end" className="w-64 p-4">
         <SignOutButton
           className="w-full"
           onSignedOut={() => {
