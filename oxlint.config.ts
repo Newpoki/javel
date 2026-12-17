@@ -60,6 +60,9 @@ export default defineConfig({
     },
   ],
   rules: {
+    // Written for Express: Fastify awaits async handlers and reports their errors.
+    'oxc/no-async-endpoint-handlers': 'off',
+
     // Monorepo architecture.
     '@nx/enforce-module-boundaries': [
       'error',
