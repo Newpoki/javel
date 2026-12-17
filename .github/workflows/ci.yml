@@ -20,12 +20,6 @@ permissions:
 
 env:
   NX_NO_CLOUD: true
-  # The web apps are built with the production origins, from the repository's Actions
-  # variables (see deploy/.env.example); without them they point to the development ports.
-  WEB_ORIGIN_HUB: ${{ vars.WEB_ORIGIN_HUB }}
-  WEB_ORIGIN_GROCERIES: ${{ vars.WEB_ORIGIN_GROCERIES }}
-  WEB_ORIGIN_PORTFOLIO: ${{ vars.WEB_ORIGIN_PORTFOLIO }}
-  WEB_ORIGIN_SW_CODE: ${{ vars.WEB_ORIGIN_SW_CODE }}
   # Must match the images of deploy/compose.yaml.
   IMAGE_PREFIX: ghcr.io/newpoki/javel
 
@@ -68,12 +62,29 @@ jobs:
 
       - run: pnpm lint:workspace
 
-      - name: Lint, typecheck, test and build
+      - name: Lint, typecheck and test
         run: |
           if [ "${{ inputs.all }}" = "true" ]; then
-            pnpm nx run-many -t lint typecheck test build
+            pnpm nx run-many -t lint typecheck test
           else
-            pnpm nx affected -t lint typecheck test build
+            pnpm nx affected -t lint typecheck test
+          fi
+
+      # Only the builds get the production origins: the tests expect the development ones,
+      # and Vite would expose these variables to them.
+      - name: Build
+        env:
+          # From the repository's Actions variables (see deploy/.env.example); without them
+          # the web apps point to the development ports.
+          WEB_ORIGIN_HUB: ${{ vars.WEB_ORIGIN_HUB }}
+          WEB_ORIGIN_GROCERIES: ${{ vars.WEB_ORIGIN_GROCERIES }}
+          WEB_ORIGIN_PORTFOLIO: ${{ vars.WEB_ORIGIN_PORTFOLIO }}
+          WEB_ORIGIN_SW_CODE: ${{ vars.WEB_ORIGIN_SW_CODE }}
+        run: |
+          if [ "${{ inputs.all }}" = "true" ]; then
+            pnpm nx run-many -t build
+          else
+            pnpm nx affected -t build
           fi
 
       # Only the main branch is deployed, and only the apps the push affected.
