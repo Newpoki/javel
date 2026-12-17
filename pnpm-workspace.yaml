@@ -6,3 +6,10 @@ packages:
 allowBuilds:
   '@swc/core': true
   nx: true
+  esbuild: true
+  '@parcel/watcher': false
+  unrs-resolver: false
+
+overrides:
+  # iconv-lite 0.6 ships an `.idea/` folder in its tarball; 0.7 is API-compatible and does not.
+  'iconv-lite@<0.7': ^0.7.3

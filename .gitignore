@@ -9,6 +9,7 @@ tmp/
 *.tsbuildinfo
 
 # Test & coverage
+.vitest/
 coverage/
 test-output/
 vite.config.*.timestamp*
