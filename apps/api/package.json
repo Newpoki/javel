@@ -1,0 +1,62 @@
+{
+  "name": "@javel/api",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@fastify/cors": "^11.4.3",
+    "@fastify/helmet": "^13.2.1",
+    "fastify": "^5.12.10",
+    "fastify-type-provider-zod": "^7.0.0",
+    "zod": "^4.6.7"
+  },
+  "nx": {
+    "name": "api",
+    "tags": [
+      "type:app",
+      "platform:node"
+    ],
+    "targets": {
+      "serve": {
+        "continuous": true,
+        "command": "node --watch src/main.ts",
+        "options": {
+          "cwd": "{projectRoot}"
+        }
+      },
+      "build": {
+        "executor": "@nx/esbuild:esbuild",
+        "outputs": [
+          "{options.outputPath}"
+        ],
+        "options": {
+          "main": "apps/api/src/main.ts",
+          "outputPath": "apps/api/dist",
+          "tsConfig": "apps/api/tsconfig.app.json",
+          "platform": "node",
+          "format": [
+            "esm"
+          ],
+          "bundle": true,
+          "thirdParty": false,
+          "esbuildOptions": {
+            "sourcemap": true,
+            "outExtension": {
+              ".js": ".js"
+            }
+          },
+          "skipTypeCheck": true
+        }
+      },
+      "start": {
+        "command": "node dist/main.js",
+        "options": {
+          "cwd": "{projectRoot}"
+        },
+        "dependsOn": [
+          "build"
+        ]
+      }
+    }
+  }
+}

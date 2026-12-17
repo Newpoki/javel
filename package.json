@@ -5,6 +5,7 @@
   "license": "UNLICENSED",
   "type": "module",
   "scripts": {
+    "dev": "nx run-many -t serve -p javel api",
     "dev:mock": "VITE_ENABLE_MSW=true nx serve javel",
     "lint": "nx run-many -t lint",
     "lint:workspace": "oxlint oxlint.config.ts oxfmt.config.ts",
@@ -22,6 +23,7 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@nx/esbuild": "24.1.1",
     "@nx/js": "24.1.1",
     "@nx/node": "24.1.1",
     "@nx/oxlint": "24.1.1",
@@ -45,6 +47,7 @@
     "@vitejs/plugin-react": "^6.0.0",
     "@vitest/coverage-v8": "~5.0.1",
     "@vitest/ui": "~5.0.1",
+    "esbuild": "^0.27.0",
     "eslint-plugin-i18next": "^6.1.5",
     "jiti": "2.4.2",
     "jsdom": "^27.4.0",
