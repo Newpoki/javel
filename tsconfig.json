@@ -23,6 +23,9 @@
     },
     {
       "path": "./libs/home/feature"
+    },
+    {
+      "path": "./libs/dashboard/feature"
     }
   ],
   "compilerOptions": {}

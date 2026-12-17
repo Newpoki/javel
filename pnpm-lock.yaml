@@ -127,6 +127,18 @@ importers:
         specifier: ~5.0.1
         version: 5.0.5(@types/node@24.19.5)(@vitest/coverage-v8@5.0.5)(@vitest/ui@5.0.5)(jsdom@27.4.0(supports-color@7.2.0))(vite@8.4.4(@types/node@24.19.5)(jiti@2.4.2)(yaml@2.9.0))
 
+  libs/dashboard/feature:
+    dependencies:
+      '@javel/shared-i18n':
+        specifier: workspace:*
+        version: link:../../shared/i18n
+      '@javel/shared-ui':
+        specifier: workspace:*
+        version: link:../../shared/ui
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+
   libs/home/feature:
     dependencies:
       '@javel/shared-i18n':
