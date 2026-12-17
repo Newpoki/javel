@@ -1,0 +1,185 @@
+import type { Authenticate } from '@javel/auth-api';
+import type { GroceryListDetail, GroceryListPage } from '@javel/groceries-utils';
+import Fastify, { type FastifyInstance } from 'fastify';
+
+import { groceryRoutes } from './grocery-routes.ts';
+import { createInMemoryGroceryRepository } from './in-memory-repository.ts';
+
+/** Tests sign requests in with an `x-user` header. */
+const authenticate: Authenticate = async (request) => {
+  const user = request.headers['x-user'];
+  return typeof user === 'string' ? { id: user } : null;
+};
+
+let app: FastifyInstance;
+let clock: number;
+
+beforeEach(async () => {
+  clock = Date.parse('2026-12-17T10:00:00.000Z');
+  const repository = createInMemoryGroceryRepository({ now: () => new Date((clock += 1000)) });
+  app = Fastify();
+  await app.register(groceryRoutes, { repository, authenticate });
+});
+
+afterEach(async () => {
+  await app.close();
+});
+
+async function createList(user: string, name: string) {
+  const response = await app.inject({
+    method: 'POST',
+    url: '/api/grocery-lists',
+    headers: { 'x-user': user },
+    payload: { name },
+  });
+  expect(response.statusCode).toBe(201);
+  return response.json<{ id: string }>().id;
+}
+
+async function saveProducts(user: string, listId: string, labels: string[]) {
+  return app.inject({
+    method: 'PUT',
+    url: `/api/grocery-lists/${listId}/products`,
+    headers: { 'x-user': user },
+    payload: { labels },
+  });
+}
+
+describe('grocery list routes', () => {
+  it('requires a signed-in user', async () => {
+    const response = await app.inject({ method: 'GET', url: '/api/grocery-lists' });
+
+    expect(response.statusCode).toBe(401);
+    expect(response.json()).toEqual({ code: 'AUTH_REQUIRED' });
+  });
+
+  it('creates a list with a trimmed name and rejects blank names', async () => {
+    const id = await createList('ada', '  Weekend  ');
+    const blank = await app.inject({
+      method: 'POST',
+      url: '/api/grocery-lists',
+      headers: { 'x-user': 'ada' },
+      payload: { name: '   ' },
+    });
+
+    const list = await app.inject({
+      method: 'GET',
+      url: `/api/grocery-lists/${id}`,
+      headers: { 'x-user': 'ada' },
+    });
+    expect(list.json()).toEqual({ id, name: 'Weekend', products: [] });
+    expect(blank.statusCode).toBe(400);
+  });
+
+  it('only shows a list to its owner', async () => {
+    const id = await createList('ada', 'Ada’s list');
+
+    const otherList = await app.inject({
+      method: 'GET',
+      url: `/api/grocery-lists/${id}`,
+      headers: { 'x-user': 'grace' },
+    });
+    const otherLists = await app.inject({
+      method: 'GET',
+      url: '/api/grocery-lists',
+      headers: { 'x-user': 'grace' },
+    });
+    const otherSave = await saveProducts('grace', id, ['Milk']);
+
+    expect(otherList.statusCode).toBe(404);
+    expect(otherList.json()).toEqual({ code: 'GROCERY_LIST_NOT_FOUND' });
+    expect(otherLists.json()).toEqual({ items: [], nextCursor: null });
+    expect(otherSave.statusCode).toBe(404);
+  });
+
+  it('pages lists from the newest, without duplicates', async () => {
+    for (const name of ['One', 'Two', 'Three', 'Four', 'Five']) {
+      await createList('ada', name);
+    }
+
+    const names: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const query: string = cursor === null ? '?limit=2' : `?limit=2&cursor=${cursor}`;
+      const response = await app.inject({
+        method: 'GET',
+        url: `/api/grocery-lists${query}`,
+        headers: { 'x-user': 'ada' },
+      });
+      const page = response.json<GroceryListPage>();
+      names.push(...page.items.map((item) => item.name));
+      ({ nextCursor: cursor } = page);
+    } while (cursor !== null);
+
+    expect(names).toEqual(['Five', 'Four', 'Three', 'Two', 'One']);
+  });
+
+  it('rejects an invalid cursor', async () => {
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/grocery-lists?cursor=nope',
+      headers: { 'x-user': 'ada' },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({ code: 'INVALID_CURSOR' });
+  });
+
+  it('saves the products of a list and keeps removed ones as history', async () => {
+    const id = await createList('ada', 'Weekend');
+    const first = (await saveProducts('ada', id, ['Milk', 'Eggs'])).json<GroceryListDetail>();
+    const milk = first.products.find((product) => product.label === 'Milk');
+    if (milk === undefined) {
+      throw new Error('Milk was not saved.');
+    }
+    await app.inject({
+      method: 'PATCH',
+      url: `/api/grocery-lists/${id}/products/${milk.id}`,
+      headers: { 'x-user': 'ada' },
+      payload: { checked: true },
+    });
+
+    const second = await saveProducts('ada', id, ['milk', 'Bread', 'Bread']);
+
+    expect(second.statusCode).toBe(200);
+    expect(
+      second.json<GroceryListDetail>().products.map(({ label, inList, checked }) => ({
+        label,
+        inList,
+        checked,
+      })),
+    ).toEqual([
+      { label: 'Milk', inList: true, checked: true },
+      { label: 'Eggs', inList: false, checked: false },
+      { label: 'Bread', inList: true, checked: false },
+    ]);
+    const lists = await app.inject({
+      method: 'GET',
+      url: '/api/grocery-lists',
+      headers: { 'x-user': 'ada' },
+    });
+    expect(lists.json<GroceryListPage>().items[0]?.productCount).toBe(2);
+  });
+
+  it('checks and unchecks a product of the list only', async () => {
+    const id = await createList('ada', 'Weekend');
+    const [milk] = (await saveProducts('ada', id, ['Milk'])).json<GroceryListDetail>().products;
+    if (milk === undefined) {
+      throw new Error('Milk was not saved.');
+    }
+    const check = (checked: boolean, user = 'ada') =>
+      app.inject({
+        method: 'PATCH',
+        url: `/api/grocery-lists/${id}/products/${milk.id}`,
+        headers: { 'x-user': user },
+        payload: { checked },
+      });
+
+    expect((await check(true)).json()).toEqual({ ...milk, checked: true });
+    expect((await check(false)).json()).toEqual({ ...milk, checked: false });
+    expect((await check(true, 'grace')).statusCode).toBe(404);
+
+    await saveProducts('ada', id, []);
+    expect((await check(true)).json()).toEqual({ code: 'PRODUCT_NOT_FOUND' });
+  });
+});

@@ -284,6 +284,27 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1
 
+  libs/groceries/api:
+    dependencies:
+      '@javel/auth-api':
+        specifier: workspace:*
+        version: link:../../auth/api
+      '@javel/groceries-utils':
+        specifier: workspace:*
+        version: link:../utils
+      '@javel/shared-db':
+        specifier: workspace:*
+        version: link:../../shared/db
+      fastify:
+        specifier: ^5.12.10
+        version: 5.12.10
+      fastify-type-provider-zod:
+        specifier: ^7.0.0
+        version: 7.0.0(@fastify/swagger@9.10.0(supports-color@8.1.1))(fastify@5.12.10)(openapi-types@12.1.3)(zod@4.6.7)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
   libs/groceries/feature:
     dependencies:
       '@javel/shared-i18n':

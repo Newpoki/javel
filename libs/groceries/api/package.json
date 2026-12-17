@@ -1,0 +1,25 @@
+{
+  "name": "@javel/groceries-api",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@javel/auth-api": "workspace:*",
+    "@javel/groceries-utils": "workspace:*",
+    "@javel/shared-db": "workspace:*",
+    "fastify": "^5.12.10",
+    "fastify-type-provider-zod": "^7.0.0",
+    "zod": "^4.6.7"
+  },
+  "nx": {
+    "name": "groceries-api",
+    "tags": [
+      "type:api",
+      "platform:node"
+    ]
+  }
+}

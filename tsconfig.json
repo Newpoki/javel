@@ -40,6 +40,9 @@
       "path": "./libs/groceries/utils"
     },
     {
+      "path": "./libs/groceries/api"
+    },
+    {
       "path": "./libs/auth/data"
     },
     {
