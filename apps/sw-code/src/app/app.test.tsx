@@ -1,5 +1,6 @@
 import { mockSession } from '@javel/auth-data/mocks';
-import { LOCALE_STORAGE_KEY } from '@javel/shared-i18n';
+import { writePreference } from '@javel/shared-preferences';
+import { clearPreferences } from '@javel/shared-preferences/testing';
 import { createMemoryHistory } from '@javel/sw-code-router';
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
@@ -14,11 +15,11 @@ beforeAll(() => {
   server.listen({ onUnhandledFrame: 'error' });
 });
 beforeEach(() => {
-  localStorage.setItem(LOCALE_STORAGE_KEY, 'fr');
+  writePreference('locale', 'fr');
 });
 afterEach(() => {
   server.resetHandlers();
-  localStorage.clear();
+  clearPreferences();
 });
 afterAll(() => {
   server.close();

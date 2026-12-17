@@ -13,6 +13,9 @@
       "path": "../../shared/ui/tsconfig.lib.json"
     },
     {
+      "path": "../../shared/preferences/tsconfig.lib.json"
+    },
+    {
       "path": "../../shared/i18n/tsconfig.lib.json"
     }
   ]

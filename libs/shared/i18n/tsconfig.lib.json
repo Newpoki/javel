@@ -8,5 +8,9 @@
   },
   "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.json"],
   "exclude": ["src/test-setup.ts", "src/**/*.test.ts", "src/**/*.test.tsx"],
-  "references": []
+  "references": [
+    {
+      "path": "../preferences/tsconfig.lib.json"
+    }
+  ]
 }

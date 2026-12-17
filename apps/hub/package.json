@@ -12,6 +12,7 @@
     "@javel/shared-data": "workspace:*",
     "@javel/shared-i18n": "workspace:*",
     "@javel/shared-navigation": "workspace:*",
+    "@javel/shared-preferences": "workspace:*",
     "@javel/shared-ui": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

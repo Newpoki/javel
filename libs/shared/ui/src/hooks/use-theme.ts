@@ -1,8 +1,8 @@
+import { PREFERENCE_COOKIES, readPreference, writePreference } from '@javel/shared-preferences';
 import { useCallback, useSyncExternalStore } from 'react';
 
 export type Theme = 'light' | 'dark';
 
-const STORAGE_KEY = 'javel.theme';
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 
 const listeners = new Set<() => void>();
@@ -14,9 +14,9 @@ function systemTheme(): Theme {
     : 'light';
 }
 
-/** Theme chosen by the user, or the system one when they never chose. */
+/** Theme chosen by the user in any app, or the system one when they never chose. */
 export function readTheme(): Theme {
-  const stored = localStorage.getItem(STORAGE_KEY);
+  const stored = readPreference('theme');
   return stored === 'light' || stored === 'dark' ? stored : systemTheme();
 }
 
@@ -32,7 +32,7 @@ export function applyTheme(theme: Theme): void {
  * (as {@link applyTheme} does) before the first paint, so the page never
  * flashes the other theme while the JavaScript loads.
  */
-export const APPLY_THEME_SCRIPT = `(function(){try{var t=localStorage.getItem('${STORAGE_KEY}');if(t!=='light'&&t!=='dark'){t=window.matchMedia&&window.matchMedia('${DARK_QUERY}').matches?'dark':'light'}var r=document.documentElement;r.classList.toggle('dark',t==='dark');r.style.colorScheme=t}catch(e){}})();`;
+export const APPLY_THEME_SCRIPT = `(function(){try{var m=document.cookie.match(/(?:^|; )${PREFERENCE_COOKIES.theme.replace('.', '\\.')}=([^;]*)/);var t=m?decodeURIComponent(m[1]):localStorage.getItem('${PREFERENCE_COOKIES.theme}');if(t!=='light'&&t!=='dark'){t=window.matchMedia&&window.matchMedia('${DARK_QUERY}').matches?'dark':'light'}var r=document.documentElement;r.classList.toggle('dark',t==='dark');r.style.colorScheme=t}catch(e){}})();`;
 
 /** The server knows no stored theme: pages render light, then the script above applies the right one. */
 const serverTheme = (): Theme => 'light';
@@ -49,7 +49,7 @@ export function useTheme(): { theme: Theme; setTheme: (theme: Theme) => void } {
   const theme = useSyncExternalStore(subscribe, readTheme, serverTheme);
 
   const setTheme = useCallback((next: Theme) => {
-    localStorage.setItem(STORAGE_KEY, next);
+    writePreference('theme', next);
     applyTheme(next);
     for (const listener of listeners) {
       listener();

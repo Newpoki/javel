@@ -1,14 +1,20 @@
+import { readPreference } from '@javel/shared-preferences';
+import { clearPreferences } from '@javel/shared-preferences/testing';
 import { act, render, screen } from '@testing-library/react';
 import { Suspense } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
-import { createI18n, LOCALE_STORAGE_KEY } from './create-i18n.ts';
+import { createI18n } from './create-i18n.ts';
 import { LocaleProvider, useLocale, type UseLocaleResult } from './use-locale.ts';
 
 function CurrentLocale() {
   const { locale } = useLocale();
   return <output>{locale}</output>;
 }
+
+afterEach(() => {
+  clearPreferences();
+});
 
 describe('useLocale', () => {
   it('renders without waiting for any translations', async () => {
@@ -26,7 +32,7 @@ describe('useLocale', () => {
     expect(screen.getByRole('status')).toHaveTextContent('fr');
   });
 
-  it('switches locale in place and remembers the choice by default', async () => {
+  it('switches locale in place and remembers the choice for every app by default', async () => {
     const i18n = await createI18n({ namespaces: {} });
     let result: UseLocaleResult | undefined;
     function Probe() {
@@ -42,8 +48,15 @@ describe('useLocale', () => {
     await act(() => result?.setLocale('en'));
 
     expect(result?.locale).toBe('en');
-    expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('en');
-    localStorage.clear();
+    expect(readPreference('locale')).toBe('en');
+  });
+
+  it('starts in the language chosen in another app', async () => {
+    document.cookie = 'javel.locale=en; Path=/';
+
+    const i18n = await createI18n({ namespaces: {} });
+
+    expect(i18n.language).toBe('en');
   });
 
   it('lets the application decide the locale and how to switch it', async () => {
@@ -67,6 +80,6 @@ describe('useLocale', () => {
 
     expect(change).toHaveBeenCalledWith('fr');
     expect(result?.locale).toBe('en');
-    expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBeNull();
+    expect(readPreference('locale')).toBeUndefined();
   });
 });

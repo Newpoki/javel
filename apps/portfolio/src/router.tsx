@@ -9,6 +9,7 @@ import {
   type I18n,
 } from '@javel/shared-i18n';
 import { PageError, PageNotFound } from '@javel/shared-navigation';
+import { writePreference } from '@javel/shared-preferences';
 import {
   createAppRouter,
   type CreateAppRouterOptions,
@@ -40,9 +41,11 @@ export async function getRouter(options: CreateAppRouterOptions = {}) {
   const context: PortfolioContext = { queryClient, i18n };
   const router = createAppRouter(routeTree, context, options);
 
-  // The language lives in the URL: switching it opens the same page in the other language.
+  // The language lives in the URL: switching it opens the same page in the other
+  // language, and becomes the preference of the other apps too.
   const changeLocale: ChangeLocale = async (next) => {
     if (isPortfolioLocale(next)) {
+      writePreference('locale', next);
       await router.navigate({ href: localizePath(router.state.location.pathname, next) });
     }
   };

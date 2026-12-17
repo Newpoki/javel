@@ -198,6 +198,9 @@ importers:
       '@javel/shared-navigation':
         specifier: workspace:*
         version: link:../../libs/shared/navigation
+      '@javel/shared-preferences':
+        specifier: workspace:*
+        version: link:../../libs/shared/preferences
       '@javel/shared-ui':
         specifier: workspace:*
         version: link:../../libs/shared/ui
@@ -238,6 +241,9 @@ importers:
       '@javel/shared-navigation':
         specifier: workspace:*
         version: link:../../libs/shared/navigation
+      '@javel/shared-preferences':
+        specifier: workspace:*
+        version: link:../../libs/shared/preferences
       '@javel/shared-ui':
         specifier: workspace:*
         version: link:../../libs/shared/ui
@@ -293,6 +299,9 @@ importers:
       '@javel/shared-navigation':
         specifier: workspace:*
         version: link:../../libs/shared/navigation
+      '@javel/shared-preferences':
+        specifier: workspace:*
+        version: link:../../libs/shared/preferences
       '@javel/shared-router':
         specifier: workspace:*
         version: link:../../libs/shared/router
@@ -339,6 +348,9 @@ importers:
       '@javel/shared-navigation':
         specifier: workspace:*
         version: link:../../libs/shared/navigation
+      '@javel/shared-preferences':
+        specifier: workspace:*
+        version: link:../../libs/shared/preferences
       '@javel/shared-ui':
         specifier: workspace:*
         version: link:../../libs/shared/ui
@@ -639,6 +651,9 @@ importers:
       '@javel/shared-i18n':
         specifier: workspace:*
         version: link:../../shared/i18n
+      '@javel/shared-preferences':
+        specifier: workspace:*
+        version: link:../../shared/preferences
       '@javel/shared-ui':
         specifier: workspace:*
         version: link:../../shared/ui
@@ -673,6 +688,9 @@ importers:
 
   libs/shared/i18n:
     dependencies:
+      '@javel/shared-preferences':
+        specifier: workspace:*
+        version: link:../preferences
       i18next:
         specifier: ^27.2.13
         version: 27.2.13(typescript@6.0.3)
@@ -719,6 +737,8 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1
 
+  libs/shared/preferences: {}
+
   libs/shared/router:
     dependencies:
       '@javel/auth-data':
@@ -743,6 +763,9 @@ importers:
       '@javel/shared-i18n':
         specifier: workspace:*
         version: link:../i18n
+      '@javel/shared-preferences':
+        specifier: workspace:*
+        version: link:../preferences
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1

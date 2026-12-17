@@ -98,6 +98,9 @@
     },
     {
       "path": "./apps/portfolio"
+    },
+    {
+      "path": "./libs/shared/preferences"
     }
   ],
   "compilerOptions": {}

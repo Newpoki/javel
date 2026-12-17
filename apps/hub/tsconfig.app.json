@@ -13,6 +13,9 @@
       "path": "../../libs/shared/ui/tsconfig.lib.json"
     },
     {
+      "path": "../../libs/shared/preferences/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/shared/navigation/tsconfig.lib.json"
     },
     {

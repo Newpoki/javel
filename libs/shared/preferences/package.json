@@ -1,0 +1,18 @@
+{
+  "name": "@javel/shared-preferences",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts",
+    "./package.json": "./package.json"
+  },
+  "nx": {
+    "name": "shared-preferences",
+    "tags": [
+      "type:util",
+      "platform:web"
+    ]
+  }
+}

@@ -1,3 +1,5 @@
+import { writePreference } from '@javel/shared-preferences';
+import { clearPreferences } from '@javel/shared-preferences/testing';
 import { act, renderHook } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 
@@ -9,7 +11,7 @@ function ThemeName() {
 
 describe('useTheme', () => {
   afterEach(() => {
-    localStorage.clear();
+    clearPreferences();
     applyTheme('light');
   });
 
@@ -19,7 +21,7 @@ describe('useTheme', () => {
     expect(result.current.theme).toBe('light');
   });
 
-  it('applies and remembers the chosen theme', () => {
+  it('applies and remembers the chosen theme for every app', () => {
     const { result } = renderHook(() => useTheme());
 
     act(() => {
@@ -36,20 +38,32 @@ describe('useTheme', () => {
   });
 });
 
+/** Runs the script as the page does, from an inline <script>. */
+function runInlineScript() {
+  const script = document.createElement('script');
+  script.textContent = APPLY_THEME_SCRIPT;
+  document.head.append(script);
+  script.remove();
+}
+
 describe('APPLY_THEME_SCRIPT', () => {
   afterEach(() => {
-    localStorage.clear();
+    clearPreferences();
     applyTheme('light');
   });
 
-  it('applies the stored theme', () => {
+  it('applies the theme chosen in any app', () => {
+    writePreference('theme', 'dark');
+
+    runInlineScript();
+
+    expect(document.documentElement).toHaveClass('dark');
+  });
+
+  it('applies a theme an app kept in its own storage', () => {
     localStorage.setItem('javel.theme', 'dark');
 
-    // Runs the script as the page does, from an inline <script>.
-    const script = document.createElement('script');
-    script.textContent = APPLY_THEME_SCRIPT;
-    document.head.append(script);
-    script.remove();
+    runInlineScript();
 
     expect(document.documentElement).toHaveClass('dark');
     expect(document.documentElement.style.colorScheme).toBe('dark');

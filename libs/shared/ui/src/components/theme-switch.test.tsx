@@ -1,4 +1,5 @@
 import { renderWithI18n } from '@javel/shared-i18n/testing';
+import { clearPreferences } from '@javel/shared-preferences/testing';
 import { screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
@@ -8,7 +9,7 @@ import { ThemeSwitch } from './theme-switch.tsx';
 
 describe('ThemeSwitch', () => {
   afterEach(() => {
-    localStorage.clear();
+    clearPreferences();
     applyTheme('light');
   });
 

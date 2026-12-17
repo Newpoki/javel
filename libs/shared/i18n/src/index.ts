@@ -1,6 +1,6 @@
 export { I18nextProvider as I18nProvider, Trans, useTranslation } from 'react-i18next';
 
-export { createI18n, LOCALE_STORAGE_KEY, type CreateI18nOptions } from './lib/create-i18n.ts';
+export { createI18n, type CreateI18nOptions } from './lib/create-i18n.ts';
 export {
   DEFAULT_LOCALE,
   isSupportedLocale,

@@ -17,6 +17,7 @@
     "@javel/shared-data": "workspace:*",
     "@javel/shared-i18n": "workspace:*",
     "@javel/shared-navigation": "workspace:*",
+    "@javel/shared-preferences": "workspace:*",
     "@javel/shared-router": "workspace:*",
     "@javel/shared-ui": "workspace:*",
     "@tanstack/react-router": "^1.171.0",

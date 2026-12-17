@@ -182,9 +182,18 @@ the default locale; supporting another language means adding it to `SUPPORTED_LO
 its JSON files.
 
 Only where the current language comes from differs between apps. In the SPAs it is the user's
-preference, stored in the browser. In the portfolio it is the URL: the `{-$locale}` route sets the
-language of each request's translations, and `LocaleProvider` makes the language selector open the
-same page in the other language.
+preference, shared by every app (see below). In the portfolio it is the URL: the `{-$locale}`
+route sets the language of each request's translations, and `LocaleProvider` makes the language
+selector open the same page in the other language, which also becomes the preference of the other
+apps. A preference chosen elsewhere does not change the language of a portfolio URL: each page
+keeps one language, for links and search engines alike.
+
+### Shared preferences
+
+The language and the theme chosen in one app apply to every app: `@javel/shared-preferences`
+keeps them in cookies of the domain the apps share, the hub's (`WEB_ORIGIN_HUB`, e.g.
+`jasonsavelli.fr`). On `localhost` they need no domain, cookies being shared whatever the port.
+Preferences an app kept in its own local storage before are moved to the cookies on first read.
 
 ## Conventions
 

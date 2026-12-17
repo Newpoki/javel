@@ -1,4 +1,5 @@
 import { renderWithI18n } from '@javel/shared-i18n/testing';
+import { clearPreferences } from '@javel/shared-preferences/testing';
 import { applyTheme } from '@javel/shared-ui/hooks/use-theme';
 import commonFr from '@javel/shared-ui/i18n/fr.json';
 import { screen } from '@testing-library/react';
@@ -10,7 +11,7 @@ import { SettingsPage } from './settings-page.tsx';
 
 describe('SettingsPage', () => {
   afterEach(() => {
-    localStorage.clear();
+    clearPreferences();
     applyTheme('light');
   });
 

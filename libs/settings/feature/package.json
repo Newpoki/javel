@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@javel/shared-i18n": "workspace:*",
+    "@javel/shared-preferences": "workspace:*",
     "@javel/shared-ui": "workspace:*",
     "react": "^19.3.1"
   },
