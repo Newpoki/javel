@@ -34,6 +34,9 @@
       "path": "./libs/sw-coupon/feature"
     },
     {
+      "path": "./libs/settings/feature"
+    },
+    {
       "path": "./libs/auth/data"
     },
     {
