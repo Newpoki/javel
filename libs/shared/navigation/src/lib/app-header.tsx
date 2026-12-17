@@ -1,7 +1,7 @@
 import { useSessionState } from '@javel/auth-data';
 import { SignOutButton, UserIdentity, UserIdentitySkeleton, UserMenu } from '@javel/auth-feature';
-import { Link } from '@javel/javel-router';
 import { useTranslation } from '@javel/shared-i18n';
+import { Link } from '@javel/shared-router';
 import { Button } from '@javel/shared-ui/components/button';
 import {
   Popover,
@@ -13,24 +13,35 @@ import {
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { useState } from 'react';
 
+import { AllAppsLink } from './all-apps-link.tsx';
 import { HamburgerIcon } from './hamburger-icon.tsx';
-import { navItemsFor } from './nav-items.ts';
+import { noItems, type NavigationConfig, type NavItem } from './navigation-config.ts';
 import { SettingsLink } from './settings-link.tsx';
-
-/** One placeholder per link of the signed-in navigation, the longest one. */
-const NAV_PLACEHOLDERS = ['first', 'second'] as const;
 
 const ACTIVE_LINK_PROPS = { 'aria-current': 'page', className: 'bg-muted' } as const;
 
 /**
- * Top bar of every page. On mobile, a hamburger opens a full-page menu below
- * the bar; from `md` up, the links and the user menu sit in the bar itself.
+ * Top bar of every page of every application. On mobile, a hamburger opens a
+ * full-page menu below the bar; from `md` up, the links and the user menu sit
+ * in the bar itself.
  */
-export function AppHeader() {
-  const { t } = useTranslation('javel');
+export function AppHeader({
+  app,
+  useItems = noItems,
+  showSignIn = true,
+  showAllApps = true,
+  signOutTo,
+}: NavigationConfig) {
+  const { t } = useTranslation('navigation');
   // Until the session is known, placeholders stand in for what depends on it.
   const { isPending, session } = useSessionState();
-  const navItems = navItemsFor(session);
+  const items = useItems(session);
+  // The application's links never wait for the session (public pages render
+  // them on the server); only the sign-in link does.
+  const navItems: readonly NavItem[] =
+    !isPending && session === null && showSignIn
+      ? [...items, { to: '/login', label: t('nav.login') }]
+      : items;
   const [menuOpen, setMenuOpen] = useState(false);
 
   const closeMenu = () => {
@@ -43,19 +54,17 @@ export function AppHeader() {
         <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur">
           <div className="mx-auto flex h-14 max-w-5xl items-center gap-4 px-4 md:px-6">
             <Link to="/" className="text-lg font-semibold" onClick={closeMenu}>
-              {t('appName')}
+              {t(`apps.${app}.name`)}
             </Link>
 
             <nav aria-label={t('nav.label')} className="hidden items-center gap-1 md:flex">
-              {isPending
-                ? NAV_PLACEHOLDERS.map((key) => <Skeleton key={key} className="mx-3 h-4 w-20" />)
-                : navItems.map((item) => (
-                    <Button key={item.to} variant="ghost" size="sm" asChild>
-                      <Link to={item.to} activeProps={ACTIVE_LINK_PROPS}>
-                        {t(item.labelKey)}
-                      </Link>
-                    </Button>
-                  ))}
+              {navItems.map((item) => (
+                <Button key={item.to} variant="ghost" size="sm" asChild>
+                  <Link to={item.to} activeProps={ACTIVE_LINK_PROPS}>
+                    {item.label}
+                  </Link>
+                </Button>
+              ))}
             </nav>
 
             <div className="ml-auto hidden items-center md:flex">
@@ -64,7 +73,8 @@ export function AppHeader() {
               ) : session === null ? (
                 <SettingsLink />
               ) : (
-                <UserMenu user={session.user}>
+                <UserMenu user={session.user} signOutTo={signOutTo}>
+                  {showAllApps && <AllAppsLink />}
                   <PopoverClose asChild>
                     <SettingsLink />
                   </PopoverClose>
@@ -95,22 +105,23 @@ export function AppHeader() {
       >
         <div className="flex h-full flex-col gap-6 overflow-y-auto px-4 py-6">
           <nav aria-label={t('nav.label')} className="flex flex-col gap-1">
-            {isPending
-              ? NAV_PLACEHOLDERS.map((key) => <Skeleton key={key} className="mx-2 my-3 h-7 w-40" />)
-              : navItems.map((item) => (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    activeProps={ACTIVE_LINK_PROPS}
-                    className="rounded-md px-2 py-2 text-2xl font-medium"
-                    onClick={closeMenu}
-                  >
-                    {t(item.labelKey)}
-                  </Link>
-                ))}
+            {navItems.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                activeProps={ACTIVE_LINK_PROPS}
+                className="rounded-md px-2 py-2 text-2xl font-medium"
+                onClick={closeMenu}
+              >
+                {item.label}
+              </Link>
+            ))}
           </nav>
 
           <div className="mt-auto flex flex-col gap-4 border-t pt-4">
+            {showAllApps && session !== null && (
+              <AllAppsLink className="-mx-2 self-start" onClick={closeMenu} />
+            )}
             <SettingsLink className="-mx-2 self-start" onClick={closeMenu} />
             {isPending ? (
               <div className="flex items-center justify-between gap-3">
@@ -121,7 +132,7 @@ export function AppHeader() {
               session !== null && (
                 <div className="flex items-center justify-between gap-3">
                   <UserIdentity user={session.user} />
-                  <SignOutButton onSignedOut={closeMenu} />
+                  <SignOutButton onSignedOut={closeMenu} to={signOutTo} />
                 </div>
               )
             )}

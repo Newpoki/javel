@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./testing": "./src/testing.tsx",
     "./package.json": "./package.json"
   },
   "dependencies": {

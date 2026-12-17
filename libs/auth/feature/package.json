@@ -12,9 +12,9 @@
   },
   "dependencies": {
     "@javel/auth-data": "workspace:*",
-    "@javel/javel-router": "workspace:*",
     "@javel/shared-data": "workspace:*",
     "@javel/shared-i18n": "workspace:*",
+    "@javel/shared-router": "workspace:*",
     "@javel/shared-ui": "workspace:*",
     "@javel/shared-utils": "workspace:*",
     "lucide-react": "^1.93.0",

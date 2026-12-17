@@ -3,10 +3,10 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   root: import.meta.dirname,
-  cacheDir: '../../../node_modules/.vite/libs/javel/feature',
+  cacheDir: '../../../node_modules/.vite/libs/shared/navigation',
   plugins: [react()],
   test: {
-    name: 'javel-feature',
+    name: 'shared-navigation',
     watch: false,
     globals: true,
     environment: 'jsdom',

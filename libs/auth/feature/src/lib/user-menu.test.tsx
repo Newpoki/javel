@@ -1,8 +1,9 @@
 import { mockSession } from '@javel/auth-data/mocks';
-import { createAppRouter, createMemoryHistory, RouterProvider } from '@javel/javel-router';
 import { createQueryClient, QueryClientProvider } from '@javel/shared-data';
 import { I18nProvider } from '@javel/shared-i18n';
 import { createTestI18n } from '@javel/shared-i18n/testing';
+import { RouterProvider } from '@javel/shared-router';
+import { createTestRouter } from '@javel/shared-router/testing';
 import { PopoverClose } from '@javel/shared-ui/components/popover';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
@@ -13,12 +14,9 @@ import { UserMenu } from './user-menu.tsx';
 
 async function renderUserMenu(children?: ReactNode) {
   const queryClient = createQueryClient();
-  const router = createAppRouter(
-    { queryClient },
-    { history: createMemoryHistory({ initialEntries: ['/'] }) },
-  );
-  router.routesById['/_public/'].update({
-    component: () => <UserMenu user={mockSession.user}>{children}</UserMenu>,
+  const router = createTestRouter({
+    context: { queryClient },
+    root: () => <UserMenu user={mockSession.user}>{children}</UserMenu>,
   });
   await router.load();
 

@@ -1,5 +1,5 @@
 {
-  "name": "@javel/javel-feature",
+  "name": "@javel/shared-navigation",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -11,16 +11,16 @@
   "dependencies": {
     "@javel/auth-data": "workspace:*",
     "@javel/auth-feature": "workspace:*",
-    "@javel/javel-router": "workspace:*",
     "@javel/shared-data": "workspace:*",
     "@javel/shared-i18n": "workspace:*",
+    "@javel/shared-router": "workspace:*",
     "@javel/shared-ui": "workspace:*",
     "@javel/shared-utils": "workspace:*",
     "lucide-react": "^1.93.0",
     "react": "^19.3.1"
   },
   "nx": {
-    "name": "javel-feature",
+    "name": "shared-navigation",
     "tags": [
       "type:feature",
       "platform:web"

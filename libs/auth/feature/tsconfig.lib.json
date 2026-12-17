@@ -16,13 +16,13 @@
       "path": "../../shared/ui/tsconfig.lib.json"
     },
     {
+      "path": "../../shared/router/tsconfig.lib.json"
+    },
+    {
       "path": "../../shared/i18n/tsconfig.lib.json"
     },
     {
       "path": "../../shared/data/tsconfig.lib.json"
-    },
-    {
-      "path": "../../javel/router/tsconfig.lib.json"
     },
     {
       "path": "../data/tsconfig.lib.json"

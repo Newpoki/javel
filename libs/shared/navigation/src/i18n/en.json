@@ -1,0 +1,33 @@
+{
+  "nav": {
+    "label": "Main navigation",
+    "login": "Sign in",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "settings": "Settings",
+    "allApps": "All applications"
+  },
+  "apps": {
+    "hub": {
+      "name": "Javel",
+      "description": "All my applications."
+    },
+    "groceries": {
+      "name": "Groceries",
+      "description": "Grocery lists to check off around the shop."
+    },
+    "portfolio": {
+      "name": "Portfolio",
+      "description": "My projects, my experience and how to reach me."
+    },
+    "swCode": {
+      "name": "SW Code",
+      "description": "Summoners War codes and coupons."
+    }
+  },
+  "pageError": {
+    "title": "This page cannot be shown",
+    "description": "The server did not answer as expected. Check your connection, then try again.",
+    "retry": "Try again"
+  }
+}

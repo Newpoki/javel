@@ -16,6 +16,9 @@
       "path": "../../libs/shared/ui/tsconfig.lib.json"
     },
     {
+      "path": "../../libs/shared/navigation/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/shared/i18n/tsconfig.lib.json"
     },
     {
@@ -26,9 +29,6 @@
     },
     {
       "path": "../../libs/javel/router/tsconfig.lib.json"
-    },
-    {
-      "path": "../../libs/javel/feature/tsconfig.lib.json"
     },
     {
       "path": "../../libs/home/feature/tsconfig.lib.json"

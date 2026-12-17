@@ -1,0 +1,33 @@
+{
+  "nav": {
+    "label": "Navigation principale",
+    "login": "Se connecter",
+    "openMenu": "Ouvrir le menu",
+    "closeMenu": "Fermer le menu",
+    "settings": "Paramètres",
+    "allApps": "Toutes les applications"
+  },
+  "apps": {
+    "hub": {
+      "name": "Javel",
+      "description": "Toutes mes applications."
+    },
+    "groceries": {
+      "name": "Courses",
+      "description": "Des listes de courses à cocher au fil du magasin."
+    },
+    "portfolio": {
+      "name": "Portfolio",
+      "description": "Mes projets, mes expériences et comment me contacter."
+    },
+    "swCode": {
+      "name": "SW Code",
+      "description": "Les codes et coupons Summoners War."
+    }
+  },
+  "pageError": {
+    "title": "Impossible d’afficher la page",
+    "description": "Le serveur n’a pas répondu comme prévu. Vérifiez votre connexion, puis réessayez.",
+    "retry": "Réessayer"
+  }
+}

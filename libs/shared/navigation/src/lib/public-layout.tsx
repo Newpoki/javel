@@ -1,4 +1,4 @@
-import { Outlet } from '@javel/javel-router';
+import { Outlet } from '@javel/shared-router';
 
 /** Layout of the pages reachable without being signed in. */
 export function PublicLayout() {

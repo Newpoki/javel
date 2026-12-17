@@ -13,10 +13,12 @@ export type UserMenuProps = {
    * that following it closes the menu.
    */
   children?: ReactNode;
+  /** Where to go once signed out: the login page by default. */
+  signOutTo?: string | undefined;
 };
 
 /** The signed-in user's avatar and name; opens a popover with links and sign-out. */
-export function UserMenu({ user, children }: UserMenuProps) {
+export function UserMenu({ user, children, signOutTo }: UserMenuProps) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -30,6 +32,7 @@ export function UserMenu({ user, children }: UserMenuProps) {
         {children}
         <SignOutButton
           className="w-full"
+          to={signOutTo}
           onSignedOut={() => {
             setOpen(false);
           }}

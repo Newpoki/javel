@@ -1,5 +1,5 @@
-import { Link } from '@javel/javel-router';
 import { useTranslation } from '@javel/shared-i18n';
+import { Link } from '@javel/shared-router';
 import { Button } from '@javel/shared-ui/components/button';
 import { cn } from '@javel/shared-utils';
 import { SettingsIcon } from 'lucide-react';
@@ -12,7 +12,7 @@ type SettingsLinkProps = {
 
 /** Link to the settings page, shown next to the user rather than among the pages. */
 export function SettingsLink({ className, onClick }: SettingsLinkProps) {
-  const { t } = useTranslation('javel');
+  const { t } = useTranslation('navigation');
 
   return (
     <Button variant="ghost" className={cn('justify-start', className)} asChild>

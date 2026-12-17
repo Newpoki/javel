@@ -1,5 +1,5 @@
-import { useRouter, type ErrorComponentProps } from '@javel/javel-router';
 import { useTranslation } from '@javel/shared-i18n';
+import { useRouter, type ErrorComponentProps } from '@javel/shared-router';
 import { Button } from '@javel/shared-ui/components/button';
 import {
   Card,
@@ -12,7 +12,7 @@ import { CloudOffIcon, RotateCwIcon } from 'lucide-react';
 
 /** Shown in place of a page whose data could not be loaded, with a way to try again. */
 export function PageError({ reset }: ErrorComponentProps) {
-  const { t } = useTranslation('javel');
+  const { t } = useTranslation('navigation');
   const router = useRouter();
 
   return (

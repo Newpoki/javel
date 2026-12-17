@@ -7,7 +7,7 @@ import { attachRouteComponents } from './route-components.ts';
 import { translations } from './translations.ts';
 
 /** Namespaces of the bar shown on every page (app name, links, user menu). */
-const SHELL_NAMESPACES = ['common', 'javel', 'auth'] satisfies (keyof Namespaces)[];
+const SHELL_NAMESPACES = ['common', 'navigation', 'auth'] satisfies (keyof Namespaces)[];
 
 /** Wires the router, the query client and i18n together and returns the application element. */
 export async function createApp(options: CreateAppRouterOptions = {}): Promise<ReactElement> {

@@ -1,3 +1,4 @@
+import type { Session } from '@javel/auth-data';
 import { LoginPageSkeleton } from '@javel/auth-feature/skeletons';
 import { DashboardPageSkeleton } from '@javel/dashboard-feature/skeletons';
 import {
@@ -6,7 +7,6 @@ import {
   NewGroceryListPageSkeleton,
 } from '@javel/groceries-feature/skeletons';
 import { HomePageSkeleton } from '@javel/home-feature/skeletons';
-import { AuthenticatedLayout, PageError, PublicLayout, RootLayout } from '@javel/javel-feature';
 import {
   lazyRouteComponent,
   type AppRouter,
@@ -14,7 +14,14 @@ import {
   type RouterIds,
 } from '@javel/javel-router';
 import { SettingsPageSkeleton } from '@javel/settings-feature/skeletons';
-import type { Namespaces } from '@javel/shared-i18n';
+import { useTranslation, type Namespaces } from '@javel/shared-i18n';
+import {
+  AuthenticatedLayout,
+  createRootLayout,
+  PageError,
+  PublicLayout,
+  type NavItem,
+} from '@javel/shared-navigation';
 import { SwCouponPageSkeleton } from '@javel/sw-coupon-feature/skeletons';
 
 /** Loads the translations of a namespace for the current locale. */
@@ -30,8 +37,19 @@ type PageView = {
   notFoundComponent?: RouteComponent;
 };
 
+/** Links of the navigation: the sub-applications, once signed in. */
+function useNavItems(session: Session): readonly NavItem[] {
+  const { t } = useTranslation('navigation');
+  return session === null
+    ? []
+    : [
+        { to: '/groceries', label: t('apps.groceries.name') },
+        { to: '/sw-coupon', label: t('apps.swCode.name') },
+      ];
+}
+
 const layouts = {
-  __root__: RootLayout,
+  __root__: createRootLayout({ app: 'hub', useItems: useNavItems, showAllApps: false }),
   '/_public': PublicLayout,
   '/_authenticated': AuthenticatedLayout,
 } satisfies Record<LayoutId, RouteComponent>;

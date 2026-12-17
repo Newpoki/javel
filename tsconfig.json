@@ -19,9 +19,6 @@
       "path": "./libs/javel/router"
     },
     {
-      "path": "./libs/javel/feature"
-    },
-    {
       "path": "./libs/home/feature"
     },
     {
@@ -65,6 +62,9 @@
     },
     {
       "path": "./libs/shared/router"
+    },
+    {
+      "path": "./libs/shared/navigation"
     }
   ],
   "compilerOptions": {}
