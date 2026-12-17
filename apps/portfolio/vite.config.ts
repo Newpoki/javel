@@ -3,7 +3,7 @@ import { tanstackStart } from '@tanstack/react-start/plugin/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   root: import.meta.dirname,
   cacheDir: '../../node_modules/.vite/apps/portfolio',
   // The root .env configures every app, the API included; of its variables, only the
@@ -38,6 +38,9 @@ export default defineConfig({
     outDir: './dist',
     emptyOutDir: true,
   },
+  // The production server bundles its dependencies: it runs from dist/ without the
+  // workspace's node_modules (see deploy/), which only hold the app's direct dependencies.
+  ...(command === 'build' ? { ssr: { noExternal: true } } : {}),
   test: {
     name: 'portfolio',
     watch: false,
@@ -50,4 +53,4 @@ export default defineConfig({
       provider: 'v8',
     },
   },
-});
+}));
