@@ -25,6 +25,9 @@ export async function buildApp({
   groceryRepository,
 }: AppDependencies): Promise<FastifyInstance> {
   const app = Fastify({
+    // In production every request comes through the reverse proxy: trust its
+    // X-Forwarded-* headers for the client's address and protocol.
+    trustProxy: env.NODE_ENV === 'production',
     logger:
       env.NODE_ENV === 'test' ? false : { level: env.NODE_ENV === 'production' ? 'info' : 'debug' },
   }).withTypeProvider<ZodTypeProvider>();
