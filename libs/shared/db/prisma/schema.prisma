@@ -21,6 +21,7 @@ model User {
   updatedAt     DateTime  @updatedAt
   sessions      Session[]
   accounts      Account[]
+  groceryLists  GroceryList[]
 
   @@map("user")
 }
@@ -70,4 +71,38 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+/// A grocery list. Only its owner can access it for now (see `accessibleBy`).
+model GroceryList {
+  id        String           @id @default(uuid(7))
+  name      String
+  ownerId   String
+  owner     User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  products  GroceryProduct[]
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  @@index([ownerId, createdAt(sort: Desc), id])
+  @@map("grocery_list")
+}
+
+/// A product ever added to a grocery list. Products taken out of the list stay
+/// (`inList` false) so they can be suggested again.
+model GroceryProduct {
+  id            String      @id @default(uuid(7))
+  groceryListId String
+  groceryList   GroceryList @relation(fields: [groceryListId], references: [id], onDelete: Cascade)
+  label         String
+  inList        Boolean     @default(true)
+  /// When the product went into the cart; null while it still has to be bought.
+  checkedAt     DateTime?
+  /// When the product was last put in the list, which orders the list.
+  addedAt       DateTime    @default(now())
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([groceryListId, label])
+  @@index([groceryListId, addedAt])
+  @@map("grocery_product")
 }
