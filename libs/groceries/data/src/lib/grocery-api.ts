@@ -1,0 +1,56 @@
+import {
+  groceryListDetailSchema,
+  groceryListPageSchema,
+  groceryListSummarySchema,
+  groceryProductSchema,
+  type CreateGroceryListBody,
+  type GroceryListDetail,
+  type GroceryListPage,
+  type GroceryListSummary,
+  type GroceryProduct,
+} from '@javel/groceries-utils';
+import { httpClient } from '@javel/shared-data';
+
+/** Calls of the grocery list API; responses are checked against the shared contract. */
+
+export async function fetchGroceryListsPage(cursor?: string): Promise<GroceryListPage> {
+  const response = await httpClient.get<unknown>('/grocery-lists', {
+    params: cursor === undefined ? {} : { cursor },
+  });
+  return groceryListPageSchema.parse(response.data);
+}
+
+export async function fetchGroceryList(groceryListId: string): Promise<GroceryListDetail> {
+  const response = await httpClient.get<unknown>(
+    `/grocery-lists/${encodeURIComponent(groceryListId)}`,
+  );
+  return groceryListDetailSchema.parse(response.data);
+}
+
+export async function createGroceryList(body: CreateGroceryListBody): Promise<GroceryListSummary> {
+  const response = await httpClient.post<unknown>('/grocery-lists', body);
+  return groceryListSummarySchema.parse(response.data);
+}
+
+export async function saveGroceryProducts(
+  groceryListId: string,
+  labels: readonly string[],
+): Promise<GroceryListDetail> {
+  const response = await httpClient.put<unknown>(
+    `/grocery-lists/${encodeURIComponent(groceryListId)}/products`,
+    { labels },
+  );
+  return groceryListDetailSchema.parse(response.data);
+}
+
+export async function setProductChecked(
+  groceryListId: string,
+  productId: string,
+  checked: boolean,
+): Promise<GroceryProduct> {
+  const response = await httpClient.patch<unknown>(
+    `/grocery-lists/${encodeURIComponent(groceryListId)}/products/${encodeURIComponent(productId)}`,
+    { checked },
+  );
+  return groceryProductSchema.parse(response.data);
+}
