@@ -1,5 +1,5 @@
 import { httpClient } from '@javel/shared-data';
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 
 const userSchema = z.object({
@@ -32,3 +32,9 @@ export const sessionQueryOptions = queryOptions({
   queryKey: ['auth', 'session'],
   queryFn: fetchSession,
 });
+
+/** Current session, `null` while loading or when nobody is signed in. */
+export function useSession(): Session {
+  const { data } = useQuery(sessionQueryOptions);
+  return data ?? null;
+}
