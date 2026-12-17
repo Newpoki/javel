@@ -6,7 +6,7 @@ import {
   Loader2Icon,
 } from 'lucide-react';
 import type { CSSProperties } from 'react';
-import { Toaster as Sonner, type ToasterProps } from 'sonner';
+import { toast, Toaster as Sonner, type ToasterProps } from 'sonner';
 
 import { useTheme } from '../hooks/use-theme.ts';
 
@@ -43,4 +43,4 @@ const Toaster = ({ ...props }: ToasterProps) => {
   );
 };
 
-export { Toaster };
+export { toast, Toaster };
