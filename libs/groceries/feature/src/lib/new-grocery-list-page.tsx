@@ -53,6 +53,8 @@ export function NewGroceryListPage() {
                   value={field.state.value}
                   placeholder={t('new.namePlaceholder')}
                   autoComplete="off"
+                  // The name is the only thing to fill in: let the user type at once.
+                  autoFocus
                   aria-invalid={invalid}
                   aria-describedby={invalid ? errorId : undefined}
                   onBlur={field.handleBlur}

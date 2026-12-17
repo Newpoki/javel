@@ -29,6 +29,12 @@ async function openForm() {
 }
 
 describe('NewGroceryListPage', () => {
+  it('focuses the name field on arrival', async () => {
+    const { name } = await openForm();
+
+    expect(name).toHaveFocus();
+  });
+
   it('asks for a name before creating anything', async () => {
     const { mocks, name, submit } = await openForm();
 
