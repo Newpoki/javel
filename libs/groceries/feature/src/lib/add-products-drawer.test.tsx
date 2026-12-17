@@ -46,6 +46,23 @@ describe('AddProductsDrawer', () => {
     expect(within(drawer).queryByRole('button', { name: 'Retirer Eggs' })).not.toBeInTheDocument();
   });
 
+  it('focuses the search field on opening', async () => {
+    const { drawer } = await openDrawer([product('Milk', true)]);
+
+    await vi.waitFor(() => {
+      expect(within(drawer).getByRole('searchbox')).toHaveFocus();
+    });
+  });
+
+  it('closes with "Done" only: no close button, Escape keeps it open', async () => {
+    const { drawer } = await openDrawer([product('Milk', true)]);
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(within(drawer).queryByRole('button', { name: /Fermer/u })).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: fr.add.title })).toBeInTheDocument();
+  });
+
   it('selects a product with a tap and unselects it with the remove button only', async () => {
     const { drawer } = await openDrawer([product('Eggs', false)]);
 
@@ -79,6 +96,7 @@ describe('AddProductsDrawer', () => {
     await userEvent.click(within(drawer).getByRole('button', { name: 'Ajouter « Fresh bread »' }));
 
     expect(search).toHaveValue('');
+    expect(search).toHaveFocus();
     expect(row(drawer, 'Fresh bread')).toHaveAttribute('aria-pressed', 'true');
   });
 
@@ -113,19 +131,5 @@ describe('AddProductsDrawer', () => {
 
     expect(await screen.findByText(fr.add.failed)).toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: fr.add.title })).toBeInTheDocument();
-  });
-
-  it('starts again from the saved list when reopened', async () => {
-    const { drawer } = await openDrawer([product('Eggs', false)]);
-    await userEvent.click(row(drawer, 'Eggs'));
-    await userEvent.click(within(drawer).getByRole('button', { name: fr.add.close }));
-    await vi.waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: fr.add.title })).not.toBeInTheDocument();
-    });
-
-    await userEvent.click(screen.getByRole('button', { name: fr.list.addProducts }));
-    const reopened = await screen.findByRole('dialog', { name: fr.add.title });
-
-    expect(row(reopened, 'Eggs')).toHaveAttribute('aria-pressed', 'false');
   });
 });

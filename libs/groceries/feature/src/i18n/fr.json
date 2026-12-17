@@ -51,7 +51,6 @@
   "add": {
     "title": "Ajouter des produits",
     "description": "Sélectionnez les produits de la liste, puis validez.",
-    "close": "Fermer",
     "searchLabel": "Rechercher ou ajouter un produit",
     "searchPlaceholder": "Rechercher un produit",
     "suggestion": "Ajouter « {{label}} »",

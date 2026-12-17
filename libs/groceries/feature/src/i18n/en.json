@@ -51,7 +51,6 @@
   "add": {
     "title": "Add products",
     "description": "Select the products of the list, then confirm.",
-    "close": "Close",
     "searchLabel": "Search or add a product",
     "searchPlaceholder": "Search for a product",
     "suggestion": "Add “{{label}}”",

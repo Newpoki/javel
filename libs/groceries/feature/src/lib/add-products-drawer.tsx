@@ -11,7 +11,6 @@ import { FloatingActionButton } from '@javel/shared-ui/components/floating-actio
 import { Input } from '@javel/shared-ui/components/input';
 import {
   ResponsiveDialog,
-  ResponsiveDialogClose,
   ResponsiveDialogContent,
   ResponsiveDialogDescription,
   ResponsiveDialogHeader,
@@ -19,8 +18,8 @@ import {
 } from '@javel/shared-ui/components/responsive-dialog';
 import { toast } from '@javel/shared-ui/components/sonner';
 import { cn } from '@javel/shared-utils';
-import { CheckIcon, PlusIcon, Trash2Icon, XIcon } from 'lucide-react';
-import { useState } from 'react';
+import { CheckIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { useRef, useState } from 'react';
 
 /** A product that can be put in the list, identified by its label key. */
 type Candidate = {
@@ -37,16 +36,18 @@ export type AddProductsDrawerProps = {
 /**
  * Full-screen drawer choosing the products of a list among those it ever had,
  * or new ones typed in the search field. Choices stay local until "Done"
- * saves them all at once.
+ * saves them all at once, which closes it. Only "Done" closes it, or dragging the
+ * drawer down, which drops the choices.
  */
 export function AddProductsDrawer({ list, open, onOpenChange }: AddProductsDrawerProps) {
   const { t } = useTranslation('groceries');
 
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+    // The search field, its first field, is focused on opening.
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange} autoFocus>
       <ResponsiveDialogContent
-        // Its own close button sits beside the search field.
         showCloseButton={false}
+        dismissible={false}
         drawerClassName="h-dvh data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:max-h-none data-[vaul-drawer-direction=bottom]:rounded-none"
         dialogClassName="flex h-[min(44rem,85dvh)] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg"
       >
@@ -69,6 +70,7 @@ export function AddProductsDrawer({ list, open, onOpenChange }: AddProductsDrawe
 function ProductPicker({ list, onSaved }: { list: GroceryListDetail; onSaved: () => void }) {
   const { t } = useTranslation('groceries');
   const save = useSaveGroceryProducts(list.id);
+  const search = useRef<HTMLInputElement>(null);
   const [candidates, setCandidates] = useState<Candidate[]>(() =>
     list.products.map(({ label }) => ({ key: productLabelKey(label), label })),
   );
@@ -124,13 +126,9 @@ function ProductPicker({ list, onSaved }: { list: GroceryListDetail; onSaved: ()
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-2 border-b p-4">
-        <ResponsiveDialogClose asChild>
-          <Button variant="ghost" size="icon" aria-label={t('add.close')}>
-            <XIcon aria-hidden />
-          </Button>
-        </ResponsiveDialogClose>
+      <div className="border-b p-4">
         <Input
+          ref={search}
           type="search"
           value={query}
           aria-label={t('add.searchLabel')}
@@ -163,6 +161,8 @@ function ProductPicker({ list, onSaved }: { list: GroceryListDetail; onSaved: ()
               className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
               onClick={() => {
                 addSuggestion(suggestion);
+                // As with Enter, the next product can be typed at once.
+                search.current?.focus();
               }}
             >
               <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed text-muted-foreground">
