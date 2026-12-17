@@ -2,7 +2,7 @@ import type { GroceryListSummary } from '@javel/groceries-utils';
 import { Link } from '@javel/javel-router';
 import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
-import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
+import { Card, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
 import {
   Drawer,
   DrawerContent,
@@ -10,6 +10,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from '@javel/shared-ui/components/drawer';
+import { Progress } from '@javel/shared-ui/components/progress';
 import { Separator } from '@javel/shared-ui/components/separator';
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { EllipsisVerticalIcon, PencilIcon, Trash2Icon } from 'lucide-react';
@@ -18,10 +19,11 @@ import { useState } from 'react';
 import { DeleteGroceryListDialog } from './delete-grocery-list-dialog.tsx';
 import { RenameGroceryListDrawer } from './rename-grocery-list-drawer.tsx';
 
-/** A grocery list in the lists page, opening the list, with a menu renaming or deleting it. */
+/**
+ * A grocery list in the lists page, opening the list: its name, how many of its
+ * products are checked, and a menu renaming or deleting it.
+ */
 export function GroceryListCard({ list }: { list: GroceryListSummary }) {
-  const { t } = useTranslation('groceries');
-
   return (
     <Card className="relative flex-row items-start gap-2 pr-(--card-spacing) transition-colors hover:bg-muted/50 has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50">
       {/* The link covers the whole card; the menu button sits above it. */}
@@ -34,11 +36,38 @@ export function GroceryListCard({ list }: { list: GroceryListSummary }) {
           <CardTitle>
             <h2 className="truncate">{list.name}</h2>
           </CardTitle>
-          <CardDescription>{t('lists.productCount', { count: list.productCount })}</CardDescription>
+          <ListProgress list={list} />
         </CardHeader>
       </Link>
       <GroceryListCardMenu list={list} />
     </Card>
+  );
+}
+
+/**
+ * How far the shopping of a list went: a bar of constant width, filled as
+ * products get checked, then "checked / total".
+ */
+function ListProgress({ list }: { list: GroceryListSummary }) {
+  const { t } = useTranslation('groceries');
+  const value = t('lists.progress.value', {
+    checked: list.checkedCount,
+    total: list.productCount,
+  });
+
+  return (
+    <div className="flex items-center gap-3">
+      <Progress
+        className="h-1.5 flex-1"
+        value={list.productCount === 0 ? 0 : (list.checkedCount / list.productCount) * 100}
+        aria-label={t('lists.progress.label')}
+        aria-valuetext={value}
+      />
+      {/* A fixed width keeps the bars of every card the same size. */}
+      <span className="w-14 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
+        {value}
+      </span>
+    </div>
   );
 }
 
@@ -116,7 +145,10 @@ export function GroceryListCardSkeleton() {
     <Card className="flex-row items-start gap-2 pr-(--card-spacing)">
       <CardHeader className="flex-1 gap-2">
         <Skeleton className="h-5 w-40" />
-        <Skeleton className="h-4 w-20" />
+        <div className="flex h-4 items-center gap-3">
+          <Skeleton className="h-1.5 flex-1" />
+          <Skeleton className="ml-auto h-3.5 w-10" />
+        </div>
       </CardHeader>
       <Skeleton className="-my-1.5 size-8 shrink-0 rounded-md" />
     </Card>

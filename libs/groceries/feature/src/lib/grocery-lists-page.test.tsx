@@ -44,7 +44,10 @@ describe('GroceryListsPage', () => {
 
     const link = await screen.findByRole('link', { name: /Weekend/u });
     expect(link).toHaveAttribute('href', '/groceries/list-1');
-    expect(within(link).getByText('1 produit')).toBeInTheDocument();
+    expect(within(link).getByText('1 / 1')).toBeInTheDocument();
+    expect(
+      within(link).getByRole('progressbar', { name: fr.lists.progress.label }),
+    ).toHaveAttribute('aria-valuenow', '100');
   });
 
   it('links to the creation of a list from a floating button', async () => {
@@ -84,8 +87,8 @@ describe('GroceryListsPage', () => {
     });
 
     await vi.waitFor(() => {
-      // Two placeholder cards: a title, a count and a delete button each.
-      expect(document.querySelectorAll('li[aria-hidden] [data-slot="skeleton"]').length).toBe(6);
+      // Two placeholder cards: a title, a bar, a count and a menu button each.
+      expect(document.querySelectorAll('li[aria-hidden] [data-slot="skeleton"]').length).toBe(8);
     });
     expect(await screen.findByRole('link', { name: /List 3/u })).toBeInTheDocument();
     expect(document.querySelector('[data-slot="skeleton"]')).toBeNull();
@@ -107,6 +110,28 @@ describe('GroceryListsPage', () => {
     });
     expect(await screen.findByRole('link', { name: /List 1/u })).toBeInTheDocument();
     expect(document.querySelector('[aria-busy="true"]')).toBeNull();
+  });
+
+  it('fills the progress bar of a list as its products get checked', async () => {
+    const party = mockGroceryList({
+      id: 'list-2',
+      name: 'Party',
+      products: [
+        { id: 'chips', label: 'Chips', inList: true, checked: true },
+        { id: 'soda', label: 'Soda', inList: true, checked: false },
+        { id: 'cake', label: 'Cake', inList: true, checked: false },
+        { id: 'ice', label: 'Ice', inList: true, checked: false },
+      ],
+    });
+    server.use(...createGroceryMocks({ lists: [party, mockGroceryList()] }).handlers);
+    await renderGroceriesAt('/groceries');
+
+    const partyLink = await screen.findByRole('link', { name: /Party/u });
+    expect(within(partyLink).getByText('1 / 4')).toBeInTheDocument();
+    expect(within(partyLink).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '25');
+    const empty = screen.getByRole('link', { name: /Weekend/u });
+    expect(within(empty).getByText('0 / 0')).toBeInTheDocument();
+    expect(within(empty).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
   });
 
   it('renames a list from its menu', async () => {
