@@ -11,6 +11,9 @@
     },
     {
       "path": "./libs/shared/i18n"
+    },
+    {
+      "path": "./libs/shared/data"
     }
   ],
   "compilerOptions": {}

@@ -1,0 +1,21 @@
+{
+  "name": "@javel/shared-data",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.108.7",
+    "axios": "^1.22.0"
+  },
+  "nx": {
+    "name": "shared-data",
+    "tags": [
+      "type:data",
+      "platform:web"
+    ]
+  }
+}
