@@ -213,7 +213,7 @@ function ProductPicker({ list, onSaved }: { list: GroceryListDetail; onSaved: ()
         )}
       </ul>
 
-      <FloatingActionButton className="px-6" disabled={save.isPending} onClick={done}>
+      <FloatingActionButton className="px-5" disabled={save.isPending} onClick={done}>
         <CheckIcon aria-hidden />
         {t('add.done')}
       </FloatingActionButton>
