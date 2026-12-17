@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       all:
-        description: Check every project, not only the affected ones
+        description: Check and deploy every project, not only the affected ones
         type: boolean
         default: false
 
@@ -26,6 +26,8 @@ env:
   WEB_ORIGIN_GROCERIES: ${{ vars.WEB_ORIGIN_GROCERIES }}
   WEB_ORIGIN_PORTFOLIO: ${{ vars.WEB_ORIGIN_PORTFOLIO }}
   WEB_ORIGIN_SW_CODE: ${{ vars.WEB_ORIGIN_SW_CODE }}
+  # Must match the images of deploy/compose.yaml.
+  IMAGE_PREFIX: ghcr.io/newpoki/javel
 
 jobs:
   checks:
@@ -35,6 +37,8 @@ jobs:
       contents: read
       # nx-set-shas looks for the last successful run of this workflow.
       actions: read
+    outputs:
+      images: ${{ steps.deploy.outputs.images }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -71,3 +75,144 @@ jobs:
           else
             pnpm nx affected -t lint typecheck test build
           fi
+
+      # Only the main branch is deployed, and only the apps the push affected.
+      - name: List the images to deploy
+        id: deploy
+        run: |
+          deployable='["api","portfolio","hub","groceries","sw-code"]'
+          if [ "${{ github.ref }}" != "refs/heads/main" ] || [ "${{ github.event_name }}" = "pull_request" ]; then
+            apps='[]'
+          elif [ "${{ inputs.all }}" = "true" ]; then
+            apps="$deployable"
+          else
+            apps=$(pnpm --silent nx show projects --affected --base="$NX_BASE" --head="$NX_HEAD" --type app --json \
+              | jq -c --argjson deployable "$deployable" 'map(select(IN($deployable[])))')
+          fi
+          # The migrations ship with the API.
+          images=$(echo "$apps" | jq -c 'if index("api") then . + ["migrate"] else . end')
+          echo "Images to deploy: $images"
+          echo "images=$images" >> "$GITHUB_OUTPUT"
+
+      # The single-page apps need their dist folder; the Node.js projects a pnpm deploy bundle
+      # (built files and production node_modules), archived to keep its symbolic links.
+      - name: Package the apps
+        if: steps.deploy.outputs.images != '[]'
+        run: |
+          for image in $(echo '${{ steps.deploy.outputs.images }}' | jq -r '.[]'); do
+            context="$RUNNER_TEMP/images/$image"
+            mkdir -p "$context"
+            case "$image" in
+              api | portfolio)
+                pnpm --filter "@javel/$image" deploy --prod "$RUNNER_TEMP/bundles/$image"
+                tar -C "$RUNNER_TEMP/bundles/$image" -cf "$context/bundle.tar" . ;;
+              migrate)
+                # The Prisma CLI is a development dependency of shared-db.
+                pnpm --filter @javel/shared-db deploy "$RUNNER_TEMP/bundles/migrate"
+                tar -C "$RUNNER_TEMP/bundles/migrate" -cf "$context/bundle.tar" . ;;
+              *)
+                cp -R "apps/$image/dist" "$context/dist" ;;
+            esac
+          done
+
+      - name: Upload the image contexts
+        if: steps.deploy.outputs.images != '[]'
+        uses: actions/upload-artifact@v4
+        with:
+          name: images
+          path: ${{ runner.temp }}/images
+          retention-days: 1
+
+  images:
+    name: Image ${{ matrix.image }}
+    needs: checks
+    if: needs.checks.outputs.images != '[]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        image: ${{ fromJSON(needs.checks.outputs.images) }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: deploy
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: images
+          path: ${{ runner.temp }}/images
+
+      - name: Prepare the build context
+        id: context
+        run: |
+          context="$RUNNER_TEMP/images/${{ matrix.image }}"
+          case "${{ matrix.image }}" in
+            api | portfolio | migrate) kind=node ;;
+            *) kind=spa; cp deploy/spa.Caddyfile "$context/" ;;
+          esac
+          echo "path=$context" >> "$GITHUB_OUTPUT"
+          echo "dockerfile=deploy/$kind.Dockerfile" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ steps.context.outputs.path }}
+          file: ${{ steps.context.outputs.dockerfile }}
+          push: true
+          tags: |
+            ${{ env.IMAGE_PREFIX }}-${{ matrix.image }}:latest
+            ${{ env.IMAGE_PREFIX }}-${{ matrix.image }}:${{ github.sha }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+  deploy:
+    name: Deploy
+    needs: [checks, images]
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: deploy
+
+      - name: Configure SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+
+      # Pulls the new images, applies the migrations before the API restarts, then lets
+      # compose recreate the services whose image or configuration changed.
+      - name: Update the server
+        env:
+          SERVER: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
+          IMAGES: ${{ join(fromJSON(needs.checks.outputs.images), ' ') }}
+        run: |
+          ssh "$SERVER" 'cat > /opt/javel/compose.yaml' < deploy/compose.yaml
+          ssh "$SERVER" 'cat > /opt/javel/Caddyfile' < deploy/Caddyfile
+          ssh "$SERVER" "IMAGES='$IMAGES' sh -s" <<'SCRIPT'
+          set -eu
+          cd /opt/javel
+          docker compose pull $IMAGES
+          case " $IMAGES " in *" migrate "*) docker compose run --rm migrate ;; esac
+          docker compose up -d --remove-orphans
+          docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile
+          docker image prune -f
+          SCRIPT
