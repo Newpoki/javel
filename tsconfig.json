@@ -32,6 +32,9 @@
     },
     {
       "path": "./libs/sw-coupon/feature"
+    },
+    {
+      "path": "./libs/auth/data"
     }
   ],
   "compilerOptions": {}
