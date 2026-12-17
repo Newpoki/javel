@@ -20,6 +20,9 @@
     },
     {
       "path": "./libs/javel/feature"
+    },
+    {
+      "path": "./libs/home/feature"
     }
   ],
   "compilerOptions": {}
