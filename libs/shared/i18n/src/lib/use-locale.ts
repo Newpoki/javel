@@ -12,7 +12,9 @@ export type UseLocaleResult = {
 };
 
 export function useLocale(): UseLocaleResult {
-  const { i18n } = useTranslation();
+  // No namespace: without one, i18next would load its default `translation`
+  // namespace, which does not exist, and suspend the caller until that fails.
+  const { i18n } = useTranslation([]);
   const current = i18n.resolvedLanguage ?? DEFAULT_LOCALE;
 
   return {
