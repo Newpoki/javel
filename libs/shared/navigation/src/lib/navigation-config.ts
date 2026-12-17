@@ -23,6 +23,15 @@ export type NavigationConfig = {
   showAllApps?: boolean;
   /** Where to go once signed out: the login page by default. */
   signOutTo?: string;
+  /**
+   * Turns the paths the navigation links to (home, login, settings, sign-out)
+   * into the application's, e.g. to keep the language of localized URLs; a hook.
+   */
+  useLocalizePath?: () => (path: string) => string;
 };
 
 export const noItems = (): readonly NavItem[] => [];
+
+const samePath = (path: string): string => path;
+
+export const useSamePath = (): ((path: string) => string) => samePath;

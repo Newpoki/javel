@@ -65,6 +65,16 @@ describe('Hub application', () => {
     ).toBeInTheDocument();
   });
 
+  it('tells when an address matches no page', async () => {
+    signIn();
+
+    await renderAppAt('/nowhere');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Page introuvable' }),
+    ).toBeInTheDocument();
+  });
+
   it('opens the settings to visitors', async () => {
     await renderAppAt('/login');
     await screen.findByRole('heading', { level: 1, name: 'Connexion' });

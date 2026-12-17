@@ -16,6 +16,9 @@ import type { NavigationConfig } from './navigation-config.ts';
 
 const listsItem = { to: '/lists', label: 'Lists' };
 
+const toEnglish = (path: string) => (path === '/' ? '/en' : `/en${path}`);
+const useEnglishPaths = () => toEnglish;
+
 const useAdminItems = (session: Session) =>
   session?.user.isAdmin === true ? [{ to: '/admin', label: 'Admin' }] : [];
 
@@ -34,7 +37,7 @@ async function renderHeader(
   const router = createTestRouter({
     context: { queryClient },
     root: () => <AppHeader {...config} />,
-    pages: ['/', '/login', '/settings', '/lists', '/admin'],
+    pages: ['/', '/login', '/settings', '/lists', '/admin', '/en', '/en/login', '/en/settings'],
   });
   await router.load();
 
@@ -109,6 +112,24 @@ describe('AppHeader', () => {
     expectSettingsBesideTheUser(menu);
     expect(within(menu).getByText(mockSession.user.name)).toBeInTheDocument();
     expect(within(menu).getByRole('button', { name: authFr.signOut })).toBeInTheDocument();
+  });
+
+  it('lets the application localize the paths it links to', async () => {
+    await renderHeader(null, { app: 'portfolio', useLocalizePath: useEnglishPaths });
+
+    expect(await screen.findByRole('link', { name: fr.apps.portfolio.name })).toHaveAttribute(
+      'href',
+      '/en',
+    );
+    const menu = await openMenu();
+    expect(within(menu).getByRole('link', { name: fr.nav.login })).toHaveAttribute(
+      'href',
+      '/en/login',
+    );
+    expect(within(menu).getByRole('link', { name: fr.nav.settings })).toHaveAttribute(
+      'href',
+      '/en/settings',
+    );
   });
 
   it('lets the application add links depending on the session', async () => {

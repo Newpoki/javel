@@ -5,6 +5,7 @@ import {
   AuthenticatedLayout,
   createRootLayout,
   PageError,
+  PageNotFound,
   PublicLayout,
 } from '@javel/shared-navigation';
 import { SwCodePageSkeleton } from '@javel/sw-code-feature/skeletons';
@@ -93,10 +94,15 @@ function forEachEntry<K extends string, V>(
 
 /**
  * Attaches the layouts, pages and page skeletons to the router's routes; a
- * page that cannot load shows an error offering to try again.
+ * page that cannot load shows an error offering to try again, an unknown
+ * address a page saying so.
  */
 export function attachRouteComponents(router: AppRouter, loadNamespace: LoadNamespace): void {
-  router.update({ ...router.options, defaultErrorComponent: PageError });
+  router.update({
+    ...router.options,
+    defaultErrorComponent: PageError,
+    defaultNotFoundComponent: PageNotFound,
+  });
   forEachEntry(layouts, (id, component) => {
     router.routesById[id].update({ component });
   });

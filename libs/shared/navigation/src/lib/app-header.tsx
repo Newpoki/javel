@@ -15,7 +15,7 @@ import { useState } from 'react';
 
 import { AllAppsLink } from './all-apps-link.tsx';
 import { HamburgerIcon } from './hamburger-icon.tsx';
-import { noItems, type NavigationConfig, type NavItem } from './navigation-config.ts';
+import { noItems, useSamePath, type NavigationConfig, type NavItem } from './navigation-config.ts';
 import { SettingsLink } from './settings-link.tsx';
 
 const ACTIVE_LINK_PROPS = { 'aria-current': 'page', className: 'bg-muted' } as const;
@@ -30,9 +30,11 @@ export function AppHeader({
   useItems = noItems,
   showSignIn = true,
   showAllApps = true,
-  signOutTo,
+  signOutTo = '/login',
+  useLocalizePath = useSamePath,
 }: NavigationConfig) {
   const { t } = useTranslation('navigation');
+  const localize = useLocalizePath();
   // Until the session is known, placeholders stand in for what depends on it.
   const { isPending, session } = useSessionState();
   const items = useItems(session);
@@ -40,7 +42,7 @@ export function AppHeader({
   // them on the server); only the sign-in link does.
   const navItems: readonly NavItem[] =
     !isPending && session === null && showSignIn
-      ? [...items, { to: '/login', label: t('nav.login') }]
+      ? [...items, { to: localize('/login'), label: t('nav.login') }]
       : items;
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -53,7 +55,7 @@ export function AppHeader({
       <PopoverAnchor asChild>
         <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur">
           <div className="mx-auto flex h-14 max-w-5xl items-center gap-4 px-4 md:px-6">
-            <Link to="/" className="text-lg font-semibold" onClick={closeMenu}>
+            <Link to={localize('/')} className="text-lg font-semibold" onClick={closeMenu}>
               {t(`apps.${app}.name`)}
             </Link>
 
@@ -71,12 +73,12 @@ export function AppHeader({
               {isPending ? (
                 <UserIdentitySkeleton className="px-2 py-1" />
               ) : session === null ? (
-                <SettingsLink />
+                <SettingsLink to={localize('/settings')} />
               ) : (
-                <UserMenu user={session.user} signOutTo={signOutTo}>
+                <UserMenu user={session.user} signOutTo={localize(signOutTo)}>
                   {showAllApps && <AllAppsLink />}
                   <PopoverClose asChild>
-                    <SettingsLink />
+                    <SettingsLink to={localize('/settings')} />
                   </PopoverClose>
                 </UserMenu>
               )}
@@ -122,7 +124,11 @@ export function AppHeader({
             {showAllApps && session !== null && (
               <AllAppsLink className="-mx-2 self-start" onClick={closeMenu} />
             )}
-            <SettingsLink className="-mx-2 self-start" onClick={closeMenu} />
+            <SettingsLink
+              to={localize('/settings')}
+              className="-mx-2 self-start"
+              onClick={closeMenu}
+            />
             {isPending ? (
               <div className="flex items-center justify-between gap-3">
                 <UserIdentitySkeleton />
@@ -132,7 +138,7 @@ export function AppHeader({
               session !== null && (
                 <div className="flex items-center justify-between gap-3">
                   <UserIdentity user={session.user} />
-                  <SignOutButton onSignedOut={closeMenu} to={signOutTo} />
+                  <SignOutButton onSignedOut={closeMenu} to={localize(signOutTo)} />
                 </div>
               )
             )}

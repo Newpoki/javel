@@ -29,5 +29,17 @@
     "title": "This page cannot be shown",
     "description": "The server did not answer as expected. Check your connection, then try again.",
     "retry": "Try again"
+  },
+  "portfolio": {
+    "projects": "Projects",
+    "experiences": "Experience",
+    "about": "About",
+    "references": "References",
+    "admin": "Admin"
+  },
+  "pageNotFound": {
+    "title": "Page not found",
+    "description": "This address matches no page.",
+    "back": "Back to the home page"
   }
 }

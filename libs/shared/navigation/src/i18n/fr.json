@@ -29,5 +29,17 @@
     "title": "Impossible d’afficher la page",
     "description": "Le serveur n’a pas répondu comme prévu. Vérifiez votre connexion, puis réessayez.",
     "retry": "Réessayer"
+  },
+  "portfolio": {
+    "projects": "Projets",
+    "experiences": "Expériences",
+    "about": "À propos",
+    "references": "Références",
+    "admin": "Administration"
+  },
+  "pageNotFound": {
+    "title": "Page introuvable",
+    "description": "Cette adresse ne correspond à aucune page.",
+    "back": "Retour à l’accueil"
   }
 }
