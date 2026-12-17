@@ -6,6 +6,11 @@
   "dependencies": {
     "@fastify/cors": "^11.4.3",
     "@fastify/helmet": "^13.2.1",
+    "@javel/auth-api": "workspace:*",
+    "@javel/shared-db": "workspace:*",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "better-auth": "^1.7.30",
     "fastify": "^5.12.10",
     "fastify-type-provider-zod": "^7.0.0",
     "zod": "^4.6.7"

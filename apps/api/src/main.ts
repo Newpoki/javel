@@ -1,6 +1,9 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+import { createAuth, prismaDatabase } from '@javel/auth-api';
+import { createPrismaClient } from '@javel/shared-db';
+
 import { buildApp } from './app.ts';
 import { parseEnv } from './env.ts';
 
@@ -11,7 +14,19 @@ if (existsSync(envFile)) {
 }
 
 const env = parseEnv(process.env);
-const app = await buildApp(env);
+const prisma = createPrismaClient(env.DATABASE_URL);
+const auth = createAuth({
+  database: prismaDatabase(prisma),
+  secret: env.BETTER_AUTH_SECRET,
+  baseURL: env.BETTER_AUTH_URL,
+  trustedOrigins: [env.WEB_ORIGIN],
+  google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET },
+});
+
+const app = await buildApp({ env, auth });
+app.addHook('onClose', async () => {
+  await prisma.$disconnect();
+});
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {

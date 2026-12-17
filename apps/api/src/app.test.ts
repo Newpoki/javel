@@ -1,9 +1,9 @@
 import { buildApp } from './app.ts';
-import { parseEnv } from './env.ts';
+import { createTestDependencies } from './test-env.ts';
 
 describe('API', () => {
   it('reports its health', async () => {
-    const app = await buildApp(parseEnv({ NODE_ENV: 'test' }));
+    const app = await buildApp(createTestDependencies());
 
     const response = await app.inject({ method: 'GET', url: '/api/health' });
 
@@ -13,7 +13,7 @@ describe('API', () => {
   });
 
   it('allows the web application origin with credentials', async () => {
-    const app = await buildApp(parseEnv({ NODE_ENV: 'test', WEB_ORIGIN: 'http://localhost:4200' }));
+    const app = await buildApp(createTestDependencies());
 
     const response = await app.inject({
       method: 'GET',
@@ -23,6 +23,16 @@ describe('API', () => {
 
     expect(response.headers['access-control-allow-origin']).toBe('http://localhost:4200');
     expect(response.headers['access-control-allow-credentials']).toBe('true');
+    await app.close();
+  });
+
+  it('serves the auth endpoints', async () => {
+    const app = await buildApp(createTestDependencies());
+
+    const response = await app.inject({ method: 'GET', url: '/api/auth/get-session' });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toBeNull();
     await app.close();
   });
 });

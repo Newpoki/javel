@@ -1,5 +1,6 @@
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
+import { authRoutes, type Auth } from '@javel/auth-api';
 import Fastify, { type FastifyInstance } from 'fastify';
 import {
   serializerCompiler,
@@ -10,8 +11,13 @@ import { z } from 'zod';
 
 import type { Env } from './env.ts';
 
+export type AppDependencies = {
+  env: Env;
+  auth: Auth;
+};
+
 /** Builds the API server without starting it, so tests can inject requests. */
-export async function buildApp(env: Env): Promise<FastifyInstance> {
+export async function buildApp({ env, auth }: AppDependencies): Promise<FastifyInstance> {
   const app = Fastify({
     logger:
       env.NODE_ENV === 'test' ? false : { level: env.NODE_ENV === 'production' ? 'info' : 'debug' },
@@ -22,6 +28,8 @@ export async function buildApp(env: Env): Promise<FastifyInstance> {
 
   await app.register(helmet);
   await app.register(cors, { origin: env.WEB_ORIGIN, credentials: true });
+
+  await app.register(authRoutes, { auth });
 
   app.get(
     '/api/health',
