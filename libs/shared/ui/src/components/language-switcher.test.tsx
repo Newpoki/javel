@@ -1,7 +1,6 @@
 import { renderWithI18n } from '@javel/shared-i18n/testing';
 import { screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
 
 import en from '../i18n/en.json';
 import fr from '../i18n/fr.json';

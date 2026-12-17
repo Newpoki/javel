@@ -46,7 +46,7 @@ export default defineConfig({
   overrides: [
     {
       // Tests may render literal fixtures.
-      files: ['**/*.spec.ts', '**/*.spec.tsx', '**/*.test.ts', '**/*.test.tsx'],
+      files: ['**/*.test.ts', '**/*.test.tsx'],
       rules: {
         'i18next/no-literal-string': 'off',
       },

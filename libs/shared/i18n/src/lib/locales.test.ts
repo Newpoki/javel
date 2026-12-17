@@ -1,5 +1,3 @@
-import { describe, expect, it } from 'vitest';
-
 import { DEFAULT_LOCALE, isSupportedLocale, SUPPORTED_LOCALES } from './locales.ts';
 
 describe('locales', () => {

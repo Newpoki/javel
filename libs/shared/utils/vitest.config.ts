@@ -6,8 +6,9 @@ export default defineConfig({
   test: {
     name: 'shared-utils',
     watch: false,
+    globals: true,
     environment: 'node',
-    include: ['src/**/*.{test,spec}.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}'],
     coverage: {
       reportsDirectory: './test-output/vitest/coverage',
       provider: 'v8',

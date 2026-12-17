@@ -1,5 +1,4 @@
 import { diffTranslationKeys } from '@javel/shared-i18n/testing';
-import { describe, expect, it } from 'vitest';
 
 import en from './en.json';
 import fr from './fr.json';

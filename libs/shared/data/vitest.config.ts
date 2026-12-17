@@ -8,9 +8,10 @@ export default defineConfig({
   test: {
     name: 'shared-data',
     watch: false,
+    globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/test-setup.ts'],
-    include: ['src/**/*.{test,spec}.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}'],
     passWithNoTests: true,
     coverage: {
       reportsDirectory: './test-output/vitest/coverage',

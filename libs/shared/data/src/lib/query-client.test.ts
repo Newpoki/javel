@@ -1,5 +1,3 @@
-import { describe, expect, it } from 'vitest';
-
 import { createQueryClient } from './query-client.ts';
 
 describe('createQueryClient', () => {

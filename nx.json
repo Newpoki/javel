@@ -5,10 +5,10 @@
     "default": ["{projectRoot}/**/*", "sharedGlobals"],
     "production": [
       "default",
-      "!{projectRoot}/**/?(*.)+(spec|test).[jt]s?(x)?(.snap)",
+      "!{projectRoot}/**/*.test.[jt]s?(x)",
       "!{projectRoot}/src/test-setup.[jt]s",
       "!{projectRoot}/vitest.config.[jt]s",
-      "!{projectRoot}/tsconfig.spec.json"
+      "!{projectRoot}/tsconfig.test.json"
     ],
     "sharedGlobals": [
       "{workspaceRoot}/tsconfig.base.json",
