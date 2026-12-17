@@ -6,7 +6,6 @@
   "type": "module",
   "scripts": {
     "dev": "nx run-many -t serve -p javel api",
-    "dev:mock": "VITE_ENABLE_MSW=true nx serve javel",
     "lint": "nx run-many -t lint",
     "lint:workspace": "oxlint oxlint.config.ts oxfmt.config.ts",
     "typecheck": "nx run-many -t typecheck",

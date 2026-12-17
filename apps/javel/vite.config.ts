@@ -3,7 +3,6 @@ import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
-import { msw } from 'msw/vite';
 import { defineConfig } from 'vitest/config';
 
 const routerLibrary = resolve(import.meta.dirname, '../../libs/javel/router');
@@ -23,8 +22,6 @@ export default defineConfig({
     }),
     react(),
     tailwindcss(),
-    // Serves the mock service worker; only bundled when mocking is enabled (see src/mocks.ts).
-    msw(),
   ],
   server: {
     port: 4200,

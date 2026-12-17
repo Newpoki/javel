@@ -7,5 +7,5 @@ export default defineConfig({
   trailingComma: 'all',
   sortImports: true,
   sortPackageJson: true,
-  ignorePatterns: ['pnpm-lock.yaml', '**/*.gen.ts', '**/mockServiceWorker.js', '**/generated/**'],
+  ignorePatterns: ['pnpm-lock.yaml', '**/*.gen.ts', '**/generated/**'],
 });

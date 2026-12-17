@@ -6,14 +6,14 @@ as an [Nx](https://nx.dev) monorepo: a React front end (`apps/javel`) and a Node
 
 ## Stack
 
-| Area      | Tools                                                                                   |
-| --------- | --------------------------------------------------------------------------------------- |
-| Monorepo  | Nx 24, pnpm 11 workspaces, TypeScript project references, ESM everywhere                |
-| Front end | React 19, Vite, TanStack Router, TanStack Query, Axios, shadcn/ui + Tailwind CSS 4, MSW |
-| i18n      | i18next + react-i18next (French and English, typed keys)                                |
-| API       | Fastify 5, Zod, Better Auth (Google sign-in)                                            |
-| Database  | PostgreSQL 17 (Docker), Prisma 7                                                        |
-| Quality   | OxLint (type-aware + type-check), OxFmt, Vitest + Testing Library                       |
+| Area      | Tools                                                                               |
+| --------- | ----------------------------------------------------------------------------------- |
+| Monorepo  | Nx 24, pnpm 11 workspaces, TypeScript project references, ESM everywhere            |
+| Front end | React 19, Vite, TanStack Router, TanStack Query, Axios, shadcn/ui + Tailwind CSS 4  |
+| i18n      | i18next + react-i18next (French and English, typed keys)                            |
+| API       | Fastify 5, Zod, Better Auth (Google sign-in)                                        |
+| Database  | PostgreSQL 17 (Docker), Prisma 7                                                    |
+| Quality   | OxLint (type-aware + type-check), OxFmt, Vitest + Testing Library + MSW (API mocks) |
 
 ## Getting started
 
@@ -27,9 +27,6 @@ pnpm db:up                    # start PostgreSQL
 pnpm nx run shared-db:db:deploy   # apply the database migrations
 pnpm dev                      # web app on http://localhost:4200, API on http://localhost:3000
 ```
-
-To work on the front end alone, without the API nor a Google account, run `pnpm dev:mock`:
-MSW mocks the API in the browser and signing in succeeds immediately.
 
 ### Google sign-in
 
@@ -48,7 +45,6 @@ session cookie stays first-party.
 | Command                            | Description                                        |
 | ---------------------------------- | -------------------------------------------------- |
 | `pnpm dev`                         | Web app and API in watch mode                      |
-| `pnpm dev:mock`                    | Web app only, API mocked with MSW                  |
 | `pnpm lint`                        | OxLint on every project                            |
 | `pnpm typecheck`                   | TypeScript on every project                        |
 | `pnpm test`                        | Vitest on every project                            |

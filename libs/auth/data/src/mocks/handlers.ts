@@ -22,8 +22,8 @@ export const mockSession = {
 } satisfies NonNullable<Session>;
 
 /**
- * Mocks of the auth API, so the front end runs without the API nor a Google
- * account. The signed-in state survives reloads through session storage.
+ * Mocks of the auth API, for tests only (MSW `setupServer`). Signing in flips
+ * a flag in session storage, so later session requests return `mockSession`.
  */
 export const authHandlers = [
   http.get('/api/auth/get-session', () =>
