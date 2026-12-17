@@ -1,0 +1,11 @@
+# Image of a Node.js project (the API, the portfolio server, the database migrations). The build
+# context holds `bundle.tar`: the project with its built files and its production node_modules,
+# made by the CI with `pnpm deploy`. The command is set by compose.yaml.
+FROM node:24-slim
+
+ENV NODE_ENV=production
+WORKDIR /app
+# ADD extracts the archive, keeping the symbolic links of the pnpm node_modules.
+ADD bundle.tar /app/
+
+USER node

@@ -1,0 +1,90 @@
+# Production services, run from /opt/javel on the server next to the Caddyfile and the .env
+# file (see .env.example). The CI copies this file there on every deploy, pulls the images it
+# has just built and restarts the affected services.
+#
+# Images default to the last build of `main`; set e.g. API_TAG=<commit sha> to roll back:
+#   API_TAG=1a2b3c4 docker compose up -d api
+
+x-restart: &restart
+  restart: unless-stopped
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    <<: *restart
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+  postgres:
+    image: postgres:17-alpine
+    <<: *restart
+    environment:
+      POSTGRES_USER: javel
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: javel
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U javel -d javel']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Applies the pending migrations, then exits: `docker compose run --rm migrate`.
+  migrate:
+    image: ghcr.io/newpoki/javel-migrate:${MIGRATE_TAG:-latest}
+    profiles: [tools]
+    command: ['node_modules/.bin/prisma', 'migrate', 'deploy']
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    image: ghcr.io/newpoki/javel-api:${API_TAG:-latest}
+    <<: *restart
+    command: ['node', 'dist/main.js']
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  portfolio:
+    image: ghcr.io/newpoki/javel-portfolio:${PORTFOLIO_TAG:-latest}
+    <<: *restart
+    command:
+      - node_modules/.bin/srvx
+      - serve
+      - --prod
+      - --entry
+      - dist/server/server.js
+      - --static
+      - dist/client
+      - --port
+      - '4202'
+
+  hub:
+    image: ghcr.io/newpoki/javel-hub:${HUB_TAG:-latest}
+    <<: *restart
+
+  groceries:
+    image: ghcr.io/newpoki/javel-groceries:${GROCERIES_TAG:-latest}
+    <<: *restart
+
+  sw-code:
+    image: ghcr.io/newpoki/javel-sw-code:${SW_CODE_TAG:-latest}
+    <<: *restart
+
+volumes:
+  caddy-data:
+  caddy-config:
+  postgres-data:

@@ -1,0 +1,33 @@
+# Reverse proxy of the production server: one site per app, with a TLS certificate obtained
+# from Let's Encrypt for each name. Every site forwards /api to the API, so the browser only
+# talks to the app's own origin and the session cookie stays first-party.
+
+(app) {
+	encode zstd gzip
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+	handle {
+		reverse_proxy {args[0]}
+	}
+}
+
+jasonsavelli.fr {
+	import app hub:80
+}
+
+www.jasonsavelli.fr {
+	redir https://jasonsavelli.fr{uri} permanent
+}
+
+groceries.jasonsavelli.fr {
+	import app groceries:80
+}
+
+portfolio.jasonsavelli.fr {
+	import app portfolio:4202
+}
+
+swcode.jasonsavelli.fr {
+	import app sw-code:80
+}
