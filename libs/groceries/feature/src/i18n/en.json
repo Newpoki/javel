@@ -32,7 +32,11 @@
     },
     "showChecked": "({{count}}) Show checked items",
     "checkFailed": "The product could not be updated. Please try again.",
-    "addProducts": "Add products"
+    "addProducts": "Add products",
+    "done": {
+      "title": "Done!",
+      "description": "Add more products or go to checkout."
+    }
   },
   "add": {
     "title": "Add products",

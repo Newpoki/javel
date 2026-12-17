@@ -32,7 +32,11 @@
     },
     "showChecked": "({{count}}) Afficher les produits cochés",
     "checkFailed": "Le produit n’a pas pu être mis à jour. Réessayez.",
-    "addProducts": "Ajouter des produits"
+    "addProducts": "Ajouter des produits",
+    "done": {
+      "title": "Terminé !",
+      "description": "Ajoutez d’autres produits ou passez en caisse."
+    }
   },
   "add": {
     "title": "Ajouter des produits",

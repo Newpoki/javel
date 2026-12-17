@@ -9,7 +9,7 @@ import {
 } from '@javel/shared-ui/components/collapsible';
 import { FloatingActionButton } from '@javel/shared-ui/components/floating-action-button';
 import { toast } from '@javel/shared-ui/components/sonner';
-import { ChevronDownIcon, PlusIcon, ShoppingCartIcon } from 'lucide-react';
+import { ChevronDownIcon, PartyPopperIcon, PlusIcon, ShoppingCartIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { AddProductsDrawer } from './add-products-drawer.tsx';
@@ -18,8 +18,8 @@ import { ProductRow } from './product-row.tsx';
 const route = getRouteApi('/_authenticated/groceries/$groceryListId');
 
 /**
- * A grocery list: the products still to buy, then, folded away, those already
- * in the cart. Tapping a product moves it from one part to the other; the
+ * A grocery list: the products still to buy (or a "done" message once they are
+ * all in the cart), then, folded away, those already in the cart. Tapping a product moves it from one part to the other; the
  * floating button opens the drawer adding products.
  */
 export function GroceryListPage() {
@@ -58,6 +58,12 @@ export function GroceryListPage() {
             <CardDescription>{t('list.empty.description')}</CardDescription>
           </CardHeader>
         </Card>
+      ) : toBuy.length === 0 ? (
+        <div className="flex flex-col items-center gap-2 py-8 text-center">
+          <PartyPopperIcon className="size-10 text-primary" aria-hidden />
+          <h2 className="text-lg font-semibold">{t('list.done.title')}</h2>
+          <p className="text-sm text-muted-foreground">{t('list.done.description')}</p>
+        </div>
       ) : (
         <ul className="flex flex-col">
           {toBuy.map((product) => (
