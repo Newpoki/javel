@@ -1,0 +1,35 @@
+import { renderWithI18n } from '@javel/shared-i18n/testing';
+import navigationEn from '@javel/shared-navigation/i18n/en.json';
+import navigationFr from '@javel/shared-navigation/i18n/fr.json';
+import { screen, within } from '@testing-library/react';
+
+import en from '../i18n/en.json';
+import fr from '../i18n/fr.json';
+import { AppsPage } from './apps-page.tsx';
+
+describe('AppsPage', () => {
+  it('links to every application but the hub, in French', () => {
+    renderWithI18n(<AppsPage />, { resources: { hub: fr, navigation: navigationFr } });
+
+    expect(screen.getByRole('heading', { level: 1, name: fr.title })).toBeInTheDocument();
+    const links = within(screen.getByRole('list')).getAllByRole('link');
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Courses', 'http://localhost:4201'],
+      ['Portfolio', 'http://localhost:4202'],
+      ['SW Code', 'http://localhost:4203'],
+    ]);
+    expect(screen.getByText(navigationFr.apps.groceries.description)).toBeInTheDocument();
+  });
+
+  it('shows its title in English', () => {
+    renderWithI18n(<AppsPage />, {
+      resources: { hub: en, navigation: navigationEn },
+      locale: 'en',
+    });
+
+    expect(screen.getByRole('heading', { level: 1, name: en.title })).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: navigationEn.apps.groceries.name }),
+    ).toBeInTheDocument();
+  });
+});

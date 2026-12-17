@@ -5,4 +5,5 @@ export type { NavigationConfig, NavItem } from './lib/navigation-config.ts';
 export { PageError } from './lib/page-error.tsx';
 export { PageSkeleton } from './lib/page-skeleton.tsx';
 export { PublicLayout } from './lib/public-layout.tsx';
+export { useAppText } from './lib/use-app-text.ts';
 export { createRootLayout } from './lib/root-layout.tsx';

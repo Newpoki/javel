@@ -1,0 +1,80 @@
+import { mockSession } from '@javel/auth-data/mocks';
+import { createMemoryHistory } from '@javel/hub-router';
+import { LOCALE_STORAGE_KEY } from '@javel/shared-i18n';
+import { render, screen, within } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { setupServer } from 'msw/node';
+
+import { createApp } from './create-app.tsx';
+
+const server = setupServer(http.get('/api/auth/get-session', () => HttpResponse.json(null)));
+
+beforeAll(() => {
+  server.listen({ onUnhandledFrame: 'error' });
+});
+beforeEach(() => {
+  localStorage.setItem(LOCALE_STORAGE_KEY, 'fr');
+});
+afterEach(() => {
+  server.resetHandlers();
+  localStorage.clear();
+});
+afterAll(() => {
+  server.close();
+});
+
+async function renderAppAt(path: string) {
+  render(await createApp({ history: createMemoryHistory({ initialEntries: [path] }) }));
+}
+
+function signIn() {
+  server.use(http.get('/api/auth/get-session', () => HttpResponse.json(mockSession)));
+}
+
+describe('Hub application', () => {
+  it('sends visitors to the login page', async () => {
+    await renderAppAt('/');
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Connexion' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Se connecter avec Google' })).toBeInTheDocument();
+  });
+
+  it('lists the applications to signed-in users', async () => {
+    signIn();
+
+    await renderAppAt('/');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Mes applications' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Courses' })).toHaveAttribute(
+      'href',
+      'http://localhost:4201',
+    );
+    expect(screen.getByRole('banner')).toHaveTextContent('Javel');
+  });
+
+  it('sends signed-in users from the login page to the applications', async () => {
+    signIn();
+
+    await renderAppAt('/login');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Mes applications' }),
+    ).toBeInTheDocument();
+  });
+
+  it('opens the settings to visitors', async () => {
+    await renderAppAt('/login');
+    await screen.findByRole('heading', { level: 1, name: 'Connexion' });
+
+    await userEvent.click(
+      within(screen.getByRole('banner')).getByRole('link', { name: 'Paramètres' }),
+    );
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Paramètres' }),
+    ).toBeInTheDocument();
+  });
+});

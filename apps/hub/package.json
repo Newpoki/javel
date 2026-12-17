@@ -1,0 +1,29 @@
+{
+  "name": "@javel/hub",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@javel/auth-data": "workspace:*",
+    "@javel/auth-feature": "workspace:*",
+    "@javel/hub-feature": "workspace:*",
+    "@javel/hub-router": "workspace:*",
+    "@javel/settings-feature": "workspace:*",
+    "@javel/shared-data": "workspace:*",
+    "@javel/shared-i18n": "workspace:*",
+    "@javel/shared-navigation": "workspace:*",
+    "@javel/shared-ui": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "msw": "^3.0.11"
+  },
+  "nx": {
+    "name": "hub",
+    "tags": [
+      "type:app",
+      "platform:web"
+    ]
+  }
+}

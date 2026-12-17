@@ -65,6 +65,15 @@
     },
     {
       "path": "./libs/shared/navigation"
+    },
+    {
+      "path": "./libs/hub/feature"
+    },
+    {
+      "path": "./libs/hub/router"
+    },
+    {
+      "path": "./apps/hub"
     }
   ],
   "compilerOptions": {}
