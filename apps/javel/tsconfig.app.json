@@ -22,6 +22,9 @@
       "path": "../../libs/shared/data/tsconfig.lib.json"
     },
     {
+      "path": "../../libs/settings/feature/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/javel/router/tsconfig.lib.json"
     },
     {

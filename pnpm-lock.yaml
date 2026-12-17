@@ -189,6 +189,9 @@ importers:
       '@javel/javel-router':
         specifier: workspace:*
         version: link:../../libs/javel/router
+      '@javel/settings-feature':
+        specifier: workspace:*
+        version: link:../../libs/settings/feature
       '@javel/shared-data':
         specifier: workspace:*
         version: link:../../libs/shared/data

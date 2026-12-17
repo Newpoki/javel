@@ -17,6 +17,7 @@ const routeComponents = {
   '/_authenticated': AuthenticatedLayout,
   '/_public/': lazyRouteComponent(() => import('@javel/home-feature'), 'HomePage'),
   '/_public/login': lazyRouteComponent(() => import('@javel/auth-feature'), 'LoginPage'),
+  '/_public/settings': lazyRouteComponent(() => import('@javel/settings-feature'), 'SettingsPage'),
   '/_authenticated/dashboard': lazyRouteComponent(
     () => import('@javel/dashboard-feature'),
     'DashboardPage',

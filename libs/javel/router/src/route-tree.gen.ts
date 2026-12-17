@@ -16,6 +16,7 @@ import { Route as AuthenticatedGroceriesRouteImport } from './routes/_authentica
 import { Route as AuthenticatedSwCouponRouteImport } from './routes/_authenticated/sw-coupon';
 import { Route as PublicIndexRouteImport } from './routes/_public/index';
 import { Route as PublicLoginRouteImport } from './routes/_public/login';
+import { Route as PublicSettingsRouteImport } from './routes/_public/settings';
 
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
@@ -50,6 +51,11 @@ const PublicLoginRoute = PublicLoginRouteImport.update({
   path: '/login',
   getParentRoute: () => PublicRoute,
 } as any);
+const PublicSettingsRoute = PublicSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => PublicRoute,
+} as any);
 
 export interface FileRoutesByFullPath {
   '/': typeof PublicIndexRoute;
@@ -57,6 +63,7 @@ export interface FileRoutesByFullPath {
   '/groceries': typeof AuthenticatedGroceriesRoute;
   '/sw-coupon': typeof AuthenticatedSwCouponRoute;
   '/login': typeof PublicLoginRoute;
+  '/settings': typeof PublicSettingsRoute;
 }
 export interface FileRoutesByTo {
   '/': typeof PublicIndexRoute;
@@ -64,6 +71,7 @@ export interface FileRoutesByTo {
   '/groceries': typeof AuthenticatedGroceriesRoute;
   '/sw-coupon': typeof AuthenticatedSwCouponRoute;
   '/login': typeof PublicLoginRoute;
+  '/settings': typeof PublicSettingsRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
@@ -73,13 +81,15 @@ export interface FileRoutesById {
   '/_authenticated/groceries': typeof AuthenticatedGroceriesRoute;
   '/_authenticated/sw-coupon': typeof AuthenticatedSwCouponRoute;
   '/_public/login': typeof PublicLoginRoute;
+  '/_public/settings': typeof PublicSettingsRoute;
   '/_public/': typeof PublicIndexRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
-  fullPaths: '/' | '/dashboard' | '/groceries' | '/sw-coupon' | '/login';
+  fullPaths:
+    '/' | '/dashboard' | '/groceries' | '/sw-coupon' | '/login' | '/settings';
   fileRoutesByTo: FileRoutesByTo;
-  to: '/' | '/dashboard' | '/groceries' | '/sw-coupon' | '/login';
+  to: '/' | '/dashboard' | '/groceries' | '/sw-coupon' | '/login' | '/settings';
   id:
     | '__root__'
     | '/_authenticated'
@@ -88,6 +98,7 @@ export interface FileRouteTypes {
     | '/_authenticated/groceries'
     | '/_authenticated/sw-coupon'
     | '/_public/login'
+    | '/_public/settings'
     | '/_public/';
   fileRoutesById: FileRoutesById;
 }
@@ -147,6 +158,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicLoginRouteImport;
       parentRoute: typeof PublicRoute;
     };
+    '/_public/settings': {
+      id: '/_public/settings';
+      path: '/settings';
+      fullPath: '/settings';
+      preLoaderRoute: typeof PublicSettingsRouteImport;
+      parentRoute: typeof PublicRoute;
+    };
   }
 }
 
@@ -168,11 +186,13 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
 
 interface PublicRouteChildren {
   PublicLoginRoute: typeof PublicLoginRoute;
+  PublicSettingsRoute: typeof PublicSettingsRoute;
   PublicIndexRoute: typeof PublicIndexRoute;
 }
 
 const PublicRouteChildren: PublicRouteChildren = {
   PublicLoginRoute: PublicLoginRoute,
+  PublicSettingsRoute: PublicSettingsRoute,
   PublicIndexRoute: PublicIndexRoute,
 };
 

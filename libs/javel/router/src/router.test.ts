@@ -11,6 +11,7 @@ describe('createAppRouter', () => {
       '/_public',
       '/_public/',
       '/_public/login',
+      '/_public/settings',
       '/_authenticated',
       '/_authenticated/dashboard',
       '/_authenticated/groceries',
