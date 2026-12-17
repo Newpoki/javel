@@ -8,7 +8,9 @@ import {
   groceryListSummarySchema,
   groceryProductParamsSchema,
   groceryProductSchema,
+  renameGroceryListBodySchema,
   saveGroceryProductsBodySchema,
+  setAllProductsCheckedBodySchema,
   setProductCheckedBodySchema,
 } from '@javel/groceries-utils';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -105,6 +107,61 @@ export async function groceryRoutes(
     },
     async (request, reply) => {
       const list = await repository.getGroceryList(userOf(request), request.params.groceryListId);
+      return list ?? fail(reply, 404, 'GROCERY_LIST_NOT_FOUND');
+    },
+  );
+
+  app.patch(
+    '/api/grocery-lists/:groceryListId',
+    {
+      schema: {
+        params: groceryListParamsSchema,
+        body: renameGroceryListBodySchema,
+        response: { 200: groceryListDetailSchema, 401: errorSchema, 404: errorSchema },
+      },
+    },
+    async (request, reply) => {
+      const list = await repository.renameGroceryList(
+        userOf(request),
+        request.params.groceryListId,
+        request.body.name,
+      );
+      return list ?? fail(reply, 404, 'GROCERY_LIST_NOT_FOUND');
+    },
+  );
+
+  app.delete(
+    '/api/grocery-lists/:groceryListId',
+    {
+      schema: {
+        params: groceryListParamsSchema,
+        response: { 204: z.null(), 401: errorSchema, 404: errorSchema },
+      },
+    },
+    async (request, reply) => {
+      const deleted = await repository.deleteGroceryList(
+        userOf(request),
+        request.params.groceryListId,
+      );
+      return deleted ? reply.status(204).send(null) : fail(reply, 404, 'GROCERY_LIST_NOT_FOUND');
+    },
+  );
+
+  app.patch(
+    '/api/grocery-lists/:groceryListId/products',
+    {
+      schema: {
+        params: groceryListParamsSchema,
+        body: setAllProductsCheckedBodySchema,
+        response: { 200: groceryListDetailSchema, 401: errorSchema, 404: errorSchema },
+      },
+    },
+    async (request, reply) => {
+      const list = await repository.setAllProductsChecked(
+        userOf(request),
+        request.params.groceryListId,
+        request.body.checked,
+      );
       return list ?? fail(reply, 404, 'GROCERY_LIST_NOT_FOUND');
     },
   );

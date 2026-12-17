@@ -24,6 +24,13 @@ export type GroceryRepository = {
   listGroceryLists(userId: string, options: ListGroceryListsOptions): Promise<GroceryListPage>;
   createGroceryList(userId: string, name: string): Promise<GroceryListSummary>;
   getGroceryList(userId: string, groceryListId: string): Promise<GroceryListDetail | null>;
+  renameGroceryList(
+    userId: string,
+    groceryListId: string,
+    name: string,
+  ): Promise<GroceryListDetail | null>;
+  /** Deletes the list and its products; false when the list cannot be reached. */
+  deleteGroceryList(userId: string, groceryListId: string): Promise<boolean>;
   /** Makes `labels` the products of the list; the others go back to its history. */
   saveProducts(
     userId: string,
@@ -36,4 +43,10 @@ export type GroceryRepository = {
     productId: string,
     checked: boolean,
   ): Promise<GroceryProduct | null>;
+  /** Checks, or unchecks, every product in the list; those already so keep their state. */
+  setAllProductsChecked(
+    userId: string,
+    groceryListId: string,
+    checked: boolean,
+  ): Promise<GroceryListDetail | null>;
 };

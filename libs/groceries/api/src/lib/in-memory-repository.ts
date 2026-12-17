@@ -86,6 +86,26 @@ export function createInMemoryGroceryRepository({
       return list === undefined ? null : detail(list);
     },
 
+    async renameGroceryList(userId, groceryListId, name) {
+      const list = findList(userId, groceryListId);
+      if (list === undefined) {
+        return null;
+      }
+      list.name = name;
+      return detail(list);
+    },
+
+    async deleteGroceryList(userId, groceryListId) {
+      const list = findList(userId, groceryListId);
+      if (list === undefined) {
+        return false;
+      }
+      lists.splice(lists.indexOf(list), 1);
+      const kept = products.filter((product) => product.groceryListId !== list.id);
+      products.splice(0, products.length, ...kept);
+      return true;
+    },
+
     async saveProducts(userId, groceryListId, labels) {
       const list = findList(userId, groceryListId);
       if (list === undefined) {
@@ -134,6 +154,24 @@ export function createInMemoryGroceryRepository({
       }
       product.checkedAt = checked ? now() : null;
       return toProduct(product);
+    },
+
+    async setAllProductsChecked(userId, groceryListId, checked) {
+      const list = findList(userId, groceryListId);
+      if (list === undefined) {
+        return null;
+      }
+      const checkedAt = now();
+      for (const product of products) {
+        if (
+          product.groceryListId === list.id &&
+          product.inList &&
+          (product.checkedAt !== null) !== checked
+        ) {
+          product.checkedAt = checked ? checkedAt : null;
+        }
+      }
+      return detail(list);
     },
   };
 }

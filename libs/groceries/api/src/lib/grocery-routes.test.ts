@@ -182,4 +182,90 @@ describe('grocery list routes', () => {
     await saveProducts('ada', id, []);
     expect((await check(true)).json()).toEqual({ code: 'PRODUCT_NOT_FOUND' });
   });
+
+  it('renames a list of its owner only', async () => {
+    const id = await createList('ada', 'Weekend');
+
+    const renamed = await app.inject({
+      method: 'PATCH',
+      url: `/api/grocery-lists/${id}`,
+      headers: { 'x-user': 'ada' },
+      payload: { name: '  Party  ' },
+    });
+    const blank = await app.inject({
+      method: 'PATCH',
+      url: `/api/grocery-lists/${id}`,
+      headers: { 'x-user': 'ada' },
+      payload: { name: ' ' },
+    });
+    const byOther = await app.inject({
+      method: 'PATCH',
+      url: `/api/grocery-lists/${id}`,
+      headers: { 'x-user': 'grace' },
+      payload: { name: 'Mine' },
+    });
+
+    expect(renamed.json()).toEqual({ id, name: 'Party', products: [] });
+    expect(blank.statusCode).toBe(400);
+    expect(byOther.statusCode).toBe(404);
+  });
+
+  it('deletes a list of its owner only', async () => {
+    const id = await createList('ada', 'Weekend');
+    await saveProducts('ada', id, ['Milk']);
+
+    const byOther = await app.inject({
+      method: 'DELETE',
+      url: `/api/grocery-lists/${id}`,
+      headers: { 'x-user': 'grace' },
+    });
+    const deleted = await app.inject({
+      method: 'DELETE',
+      url: `/api/grocery-lists/${id}`,
+      headers: { 'x-user': 'ada' },
+    });
+    const list = await app.inject({
+      method: 'GET',
+      url: `/api/grocery-lists/${id}`,
+      headers: { 'x-user': 'ada' },
+    });
+    const lists = await app.inject({
+      method: 'GET',
+      url: '/api/grocery-lists',
+      headers: { 'x-user': 'ada' },
+    });
+
+    expect(byOther.statusCode).toBe(404);
+    expect(deleted.statusCode).toBe(204);
+    expect(list.statusCode).toBe(404);
+    expect(lists.json<GroceryListPage>().items).toEqual([]);
+  });
+
+  it('checks or unchecks every product of a list at once', async () => {
+    const id = await createList('ada', 'Weekend');
+    await saveProducts('ada', id, ['Milk', 'Eggs']);
+    await saveProducts('ada', id, ['Milk']);
+
+    const setAll = (user: string, checked: boolean) =>
+      app.inject({
+        method: 'PATCH',
+        url: `/api/grocery-lists/${id}/products`,
+        headers: { 'x-user': user },
+        payload: { checked },
+      });
+    const checkedOf = (response: Awaited<ReturnType<typeof setAll>>) =>
+      response
+        .json<GroceryListDetail>()
+        .products.map(({ label, inList, checked }) => ({ label, inList, checked }));
+
+    expect(checkedOf(await setAll('ada', true))).toEqual([
+      { label: 'Milk', inList: true, checked: true },
+      { label: 'Eggs', inList: false, checked: false },
+    ]);
+    expect(checkedOf(await setAll('ada', false))).toEqual([
+      { label: 'Milk', inList: true, checked: false },
+      { label: 'Eggs', inList: false, checked: false },
+    ]);
+    expect((await setAll('grace', true)).statusCode).toBe(404);
+  });
 });

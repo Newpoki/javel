@@ -18,6 +18,9 @@ export const productLabelSchema = z
 export const createGroceryListBodySchema = z.object({ name: groceryListNameSchema });
 export type CreateGroceryListBody = z.infer<typeof createGroceryListBodySchema>;
 
+export const renameGroceryListBodySchema = z.object({ name: groceryListNameSchema });
+export type RenameGroceryListBody = z.infer<typeof renameGroceryListBodySchema>;
+
 export const groceryListsQuerySchema = z.object({
   cursor: z.string().min(1).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(GROCERY_LISTS_PAGE_SIZE),
@@ -71,3 +74,7 @@ export type SaveGroceryProductsBody = z.input<typeof saveGroceryProductsBodySche
 
 export const setProductCheckedBodySchema = z.object({ checked: z.boolean() });
 export type SetProductCheckedBody = z.infer<typeof setProductCheckedBodySchema>;
+
+/** Checks, or unchecks, every product of the list at once. */
+export const setAllProductsCheckedBodySchema = z.object({ checked: z.boolean() });
+export type SetAllProductsCheckedBody = z.infer<typeof setAllProductsCheckedBodySchema>;
