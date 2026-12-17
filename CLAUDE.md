@@ -25,6 +25,8 @@
 # Javel project conventions
 
 - Read README.md for the architecture, dependency rules, routing and i18n conventions.
+- Adding or removing a web app: follow README.md § "Adding or removing an app", then give the
+  user its DNS, GitHub variable and server steps as a short checklist, values filled in.
 - Write everything in the repository in English (code, comments, docs, commits), even when the
   conversation is in another language.
 - ESM only; TypeScript for every file, configuration included; never loosen tsconfig strictness.

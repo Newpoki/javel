@@ -289,6 +289,44 @@ Run from `/opt/javel` on the server, as `deploy`:
 A rollback lasts until the next deploy, which brings every service back to `latest`. Security
 updates of the system are installed automatically.
 
+### Adding or removing an app
+
+Each web app has its own subdomain, development port and `WEB_ORIGIN_<APP>` variable (e.g.
+`accountant`: `accountant.jasonsavelli.fr`, port 4203, `WEB_ORIGIN_ACCOUNTANT`).
+
+In the code, copy the closest SPA (`apps/accountant`, `libs/accountant/{feature,router}`),
+rename it, then update every place that lists the apps (`git grep -i <an existing app>`):
+
+- `libs/shared/navigation`: `APP_IDS`, `DEV_PORTS`, `CONFIGURED_URLS`, `APP_ICONS`,
+  `vite-env.d.ts`, and the app's name and description in `src/i18n/{fr,en}.json`; the hub's
+  `apps-page.test.tsx`.
+- `apps/api/src/env.ts` (`WEB_ORIGIN_<APP>` with its dev port, in `webOrigins`) and its test.
+- `.env.example`, `deploy/.env.example`, `nx.json` (env inputs of `sharedGlobals`), the `dev`
+  script of the root `package.json`, the references of `tsconfig.json`.
+- `deploy/Caddyfile` (a site), `deploy/compose.yaml` (a service with its `<APP>_TAG`), and in
+  `.github/workflows/ci.yml` the `deployable` list and the `WEB_ORIGIN_*` of the build step.
+- This README: the apps table, the architecture tree, the domains and the Actions variables.
+- `pnpm install`, to update the lockfile.
+
+Then, **before pushing** (the CI builds the apps with the variable; without it, their links
+point to `localhost`):
+
+1. DNS: an `A` record for the subdomain to the server's IP, at OVH (_Web Cloud → Domain names →
+   jasonsavelli.fr → DNS zone_). Check it with `dig +short <subdomain>.jasonsavelli.fr @1.1.1.1`.
+2. GitHub: the Actions variable `WEB_ORIGIN_<APP>` = `https://<subdomain>.jasonsavelli.fr`.
+3. Server: the same line in `/opt/javel/.env`, read by the API (CORS, sign-in return addresses):
+   ```sh
+   ssh deploy@<server IP> \
+     "echo 'WEB_ORIGIN_<APP>=https://<subdomain>.jasonsavelli.fr' >> /opt/javel/.env"
+   ```
+4. Push: the CI deploys the new app and rebuilds the others, whose navigation changed; Caddy
+   obtains the certificate by itself. Google OAuth needs no change: only the hub serves the
+   sign-in callback.
+
+To remove an app, undo the same changes; then delete its Actions variable, its line in
+`/opt/javel/.env` (`sed -i '/^WEB_ORIGIN_<APP>=/d' /opt/javel/.env`), its DNS record and, if
+you like, its `javel-<app>` package on GHCR. The next deploy removes its container.
+
 ### Environment
 
 The API reads the server's `/opt/javel/.env` (see `deploy/.env.example`). The web apps read the
