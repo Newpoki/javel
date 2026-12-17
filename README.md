@@ -4,13 +4,13 @@ Javel is a set of web applications, each served from its own subdomain and shari
 one design system and one navigation. It is an [Nx](https://nx.dev) monorepo: thin apps under
 `apps/` and almost all code in small, focused libraries under `libs/`.
 
-| App         | Development             | Production                  | Access                         | Rendering            |
-| ----------- | ----------------------- | --------------------------- | ------------------------------ | -------------------- |
-| `hub`       | <http://localhost:4200> | `jasonsavelli.fr`           | signed in                      | Vite SPA             |
-| `groceries` | <http://localhost:4201> | `groceries.jasonsavelli.fr` | signed in                      | Vite SPA             |
-| `portfolio` | <http://localhost:4202> | `portfolio.jasonsavelli.fr` | public, `/admin` for the owner | TanStack Start (SSR) |
-| `sw-code`   | <http://localhost:4203> | `swcode.jasonsavelli.fr`    | signed in                      | Vite SPA             |
-| `api`       | <http://localhost:3000> | behind every app's `/api`   | per route                      | Fastify              |
+| App          | Development             | Production                   | Access                         | Rendering            |
+| ------------ | ----------------------- | ---------------------------- | ------------------------------ | -------------------- |
+| `hub`        | <http://localhost:4200> | `jasonsavelli.fr`            | signed in                      | Vite SPA             |
+| `groceries`  | <http://localhost:4201> | `groceries.jasonsavelli.fr`  | signed in                      | Vite SPA             |
+| `portfolio`  | <http://localhost:4202> | `portfolio.jasonsavelli.fr`  | public, `/admin` for the owner | TanStack Start (SSR) |
+| `accountant` | <http://localhost:4203> | `accountant.jasonsavelli.fr` | signed in                      | Vite SPA             |
+| `api`        | <http://localhost:3000> | behind every app's `/api`    | per route                      | Fastify              |
 
 The hub lists the other applications; the portfolio is the public site recruiters and search
 engines see, its pages rendered on the server in French and English.
@@ -78,7 +78,7 @@ Use `pnpm nx affected -t lint typecheck test` to only check what a change touche
 
 ```
 apps/
-  hub/ groceries/ sw-code/   Thin SPAs: wire router, query client and i18n, map routes to pages
+  hub/ groceries/ accountant/ Thin SPAs: wire router, query client and i18n, map routes to pages
   portfolio/                 TanStack Start app: its routes, server rendering, sitemap, robots
   api/                       Thin Fastify server: environment, plugins, routes
 libs/
@@ -89,7 +89,7 @@ libs/
   shared/data/               Axios client, TanStack Query client
   shared/utils/              Framework-free helpers (cn)
   shared/db/                 Prisma schema, migrations and client
-  hub|groceries|sw-code/router/   Route tree of each SPA (typed links in its libraries)
+  hub|groceries|accountant/router/   Route tree of each SPA (typed links in its libraries)
   auth/feature/              Login page, user menu, sign-out button
   auth/data/                 Session queries, sign-in/out mutations, MSW mocks
   auth/api/                  Better Auth configuration, Fastify routes, request authentication
@@ -101,7 +101,8 @@ libs/
   portfolio/*-feature/       One package per portfolio page: home, projects, experiences,
                              about, references, admin
   portfolio/utils/           Localized paths and SEO tags (head, JSON-LD, sitemap, robots)
-  sw-code|settings/feature/  Pages
+  accountant/feature/        Accountant page (only its title for now)
+  settings/feature/          Settings page: language and theme
 ```
 
 Code is grouped by **scope** (a business domain, or `shared`), then split by **type**, following
@@ -209,12 +210,12 @@ Preferences an app kept in its own local storage before are moved to the cookies
 Every app runs on one server (a Hostinger VPS with Ubuntu 26.04) with Docker Compose, each on its
 own subdomain. GitHub Actions checks every push, and deploys what a push to `main` affects.
 
-| Domain                      | `/api/*` | Everything else                                  |
-| --------------------------- | -------- | ------------------------------------------------ |
-| `jasonsavelli.fr`           | API      | hub (static files, falling back to `index.html`) |
-| `groceries.jasonsavelli.fr` | API      | groceries (static files)                         |
-| `swcode.jasonsavelli.fr`    | API      | sw-code (static files)                           |
-| `portfolio.jasonsavelli.fr` | API      | the portfolio server, rendering each page        |
+| Domain                       | `/api/*` | Everything else                                  |
+| ---------------------------- | -------- | ------------------------------------------------ |
+| `jasonsavelli.fr`            | API      | hub (static files, falling back to `index.html`) |
+| `groceries.jasonsavelli.fr`  | API      | groceries (static files)                         |
+| `accountant.jasonsavelli.fr` | API      | accountant (static files)                        |
+| `portfolio.jasonsavelli.fr`  | API      | the portfolio server, rendering each page        |
 
 `deploy/` holds everything the server runs: `compose.yaml` (Caddy, PostgreSQL, the API, the
 migrations and the apps), the `Caddyfile` of the reverse proxy, which obtains a TLS certificate
@@ -241,16 +242,16 @@ successful commit.
 
 In _Settings → Secrets and variables → Actions_:
 
-| Kind     | Name                   | Value                                   |
-| -------- | ---------------------- | --------------------------------------- |
-| Variable | `WEB_ORIGIN_HUB`       | `https://jasonsavelli.fr`               |
-| Variable | `WEB_ORIGIN_GROCERIES` | `https://groceries.jasonsavelli.fr`     |
-| Variable | `WEB_ORIGIN_PORTFOLIO` | `https://portfolio.jasonsavelli.fr`     |
-| Variable | `WEB_ORIGIN_SW_CODE`   | `https://swcode.jasonsavelli.fr`        |
-| Secret   | `DEPLOY_HOST`          | the server's IP address                 |
-| Secret   | `DEPLOY_USER`          | `deploy`                                |
-| Secret   | `DEPLOY_SSH_KEY`       | the private key the CI connects with    |
-| Secret   | `DEPLOY_KNOWN_HOSTS`   | the output of `ssh-keyscan <server IP>` |
+| Kind     | Name                    | Value                                   |
+| -------- | ----------------------- | --------------------------------------- |
+| Variable | `WEB_ORIGIN_HUB`        | `https://jasonsavelli.fr`               |
+| Variable | `WEB_ORIGIN_GROCERIES`  | `https://groceries.jasonsavelli.fr`     |
+| Variable | `WEB_ORIGIN_PORTFOLIO`  | `https://portfolio.jasonsavelli.fr`     |
+| Variable | `WEB_ORIGIN_ACCOUNTANT` | `https://accountant.jasonsavelli.fr`    |
+| Secret   | `DEPLOY_HOST`           | the server's IP address                 |
+| Secret   | `DEPLOY_USER`           | `deploy`                                |
+| Secret   | `DEPLOY_SSH_KEY`        | the private key the CI connects with    |
+| Secret   | `DEPLOY_KNOWN_HOSTS`    | the output of `ssh-keyscan <server IP>` |
 
 The deploy job runs in the `production` environment (_Settings → Environments_), which can
 require an approval or restrict deployments to `main`.
@@ -265,7 +266,7 @@ Done once:
    Docker and creates the `deploy` user.
 3. As `deploy`, log Docker in to GHCR with a token that can only read packages
    (`docker login ghcr.io -u <github user>`), unless the packages are public.
-4. Point `jasonsavelli.fr` and the `www`, `groceries`, `portfolio` and `swcode` subdomains to the
+4. Point `jasonsavelli.fr` and the `www`, `groceries`, `portfolio` and `accountant` subdomains to the
    server (OVH: _Domain names → DNS zone_, `A` and `AAAA` records).
 5. Copy `deploy/.env.example` to `/opt/javel/.env` and fill it in.
 6. In the Google Cloud console, add `https://jasonsavelli.fr` as an authorized JavaScript origin

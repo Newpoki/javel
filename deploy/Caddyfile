@@ -28,6 +28,6 @@ portfolio.jasonsavelli.fr {
 	import app portfolio:4202
 }
 
-swcode.jasonsavelli.fr {
-	import app sw-code:80
+accountant.jasonsavelli.fr {
+	import app accountant:80
 }

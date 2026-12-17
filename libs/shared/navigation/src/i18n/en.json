@@ -20,9 +20,9 @@
       "name": "Portfolio",
       "description": "My projects, my experience and how to reach me."
     },
-    "swCode": {
-      "name": "SW Code",
-      "description": "Summoners War codes and coupons."
+    "accountant": {
+      "name": "Accountant",
+      "description": "Keeping track of my accounts and expenses."
     }
   },
   "pageError": {

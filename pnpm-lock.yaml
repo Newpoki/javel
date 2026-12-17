@@ -133,6 +133,49 @@ importers:
         specifier: ~5.0.1
         version: 5.0.5(@types/node@24.19.5)(@vitest/coverage-v8@5.0.5)(@vitest/ui@5.0.5)(jsdom@27.4.0(@noble/hashes@2.5.0)(supports-color@7.2.0))(msw@3.0.11(@types/node@24.19.5)(supports-color@7.2.0)(typescript@6.0.3)(vite@8.4.4(@types/node@24.19.5)(esbuild@0.27.7)(jiti@2.4.2)(yaml@2.9.0)))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.27.7)(jiti@2.4.2)(yaml@2.9.0))
 
+  apps/accountant:
+    dependencies:
+      '@javel/accountant-feature':
+        specifier: workspace:*
+        version: link:../../libs/accountant/feature
+      '@javel/accountant-router':
+        specifier: workspace:*
+        version: link:../../libs/accountant/router
+      '@javel/auth-data':
+        specifier: workspace:*
+        version: link:../../libs/auth/data
+      '@javel/auth-feature':
+        specifier: workspace:*
+        version: link:../../libs/auth/feature
+      '@javel/settings-feature':
+        specifier: workspace:*
+        version: link:../../libs/settings/feature
+      '@javel/shared-data':
+        specifier: workspace:*
+        version: link:../../libs/shared/data
+      '@javel/shared-i18n':
+        specifier: workspace:*
+        version: link:../../libs/shared/i18n
+      '@javel/shared-navigation':
+        specifier: workspace:*
+        version: link:../../libs/shared/navigation
+      '@javel/shared-preferences':
+        specifier: workspace:*
+        version: link:../../libs/shared/preferences
+      '@javel/shared-ui':
+        specifier: workspace:*
+        version: link:../../libs/shared/ui
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      msw:
+        specifier: ^3.0.11
+        version: 3.0.11(@types/node@24.19.5)(supports-color@8.1.1)(typescript@6.0.3)(vite@8.4.4(@types/node@24.19.5)(esbuild@0.27.7)(jiti@2.4.2)(yaml@2.9.0))
+
   apps/api:
     dependencies:
       '@fastify/cors':
@@ -328,48 +371,32 @@ importers:
         specifier: ^3.0.11
         version: 3.0.11(@types/node@24.19.5)(supports-color@8.1.1)(typescript@6.0.3)(vite@8.4.4(@types/node@24.19.5)(esbuild@0.27.7)(jiti@2.4.2)(yaml@2.9.0))
 
-  apps/sw-code:
+  libs/accountant/feature:
     dependencies:
-      '@javel/auth-data':
-        specifier: workspace:*
-        version: link:../../libs/auth/data
-      '@javel/auth-feature':
-        specifier: workspace:*
-        version: link:../../libs/auth/feature
-      '@javel/settings-feature':
-        specifier: workspace:*
-        version: link:../../libs/settings/feature
-      '@javel/shared-data':
-        specifier: workspace:*
-        version: link:../../libs/shared/data
       '@javel/shared-i18n':
         specifier: workspace:*
-        version: link:../../libs/shared/i18n
-      '@javel/shared-navigation':
-        specifier: workspace:*
-        version: link:../../libs/shared/navigation
-      '@javel/shared-preferences':
-        specifier: workspace:*
-        version: link:../../libs/shared/preferences
+        version: link:../../shared/i18n
       '@javel/shared-ui':
         specifier: workspace:*
-        version: link:../../libs/shared/ui
-      '@javel/sw-code-feature':
-        specifier: workspace:*
-        version: link:../../libs/sw-code/feature
-      '@javel/sw-code-router':
-        specifier: workspace:*
-        version: link:../../libs/sw-code/router
+        version: link:../../shared/ui
       react:
         specifier: ^19.3.1
         version: 19.3.1
-      react-dom:
+
+  libs/accountant/router:
+    dependencies:
+      '@javel/shared-data':
+        specifier: workspace:*
+        version: link:../../shared/data
+      '@javel/shared-router':
+        specifier: workspace:*
+        version: link:../../shared/router
+      '@tanstack/react-router':
+        specifier: ^1.171.0
+        version: 1.171.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
         specifier: ^19.3.1
-        version: 19.3.1(react@19.3.1)
-    devDependencies:
-      msw:
-        specifier: ^3.0.11
-        version: 3.0.11(@types/node@24.19.5)(supports-color@8.1.1)(typescript@6.0.3)(vite@8.4.4(@types/node@24.19.5)(esbuild@0.27.7)(jiti@2.4.2)(yaml@2.9.0))
+        version: 19.3.1
 
   libs/auth/api:
     dependencies:
@@ -796,33 +823,6 @@ importers:
       cn:
         specifier: ^0.5.2
         version: 0.5.2
-
-  libs/sw-code/feature:
-    dependencies:
-      '@javel/shared-i18n':
-        specifier: workspace:*
-        version: link:../../shared/i18n
-      '@javel/shared-ui':
-        specifier: workspace:*
-        version: link:../../shared/ui
-      react:
-        specifier: ^19.3.1
-        version: 19.3.1
-
-  libs/sw-code/router:
-    dependencies:
-      '@javel/shared-data':
-        specifier: workspace:*
-        version: link:../../shared/data
-      '@javel/shared-router':
-        specifier: workspace:*
-        version: link:../../shared/router
-      '@tanstack/react-router':
-        specifier: ^1.171.0
-        version: 1.171.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      react:
-        specifier: ^19.3.1
-        version: 19.3.1
 
 packages:
 

@@ -1,0 +1,24 @@
+{
+  "name": "@javel/accountant-feature",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./i18n": "./src/i18n/index.ts",
+    "./skeletons": "./src/skeletons.tsx",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@javel/shared-i18n": "workspace:*",
+    "@javel/shared-ui": "workspace:*",
+    "react": "^19.3.1"
+  },
+  "nx": {
+    "name": "accountant-feature",
+    "tags": [
+      "type:feature",
+      "platform:web"
+    ]
+  }
+}

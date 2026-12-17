@@ -80,8 +80,8 @@ services:
     image: ghcr.io/newpoki/javel-groceries:${GROCERIES_TAG:-latest}
     <<: *restart
 
-  sw-code:
-    image: ghcr.io/newpoki/javel-sw-code:${SW_CODE_TAG:-latest}
+  accountant:
+    image: ghcr.io/newpoki/javel-accountant:${ACCOUNTANT_TAG:-latest}
     <<: *restart
 
 volumes:

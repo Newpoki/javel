@@ -16,7 +16,7 @@ describe('AppsPage', () => {
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
       ['Courses', 'http://localhost:4201'],
       ['Portfolio', 'http://localhost:4202'],
-      ['SW Code', 'http://localhost:4203'],
+      ['Comptabilité', 'http://localhost:4203'],
     ]);
     expect(screen.getByText(navigationFr.apps.groceries.description)).toBeInTheDocument();
   });

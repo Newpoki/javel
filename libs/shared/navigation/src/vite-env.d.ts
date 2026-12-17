@@ -9,5 +9,5 @@ interface ImportMetaEnv {
   readonly WEB_ORIGIN_HUB?: string;
   readonly WEB_ORIGIN_GROCERIES?: string;
   readonly WEB_ORIGIN_PORTFOLIO?: string;
-  readonly WEB_ORIGIN_SW_CODE?: string;
+  readonly WEB_ORIGIN_ACCOUNTANT?: string;
 }

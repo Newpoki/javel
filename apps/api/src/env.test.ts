@@ -12,7 +12,7 @@ describe('parseEnv', () => {
       WEB_ORIGIN_HUB: 'http://localhost:4200',
       WEB_ORIGIN_GROCERIES: 'http://localhost:4201',
       WEB_ORIGIN_PORTFOLIO: 'http://localhost:4202',
-      WEB_ORIGIN_SW_CODE: 'http://localhost:4203',
+      WEB_ORIGIN_ACCOUNTANT: 'http://localhost:4203',
       ADMIN_EMAILS: [],
       BETTER_AUTH_URL: 'http://localhost:4200',
     });
@@ -50,12 +50,17 @@ describe('parseEnv', () => {
 
   it('lists the origin of every web application', () => {
     expect(
-      webOrigins(parseEnv({ ...TEST_ENV_VARIABLES, WEB_ORIGIN_SW_CODE: 'https://sw.example.com' })),
+      webOrigins(
+        parseEnv({
+          ...TEST_ENV_VARIABLES,
+          WEB_ORIGIN_ACCOUNTANT: 'https://accountant.example.com',
+        }),
+      ),
     ).toEqual([
       'http://localhost:4200',
       'http://localhost:4201',
       'http://localhost:4202',
-      'https://sw.example.com',
+      'https://accountant.example.com',
     ]);
   });
 

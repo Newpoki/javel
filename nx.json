@@ -17,7 +17,7 @@
       { "env": "WEB_ORIGIN_HUB" },
       { "env": "WEB_ORIGIN_GROCERIES" },
       { "env": "WEB_ORIGIN_PORTFOLIO" },
-      { "env": "WEB_ORIGIN_SW_CODE" }
+      { "env": "WEB_ORIGIN_ACCOUNTANT" }
     ]
   },
   "plugins": [

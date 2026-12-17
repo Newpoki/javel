@@ -79,7 +79,7 @@ jobs:
           WEB_ORIGIN_HUB: ${{ vars.WEB_ORIGIN_HUB }}
           WEB_ORIGIN_GROCERIES: ${{ vars.WEB_ORIGIN_GROCERIES }}
           WEB_ORIGIN_PORTFOLIO: ${{ vars.WEB_ORIGIN_PORTFOLIO }}
-          WEB_ORIGIN_SW_CODE: ${{ vars.WEB_ORIGIN_SW_CODE }}
+          WEB_ORIGIN_ACCOUNTANT: ${{ vars.WEB_ORIGIN_ACCOUNTANT }}
         run: |
           if [ "${{ inputs.all }}" = "true" ]; then
             pnpm nx run-many -t build
@@ -91,7 +91,7 @@ jobs:
       - name: List the images to deploy
         id: deploy
         run: |
-          deployable='["api","portfolio","hub","groceries","sw-code"]'
+          deployable='["api","portfolio","hub","groceries","accountant"]'
           if [ "${{ github.ref }}" != "refs/heads/main" ] || [ "${{ github.event_name }}" = "pull_request" ]; then
             apps='[]'
           elif [ "${{ inputs.all }}" = "true" ]; then
