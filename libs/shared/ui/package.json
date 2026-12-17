@@ -8,6 +8,7 @@
     "./hooks/*": "./src/hooks/*.ts",
     "./lib/*": "./src/lib/*.ts",
     "./i18n": "./src/i18n/index.ts",
+    "./i18n/*.json": "./src/i18n/*.json",
     "./styles.css": "./src/styles/globals.css",
     "./package.json": "./package.json"
   },
