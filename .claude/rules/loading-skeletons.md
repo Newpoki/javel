@@ -13,7 +13,8 @@ nothing moves when the content arrives.
 
 - **Pages**: every page has a `<Page>Skeleton` exported from its feature's `./skeletons` entry
   (`src/skeletons.tsx`, kept apart from the pages so the app can bundle it eagerly) and set as the
-  route's `pendingComponent` in `apps/javel/src/app/route-components.ts`.
+  route's `pendingComponent` in the app's `src/app/route-components.ts` (e.g.
+  `apps/groceries/src/app/route-components.ts`).
 - **Paginated or infinite lists**: show placeholder items at the end of the list while the next
   page loads.
 - **Parts depending on async state** (session, a query): render placeholders of the same size

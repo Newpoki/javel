@@ -16,15 +16,6 @@
       "path": "./libs/shared/data"
     },
     {
-      "path": "./libs/javel/router"
-    },
-    {
-      "path": "./libs/home/feature"
-    },
-    {
-      "path": "./libs/dashboard/feature"
-    },
-    {
       "path": "./libs/groceries/feature"
     },
     {
@@ -44,9 +35,6 @@
     },
     {
       "path": "./libs/auth/feature"
-    },
-    {
-      "path": "./apps/javel"
     },
     {
       "path": "./libs/shared/db"
