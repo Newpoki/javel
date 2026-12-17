@@ -1,5 +1,5 @@
 import { useGroceryList, useSetProductChecked } from '@javel/groceries-data';
-import { getRouteApi, Link } from '@javel/javel-router';
+import { getRouteApi, Link } from '@javel/groceries-router';
 import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
@@ -23,7 +23,7 @@ import { AddProductsDrawer } from './add-products-drawer.tsx';
 import { GroceryListMenu } from './grocery-list-menu.tsx';
 import { ProductRow } from './product-row.tsx';
 
-const route = getRouteApi('/_authenticated/groceries/$groceryListId');
+const route = getRouteApi('/_authenticated/$groceryListId');
 
 /**
  * A grocery list: the products still to buy (or a "done" message once they are
@@ -56,7 +56,7 @@ export function GroceryListPage() {
     <div className="flex flex-col gap-6 pb-24">
       <div className="flex items-start gap-1">
         <Button variant="ghost" size="icon-lg" className="-ml-2 shrink-0" asChild>
-          <Link to="/groceries" aria-label={t('list.back')}>
+          <Link to="/" aria-label={t('list.back')}>
             <ArrowLeftIcon aria-hidden />
           </Link>
         </Button>

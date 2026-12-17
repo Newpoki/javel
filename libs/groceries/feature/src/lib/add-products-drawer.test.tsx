@@ -27,7 +27,7 @@ function product(label: string, inList: boolean): GroceryProduct {
 async function openDrawer(products: GroceryProduct[]) {
   const mocks = createGroceryMocks({ lists: [mockGroceryList({ products })] });
   server.use(...mocks.handlers);
-  await renderGroceriesAt('/groceries/list-1');
+  await renderGroceriesAt('/list-1');
   await userEvent.click(await screen.findByRole('button', { name: fr.list.addProducts }));
   const drawer = await screen.findByRole('dialog', { name: fr.add.title });
   return { mocks, drawer };

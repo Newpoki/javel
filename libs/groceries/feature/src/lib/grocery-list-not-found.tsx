@@ -1,4 +1,4 @@
-import { Link } from '@javel/javel-router';
+import { Link } from '@javel/groceries-router';
 import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
 import {
@@ -23,7 +23,7 @@ export function GroceryListNotFound() {
       </CardHeader>
       <CardContent>
         <Button variant="outline" asChild>
-          <Link to="/groceries">{t('notFound.back')}</Link>
+          <Link to="/">{t('notFound.back')}</Link>
         </Button>
       </CardContent>
     </Card>

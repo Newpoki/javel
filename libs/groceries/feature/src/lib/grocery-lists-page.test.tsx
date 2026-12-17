@@ -40,10 +40,10 @@ describe('GroceryListsPage', () => {
     });
     server.use(...createGroceryMocks({ lists: [weekend] }).handlers);
 
-    await renderGroceriesAt('/groceries');
+    await renderGroceriesAt('/');
 
     const link = await screen.findByRole('link', { name: /Weekend/u });
-    expect(link).toHaveAttribute('href', '/groceries/list-1');
+    expect(link).toHaveAttribute('href', '/list-1');
     expect(within(link).getByText('1 / 1')).toBeInTheDocument();
     expect(
       within(link).getByRole('progressbar', { name: fr.lists.progress.label }),
@@ -53,18 +53,18 @@ describe('GroceryListsPage', () => {
   it('links to the creation of a list from a floating button', async () => {
     server.use(...createGroceryMocks().handlers);
 
-    await renderGroceriesAt('/groceries');
+    await renderGroceriesAt('/');
 
     expect(await screen.findByRole('link', { name: fr.lists.create })).toHaveAttribute(
       'href',
-      '/groceries/new',
+      '/new',
     );
   });
 
   it('explains how to start when there is no list', async () => {
     server.use(...createGroceryMocks().handlers);
 
-    await renderGroceriesAt('/groceries');
+    await renderGroceriesAt('/');
 
     expect(
       await screen.findByRole('heading', { level: 2, name: fr.lists.empty.title }),
@@ -74,7 +74,7 @@ describe('GroceryListsPage', () => {
   it('loads more lists when scrolling to the end, with placeholders meanwhile', async () => {
     const mocks = createGroceryMocks({ lists: lists(3), pageSize: 2 });
     server.use(...mocks.handlers);
-    await renderGroceriesAt('/groceries');
+    await renderGroceriesAt('/');
     await screen.findByRole('link', { name: /List 2/u });
     server.use(
       http.get('/api/grocery-lists', async () => {
@@ -102,7 +102,7 @@ describe('GroceryListsPage', () => {
       ...createGroceryMocks({ lists: lists(1) }).handlers,
     );
 
-    await renderGroceriesAt('/groceries');
+    await renderGroceriesAt('/');
 
     expect(await screen.findByRole('main')).toBeInTheDocument();
     await vi.waitFor(() => {
@@ -124,7 +124,7 @@ describe('GroceryListsPage', () => {
       ],
     });
     server.use(...createGroceryMocks({ lists: [party, mockGroceryList()] }).handlers);
-    await renderGroceriesAt('/groceries');
+    await renderGroceriesAt('/');
 
     const partyLink = await screen.findByRole('link', { name: /Party/u });
     expect(within(partyLink).getByText('1 / 4')).toBeInTheDocument();
@@ -137,7 +137,7 @@ describe('GroceryListsPage', () => {
   it('renames a list from its menu', async () => {
     const mocks = createGroceryMocks({ lists: lists(2) });
     server.use(...mocks.handlers);
-    await renderGroceriesAt('/groceries');
+    await renderGroceriesAt('/');
 
     const menu = await openCardMenu('List 1');
     expect(within(menu).getByRole('button', { name: fr.lists.menu.rename })).toBeInTheDocument();
@@ -160,7 +160,7 @@ describe('GroceryListsPage', () => {
   it('deletes a list from its menu once the deletion is confirmed', async () => {
     const mocks = createGroceryMocks({ lists: lists(2) });
     server.use(...mocks.handlers);
-    await renderGroceriesAt('/groceries');
+    await renderGroceriesAt('/');
 
     await userEvent.click(
       within(await openCardMenu('List 1')).getByRole('button', { name: fr.lists.menu.delete }),
@@ -193,7 +193,7 @@ describe('GroceryListsPage', () => {
       ),
       ...createGroceryMocks({ lists: lists(1) }).handlers,
     );
-    await renderGroceriesAt('/groceries');
+    await renderGroceriesAt('/');
 
     await userEvent.click(
       within(await openCardMenu('List 1')).getByRole('button', { name: fr.lists.menu.delete }),

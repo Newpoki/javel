@@ -1,7 +1,7 @@
 import { groceryListQueryOptions, isGroceryListNotFound } from '@javel/groceries-data';
 import { createFileRoute, notFound } from '@tanstack/react-router';
 
-export const Route = createFileRoute('/_authenticated/groceries/$groceryListId')({
+export const Route = createFileRoute('/_authenticated/$groceryListId')({
   loader: async ({ context, params }) => {
     try {
       await context.queryClient.ensureQueryData(groceryListQueryOptions(params.groceryListId));

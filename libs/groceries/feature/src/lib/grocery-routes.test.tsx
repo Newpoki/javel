@@ -21,7 +21,7 @@ describe('grocery routes', () => {
   it('shows a list by its id', async () => {
     server.use(...createGroceryMocks({ lists: [mockGroceryList({ name: 'Weekend' })] }).handlers);
 
-    await renderGroceriesAt('/groceries/list-1');
+    await renderGroceriesAt('/list-1');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Weekend' })).toBeInTheDocument();
   });
@@ -29,14 +29,11 @@ describe('grocery routes', () => {
   it('tells when a list does not exist or is not the user’s', async () => {
     server.use(...createGroceryMocks().handlers);
 
-    await renderGroceriesAt('/groceries/someone-else');
+    await renderGroceriesAt('/someone-else');
 
     expect(
       await screen.findByRole('heading', { level: 1, name: fr.notFound.title }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: fr.notFound.back })).toHaveAttribute(
-      'href',
-      '/groceries',
-    );
+    expect(screen.getByRole('link', { name: fr.notFound.back })).toHaveAttribute('href', '/');
   });
 });

@@ -7,8 +7,6 @@
     "@javel/auth-data": "workspace:*",
     "@javel/auth-feature": "workspace:*",
     "@javel/dashboard-feature": "workspace:*",
-    "@javel/groceries-data": "workspace:*",
-    "@javel/groceries-feature": "workspace:*",
     "@javel/home-feature": "workspace:*",
     "@javel/javel-router": "workspace:*",
     "@javel/settings-feature": "workspace:*",

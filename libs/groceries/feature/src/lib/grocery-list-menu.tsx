@@ -1,6 +1,6 @@
 import { useSetAllProductsChecked } from '@javel/groceries-data';
+import { useNavigate } from '@javel/groceries-router';
 import type { GroceryListDetail } from '@javel/groceries-utils';
-import { useNavigate } from '@javel/javel-router';
 import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
 import {
@@ -139,7 +139,7 @@ export function GroceryListMenu({ list, hasUnchecked, hasChecked }: GroceryListM
         open={deleting}
         onOpenChange={setDeleting}
         onDeleted={() => {
-          void navigate({ to: '/groceries' });
+          void navigate({ to: '/' });
         }}
       />
     </>

@@ -1,6 +1,6 @@
 import { useCreateGroceryList } from '@javel/groceries-data';
+import { useNavigate } from '@javel/groceries-router';
 import { createGroceryListBodySchema, GROCERY_LIST_NAME_MAX_LENGTH } from '@javel/groceries-utils';
-import { useNavigate } from '@javel/javel-router';
 import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
 import { Field, FieldError, FieldLabel } from '@javel/shared-ui/components/field';
@@ -21,7 +21,7 @@ export function NewGroceryListPage() {
     onSubmit: async ({ value }) => {
       try {
         const list = await createList.mutateAsync(createGroceryListBodySchema.parse(value));
-        await navigate({ to: '/groceries/$groceryListId', params: { groceryListId: list.id } });
+        await navigate({ to: '/$groceryListId', params: { groceryListId: list.id } });
       } catch {
         // The mutation keeps the error, shown below the form.
       }

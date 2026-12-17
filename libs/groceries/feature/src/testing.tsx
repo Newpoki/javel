@@ -6,7 +6,7 @@ import {
   Outlet,
   RouterProvider,
   type AppRouter,
-} from '@javel/javel-router';
+} from '@javel/groceries-router';
 import { createQueryClient, QueryClientProvider, type QueryClient } from '@javel/shared-data';
 import { I18nProvider } from '@javel/shared-i18n';
 import { createTestI18n } from '@javel/shared-i18n/testing';
@@ -48,15 +48,15 @@ export async function renderGroceriesAt(
     { history: createMemoryHistory({ initialEntries: [path] }) },
   );
   router.routesById.__root__.update({ component: TestRoot });
-  router.routesById['/_authenticated/groceries/'].update({
+  router.routesById['/_authenticated/'].update({
     component: GroceryListsPage,
     pendingComponent: GroceryListsPageSkeleton,
   });
-  router.routesById['/_authenticated/groceries/new'].update({
+  router.routesById['/_authenticated/new'].update({
     component: NewGroceryListPage,
     pendingComponent: NewGroceryListPageSkeleton,
   });
-  router.routesById['/_authenticated/groceries/$groceryListId'].update({
+  router.routesById['/_authenticated/$groceryListId'].update({
     component: GroceryListPage,
     pendingComponent: GroceryListPageSkeleton,
     notFoundComponent: GroceryListNotFound,

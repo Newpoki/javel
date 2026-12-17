@@ -1,5 +1,5 @@
 import { useGroceryLists } from '@javel/groceries-data';
-import { Link } from '@javel/javel-router';
+import { Link } from '@javel/groceries-router';
 import { useTranslation } from '@javel/shared-i18n';
 import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
 import { FloatingActionButton } from '@javel/shared-ui/components/floating-action-button';
@@ -55,7 +55,7 @@ export function GroceryListsPage() {
       <div ref={endOfList} aria-hidden />
 
       <FloatingActionButton asChild>
-        <Link to="/groceries/new" aria-label={t('lists.create')}>
+        <Link to="/new" aria-label={t('lists.create')}>
           <PlusIcon aria-hidden />
         </Link>
       </FloatingActionButton>

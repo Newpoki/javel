@@ -28,7 +28,7 @@ function product(label: string, overrides: Partial<GroceryProduct> = {}): Grocer
 async function openList(products: GroceryProduct[]) {
   const mocks = createGroceryMocks({ lists: [mockGroceryList({ products })] });
   server.use(...mocks.handlers);
-  await renderGroceriesAt('/groceries/list-1');
+  await renderGroceriesAt('/list-1');
   await screen.findByRole('heading', { level: 1, name: 'Weekend' });
   return mocks;
 }

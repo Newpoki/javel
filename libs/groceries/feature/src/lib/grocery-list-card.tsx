@@ -1,5 +1,5 @@
+import { Link } from '@javel/groceries-router';
 import type { GroceryListSummary } from '@javel/groceries-utils';
-import { Link } from '@javel/javel-router';
 import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
 import { Card, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
@@ -28,7 +28,7 @@ export function GroceryListCard({ list }: { list: GroceryListSummary }) {
     <Card className="relative flex-row items-start gap-2 pr-(--card-spacing) transition-colors hover:bg-muted/50 has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50">
       {/* The link covers the whole card; the menu button sits above it. */}
       <Link
-        to="/groceries/$groceryListId"
+        to="/$groceryListId"
         params={{ groceryListId: list.id }}
         className="min-w-0 flex-1 outline-none after:absolute after:inset-0"
       >

@@ -22,7 +22,7 @@
       "path": "../../shared/data/tsconfig.lib.json"
     },
     {
-      "path": "../../javel/router/tsconfig.lib.json"
+      "path": "../router/tsconfig.lib.json"
     },
     {
       "path": "../utils/tsconfig.lib.json"

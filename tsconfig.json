@@ -74,6 +74,12 @@
     },
     {
       "path": "./apps/hub"
+    },
+    {
+      "path": "./libs/groceries/router"
+    },
+    {
+      "path": "./apps/groceries"
     }
   ],
   "compilerOptions": {}

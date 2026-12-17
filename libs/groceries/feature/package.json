@@ -12,8 +12,8 @@
   "dependencies": {
     "@javel/auth-data": "workspace:*",
     "@javel/groceries-data": "workspace:*",
+    "@javel/groceries-router": "workspace:*",
     "@javel/groceries-utils": "workspace:*",
-    "@javel/javel-router": "workspace:*",
     "@javel/shared-data": "workspace:*",
     "@javel/shared-i18n": "workspace:*",
     "@javel/shared-ui": "workspace:*",

@@ -1,5 +1,4 @@
 import { mockSession } from '@javel/auth-data/mocks';
-import { createGroceryMocks } from '@javel/groceries-data/mocks';
 import { createMemoryHistory } from '@javel/javel-router';
 import { LOCALE_STORAGE_KEY } from '@javel/shared-i18n';
 import { render, screen, within } from '@testing-library/react';
@@ -9,10 +8,7 @@ import { setupServer } from 'msw/node';
 
 import { createApp } from './create-app.tsx';
 
-const server = setupServer(
-  http.get('/api/auth/get-session', () => HttpResponse.json(null)),
-  ...createGroceryMocks().handlers,
-);
+const server = setupServer(http.get('/api/auth/get-session', () => HttpResponse.json(null)));
 
 beforeAll(() => {
   server.listen({ onUnhandledFrame: 'error' });
@@ -21,7 +17,6 @@ beforeEach(() => {
   localStorage.setItem(LOCALE_STORAGE_KEY, 'fr');
 });
 afterEach(() => {
-  vi.restoreAllMocks();
   server.resetHandlers();
   localStorage.clear();
 });
@@ -53,7 +48,6 @@ describe('Javel application', () => {
 
   it.each([
     ['/dashboard', 'Tableau de bord'],
-    ['/groceries', 'Listes de courses'],
     ['/sw-coupon', 'Coupons SW'],
   ])('shows %s to signed-in users', async (path, title) => {
     signIn();
@@ -94,35 +88,5 @@ describe('Javel application', () => {
     ).toBeInTheDocument();
     observer.disconnect();
     expect(blank).toBe(false);
-  });
-
-  it('offers to try again when a page cannot load its data', async () => {
-    signIn();
-    // The router reports the failed loader on the console; that report is expected here.
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    let serverIsDown = true;
-    server.use(
-      http.get('/api/grocery-lists', () =>
-        serverIsDown ? HttpResponse.json({}, { status: 500 }) : undefined,
-      ),
-    );
-
-    await renderAppAt('/groceries');
-
-    // The query retries once, about a second later, before giving up.
-    const error = await screen.findByRole('alert', {}, { timeout: 3000 });
-    expect(
-      within(error).getByRole('heading', { level: 1, name: 'Impossible d’afficher la page' }),
-    ).toBeInTheDocument();
-
-    serverIsDown = false;
-    await userEvent.click(within(error).getByRole('button', { name: 'Réessayer' }));
-
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Listes de courses' }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { level: 2, name: 'Aucune liste pour l’instant' }),
-    ).toBeInTheDocument();
   });
 });

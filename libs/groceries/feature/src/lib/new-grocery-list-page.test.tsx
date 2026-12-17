@@ -22,7 +22,7 @@ afterAll(() => {
 async function openForm() {
   const mocks = createGroceryMocks();
   server.use(...mocks.handlers);
-  const { router } = await renderGroceriesAt('/groceries/new');
+  const { router } = await renderGroceriesAt('/new');
   const name = await screen.findByRole('textbox', { name: fr.new.nameLabel });
   const submit = screen.getByRole('button', { name: fr.new.submit });
   return { mocks, router, name, submit };
@@ -64,7 +64,7 @@ describe('NewGroceryListPage', () => {
     await userEvent.click(submit);
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Weekend' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe(`/groceries/${mocks.lists[0]?.id ?? ''}`);
+    expect(router.state.location.pathname).toBe(`/${mocks.lists[0]?.id ?? ''}`);
   });
 
   it('tells when the list could not be created', async () => {
