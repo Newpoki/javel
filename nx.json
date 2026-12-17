@@ -13,7 +13,11 @@
     "sharedGlobals": [
       "{workspaceRoot}/tsconfig.base.json",
       "{workspaceRoot}/oxlint.config.ts",
-      "{workspaceRoot}/oxfmt.config.ts"
+      "{workspaceRoot}/oxfmt.config.ts",
+      { "env": "WEB_ORIGIN_HUB" },
+      { "env": "WEB_ORIGIN_GROCERIES" },
+      { "env": "WEB_ORIGIN_PORTFOLIO" },
+      { "env": "WEB_ORIGIN_SW_CODE" }
     ]
   },
   "plugins": [

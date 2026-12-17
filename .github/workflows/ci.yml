@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      all:
+        description: Check every project, not only the affected ones
+        type: boolean
+        default: false
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  NX_NO_CLOUD: true
+  # The web apps are built with the production origins, from the repository's Actions
+  # variables (see deploy/.env.example); without them they point to the development ports.
+  WEB_ORIGIN_HUB: ${{ vars.WEB_ORIGIN_HUB }}
+  WEB_ORIGIN_GROCERIES: ${{ vars.WEB_ORIGIN_GROCERIES }}
+  WEB_ORIGIN_PORTFOLIO: ${{ vars.WEB_ORIGIN_PORTFOLIO }}
+  WEB_ORIGIN_SW_CODE: ${{ vars.WEB_ORIGIN_SW_CODE }}
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # nx-set-shas looks for the last successful run of this workflow.
+      actions: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Compares with the last commit of main whose run succeeded, so that what a failed run
+      # did not check (or deploy) is taken up by the next one. Sets NX_BASE and NX_HEAD.
+      - uses: nrwl/nx-set-shas@v4
+
+      - name: Restore the Nx cache
+        uses: actions/cache@v4
+        with:
+          path: .nx/cache
+          key: nx-${{ runner.os }}-${{ github.sha }}
+          restore-keys: nx-${{ runner.os }}-
+
+      - run: pnpm format:check
+
+      - run: pnpm lint:workspace
+
+      - name: Lint, typecheck, test and build
+        run: |
+          if [ "${{ inputs.all }}" = "true" ]; then
+            pnpm nx run-many -t lint typecheck test build
+          else
+            pnpm nx affected -t lint typecheck test build
+          fi
