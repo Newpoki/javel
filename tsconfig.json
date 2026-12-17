@@ -41,6 +41,9 @@
     },
     {
       "path": "./apps/javel"
+    },
+    {
+      "path": "./libs/shared/db"
     }
   ],
   "compilerOptions": {}

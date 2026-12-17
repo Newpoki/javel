@@ -1,0 +1,75 @@
+{
+  "name": "@javel/shared-db",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1"
+  },
+  "devDependencies": {
+    "dotenv": "^18.0.10",
+    "prisma": "7.10.1"
+  },
+  "nx": {
+    "name": "shared-db",
+    "tags": [
+      "type:db",
+      "platform:node"
+    ],
+    "targets": {
+      "db:generate": {
+        "command": "prisma generate",
+        "options": {
+          "cwd": "{projectRoot}"
+        },
+        "cache": true,
+        "inputs": [
+          "{projectRoot}/prisma/schema.prisma",
+          "{projectRoot}/prisma.config.ts"
+        ],
+        "outputs": [
+          "{projectRoot}/src/generated"
+        ]
+      },
+      "db:migrate": {
+        "command": "prisma migrate dev",
+        "options": {
+          "cwd": "{projectRoot}"
+        }
+      },
+      "db:deploy": {
+        "command": "prisma migrate deploy",
+        "options": {
+          "cwd": "{projectRoot}"
+        }
+      },
+      "db:studio": {
+        "command": "prisma studio",
+        "options": {
+          "cwd": "{projectRoot}"
+        }
+      },
+      "typecheck": {
+        "dependsOn": [
+          "db:generate",
+          "^typecheck"
+        ]
+      },
+      "lint": {
+        "dependsOn": [
+          "db:generate"
+        ]
+      },
+      "test": {
+        "dependsOn": [
+          "db:generate"
+        ]
+      }
+    }
+  }
+}
