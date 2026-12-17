@@ -1,4 +1,3 @@
-import type { Session } from '@javel/auth-data';
 import { LoginPageSkeleton } from '@javel/auth-feature/skeletons';
 import { DashboardPageSkeleton } from '@javel/dashboard-feature/skeletons';
 import { HomePageSkeleton } from '@javel/home-feature/skeletons';
@@ -9,15 +8,13 @@ import {
   type RouterIds,
 } from '@javel/javel-router';
 import { SettingsPageSkeleton } from '@javel/settings-feature/skeletons';
-import { useTranslation, type Namespaces } from '@javel/shared-i18n';
+import type { Namespaces } from '@javel/shared-i18n';
 import {
   AuthenticatedLayout,
   createRootLayout,
   PageError,
   PublicLayout,
-  type NavItem,
 } from '@javel/shared-navigation';
-import { SwCouponPageSkeleton } from '@javel/sw-coupon-feature/skeletons';
 
 /** Loads the translations of a namespace for the current locale. */
 export type LoadNamespace = (namespace: keyof Namespaces) => Promise<unknown>;
@@ -31,14 +28,8 @@ type PageView = {
   pendingComponent: RouteComponent;
 };
 
-/** Links of the navigation: the sub-applications, once signed in. */
-function useNavItems(session: Session): readonly NavItem[] {
-  const { t } = useTranslation('navigation');
-  return session === null ? [] : [{ to: '/sw-coupon', label: t('apps.swCode.name') }];
-}
-
 const layouts = {
-  __root__: createRootLayout({ app: 'hub', useItems: useNavItems, showAllApps: false }),
+  __root__: createRootLayout({ app: 'hub', showAllApps: false }),
   '/_public': PublicLayout,
   '/_authenticated': AuthenticatedLayout,
 } satisfies Record<LayoutId, RouteComponent>;
@@ -89,13 +80,6 @@ function createPages(loadNamespace: LoadNamespace): Record<PageId, PageView> {
         'DashboardPage',
       ),
       pendingComponent: DashboardPageSkeleton,
-    },
-    '/_authenticated/sw-coupon': {
-      component: lazyRouteComponent(
-        withTranslations('swCoupon', () => import('@javel/sw-coupon-feature')),
-        'SwCouponPage',
-      ),
-      pendingComponent: SwCouponPageSkeleton,
     },
   };
 }

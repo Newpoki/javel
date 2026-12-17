@@ -14,7 +14,6 @@
     "@javel/shared-i18n": "workspace:*",
     "@javel/shared-navigation": "workspace:*",
     "@javel/shared-ui": "workspace:*",
-    "@javel/sw-coupon-feature": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

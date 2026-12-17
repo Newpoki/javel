@@ -14,7 +14,6 @@ describe('createAppRouter', () => {
       '/_public/settings',
       '/_authenticated',
       '/_authenticated/dashboard',
-      '/_authenticated/sw-coupon',
     ];
     expect(Object.keys(router.routesById).toSorted()).toEqual(expected.toSorted());
   });

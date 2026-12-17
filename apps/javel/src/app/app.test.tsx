@@ -46,17 +46,17 @@ describe('Javel application', () => {
     expect(screen.getByRole('button', { name: 'Se connecter avec Google' })).toBeInTheDocument();
   });
 
-  it.each([
-    ['/dashboard', 'Tableau de bord'],
-    ['/sw-coupon', 'Coupons SW'],
-  ])('shows %s to signed-in users', async (path, title) => {
-    signIn();
+  it.each([['/dashboard', 'Tableau de bord']])(
+    'shows %s to signed-in users',
+    async (path, title) => {
+      signIn();
 
-    await renderAppAt(path);
+      await renderAppAt(path);
 
-    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument();
-    expect(screen.getByRole('navigation', { name: 'Navigation principale' })).toBeInTheDocument();
-  });
+      expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument();
+      expect(screen.getByRole('navigation', { name: 'Navigation principale' })).toBeInTheDocument();
+    },
+  );
 
   it('sends signed-in users from the login page where they were heading', async () => {
     signIn();

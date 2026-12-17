@@ -10,9 +10,6 @@
   "exclude": ["src/test-setup.ts", "src/**/*.test.ts", "src/**/*.test.tsx"],
   "references": [
     {
-      "path": "../../libs/sw-coupon/feature/tsconfig.lib.json"
-    },
-    {
       "path": "../../libs/shared/ui/tsconfig.lib.json"
     },
     {

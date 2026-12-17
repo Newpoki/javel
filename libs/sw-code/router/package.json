@@ -1,0 +1,39 @@
+{
+  "name": "@javel/sw-code-router",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@javel/shared-data": "workspace:*",
+    "@javel/shared-router": "workspace:*",
+    "@tanstack/react-router": "^1.171.0",
+    "react": "^19.3.1"
+  },
+  "nx": {
+    "name": "sw-code-router",
+    "tags": [
+      "type:router",
+      "platform:web"
+    ],
+    "targets": {
+      "generate-routes": {
+        "command": "tsr generate",
+        "options": {
+          "cwd": "{projectRoot}"
+        },
+        "cache": true,
+        "inputs": [
+          "{projectRoot}/src/routes/**/*",
+          "{projectRoot}/tsr.config.json"
+        ],
+        "outputs": [
+          "{projectRoot}/src/route-tree.gen.ts"
+        ]
+      }
+    }
+  }
+}

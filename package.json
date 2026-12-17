@@ -5,7 +5,7 @@
   "license": "UNLICENSED",
   "type": "module",
   "scripts": {
-    "dev": "nx run-many -t serve -p hub groceries api",
+    "dev": "nx run-many -t serve -p hub groceries sw-code api",
     "lint": "nx run-many -t lint",
     "lint:workspace": "oxlint oxlint.config.ts oxfmt.config.ts",
     "typecheck": "nx run-many -t typecheck",

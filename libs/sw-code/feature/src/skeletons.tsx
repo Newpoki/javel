@@ -1,8 +1,8 @@
 import { Card, CardHeader } from '@javel/shared-ui/components/card';
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 
-/** Placeholder of {@link SwCouponPage} while it loads. */
-export function SwCouponPageSkeleton() {
+/** Placeholder of {@link SwCodePage} while it loads. */
+export function SwCodePageSkeleton() {
   return (
     <Card aria-busy="true">
       <CardHeader>

@@ -3,10 +3,10 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   root: import.meta.dirname,
-  cacheDir: '../../../node_modules/.vite/libs/sw-coupon/feature',
+  cacheDir: '../../../node_modules/.vite/libs/sw-code/router',
   plugins: [react()],
   test: {
-    name: 'sw-coupon-feature',
+    name: 'sw-code-router',
     watch: false,
     globals: true,
     environment: 'jsdom',

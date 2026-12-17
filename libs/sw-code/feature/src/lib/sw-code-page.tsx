@@ -1,8 +1,8 @@
 import { useTranslation } from '@javel/shared-i18n';
 import { Card, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
 
-export function SwCouponPage() {
-  const { t } = useTranslation('swCoupon');
+export function SwCodePage() {
+  const { t } = useTranslation('swCode');
 
   return (
     <Card>

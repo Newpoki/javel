@@ -28,9 +28,6 @@
       "path": "./libs/groceries/feature"
     },
     {
-      "path": "./libs/sw-coupon/feature"
-    },
-    {
       "path": "./libs/settings/feature"
     },
     {
@@ -80,6 +77,15 @@
     },
     {
       "path": "./apps/groceries"
+    },
+    {
+      "path": "./libs/sw-code/feature"
+    },
+    {
+      "path": "./libs/sw-code/router"
+    },
+    {
+      "path": "./apps/sw-code"
     }
   ],
   "compilerOptions": {}
