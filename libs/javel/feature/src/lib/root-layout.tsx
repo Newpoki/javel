@@ -1,4 +1,5 @@
 import { Outlet } from '@javel/javel-router';
+import { Toaster } from '@javel/shared-ui/components/sonner';
 import { Suspense } from 'react';
 
 import { AppHeader } from './app-header.tsx';
@@ -6,6 +7,7 @@ import { AppHeader } from './app-header.tsx';
 /**
  * Top-level layout: the bar stays mounted across navigations, so only the page
  * below it changes. Each part waits on its own for lazily loaded translations.
+ * Toasts show at the top on every page.
  */
 export function RootLayout() {
   return (
@@ -18,6 +20,7 @@ export function RootLayout() {
           <Outlet />
         </Suspense>
       </main>
+      <Toaster position="top-center" />
     </div>
   );
 }
