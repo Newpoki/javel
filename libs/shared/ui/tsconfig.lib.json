@@ -15,7 +15,7 @@
   ],
   "references": [
     {
-      "path": "../utils/tsconfig.lib.json"
+      "path": "../i18n/tsconfig.lib.json"
     }
   ]
 }

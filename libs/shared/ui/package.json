@@ -7,11 +7,12 @@
     "./components/*": "./src/components/*.tsx",
     "./hooks/*": "./src/hooks/*.ts",
     "./lib/*": "./src/lib/*.ts",
+    "./i18n": "./src/i18n/index.ts",
     "./styles.css": "./src/styles/globals.css",
     "./package.json": "./package.json"
   },
   "dependencies": {
-    "@javel/shared-utils": "workspace:*",
+    "@javel/shared-i18n": "workspace:*",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.93.0",

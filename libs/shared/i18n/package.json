@@ -1,0 +1,25 @@
+{
+  "name": "@javel/shared-i18n",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/index.tsx",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "i18next": "^27.2.13",
+    "i18next-browser-languagedetector": "^8.3.1",
+    "i18next-resources-to-backend": "^1.3.1",
+    "react": "^19.3.1",
+    "react-i18next": "^18.0.3"
+  },
+  "nx": {
+    "name": "shared-i18n",
+    "tags": [
+      "type:util",
+      "platform:web"
+    ]
+  }
+}
