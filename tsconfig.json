@@ -37,6 +37,9 @@
       "path": "./libs/settings/feature"
     },
     {
+      "path": "./libs/groceries/utils"
+    },
+    {
       "path": "./libs/auth/data"
     },
     {
