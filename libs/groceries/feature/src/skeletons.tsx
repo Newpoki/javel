@@ -23,8 +23,13 @@ export function GroceryListsPageSkeleton() {
 /** Placeholder of the new grocery list page while it loads. */
 export function NewGroceryListPageSkeleton() {
   return (
-    <div className="flex flex-col gap-6" aria-busy="true">
+    <div className="mx-auto flex w-full max-w-md flex-col gap-6" aria-busy="true">
       <Skeleton className="h-8 w-48" />
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-4 w-32" />
+        <Skeleton className="h-8 w-full" />
+      </div>
+      <Skeleton className="h-8 w-full" />
     </div>
   );
 }

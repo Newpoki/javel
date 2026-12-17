@@ -10,7 +10,15 @@
     }
   },
   "new": {
-    "title": "New list"
+    "title": "New list",
+    "nameLabel": "List name",
+    "namePlaceholder": "This week’s groceries",
+    "submit": "Create the list",
+    "errors": {
+      "required": "Give the list a name.",
+      "tooLong": "The name must not exceed {{max}} characters."
+    },
+    "failed": "The list could not be created. Please try again."
   },
   "notFound": {
     "title": "List not found",

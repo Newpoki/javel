@@ -10,7 +10,15 @@
     }
   },
   "new": {
-    "title": "Nouvelle liste"
+    "title": "Nouvelle liste",
+    "nameLabel": "Nom de la liste",
+    "namePlaceholder": "Courses de la semaine",
+    "submit": "Créer la liste",
+    "errors": {
+      "required": "Donnez un nom à la liste.",
+      "tooLong": "Le nom ne doit pas dépasser {{max}} caractères."
+    },
+    "failed": "La liste n’a pas pu être créée. Réessayez."
   },
   "notFound": {
     "title": "Liste introuvable",
