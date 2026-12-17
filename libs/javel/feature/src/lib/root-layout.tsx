@@ -3,6 +3,7 @@ import { Toaster } from '@javel/shared-ui/components/sonner';
 import { Suspense } from 'react';
 
 import { AppHeader } from './app-header.tsx';
+import { PageSkeleton } from './page-skeleton.tsx';
 
 /**
  * Top-level layout: the bar stays mounted across navigations, so only the page
@@ -16,7 +17,7 @@ export function RootLayout() {
         <AppHeader />
       </Suspense>
       <main className="mx-auto max-w-5xl px-4 py-6 md:px-6">
-        <Suspense>
+        <Suspense fallback={<PageSkeleton />}>
           <Outlet />
         </Suspense>
       </main>

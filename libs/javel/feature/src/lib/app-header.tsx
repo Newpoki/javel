@@ -1,5 +1,5 @@
-import { useSession } from '@javel/auth-data';
-import { SignOutButton, UserIdentity, UserMenu } from '@javel/auth-feature';
+import { useSessionState } from '@javel/auth-data';
+import { SignOutButton, UserIdentity, UserIdentitySkeleton, UserMenu } from '@javel/auth-feature';
 import { Link } from '@javel/javel-router';
 import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
@@ -10,11 +10,15 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@javel/shared-ui/components/popover';
+import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { useState } from 'react';
 
 import { HamburgerIcon } from './hamburger-icon.tsx';
+import { navItemsFor } from './nav-items.ts';
 import { SettingsLink } from './settings-link.tsx';
-import { useNavItems } from './use-nav-items.ts';
+
+/** One placeholder per link of the signed-in navigation, the longest one. */
+const NAV_PLACEHOLDERS = ['first', 'second'] as const;
 
 const ACTIVE_LINK_PROPS = { 'aria-current': 'page', className: 'bg-muted' } as const;
 
@@ -24,8 +28,9 @@ const ACTIVE_LINK_PROPS = { 'aria-current': 'page', className: 'bg-muted' } as c
  */
 export function AppHeader() {
   const { t } = useTranslation('javel');
-  const session = useSession();
-  const navItems = useNavItems();
+  // Until the session is known, placeholders stand in for what depends on it.
+  const { isPending, session } = useSessionState();
+  const navItems = navItemsFor(session);
   const [menuOpen, setMenuOpen] = useState(false);
 
   const closeMenu = () => {
@@ -42,17 +47,21 @@ export function AppHeader() {
             </Link>
 
             <nav aria-label={t('nav.label')} className="hidden items-center gap-1 md:flex">
-              {navItems.map((item) => (
-                <Button key={item.to} variant="ghost" size="sm" asChild>
-                  <Link to={item.to} activeProps={ACTIVE_LINK_PROPS}>
-                    {t(item.labelKey)}
-                  </Link>
-                </Button>
-              ))}
+              {isPending
+                ? NAV_PLACEHOLDERS.map((key) => <Skeleton key={key} className="mx-3 h-4 w-20" />)
+                : navItems.map((item) => (
+                    <Button key={item.to} variant="ghost" size="sm" asChild>
+                      <Link to={item.to} activeProps={ACTIVE_LINK_PROPS}>
+                        {t(item.labelKey)}
+                      </Link>
+                    </Button>
+                  ))}
             </nav>
 
             <div className="ml-auto hidden items-center md:flex">
-              {session === null ? (
+              {isPending ? (
+                <UserIdentitySkeleton className="px-2 py-1" />
+              ) : session === null ? (
                 <SettingsLink />
               ) : (
                 <UserMenu user={session.user}>
@@ -86,26 +95,35 @@ export function AppHeader() {
       >
         <div className="flex h-full flex-col gap-6 overflow-y-auto px-4 py-6">
           <nav aria-label={t('nav.label')} className="flex flex-col gap-1">
-            {navItems.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                activeProps={ACTIVE_LINK_PROPS}
-                className="rounded-md px-2 py-2 text-2xl font-medium"
-                onClick={closeMenu}
-              >
-                {t(item.labelKey)}
-              </Link>
-            ))}
+            {isPending
+              ? NAV_PLACEHOLDERS.map((key) => <Skeleton key={key} className="mx-2 my-3 h-7 w-40" />)
+              : navItems.map((item) => (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    activeProps={ACTIVE_LINK_PROPS}
+                    className="rounded-md px-2 py-2 text-2xl font-medium"
+                    onClick={closeMenu}
+                  >
+                    {t(item.labelKey)}
+                  </Link>
+                ))}
           </nav>
 
           <div className="mt-auto flex flex-col gap-4 border-t pt-4">
             <SettingsLink className="-mx-2 self-start" onClick={closeMenu} />
-            {session !== null && (
+            {isPending ? (
               <div className="flex items-center justify-between gap-3">
-                <UserIdentity user={session.user} />
-                <SignOutButton onSignedOut={closeMenu} />
+                <UserIdentitySkeleton />
+                <Skeleton className="h-8 w-28" />
               </div>
+            ) : (
+              session !== null && (
+                <div className="flex items-center justify-between gap-3">
+                  <UserIdentity user={session.user} />
+                  <SignOutButton onSignedOut={closeMenu} />
+                </div>
+              )
             )}
           </div>
         </div>

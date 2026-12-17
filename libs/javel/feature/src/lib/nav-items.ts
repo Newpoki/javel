@@ -1,4 +1,4 @@
-import { useSession } from '@javel/auth-data';
+import type { Session } from '@javel/auth-data';
 import type { LinkProps } from '@javel/javel-router';
 
 export type NavItem = {
@@ -14,6 +14,6 @@ const SIGNED_IN_ITEMS: readonly NavItem[] = [
 ];
 
 /** Links of the main navigation, which depend on whether someone is signed in. */
-export function useNavItems(): readonly NavItem[] {
-  return useSession() === null ? SIGNED_OUT_ITEMS : SIGNED_IN_ITEMS;
+export function navItemsFor(session: Session): readonly NavItem[] {
+  return session === null ? SIGNED_OUT_ITEMS : SIGNED_IN_ITEMS;
 }

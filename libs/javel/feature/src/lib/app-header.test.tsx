@@ -12,9 +12,15 @@ import { userEvent } from '@testing-library/user-event';
 import fr from '../i18n/fr.json';
 import { AppHeader } from './app-header.tsx';
 
-async function renderHeader(session: Session) {
+async function renderHeader(session: Session | 'loading') {
   const queryClient = createQueryClient();
-  queryClient.setQueryData(sessionQueryOptions.queryKey, session);
+  if (session === 'loading') {
+    queryClient.setQueryDefaults(sessionQueryOptions.queryKey, {
+      queryFn: () => new Promise<never>(() => undefined),
+    });
+  } else {
+    queryClient.setQueryData(sessionQueryOptions.queryKey, session);
+  }
   const router = createAppRouter(
     { queryClient },
     { history: createMemoryHistory({ initialEntries: ['/'] }) },
@@ -115,5 +121,17 @@ describe('AppHeader', () => {
 
     expect(within(bar).getByRole('link', { name: fr.nav.settings })).toBeInTheDocument();
     expect(within(pages).queryByRole('link', { name: fr.nav.settings })).not.toBeInTheDocument();
+  });
+
+  it('shows placeholders, not the sign-in link, while the session loads', async () => {
+    await renderHeader('loading');
+
+    const bar = await screen.findByRole('banner');
+    expect(bar.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0);
+    expect(within(bar).queryByRole('link', { name: fr.nav.login })).not.toBeInTheDocument();
+
+    const menu = await openMenu();
+    expect(menu.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0);
+    expect(within(menu).queryByRole('link', { name: fr.nav.login })).not.toBeInTheDocument();
   });
 });
