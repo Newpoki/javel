@@ -20,6 +20,10 @@ export function createAppRouter(context: RouterContext, options: CreateAppRouter
     context,
     ...options,
     defaultPreload: 'intent',
+    // Quick loads keep the current page; slower ones show the page's skeleton,
+    // long enough not to flash.
+    defaultPendingMs: 150,
+    defaultPendingMinMs: 300,
     // Loaders read from TanStack Query, which handles caching itself.
     defaultPreloadStaleTime: 0,
     scrollRestoration: true,
