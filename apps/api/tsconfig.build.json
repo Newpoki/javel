@@ -1,0 +1,20 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    // The esbuild build writes TypeScript's build state without the declarations the
+    // typecheck needs: keep it apart, or the typecheck would believe it is up to date.
+    "outDir": "out-tsc/build",
+    "tsBuildInfoFile": "out-tsc/build/tsconfig.build.tsbuildinfo"
+  },
+  "references": [
+    {
+      "path": "../../libs/shared/db/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/groceries/api/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/auth/api/tsconfig.lib.json"
+    }
+  ]
+}
