@@ -9,25 +9,20 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root';
-import { Route as IndexRouteImport } from './routes/index';
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated';
-import { Route as LoginRouteImport } from './routes/login';
+import { Route as PublicRouteImport } from './routes/_public';
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard';
 import { Route as AuthenticatedGroceriesRouteImport } from './routes/_authenticated/groceries';
 import { Route as AuthenticatedSwCouponRouteImport } from './routes/_authenticated/sw-coupon';
+import { Route as PublicIndexRouteImport } from './routes/_public/index';
+import { Route as PublicLoginRouteImport } from './routes/_public/login';
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any);
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any);
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
+const PublicRoute = PublicRouteImport.update({
+  id: '/_public',
   getParentRoute: () => rootRouteImport,
 } as any);
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
@@ -45,60 +40,64 @@ const AuthenticatedSwCouponRoute = AuthenticatedSwCouponRouteImport.update({
   path: '/sw-coupon',
   getParentRoute: () => AuthenticatedRoute,
 } as any);
+const PublicIndexRoute = PublicIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => PublicRoute,
+} as any);
+const PublicLoginRoute = PublicLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => PublicRoute,
+} as any);
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute;
-  '/login': typeof LoginRoute;
+  '/': typeof PublicIndexRoute;
   '/dashboard': typeof AuthenticatedDashboardRoute;
   '/groceries': typeof AuthenticatedGroceriesRoute;
   '/sw-coupon': typeof AuthenticatedSwCouponRoute;
+  '/login': typeof PublicLoginRoute;
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute;
-  '/login': typeof LoginRoute;
+  '/': typeof PublicIndexRoute;
   '/dashboard': typeof AuthenticatedDashboardRoute;
   '/groceries': typeof AuthenticatedGroceriesRoute;
   '/sw-coupon': typeof AuthenticatedSwCouponRoute;
+  '/login': typeof PublicLoginRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
-  '/': typeof IndexRoute;
   '/_authenticated': typeof AuthenticatedRouteWithChildren;
-  '/login': typeof LoginRoute;
+  '/_public': typeof PublicRouteWithChildren;
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute;
   '/_authenticated/groceries': typeof AuthenticatedGroceriesRoute;
   '/_authenticated/sw-coupon': typeof AuthenticatedSwCouponRoute;
+  '/_public/login': typeof PublicLoginRoute;
+  '/_public/': typeof PublicIndexRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
-  fullPaths: '/' | '/login' | '/dashboard' | '/groceries' | '/sw-coupon';
+  fullPaths: '/' | '/dashboard' | '/groceries' | '/sw-coupon' | '/login';
   fileRoutesByTo: FileRoutesByTo;
-  to: '/' | '/login' | '/dashboard' | '/groceries' | '/sw-coupon';
+  to: '/' | '/dashboard' | '/groceries' | '/sw-coupon' | '/login';
   id:
     | '__root__'
-    | '/'
     | '/_authenticated'
-    | '/login'
+    | '/_public'
     | '/_authenticated/dashboard'
     | '/_authenticated/groceries'
-    | '/_authenticated/sw-coupon';
+    | '/_authenticated/sw-coupon'
+    | '/_public/login'
+    | '/_public/';
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute;
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren;
-  LoginRoute: typeof LoginRoute;
+  PublicRoute: typeof PublicRouteWithChildren;
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/';
-      path: '/';
-      fullPath: '/';
-      preLoaderRoute: typeof IndexRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
     '/_authenticated': {
       id: '/_authenticated';
       path: '';
@@ -106,11 +105,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteImport;
       parentRoute: typeof rootRouteImport;
     };
-    '/login': {
-      id: '/login';
-      path: '/login';
-      fullPath: '/login';
-      preLoaderRoute: typeof LoginRouteImport;
+    '/_public': {
+      id: '/_public';
+      path: '';
+      fullPath: '/';
+      preLoaderRoute: typeof PublicRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     '/_authenticated/dashboard': {
@@ -134,6 +133,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSwCouponRouteImport;
       parentRoute: typeof AuthenticatedRoute;
     };
+    '/_public/': {
+      id: '/_public/';
+      path: '/';
+      fullPath: '/';
+      preLoaderRoute: typeof PublicIndexRouteImport;
+      parentRoute: typeof PublicRoute;
+    };
+    '/_public/login': {
+      id: '/_public/login';
+      path: '/login';
+      fullPath: '/login';
+      preLoaderRoute: typeof PublicLoginRouteImport;
+      parentRoute: typeof PublicRoute;
+    };
   }
 }
 
@@ -153,10 +166,22 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
   AuthenticatedRouteChildren,
 );
 
+interface PublicRouteChildren {
+  PublicLoginRoute: typeof PublicLoginRoute;
+  PublicIndexRoute: typeof PublicIndexRoute;
+}
+
+const PublicRouteChildren: PublicRouteChildren = {
+  PublicLoginRoute: PublicLoginRoute,
+  PublicIndexRoute: PublicIndexRoute,
+};
+
+const PublicRouteWithChildren =
+  PublicRoute._addFileChildren(PublicRouteChildren);
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
-  LoginRoute: LoginRoute,
+  PublicRoute: PublicRouteWithChildren,
 };
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

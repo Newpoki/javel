@@ -2,6 +2,7 @@
 // through this package, which registers the application's route tree: links,
 // navigation and route APIs are then type-checked against the real routes.
 export {
+  createMemoryHistory,
   getRouteApi,
   lazyRouteComponent,
   Link,
@@ -15,5 +16,10 @@ export {
   type RouteComponent,
 } from '@tanstack/react-router';
 
-export { createAppRouter, type AppRouter, type RouterIds } from './router.ts';
+export {
+  createAppRouter,
+  type AppRouter,
+  type CreateAppRouterOptions,
+  type RouterIds,
+} from './router.ts';
 export type { RouterContext } from './router-context.ts';

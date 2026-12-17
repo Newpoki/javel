@@ -8,8 +8,9 @@ describe('createAppRouter', () => {
 
     const expected: RouterIds[] = [
       '__root__',
-      '/',
-      '/login',
+      '/_public',
+      '/_public/',
+      '/_public/login',
       '/_authenticated',
       '/_authenticated/dashboard',
       '/_authenticated/groceries',
