@@ -66,6 +66,8 @@ export default defineConfig({
       {
         enforceBuildableLibDependency: true,
         banTransitiveDependencies: true,
+        // Virtual modules provided by Vite plugins.
+        allow: ['virtual:msw'],
         depConstraints,
       },
     ],

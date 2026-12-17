@@ -38,6 +38,9 @@
     },
     {
       "path": "./libs/auth/feature"
+    },
+    {
+      "path": "./apps/javel"
     }
   ],
   "compilerOptions": {}
