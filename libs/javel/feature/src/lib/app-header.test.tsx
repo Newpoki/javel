@@ -36,6 +36,16 @@ async function openMenu() {
   return screen.getByRole('dialog', { name: fr.nav.label });
 }
 
+/** The settings link sits in the menu, but apart from the pages' navigation. */
+function expectSettingsBesideTheUser(menu: HTMLElement) {
+  expect(within(menu).getByRole('link', { name: fr.nav.settings })).toHaveAttribute(
+    'href',
+    '/settings',
+  );
+  const pages = within(menu).getByRole('navigation', { name: fr.nav.label });
+  expect(within(pages).queryByRole('link', { name: fr.nav.settings })).not.toBeInTheDocument();
+}
+
 describe('AppHeader', () => {
   it('offers to sign in when nobody is signed in', async () => {
     await renderHeader(null);
@@ -48,11 +58,7 @@ describe('AppHeader', () => {
     );
     expect(within(menu).queryByRole('link', { name: fr.nav.groceries })).not.toBeInTheDocument();
     expect(within(menu).queryByRole('button', { name: authFr.signOut })).not.toBeInTheDocument();
-    expect(within(menu).getByRole('link', { name: fr.nav.settings })).toHaveAttribute(
-      'href',
-      '/settings',
-    );
-    expect(within(menu).queryByRole('switch')).not.toBeInTheDocument();
+    expectSettingsBesideTheUser(menu);
   });
 
   it('links to the sub-applications and shows the user when signed in', async () => {
@@ -68,11 +74,8 @@ describe('AppHeader', () => {
       'href',
       '/sw-coupon',
     );
-    expect(within(menu).getByRole('link', { name: fr.nav.settings })).toHaveAttribute(
-      'href',
-      '/settings',
-    );
     expect(within(menu).queryByRole('link', { name: fr.nav.login })).not.toBeInTheDocument();
+    expectSettingsBesideTheUser(menu);
     expect(within(menu).getByText(mockSession.user.name)).toBeInTheDocument();
     expect(within(menu).getByRole('button', { name: authFr.signOut })).toBeInTheDocument();
   });
@@ -91,7 +94,26 @@ describe('AppHeader', () => {
     await renderHeader(mockSession);
 
     await userEvent.click(await screen.findByRole('button', { name: /Ada Lovelace/u }));
+    const userMenu = screen.getByRole('dialog');
 
-    expect(screen.getByRole('button', { name: authFr.signOut })).toBeInTheDocument();
+    expect(within(userMenu).getByRole('link', { name: fr.nav.settings })).toHaveAttribute(
+      'href',
+      '/settings',
+    );
+    expect(within(userMenu).getByRole('button', { name: authFr.signOut })).toBeInTheDocument();
+
+    await userEvent.click(within(userMenu).getByRole('link', { name: fr.nav.settings }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('shows the settings link in the bar for large screens when signed out', async () => {
+    await renderHeader(null);
+
+    const bar = await screen.findByRole('banner');
+    const pages = within(bar).getByRole('navigation', { name: fr.nav.label });
+
+    expect(within(bar).getByRole('link', { name: fr.nav.settings })).toBeInTheDocument();
+    expect(within(pages).queryByRole('link', { name: fr.nav.settings })).not.toBeInTheDocument();
   });
 });

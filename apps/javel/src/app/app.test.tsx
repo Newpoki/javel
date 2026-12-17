@@ -80,11 +80,9 @@ describe('Javel application', () => {
     });
     observer.observe(main, { childList: true, subtree: true, attributes: true });
 
-    const nav = screen.getAllByRole('navigation', { name: 'Navigation principale' })[0];
-    if (nav === undefined) {
-      throw new Error('The main navigation is missing.');
-    }
-    await userEvent.click(within(nav).getByRole('link', { name: 'Paramètres' }));
+    await userEvent.click(
+      within(screen.getByRole('banner')).getByRole('link', { name: 'Paramètres' }),
+    );
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Paramètres' }),
