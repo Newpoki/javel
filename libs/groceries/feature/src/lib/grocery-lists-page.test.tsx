@@ -1,6 +1,7 @@
 import { createGroceryMocks, mockGroceryList } from '@javel/groceries-data/mocks';
 import { act, screen, within } from '@testing-library/react';
-import { delay, http } from 'msw';
+import { userEvent } from '@testing-library/user-event';
+import { delay, http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
 import fr from '../i18n/fr.json';
@@ -78,7 +79,8 @@ describe('GroceryListsPage', () => {
     });
 
     await vi.waitFor(() => {
-      expect(document.querySelectorAll('li[aria-hidden] [data-slot="skeleton"]').length).toBe(4);
+      // Two placeholder cards: a title, a count and a delete button each.
+      expect(document.querySelectorAll('li[aria-hidden] [data-slot="skeleton"]').length).toBe(6);
     });
     expect(await screen.findByRole('link', { name: /List 3/u })).toBeInTheDocument();
     expect(document.querySelector('[data-slot="skeleton"]')).toBeNull();
@@ -100,5 +102,48 @@ describe('GroceryListsPage', () => {
     });
     expect(await screen.findByRole('link', { name: /List 1/u })).toBeInTheDocument();
     expect(document.querySelector('[aria-busy="true"]')).toBeNull();
+  });
+
+  it('deletes a list once the deletion is confirmed', async () => {
+    const mocks = createGroceryMocks({ lists: lists(2) });
+    server.use(...mocks.handlers);
+    await renderGroceriesAt('/groceries');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer « List 1 »' }));
+    const dialog = screen.getByRole('alertdialog', { name: 'Supprimer « List 1 » ?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: fr.delete.cancel }));
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(mocks.lists).toHaveLength(2);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer « List 1 »' }));
+    await userEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: fr.delete.confirm }),
+    );
+
+    expect(await screen.findByText(fr.delete.deleted)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /List 1/u })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /List 2/u })).toBeInTheDocument();
+    expect(mocks.lists.map((list) => list.id)).toEqual(['list-2']);
+  });
+
+  it('keeps the list when its deletion fails', async () => {
+    server.use(
+      http.delete('/api/grocery-lists/:groceryListId', () =>
+        HttpResponse.json({}, { status: 500 }),
+      ),
+      ...createGroceryMocks({ lists: lists(1) }).handlers,
+    );
+    await renderGroceriesAt('/groceries');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer « List 1 »' }));
+    await userEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: fr.delete.confirm }),
+    );
+
+    expect(await screen.findByText(fr.delete.failed)).toBeInTheDocument();
+    const dialog = screen.getByRole('alertdialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: fr.delete.cancel }));
+    expect(screen.getByRole('link', { name: /List 1/u })).toBeInTheDocument();
   });
 });
