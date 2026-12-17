@@ -19,7 +19,9 @@
     "lucide-react": "^1.93.0",
     "radix-ui": "^1.8.4",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "sonner": "^2.0.8",
+    "vaul": "^1.1.2"
   },
   "nx": {
     "name": "shared-ui",
