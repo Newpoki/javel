@@ -22,7 +22,8 @@
     "@tanstack/react-router": "^1.171.0",
     "@tanstack/react-start": "1.170.1",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "srvx": "1.0.10"
   },
   "devDependencies": {
     "msw": "^3.0.11"
@@ -32,6 +33,17 @@
     "tags": [
       "type:app",
       "platform:web"
-    ]
+    ],
+    "targets": {
+      "start": {
+        "command": "srvx serve --prod --entry dist/server/server.js --static dist/client --port 4202",
+        "options": {
+          "cwd": "{projectRoot}"
+        },
+        "dependsOn": [
+          "build"
+        ]
+      }
+    }
   }
 }
