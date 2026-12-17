@@ -10,7 +10,7 @@ import {
 } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
-import type { Env } from './env.ts';
+import { webOrigins, type Env } from './env.ts';
 
 export type AppDependencies = {
   env: Env;
@@ -33,7 +33,7 @@ export async function buildApp({
   app.setSerializerCompiler(serializerCompiler);
 
   await app.register(helmet);
-  await app.register(cors, { origin: [...env.WEB_ORIGINS], credentials: true });
+  await app.register(cors, { origin: webOrigins(env), credentials: true });
 
   await app.register(authRoutes, { auth });
   await app.register(groceryRoutes, {

@@ -221,12 +221,15 @@ portfolio is a Node server rendering each page; it serves its own assets.
 
 The API reads `.env` (see `.env.example`); in production:
 
-| Variable             | Value                                                                  |
-| -------------------- | ---------------------------------------------------------------------- |
-| `BETTER_AUTH_URL`    | `https://jasonsavelli.fr` (the hub, which serves the Google callback)  |
-| `WEB_ORIGINS`        | the four app origins, comma-separated                                  |
-| `AUTH_COOKIE_DOMAIN` | `.jasonsavelli.fr`, so the session cookie is shared by every subdomain |
-| `ADMIN_EMAILS`       | the email(s) allowed into the portfolio's admin panel                  |
+| Variable               | Value                                                                  |
+| ---------------------- | ---------------------------------------------------------------------- |
+| `BETTER_AUTH_URL`      | `https://jasonsavelli.fr` (the hub, which serves the Google callback)  |
+| `WEB_ORIGIN_HUB`       | `https://jasonsavelli.fr`                                              |
+| `WEB_ORIGIN_GROCERIES` | `https://groceries.jasonsavelli.fr`                                    |
+| `WEB_ORIGIN_PORTFOLIO` | `https://portfolio.jasonsavelli.fr`                                    |
+| `WEB_ORIGIN_SW_CODE`   | `https://swcode.jasonsavelli.fr`                                       |
+| `AUTH_COOKIE_DOMAIN`   | `.jasonsavelli.fr`, so the session cookie is shared by every subdomain |
+| `ADMIN_EMAILS`         | the email(s) allowed into the portfolio's admin panel                  |
 
 The web apps read the URLs of the other apps at build time, from the environment of
 `pnpm build` (Vite exposes `VITE_*` variables); without them, links point to the development

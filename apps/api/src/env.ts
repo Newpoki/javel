@@ -8,15 +8,26 @@ const commaSeparated = z.string().transform((value) =>
     .filter((entry) => entry !== ''),
 );
 
-/** Development servers of the web applications (hub, groceries, portfolio, SW Code). */
-const DEV_WEB_ORIGINS = [4200, 4201, 4202, 4203].map((port) => `http://localhost:${String(port)}`);
+/**
+ * Origin of a web application, e.g. `https://groceries.example.com`, defaulting
+ * to its development server. A trailing slash or path is dropped: browsers send
+ * the bare origin.
+ */
+const webOrigin = (devPort: number) =>
+  z
+    .url()
+    .transform((value) => new URL(value).origin)
+    .default(`http://localhost:${String(devPort)}`);
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   HOST: z.string().min(1).default('localhost'),
   PORT: z.coerce.number().int().positive().default(3000),
   /** Origins of the web applications: allowed by CORS and as sign-in return addresses. */
-  WEB_ORIGINS: commaSeparated.pipe(z.array(z.url())).default(DEV_WEB_ORIGINS),
+  WEB_ORIGIN_HUB: webOrigin(4200),
+  WEB_ORIGIN_GROCERIES: webOrigin(4201),
+  WEB_ORIGIN_PORTFOLIO: webOrigin(4202),
+  WEB_ORIGIN_SW_CODE: webOrigin(4203),
   /**
    * Domain sharing the session between the applications, e.g. `.jasonsavelli.fr`;
    * unset in development, where every application is served from `localhost`.
@@ -40,6 +51,16 @@ const envSchema = z.object({
 });
 
 export type Env = z.infer<typeof envSchema>;
+
+/** Origins of every web application, allowed by CORS and as sign-in return addresses. */
+export function webOrigins(env: Env): string[] {
+  return [
+    env.WEB_ORIGIN_HUB,
+    env.WEB_ORIGIN_GROCERIES,
+    env.WEB_ORIGIN_PORTFOLIO,
+    env.WEB_ORIGIN_SW_CODE,
+  ];
+}
 
 /** Validates the environment variables, failing fast with a readable error. */
 export function parseEnv(source: Record<string, string | undefined>): Env {

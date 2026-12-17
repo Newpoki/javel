@@ -1,4 +1,4 @@
-import { parseEnv } from './env.ts';
+import { parseEnv, webOrigins } from './env.ts';
 import { TEST_ENV_VARIABLES } from './test-env.ts';
 
 describe('parseEnv', () => {
@@ -9,12 +9,10 @@ describe('parseEnv', () => {
       NODE_ENV: 'development',
       HOST: 'localhost',
       PORT: 3000,
-      WEB_ORIGINS: [
-        'http://localhost:4200',
-        'http://localhost:4201',
-        'http://localhost:4202',
-        'http://localhost:4203',
-      ],
+      WEB_ORIGIN_HUB: 'http://localhost:4200',
+      WEB_ORIGIN_GROCERIES: 'http://localhost:4201',
+      WEB_ORIGIN_PORTFOLIO: 'http://localhost:4202',
+      WEB_ORIGIN_SW_CODE: 'http://localhost:4203',
       ADMIN_EMAILS: [],
       BETTER_AUTH_URL: 'http://localhost:4200',
     });
@@ -25,12 +23,14 @@ describe('parseEnv', () => {
     expect(
       parseEnv({
         ...TEST_ENV_VARIABLES,
-        WEB_ORIGINS: 'https://example.com, https://groceries.example.com',
+        WEB_ORIGIN_HUB: 'https://example.com',
+        WEB_ORIGIN_GROCERIES: 'https://groceries.example.com/',
         AUTH_COOKIE_DOMAIN: '.example.com',
         ADMIN_EMAILS: 'ada@example.com,',
       }),
     ).toMatchObject({
-      WEB_ORIGINS: ['https://example.com', 'https://groceries.example.com'],
+      WEB_ORIGIN_HUB: 'https://example.com',
+      WEB_ORIGIN_GROCERIES: 'https://groceries.example.com',
       AUTH_COOKIE_DOMAIN: '.example.com',
       ADMIN_EMAILS: ['ada@example.com'],
     });
@@ -43,9 +43,20 @@ describe('parseEnv', () => {
   });
 
   it('rejects an origin that is not a URL', () => {
-    expect(() => parseEnv({ ...TEST_ENV_VARIABLES, WEB_ORIGINS: 'example.com' })).toThrow(
-      /WEB_ORIGINS/,
+    expect(() => parseEnv({ ...TEST_ENV_VARIABLES, WEB_ORIGIN_PORTFOLIO: 'example.com' })).toThrow(
+      /WEB_ORIGIN_PORTFOLIO/,
     );
+  });
+
+  it('lists the origin of every web application', () => {
+    expect(
+      webOrigins(parseEnv({ ...TEST_ENV_VARIABLES, WEB_ORIGIN_SW_CODE: 'https://sw.example.com' })),
+    ).toEqual([
+      'http://localhost:4200',
+      'http://localhost:4201',
+      'http://localhost:4202',
+      'https://sw.example.com',
+    ]);
   });
 
   it('rejects invalid values with a readable message', () => {

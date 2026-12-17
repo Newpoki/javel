@@ -3,7 +3,7 @@ import { createInMemoryGroceryRepository } from '@javel/groceries-api';
 import { memoryAdapter } from 'better-auth/adapters/memory';
 
 import type { AppDependencies } from './app.ts';
-import { parseEnv } from './env.ts';
+import { parseEnv, webOrigins } from './env.ts';
 
 /** Environment variables required by the API, with test values. */
 export const TEST_ENV_VARIABLES = {
@@ -21,7 +21,7 @@ export function createTestDependencies(): AppDependencies {
     database: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.BETTER_AUTH_URL,
-    trustedOrigins: env.WEB_ORIGINS,
+    trustedOrigins: webOrigins(env),
     cookieDomain: env.AUTH_COOKIE_DOMAIN,
     adminEmails: env.ADMIN_EMAILS,
     google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET },

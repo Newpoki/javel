@@ -6,7 +6,7 @@ import { createPrismaGroceryRepository } from '@javel/groceries-api';
 import { createPrismaClient } from '@javel/shared-db';
 
 import { buildApp } from './app.ts';
-import { parseEnv } from './env.ts';
+import { parseEnv, webOrigins } from './env.ts';
 
 // The workspace shares a single .env file (see .env.example at the root).
 const envFile = resolve(import.meta.dirname, '../../../.env');
@@ -20,7 +20,7 @@ const auth = createAuth({
   database: prismaDatabase(prisma),
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.BETTER_AUTH_URL,
-  trustedOrigins: env.WEB_ORIGINS,
+  trustedOrigins: webOrigins(env),
   cookieDomain: env.AUTH_COOKIE_DOMAIN,
   adminEmails: env.ADMIN_EMAILS,
   google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET },
