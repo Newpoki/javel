@@ -90,7 +90,7 @@ describe('AppHeader', () => {
     await renderHeader(mockSession);
 
     const menu = await openMenu();
-    await userEvent.click(within(menu).getByRole('link', { name: fr.nav.groceries }));
+    await userEvent.click(within(menu).getByRole('link', { name: fr.nav.swCoupon }));
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: fr.nav.openMenu })).toBeInTheDocument();

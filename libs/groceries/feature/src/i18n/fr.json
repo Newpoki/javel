@@ -1,3 +1,13 @@
 {
-  "title": "Courses"
+  "lists": {
+    "title": "Listes de courses"
+  },
+  "new": {
+    "title": "Nouvelle liste"
+  },
+  "notFound": {
+    "title": "Liste introuvable",
+    "description": "Cette liste n’existe pas ou vous n’y avez pas accès.",
+    "back": "Retour aux listes"
+  }
 }

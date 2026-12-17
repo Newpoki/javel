@@ -1,4 +1,5 @@
 import { mockSession } from '@javel/auth-data/mocks';
+import { createGroceryMocks } from '@javel/groceries-data/mocks';
 import { createMemoryHistory } from '@javel/javel-router';
 import { LOCALE_STORAGE_KEY } from '@javel/shared-i18n';
 import { render, screen, within } from '@testing-library/react';
@@ -8,7 +9,10 @@ import { setupServer } from 'msw/node';
 
 import { createApp } from './create-app.tsx';
 
-const server = setupServer(http.get('/api/auth/get-session', () => HttpResponse.json(null)));
+const server = setupServer(
+  http.get('/api/auth/get-session', () => HttpResponse.json(null)),
+  ...createGroceryMocks().handlers,
+);
 
 beforeAll(() => {
   server.listen({ onUnhandledFrame: 'error' });
@@ -48,7 +52,7 @@ describe('Javel application', () => {
 
   it.each([
     ['/dashboard', 'Tableau de bord'],
-    ['/groceries', 'Courses'],
+    ['/groceries', 'Listes de courses'],
     ['/sw-coupon', 'Coupons SW'],
   ])('shows %s to signed-in users', async (path, title) => {
     signIn();

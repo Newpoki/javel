@@ -37,6 +37,9 @@
       "path": "../../libs/groceries/feature/tsconfig.lib.json"
     },
     {
+      "path": "../../libs/groceries/data/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/dashboard/feature/tsconfig.lib.json"
     },
     {

@@ -12,11 +12,13 @@ import { Route as rootRouteImport } from './routes/__root';
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated';
 import { Route as PublicRouteImport } from './routes/_public';
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard';
-import { Route as AuthenticatedGroceriesRouteImport } from './routes/_authenticated/groceries';
 import { Route as AuthenticatedSwCouponRouteImport } from './routes/_authenticated/sw-coupon';
 import { Route as PublicIndexRouteImport } from './routes/_public/index';
 import { Route as PublicLoginRouteImport } from './routes/_public/login';
 import { Route as PublicSettingsRouteImport } from './routes/_public/settings';
+import { Route as AuthenticatedGroceriesIndexRouteImport } from './routes/_authenticated/groceries/index';
+import { Route as AuthenticatedGroceriesGroceryListIdRouteImport } from './routes/_authenticated/groceries/$groceryListId';
+import { Route as AuthenticatedGroceriesNewRouteImport } from './routes/_authenticated/groceries/new';
 
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
@@ -29,11 +31,6 @@ const PublicRoute = PublicRouteImport.update({
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
-  getParentRoute: () => AuthenticatedRoute,
-} as any);
-const AuthenticatedGroceriesRoute = AuthenticatedGroceriesRouteImport.update({
-  id: '/groceries',
-  path: '/groceries',
   getParentRoute: () => AuthenticatedRoute,
 } as any);
 const AuthenticatedSwCouponRoute = AuthenticatedSwCouponRouteImport.update({
@@ -56,50 +53,91 @@ const PublicSettingsRoute = PublicSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => PublicRoute,
 } as any);
+const AuthenticatedGroceriesIndexRoute =
+  AuthenticatedGroceriesIndexRouteImport.update({
+    id: '/groceries/',
+    path: '/groceries/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any);
+const AuthenticatedGroceriesGroceryListIdRoute =
+  AuthenticatedGroceriesGroceryListIdRouteImport.update({
+    id: '/groceries/$groceryListId',
+    path: '/groceries/$groceryListId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any);
+const AuthenticatedGroceriesNewRoute =
+  AuthenticatedGroceriesNewRouteImport.update({
+    id: '/groceries/new',
+    path: '/groceries/new',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any);
 
 export interface FileRoutesByFullPath {
   '/': typeof PublicIndexRoute;
   '/dashboard': typeof AuthenticatedDashboardRoute;
-  '/groceries': typeof AuthenticatedGroceriesRoute;
   '/sw-coupon': typeof AuthenticatedSwCouponRoute;
   '/login': typeof PublicLoginRoute;
   '/settings': typeof PublicSettingsRoute;
+  '/groceries/$groceryListId': typeof AuthenticatedGroceriesGroceryListIdRoute;
+  '/groceries/new': typeof AuthenticatedGroceriesNewRoute;
+  '/groceries/': typeof AuthenticatedGroceriesIndexRoute;
 }
 export interface FileRoutesByTo {
   '/': typeof PublicIndexRoute;
   '/dashboard': typeof AuthenticatedDashboardRoute;
-  '/groceries': typeof AuthenticatedGroceriesRoute;
   '/sw-coupon': typeof AuthenticatedSwCouponRoute;
   '/login': typeof PublicLoginRoute;
   '/settings': typeof PublicSettingsRoute;
+  '/groceries/$groceryListId': typeof AuthenticatedGroceriesGroceryListIdRoute;
+  '/groceries/new': typeof AuthenticatedGroceriesNewRoute;
+  '/groceries': typeof AuthenticatedGroceriesIndexRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
   '/_authenticated': typeof AuthenticatedRouteWithChildren;
   '/_public': typeof PublicRouteWithChildren;
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute;
-  '/_authenticated/groceries': typeof AuthenticatedGroceriesRoute;
   '/_authenticated/sw-coupon': typeof AuthenticatedSwCouponRoute;
   '/_public/login': typeof PublicLoginRoute;
   '/_public/settings': typeof PublicSettingsRoute;
   '/_public/': typeof PublicIndexRoute;
+  '/_authenticated/groceries/$groceryListId': typeof AuthenticatedGroceriesGroceryListIdRoute;
+  '/_authenticated/groceries/new': typeof AuthenticatedGroceriesNewRoute;
+  '/_authenticated/groceries/': typeof AuthenticatedGroceriesIndexRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
   fullPaths:
-    '/' | '/dashboard' | '/groceries' | '/sw-coupon' | '/login' | '/settings';
+    | '/'
+    | '/dashboard'
+    | '/sw-coupon'
+    | '/login'
+    | '/settings'
+    | '/groceries/$groceryListId'
+    | '/groceries/new'
+    | '/groceries/';
   fileRoutesByTo: FileRoutesByTo;
-  to: '/' | '/dashboard' | '/groceries' | '/sw-coupon' | '/login' | '/settings';
+  to:
+    | '/'
+    | '/dashboard'
+    | '/sw-coupon'
+    | '/login'
+    | '/settings'
+    | '/groceries/$groceryListId'
+    | '/groceries/new'
+    | '/groceries';
   id:
     | '__root__'
     | '/_authenticated'
     | '/_public'
     | '/_authenticated/dashboard'
-    | '/_authenticated/groceries'
     | '/_authenticated/sw-coupon'
     | '/_public/login'
     | '/_public/settings'
-    | '/_public/';
+    | '/_public/'
+    | '/_authenticated/groceries/$groceryListId'
+    | '/_authenticated/groceries/new'
+    | '/_authenticated/groceries/';
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
@@ -130,13 +168,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport;
       parentRoute: typeof AuthenticatedRoute;
     };
-    '/_authenticated/groceries': {
-      id: '/_authenticated/groceries';
-      path: '/groceries';
-      fullPath: '/groceries';
-      preLoaderRoute: typeof AuthenticatedGroceriesRouteImport;
-      parentRoute: typeof AuthenticatedRoute;
-    };
     '/_authenticated/sw-coupon': {
       id: '/_authenticated/sw-coupon';
       path: '/sw-coupon';
@@ -165,19 +196,45 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicSettingsRouteImport;
       parentRoute: typeof PublicRoute;
     };
+    '/_authenticated/groceries/': {
+      id: '/_authenticated/groceries/';
+      path: '/groceries';
+      fullPath: '/groceries/';
+      preLoaderRoute: typeof AuthenticatedGroceriesIndexRouteImport;
+      parentRoute: typeof AuthenticatedRoute;
+    };
+    '/_authenticated/groceries/$groceryListId': {
+      id: '/_authenticated/groceries/$groceryListId';
+      path: '/groceries/$groceryListId';
+      fullPath: '/groceries/$groceryListId';
+      preLoaderRoute: typeof AuthenticatedGroceriesGroceryListIdRouteImport;
+      parentRoute: typeof AuthenticatedRoute;
+    };
+    '/_authenticated/groceries/new': {
+      id: '/_authenticated/groceries/new';
+      path: '/groceries/new';
+      fullPath: '/groceries/new';
+      preLoaderRoute: typeof AuthenticatedGroceriesNewRouteImport;
+      parentRoute: typeof AuthenticatedRoute;
+    };
   }
 }
 
 interface AuthenticatedRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute;
-  AuthenticatedGroceriesRoute: typeof AuthenticatedGroceriesRoute;
   AuthenticatedSwCouponRoute: typeof AuthenticatedSwCouponRoute;
+  AuthenticatedGroceriesGroceryListIdRoute: typeof AuthenticatedGroceriesGroceryListIdRoute;
+  AuthenticatedGroceriesNewRoute: typeof AuthenticatedGroceriesNewRoute;
+  AuthenticatedGroceriesIndexRoute: typeof AuthenticatedGroceriesIndexRoute;
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
-  AuthenticatedGroceriesRoute: AuthenticatedGroceriesRoute,
   AuthenticatedSwCouponRoute: AuthenticatedSwCouponRoute,
+  AuthenticatedGroceriesGroceryListIdRoute:
+    AuthenticatedGroceriesGroceryListIdRoute,
+  AuthenticatedGroceriesNewRoute: AuthenticatedGroceriesNewRoute,
+  AuthenticatedGroceriesIndexRoute: AuthenticatedGroceriesIndexRoute,
 };
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(

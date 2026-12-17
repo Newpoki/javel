@@ -36,9 +36,9 @@ describe('RootLayout', () => {
     );
     const header = await screen.findByRole('banner');
 
-    await router.navigate({ to: '/groceries' });
+    await router.navigate({ to: '/sw-coupon' });
 
-    expect(router.state.location.pathname).toBe('/groceries');
+    expect(router.state.location.pathname).toBe('/sw-coupon');
     expect(screen.getByRole('banner')).toBe(header);
   });
 

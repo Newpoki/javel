@@ -7,13 +7,28 @@
     "types": ["vite/client"]
   },
   "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.json"],
-  "exclude": ["src/test-setup.ts", "src/**/*.test.ts", "src/**/*.test.tsx"],
+  "exclude": ["src/test-setup.ts", "src/testing.tsx", "src/**/*.test.ts", "src/**/*.test.tsx"],
   "references": [
     {
       "path": "../../shared/ui/tsconfig.lib.json"
     },
     {
       "path": "../../shared/i18n/tsconfig.lib.json"
+    },
+    {
+      "path": "../../shared/data/tsconfig.lib.json"
+    },
+    {
+      "path": "../../javel/router/tsconfig.lib.json"
+    },
+    {
+      "path": "../utils/tsconfig.lib.json"
+    },
+    {
+      "path": "../data/tsconfig.lib.json"
+    },
+    {
+      "path": "../../auth/data/tsconfig.lib.json"
     }
   ]
 }

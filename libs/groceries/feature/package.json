@@ -10,8 +10,15 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
+    "@javel/auth-data": "workspace:*",
+    "@javel/groceries-data": "workspace:*",
+    "@javel/groceries-utils": "workspace:*",
+    "@javel/javel-router": "workspace:*",
+    "@javel/shared-data": "workspace:*",
     "@javel/shared-i18n": "workspace:*",
     "@javel/shared-ui": "workspace:*",
+    "lucide-react": "^1.93.0",
+    "msw": "^3.0.11",
     "react": "^19.3.1"
   },
   "nx": {

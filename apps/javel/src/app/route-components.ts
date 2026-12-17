@@ -1,6 +1,10 @@
 import { LoginPageSkeleton } from '@javel/auth-feature/skeletons';
 import { DashboardPageSkeleton } from '@javel/dashboard-feature/skeletons';
-import { GroceriesPageSkeleton } from '@javel/groceries-feature/skeletons';
+import {
+  GroceryListPageSkeleton,
+  GroceryListsPageSkeleton,
+  NewGroceryListPageSkeleton,
+} from '@javel/groceries-feature/skeletons';
 import { HomePageSkeleton } from '@javel/home-feature/skeletons';
 import { AuthenticatedLayout, PublicLayout, RootLayout } from '@javel/javel-feature';
 import {
@@ -19,10 +23,11 @@ export type LoadNamespace = (namespace: keyof Namespaces) => Promise<unknown>;
 type LayoutId = '__root__' | '/_public' | '/_authenticated';
 type PageId = Exclude<RouterIds, LayoutId>;
 
-/** A page and the placeholder shown while it loads. */
+/** A page, the placeholder shown while it loads and, for pages of a resource, what to show when it is missing. */
 type PageView = {
   component: RouteComponent;
   pendingComponent: RouteComponent;
+  notFoundComponent?: RouteComponent;
 };
 
 const layouts = {
@@ -48,6 +53,8 @@ function createPages(loadNamespace: LoadNamespace): Record<PageId, PageView> {
       const [module] = await Promise.all([importer(), loadNamespace(namespace)]);
       return module;
     };
+
+  const groceriesFeature = withTranslations('groceries', () => import('@javel/groceries-feature'));
 
   return {
     '/_public/': {
@@ -78,12 +85,18 @@ function createPages(loadNamespace: LoadNamespace): Record<PageId, PageView> {
       ),
       pendingComponent: DashboardPageSkeleton,
     },
-    '/_authenticated/groceries': {
-      component: lazyRouteComponent(
-        withTranslations('groceries', () => import('@javel/groceries-feature')),
-        'GroceriesPage',
-      ),
-      pendingComponent: GroceriesPageSkeleton,
+    '/_authenticated/groceries/': {
+      component: lazyRouteComponent(groceriesFeature, 'GroceryListsPage'),
+      pendingComponent: GroceryListsPageSkeleton,
+    },
+    '/_authenticated/groceries/new': {
+      component: lazyRouteComponent(groceriesFeature, 'NewGroceryListPage'),
+      pendingComponent: NewGroceryListPageSkeleton,
+    },
+    '/_authenticated/groceries/$groceryListId': {
+      component: lazyRouteComponent(groceriesFeature, 'GroceryListPage'),
+      pendingComponent: GroceryListPageSkeleton,
+      notFoundComponent: lazyRouteComponent(groceriesFeature, 'GroceryListNotFound'),
     },
     '/_authenticated/sw-coupon': {
       component: lazyRouteComponent(

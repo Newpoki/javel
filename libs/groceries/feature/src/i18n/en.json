@@ -1,3 +1,13 @@
 {
-  "title": "Groceries"
+  "lists": {
+    "title": "Grocery lists"
+  },
+  "new": {
+    "title": "New list"
+  },
+  "notFound": {
+    "title": "List not found",
+    "description": "This list does not exist or you cannot access it.",
+    "back": "Back to the lists"
+  }
 }
