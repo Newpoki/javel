@@ -9,5 +9,10 @@
     "settings": "Paramètres",
     "closeMenu": "Fermer le menu"
   },
-  "loading": "Chargement…"
+  "loading": "Chargement…",
+  "pageError": {
+    "title": "Impossible d’afficher la page",
+    "description": "Le serveur n’a pas répondu comme prévu. Vérifiez votre connexion, puis réessayez.",
+    "retry": "Réessayer"
+  }
 }

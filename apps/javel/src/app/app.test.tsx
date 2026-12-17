@@ -21,6 +21,7 @@ beforeEach(() => {
   localStorage.setItem(LOCALE_STORAGE_KEY, 'fr');
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   server.resetHandlers();
   localStorage.clear();
 });
@@ -93,5 +94,35 @@ describe('Javel application', () => {
     ).toBeInTheDocument();
     observer.disconnect();
     expect(blank).toBe(false);
+  });
+
+  it('offers to try again when a page cannot load its data', async () => {
+    signIn();
+    // The router reports the failed loader on the console; that report is expected here.
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    let serverIsDown = true;
+    server.use(
+      http.get('/api/grocery-lists', () =>
+        serverIsDown ? HttpResponse.json({}, { status: 500 }) : undefined,
+      ),
+    );
+
+    await renderAppAt('/groceries');
+
+    // The query retries once, about a second later, before giving up.
+    const error = await screen.findByRole('alert', {}, { timeout: 3000 });
+    expect(
+      within(error).getByRole('heading', { level: 1, name: 'Impossible d’afficher la page' }),
+    ).toBeInTheDocument();
+
+    serverIsDown = false;
+    await userEvent.click(within(error).getByRole('button', { name: 'Réessayer' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Listes de courses' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Aucune liste pour l’instant' }),
+    ).toBeInTheDocument();
   });
 });

@@ -9,5 +9,10 @@
     "settings": "Settings",
     "closeMenu": "Close menu"
   },
-  "loading": "Loading…"
+  "loading": "Loading…",
+  "pageError": {
+    "title": "This page cannot be shown",
+    "description": "The server did not answer as expected. Check your connection, then try again.",
+    "retry": "Try again"
+  }
 }

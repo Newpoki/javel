@@ -6,7 +6,7 @@ import {
   NewGroceryListPageSkeleton,
 } from '@javel/groceries-feature/skeletons';
 import { HomePageSkeleton } from '@javel/home-feature/skeletons';
-import { AuthenticatedLayout, PublicLayout, RootLayout } from '@javel/javel-feature';
+import { AuthenticatedLayout, PageError, PublicLayout, RootLayout } from '@javel/javel-feature';
 import {
   lazyRouteComponent,
   type AppRouter,
@@ -124,8 +124,12 @@ function forEachEntry<K extends string, V>(
   }
 }
 
-/** Attaches the layouts, pages and page skeletons to the router's routes. */
+/**
+ * Attaches the layouts, pages and page skeletons to the router's routes; a
+ * page whose data cannot load shows an error offering to try again.
+ */
 export function attachRouteComponents(router: AppRouter, loadNamespace: LoadNamespace): void {
+  router.update({ ...router.options, defaultErrorComponent: PageError });
   forEachEntry(layouts, (id, component) => {
     router.routesById[id].update({ component });
   });

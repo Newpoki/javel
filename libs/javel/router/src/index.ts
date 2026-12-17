@@ -12,6 +12,7 @@ export {
   useNavigate,
   useRouter,
   useRouterState,
+  type ErrorComponentProps,
   type LinkProps,
   type RouteComponent,
 } from '@tanstack/react-router';
