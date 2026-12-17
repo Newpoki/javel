@@ -2,6 +2,9 @@
   "languageSwitcher": {
     "label": "Changer de langue"
   },
+  "languageSelect": {
+    "label": "Langue de l’application"
+  },
   "themeSwitch": {
     "label": "Thème sombre"
   }
