@@ -1,7 +1,9 @@
 import {
   createGroceryListBodySchema,
   productLabelKey,
+  renameGroceryListBodySchema,
   saveGroceryProductsBodySchema,
+  setAllProductsCheckedBodySchema,
   setProductCheckedBodySchema,
   type GroceryListDetail,
 } from '@javel/groceries-utils';
@@ -56,6 +58,37 @@ export function createGroceryMocks({
     http.get('/api/grocery-lists/:groceryListId', ({ params }) => {
       const list = find(params['groceryListId']);
       return list === undefined ? notFound() : HttpResponse.json(list);
+    }),
+
+    http.patch('/api/grocery-lists/:groceryListId', async ({ params, request }) => {
+      const list = find(params['groceryListId']);
+      const body = renameGroceryListBodySchema.safeParse(await request.json());
+      if (list === undefined || !body.success) {
+        return notFound();
+      }
+      list.name = body.data.name;
+      return HttpResponse.json(list);
+    }),
+
+    http.delete('/api/grocery-lists/:groceryListId', ({ params }) => {
+      const list = find(params['groceryListId']);
+      if (list === undefined) {
+        return notFound();
+      }
+      lists.splice(lists.indexOf(list), 1);
+      return new HttpResponse(null, { status: 204 });
+    }),
+
+    http.patch('/api/grocery-lists/:groceryListId/products', async ({ params, request }) => {
+      const list = find(params['groceryListId']);
+      const body = setAllProductsCheckedBodySchema.safeParse(await request.json());
+      if (list === undefined || !body.success) {
+        return notFound();
+      }
+      for (const product of list.products) {
+        product.checked = product.inList && body.data.checked;
+      }
+      return HttpResponse.json(list);
     }),
 
     http.put('/api/grocery-lists/:groceryListId/products', async ({ params, request }) => {

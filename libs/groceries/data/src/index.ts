@@ -1,13 +1,19 @@
 export {
   createGroceryList,
+  deleteGroceryList,
   fetchGroceryList,
   fetchGroceryListsPage,
+  renameGroceryList,
   saveGroceryProducts,
+  setAllProductsChecked,
   setProductChecked,
 } from './lib/grocery-api.ts';
 export {
   useCreateGroceryList,
+  useDeleteGroceryList,
+  useRenameGroceryList,
   useSaveGroceryProducts,
+  useSetAllProductsChecked,
   useSetProductChecked,
   type SetProductCheckedVariables,
 } from './lib/grocery-mutations.ts';

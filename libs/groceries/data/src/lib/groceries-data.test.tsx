@@ -5,10 +5,17 @@ import { setupServer } from 'msw/node';
 import type { ReactNode } from 'react';
 
 import { createGroceryMocks, mockGroceryList } from '../mocks/handlers.ts';
-import { useSaveGroceryProducts, useSetProductChecked } from './grocery-mutations.ts';
+import {
+  useDeleteGroceryList,
+  useRenameGroceryList,
+  useSaveGroceryProducts,
+  useSetAllProductsChecked,
+  useSetProductChecked,
+} from './grocery-mutations.ts';
 import {
   groceryListQueryOptions,
   isGroceryListNotFound,
+  groceryListsInfiniteQueryOptions,
   useGroceryLists,
 } from './grocery-queries.ts';
 
@@ -132,5 +139,65 @@ describe('grocery lists data', () => {
     );
 
     expect(detail(queryClient)?.products[0]?.checked).toBe(false);
+  });
+
+  it('renames a list and caches the result', async () => {
+    const { queryClient, wrapper, mocks } = setup({ lists: [weekend] });
+
+    const { result } = renderHook(() => useRenameGroceryList(weekend.id), { wrapper });
+    await act(() => result.current.mutateAsync('Party'));
+
+    expect(detail(queryClient)?.name).toBe('Party');
+    expect(mocks.lists[0]?.name).toBe('Party');
+  });
+
+  it('deletes a list and removes it from the lists', async () => {
+    const other = mockGroceryList({ id: 'list-2', name: 'Party' });
+    const { queryClient, wrapper, mocks } = setup({ lists: [weekend, other] });
+    await queryClient.fetchInfiniteQuery(groceryListsInfiniteQueryOptions);
+    await queryClient.fetchQuery(groceryListQueryOptions(weekend.id));
+
+    const { result } = renderHook(() => useDeleteGroceryList(), { wrapper });
+    await act(() => result.current.mutateAsync(weekend.id));
+
+    expect(detail(queryClient)).toBeUndefined();
+    expect(
+      queryClient
+        .getQueryData(groceryListsInfiniteQueryOptions.queryKey)
+        ?.pages.flatMap((page) => page.items.map((list) => list.id)),
+    ).toEqual(['list-2']);
+    expect(mocks.lists.map((list) => list.id)).toEqual(['list-2']);
+  });
+
+  it('checks every product of the list before the API answers', async () => {
+    const { queryClient, wrapper } = setup({ lists: [weekend] });
+    await queryClient.fetchQuery(groceryListQueryOptions(weekend.id));
+
+    let answer: (() => void) | undefined;
+    server.use(
+      http.patch('/api/grocery-lists/:id/products', async () => {
+        await new Promise<void>((resolve) => {
+          answer = resolve;
+        });
+        return HttpResponse.json({
+          ...weekend,
+          products: [{ ...weekend.products[0], checked: true }, weekend.products[1]],
+        });
+      }),
+    );
+
+    const { result } = renderHook(() => useSetAllProductsChecked(weekend.id), { wrapper });
+    act(() => {
+      result.current.mutate(true);
+    });
+
+    await waitFor(() => {
+      expect(detail(queryClient)?.products.map(({ checked }) => checked)).toEqual([true, false]);
+    });
+    answer?.();
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+    expect(detail(queryClient)?.products.map(({ checked }) => checked)).toEqual([true, false]);
   });
 });

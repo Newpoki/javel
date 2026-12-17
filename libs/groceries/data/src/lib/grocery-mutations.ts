@@ -1,7 +1,14 @@
-import type { GroceryListDetail } from '@javel/groceries-utils';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { GroceryListDetail, GroceryListPage } from '@javel/groceries-utils';
+import { useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 
-import { createGroceryList, saveGroceryProducts, setProductChecked } from './grocery-api.ts';
+import {
+  createGroceryList,
+  deleteGroceryList,
+  renameGroceryList,
+  saveGroceryProducts,
+  setAllProductsChecked,
+  setProductChecked,
+} from './grocery-api.ts';
 import { groceryKeys } from './grocery-queries.ts';
 
 /** Creates a grocery list; it starts empty. */
@@ -17,6 +24,76 @@ export function useCreateGroceryList() {
         products: [],
       });
       await queryClient.invalidateQueries({ queryKey: groceryKeys.lists() });
+    },
+  });
+}
+
+/** Renames a grocery list. */
+export function useRenameGroceryList(groceryListId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (name: string) => renameGroceryList(groceryListId, name),
+    onSuccess: async (list) => {
+      queryClient.setQueryData(groceryKeys.list(groceryListId), list);
+      await queryClient.invalidateQueries({ queryKey: groceryKeys.lists() });
+    },
+  });
+}
+
+/** Deletes a grocery list; it leaves the lists at once. */
+export function useDeleteGroceryList() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: deleteGroceryList,
+    onSuccess: async (_data, groceryListId) => {
+      queryClient.setQueryData<InfiniteData<GroceryListPage>>(groceryKeys.lists(), (lists) =>
+        lists === undefined
+          ? lists
+          : {
+              ...lists,
+              pages: lists.pages.map((page) => ({
+                ...page,
+                items: page.items.filter((list) => list.id !== groceryListId),
+              })),
+            },
+      );
+      queryClient.removeQueries({ queryKey: groceryKeys.list(groceryListId), exact: true });
+      await queryClient.invalidateQueries({ queryKey: groceryKeys.lists() });
+    },
+  });
+}
+
+/** Checks, or unchecks, every product of a list, showing the change before the API confirms it. */
+export function useSetAllProductsChecked(groceryListId: string) {
+  const queryClient = useQueryClient();
+  const queryKey = groceryKeys.list(groceryListId);
+
+  return useMutation({
+    mutationFn: (checked: boolean) => setAllProductsChecked(groceryListId, checked),
+    onMutate: async (checked) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<GroceryListDetail>(queryKey);
+      queryClient.setQueryData<GroceryListDetail>(queryKey, (list) =>
+        list === undefined
+          ? list
+          : {
+              ...list,
+              products: list.products.map((product) =>
+                product.inList ? { ...product, checked } : product,
+              ),
+            },
+      );
+      return { previous };
+    },
+    onError: (_error, _checked, context) => {
+      if (context?.previous !== undefined) {
+        queryClient.setQueryData(queryKey, context.previous);
+      }
+    },
+    onSuccess: (list) => {
+      queryClient.setQueryData(queryKey, list);
     },
   });
 }

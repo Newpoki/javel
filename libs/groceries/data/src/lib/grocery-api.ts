@@ -32,6 +32,32 @@ export async function createGroceryList(body: CreateGroceryListBody): Promise<Gr
   return groceryListSummarySchema.parse(response.data);
 }
 
+export async function renameGroceryList(
+  groceryListId: string,
+  name: string,
+): Promise<GroceryListDetail> {
+  const response = await httpClient.patch<unknown>(
+    `/grocery-lists/${encodeURIComponent(groceryListId)}`,
+    { name },
+  );
+  return groceryListDetailSchema.parse(response.data);
+}
+
+export async function deleteGroceryList(groceryListId: string): Promise<void> {
+  await httpClient.delete(`/grocery-lists/${encodeURIComponent(groceryListId)}`);
+}
+
+export async function setAllProductsChecked(
+  groceryListId: string,
+  checked: boolean,
+): Promise<GroceryListDetail> {
+  const response = await httpClient.patch<unknown>(
+    `/grocery-lists/${encodeURIComponent(groceryListId)}/products`,
+    { checked },
+  );
+  return groceryListDetailSchema.parse(response.data);
+}
+
 export async function saveGroceryProducts(
   groceryListId: string,
   labels: readonly string[],
