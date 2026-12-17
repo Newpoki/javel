@@ -1,5 +1,12 @@
 import { cn } from 'cn';
-import { createContext, useContext, type ComponentProps, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  type AnimationEvent,
+  type ComponentProps,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 
 import { useMediaQuery } from '../hooks/use-media-query.ts';
 import {
@@ -73,6 +80,11 @@ export type ResponsiveDialogContentProps = ComponentProps<'div'> & {
    * actions close it, and dragging a drawer down.
    */
   dismissible?: boolean;
+  /**
+   * Element to focus once open: at once in a dialog, once a drawer has slid in. Focusing a
+   * field while the drawer still moves opens the phone's keyboard over it.
+   */
+  initialFocus?: RefObject<HTMLElement | null>;
 };
 
 export function ResponsiveDialogContent({
@@ -81,6 +93,7 @@ export function ResponsiveDialogContent({
   dialogClassName,
   showCloseButton = true,
   dismissible = true,
+  initialFocus,
   ...props
 }: ResponsiveDialogContentProps) {
   const keepOpen = dismissible
@@ -94,15 +107,45 @@ export function ResponsiveDialogContent({
         },
       };
 
+  const dialogFocus =
+    initialFocus === undefined
+      ? {}
+      : {
+          onOpenAutoFocus: (event: Event) => {
+            event.preventDefault();
+            initialFocus.current?.focus();
+          },
+        };
+  const drawerFocus =
+    initialFocus === undefined
+      ? {}
+      : {
+          // The drawer slides in with a CSS animation; closing runs another one.
+          onAnimationEnd: (event: AnimationEvent<HTMLDivElement>) => {
+            if (
+              event.target === event.currentTarget &&
+              event.currentTarget.dataset['state'] === 'open'
+            ) {
+              initialFocus.current?.focus();
+            }
+          },
+        };
+
   return useContext(IsDesktop) ? (
     <DialogContent
       showCloseButton={showCloseButton}
       className={cn(className, dialogClassName)}
       {...keepOpen}
+      {...dialogFocus}
       {...props}
     />
   ) : (
-    <DrawerContent className={cn(className, drawerClassName)} {...keepOpen} {...props} />
+    <DrawerContent
+      className={cn(className, drawerClassName)}
+      {...keepOpen}
+      {...drawerFocus}
+      {...props}
+    />
   );
 }
 

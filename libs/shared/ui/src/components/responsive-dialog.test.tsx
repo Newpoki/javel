@@ -1,6 +1,7 @@
 import { renderWithI18n } from '@javel/shared-i18n/testing';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { createRef } from 'react';
 
 import fr from '../i18n/fr.json';
 import {
@@ -13,18 +14,28 @@ import {
 
 function renderDialog({ dismissible = true } = {}) {
   const onOpenChange = vi.fn<(open: boolean) => void>();
+  const field = createRef<HTMLInputElement>();
   renderWithI18n(
     <ResponsiveDialog open onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent dismissible={dismissible}>
+      <ResponsiveDialogContent dismissible={dismissible} initialFocus={field}>
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>Options</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>Pick one.</ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
+        <input ref={field} aria-label="Name" />
       </ResponsiveDialogContent>
     </ResponsiveDialog>,
     { resources: { common: fr } },
   );
   return { onOpenChange, dialog: screen.getByRole('dialog', { name: 'Options' }) };
+}
+
+function stubDesktop() {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: true,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
 }
 
 afterEach(() => {
@@ -50,6 +61,24 @@ describe('ResponsiveDialog', () => {
     expect(dialog).toHaveAttribute('data-slot', 'dialog-content');
     await userEvent.click(screen.getByRole('button', { name: fr.dialog.close }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('focuses its initial field once the drawer has slid in, not before', () => {
+    const { dialog } = renderDialog();
+
+    expect(screen.getByRole('textbox', { name: 'Name' })).not.toHaveFocus();
+    fireEvent.animationEnd(dialog);
+
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
+  });
+
+  it('focuses its initial field at once in a dialog', async () => {
+    stubDesktop();
+    renderDialog();
+
+    await vi.waitFor(() => {
+      expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
+    });
   });
 
   it('closes on Escape by default', async () => {
