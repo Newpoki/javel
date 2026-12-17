@@ -1,0 +1,10 @@
+{
+  "title": "Admin",
+  "description": "Manage the content of the portfolio.",
+  "intro": "Content coming soon.",
+  "forbidden": {
+    "title": "Access denied",
+    "description": "This page is reserved for the owner of the portfolio.",
+    "back": "Back to the home page"
+  }
+}

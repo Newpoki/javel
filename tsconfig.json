@@ -77,6 +77,24 @@
     },
     {
       "path": "./libs/portfolio/utils"
+    },
+    {
+      "path": "./libs/portfolio/experiences-feature"
+    },
+    {
+      "path": "./libs/portfolio/references-feature"
+    },
+    {
+      "path": "./libs/portfolio/projects-feature"
+    },
+    {
+      "path": "./libs/portfolio/about-feature"
+    },
+    {
+      "path": "./libs/portfolio/admin-feature"
+    },
+    {
+      "path": "./libs/portfolio/home-feature"
     }
   ],
   "compilerOptions": {}

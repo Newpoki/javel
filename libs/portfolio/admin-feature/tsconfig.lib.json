@@ -1,0 +1,25 @@
+{
+  "extends": "../../../tsconfig.base.web.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "tsBuildInfoFile": "dist/tsconfig.lib.tsbuildinfo",
+    "types": ["vite/client"]
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.json"],
+  "exclude": ["src/test-setup.ts", "src/**/*.test.ts", "src/**/*.test.tsx"],
+  "references": [
+    {
+      "path": "../../shared/ui/tsconfig.lib.json"
+    },
+    {
+      "path": "../../shared/router/tsconfig.lib.json"
+    },
+    {
+      "path": "../../shared/i18n/tsconfig.lib.json"
+    },
+    {
+      "path": "../../shared/data/tsconfig.lib.json"
+    }
+  ]
+}

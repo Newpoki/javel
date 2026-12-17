@@ -1,0 +1,10 @@
+{
+  "title": "Administration",
+  "description": "Gérer le contenu du portfolio.",
+  "intro": "Contenu à venir.",
+  "forbidden": {
+    "title": "Accès refusé",
+    "description": "Cette page est réservée au propriétaire du portfolio.",
+    "back": "Retour à l’accueil"
+  }
+}

@@ -484,6 +484,87 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1
 
+  libs/portfolio/about-feature:
+    dependencies:
+      '@javel/shared-i18n':
+        specifier: workspace:*
+        version: link:../../shared/i18n
+      '@javel/shared-ui':
+        specifier: workspace:*
+        version: link:../../shared/ui
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+
+  libs/portfolio/admin-feature:
+    dependencies:
+      '@javel/shared-data':
+        specifier: workspace:*
+        version: link:../../shared/data
+      '@javel/shared-i18n':
+        specifier: workspace:*
+        version: link:../../shared/i18n
+      '@javel/shared-router':
+        specifier: workspace:*
+        version: link:../../shared/router
+      '@javel/shared-ui':
+        specifier: workspace:*
+        version: link:../../shared/ui
+      lucide-react:
+        specifier: ^1.93.0
+        version: 1.93.0(@types/react@19.3.4)(react@19.3.1)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+
+  libs/portfolio/experiences-feature:
+    dependencies:
+      '@javel/shared-i18n':
+        specifier: workspace:*
+        version: link:../../shared/i18n
+      '@javel/shared-ui':
+        specifier: workspace:*
+        version: link:../../shared/ui
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+
+  libs/portfolio/home-feature:
+    dependencies:
+      '@javel/shared-i18n':
+        specifier: workspace:*
+        version: link:../../shared/i18n
+      '@javel/shared-ui':
+        specifier: workspace:*
+        version: link:../../shared/ui
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+
+  libs/portfolio/projects-feature:
+    dependencies:
+      '@javel/shared-i18n':
+        specifier: workspace:*
+        version: link:../../shared/i18n
+      '@javel/shared-ui':
+        specifier: workspace:*
+        version: link:../../shared/ui
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+
+  libs/portfolio/references-feature:
+    dependencies:
+      '@javel/shared-i18n':
+        specifier: workspace:*
+        version: link:../../shared/i18n
+      '@javel/shared-ui':
+        specifier: workspace:*
+        version: link:../../shared/ui
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+
   libs/portfolio/utils: {}
 
   libs/settings/feature:
