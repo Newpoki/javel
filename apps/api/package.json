@@ -25,6 +25,9 @@
     "targets": {
       "serve": {
         "continuous": true,
+        "dependsOn": [
+          "^db:generate"
+        ],
         "command": "node --watch src/main.ts",
         "options": {
           "cwd": "{projectRoot}"
@@ -32,6 +35,9 @@
       },
       "build": {
         "executor": "@nx/esbuild:esbuild",
+        "dependsOn": [
+          "^db:generate"
+        ],
         "outputs": [
           "{options.outputPath}"
         ],
