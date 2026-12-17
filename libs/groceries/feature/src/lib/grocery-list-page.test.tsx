@@ -36,6 +36,11 @@ const toBuy = () => screen.getAllByRole('list')[0];
 const showChecked = (count: number) =>
   screen.queryByRole('button', { name: `(${String(count)}) Afficher les produits cochés` });
 
+async function openMenu() {
+  await userEvent.click(screen.getByRole('button', { name: fr.menu.open }));
+  return screen.getByRole('dialog', { name: fr.menu.title });
+}
+
 describe('GroceryListPage', () => {
   it('explains how to add products to an empty list', async () => {
     await openList([product('Eggs', { inList: false })]);
@@ -116,5 +121,70 @@ describe('GroceryListPage', () => {
 
     expect(await screen.findByText(fr.list.checkFailed)).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Milk' })).not.toBeChecked();
+  });
+
+  describe('options menu', () => {
+    it('renames the list from a drawer opened by the menu', async () => {
+      const mocks = await openList([product('Milk')]);
+
+      await userEvent.click(within(await openMenu()).getByRole('button', { name: fr.menu.rename }));
+
+      expect(screen.queryByRole('dialog', { name: fr.menu.title })).not.toBeInTheDocument();
+      const drawer = await screen.findByRole('dialog', { name: fr.rename.title });
+      const name = within(drawer).getByRole('textbox', { name: fr.rename.nameLabel });
+      expect(name).toHaveValue('Weekend');
+
+      await userEvent.clear(name);
+      await userEvent.click(within(drawer).getByRole('button', { name: fr.rename.save }));
+      expect(within(drawer).getByText(fr.new.errors.required)).toBeInTheDocument();
+
+      await userEvent.type(name, 'Party');
+      await userEvent.click(within(drawer).getByRole('button', { name: fr.rename.save }));
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Party' })).toBeInTheDocument();
+      expect(screen.getByText(fr.rename.saved)).toBeInTheDocument();
+      expect(screen.queryByRole('dialog', { name: fr.rename.title })).not.toBeInTheDocument();
+      expect(mocks.lists[0]?.name).toBe('Party');
+    });
+
+    it('checks then unchecks every product', async () => {
+      const mocks = await openList([product('Milk'), product('Bread', { checked: true })]);
+
+      const menu = await openMenu();
+      await userEvent.click(within(menu).getByRole('button', { name: fr.menu.checkAll }));
+
+      expect(
+        screen.getByRole('heading', { level: 2, name: fr.list.done.title }),
+      ).toBeInTheDocument();
+      expect(showChecked(2)).toBeInTheDocument();
+      await vi.waitFor(() => {
+        expect(mocks.lists[0]?.products.every((item) => item.checked)).toBe(true);
+      });
+
+      const again = await openMenu();
+      expect(within(again).getByRole('button', { name: fr.menu.checkAll })).toBeDisabled();
+      await userEvent.click(within(again).getByRole('button', { name: fr.menu.uncheckAll }));
+
+      expect(showChecked(2)).not.toBeInTheDocument();
+      expect(
+        within(toBuy() ?? document.body)
+          .getAllByRole('checkbox')
+          .map((row) => row.textContent),
+      ).toEqual(['Milk', 'Bread']);
+    });
+
+    it('deletes the list after confirmation, then shows the lists', async () => {
+      const mocks = await openList([product('Milk')]);
+
+      await userEvent.click(within(await openMenu()).getByRole('button', { name: fr.menu.delete }));
+      const dialog = await screen.findByRole('alertdialog', { name: 'Supprimer « Weekend » ?' });
+      await userEvent.click(within(dialog).getByRole('button', { name: fr.delete.confirm }));
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name: fr.lists.title }),
+      ).toBeInTheDocument();
+      expect(screen.getByText(fr.delete.deleted)).toBeInTheDocument();
+      expect(mocks.lists).toEqual([]);
+    });
   });
 });

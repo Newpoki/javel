@@ -45,6 +45,7 @@ export function GroceryListPageSkeleton() {
       <div className="flex items-center gap-1">
         <Skeleton className="-ml-2 size-9 shrink-0 rounded-md" />
         <Skeleton className="h-8 w-48" />
+        <Skeleton className="-mr-2 ml-auto size-9 shrink-0 rounded-md" />
       </div>
       <ul className="flex flex-col">
         {PRODUCT_PLACEHOLDER_WIDTHS.map((width) => (

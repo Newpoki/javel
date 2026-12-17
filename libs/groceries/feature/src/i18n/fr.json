@@ -60,5 +60,22 @@
     "confirm": "Supprimer",
     "deleted": "Liste supprimée",
     "failed": "La liste n’a pas pu être supprimée. Réessayez."
+  },
+  "menu": {
+    "open": "Options de la liste",
+    "title": "Options de la liste",
+    "description": "Renommer, cocher ou supprimer la liste.",
+    "rename": "Renommer la liste",
+    "checkAll": "Cocher tous les produits",
+    "uncheckAll": "Décocher tous les produits",
+    "delete": "Supprimer la liste",
+    "checkAllFailed": "Les produits n’ont pas pu être mis à jour. Réessayez."
+  },
+  "rename": {
+    "title": "Renommer la liste",
+    "nameLabel": "Nom de la liste",
+    "save": "Enregistrer",
+    "saved": "Liste renommée",
+    "failed": "La liste n’a pas pu être renommée. Réessayez."
   }
 }

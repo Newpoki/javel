@@ -60,5 +60,22 @@
     "confirm": "Delete",
     "deleted": "List deleted",
     "failed": "The list could not be deleted. Please try again."
+  },
+  "menu": {
+    "open": "List options",
+    "title": "List options",
+    "description": "Rename, check or delete the list.",
+    "rename": "Rename list",
+    "checkAll": "Check all items",
+    "uncheckAll": "Uncheck all items",
+    "delete": "Delete list",
+    "checkAllFailed": "The products could not be updated. Please try again."
+  },
+  "rename": {
+    "title": "Rename list",
+    "nameLabel": "List name",
+    "save": "Save",
+    "saved": "List renamed",
+    "failed": "The list could not be renamed. Please try again."
   }
 }

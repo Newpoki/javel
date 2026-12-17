@@ -20,6 +20,7 @@ import {
 import { useState } from 'react';
 
 import { AddProductsDrawer } from './add-products-drawer.tsx';
+import { GroceryListMenu } from './grocery-list-menu.tsx';
 import { ProductRow } from './product-row.tsx';
 
 const route = getRouteApi('/_authenticated/groceries/$groceryListId');
@@ -60,6 +61,11 @@ export function GroceryListPage() {
           </Link>
         </Button>
         <h1 className="min-w-0 flex-1 text-2xl font-semibold break-words">{list.name}</h1>
+        <GroceryListMenu
+          list={list}
+          hasUnchecked={toBuy.length > 0}
+          hasChecked={inCart.length > 0}
+        />
       </div>
 
       {products.length === 0 ? (
