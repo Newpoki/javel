@@ -122,6 +122,7 @@ describe('GroceryListsPage', () => {
     const drawer = await screen.findByRole('dialog', { name: fr.rename.title });
     const name = within(drawer).getByRole('textbox', { name: fr.rename.nameLabel });
     expect(name).toHaveValue('List 1');
+    expect(name).toHaveFocus();
     await userEvent.clear(name);
     await userEvent.type(name, 'Party');
     await userEvent.click(within(drawer).getByRole('button', { name: fr.rename.save }));

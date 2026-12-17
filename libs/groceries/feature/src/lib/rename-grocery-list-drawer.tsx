@@ -32,7 +32,8 @@ export function RenameGroceryListDrawer({
   const { t } = useTranslation('groceries');
 
   return (
-    <Drawer open={open} onOpenChange={onOpenChange}>
+    // Focuses the first field on opening: the name, ready to edit.
+    <Drawer open={open} onOpenChange={onOpenChange} autoFocus>
       <DrawerContent>
         <div className="mx-auto flex w-full max-w-md flex-col">
           <DrawerHeader>

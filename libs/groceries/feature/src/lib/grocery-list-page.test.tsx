@@ -133,6 +133,7 @@ describe('GroceryListPage', () => {
       const drawer = await screen.findByRole('dialog', { name: fr.rename.title });
       const name = within(drawer).getByRole('textbox', { name: fr.rename.nameLabel });
       expect(name).toHaveValue('Weekend');
+      expect(name).toHaveFocus();
 
       await userEvent.clear(name);
       await userEvent.click(within(drawer).getByRole('button', { name: fr.rename.save }));
