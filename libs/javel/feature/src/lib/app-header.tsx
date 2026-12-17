@@ -1,23 +1,112 @@
+import { useSession } from '@javel/auth-data';
+import { SignOutButton, UserIdentity, UserMenu } from '@javel/auth-feature';
 import { Link } from '@javel/javel-router';
 import { useTranslation } from '@javel/shared-i18n';
-import { LanguageSwitcher } from '@javel/shared-ui/components/language-switcher';
-import type { ReactNode } from 'react';
+import { Button } from '@javel/shared-ui/components/button';
+import {
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+  PopoverTrigger,
+} from '@javel/shared-ui/components/popover';
+import { useState } from 'react';
 
-export type AppHeaderProps = {
-  /** Extra content shown between the application name and the language switcher. */
-  children?: ReactNode;
-};
+import { HamburgerIcon } from './hamburger-icon.tsx';
+import { Preferences } from './preferences.tsx';
+import { useNavItems } from './use-nav-items.ts';
 
-export function AppHeader({ children }: AppHeaderProps) {
+const ACTIVE_LINK_PROPS = { 'aria-current': 'page', className: 'bg-muted' } as const;
+
+/**
+ * Top bar of every page. On mobile, a hamburger opens a full-page menu below
+ * the bar; from `md` up, the links and the user menu sit in the bar itself.
+ */
+export function AppHeader() {
   const { t } = useTranslation('javel');
+  const session = useSession();
+  const navItems = useNavItems();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const closeMenu = () => {
+    setMenuOpen(false);
+  };
 
   return (
-    <header className="flex items-center gap-4 border-b px-6 py-3">
-      <Link to="/" className="text-lg font-semibold">
-        {t('appName')}
-      </Link>
-      <div className="flex flex-1 items-center gap-2">{children}</div>
-      <LanguageSwitcher />
-    </header>
+    <Popover open={menuOpen} onOpenChange={setMenuOpen}>
+      <PopoverAnchor asChild>
+        <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur">
+          <div className="mx-auto flex h-14 max-w-5xl items-center gap-4 px-4 md:px-6">
+            <Link to="/" className="text-lg font-semibold" onClick={closeMenu}>
+              {t('appName')}
+            </Link>
+
+            <nav aria-label={t('nav.label')} className="hidden items-center gap-1 md:flex">
+              {navItems.map((item) => (
+                <Button key={item.to} variant="ghost" size="sm" asChild>
+                  <Link to={item.to} activeProps={ACTIVE_LINK_PROPS}>
+                    {t(item.labelKey)}
+                  </Link>
+                </Button>
+              ))}
+            </nav>
+
+            <div className="ml-auto hidden items-center gap-2 md:flex">
+              {session === null ? (
+                <Preferences />
+              ) : (
+                <UserMenu user={session.user}>
+                  <Preferences />
+                </UserMenu>
+              )}
+            </div>
+
+            <PopoverTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="ml-auto md:hidden"
+                aria-label={t(menuOpen ? 'nav.closeMenu' : 'nav.openMenu')}
+              >
+                <HamburgerIcon open={menuOpen} />
+              </Button>
+            </PopoverTrigger>
+          </div>
+        </header>
+      </PopoverAnchor>
+
+      <PopoverContent
+        side="bottom"
+        align="start"
+        sideOffset={0}
+        aria-label={t('nav.label')}
+        className="h-(--radix-popover-content-available-height) w-(--radix-popover-content-available-width) rounded-none bg-background/95 p-0 shadow-none ring-0 backdrop-blur md:hidden"
+      >
+        <div className="flex h-full flex-col gap-6 overflow-y-auto px-4 py-6">
+          <nav aria-label={t('nav.label')} className="flex flex-col gap-1">
+            {navItems.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                activeProps={ACTIVE_LINK_PROPS}
+                className="rounded-md px-2 py-2 text-2xl font-medium"
+                onClick={closeMenu}
+              >
+                {t(item.labelKey)}
+              </Link>
+            ))}
+          </nav>
+
+          <div className="mt-auto flex flex-col gap-4 border-t pt-4">
+            <Preferences />
+            {session !== null && (
+              <div className="flex items-center justify-between gap-3">
+                <UserIdentity user={session.user} />
+                <SignOutButton onSignedOut={closeMenu} />
+              </div>
+            )}
+          </div>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }

@@ -2,9 +2,11 @@
   "appName": "Javel",
   "nav": {
     "label": "Navigation principale",
-    "dashboard": "Tableau de bord",
+    "login": "Se connecter",
     "groceries": "Courses",
-    "swCoupon": "Coupons SW"
+    "swCoupon": "Coupons SW",
+    "openMenu": "Ouvrir le menu",
+    "closeMenu": "Fermer le menu"
   },
   "loading": "Chargement…"
 }
