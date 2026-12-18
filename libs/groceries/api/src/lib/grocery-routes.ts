@@ -12,6 +12,7 @@ import {
   saveGroceryProductsBodySchema,
   setAllProductsCheckedBodySchema,
   setProductCheckedBodySchema,
+  updateGroceryProductBodySchema,
 } from '@javel/groceries-utils';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
@@ -31,11 +32,17 @@ export type GroceryRoutesOptions = {
 
 /** Error bodies carry a code only: the web application translates it. */
 const errorSchema = z.object({
-  code: z.enum(['AUTH_REQUIRED', 'GROCERY_LIST_NOT_FOUND', 'PRODUCT_NOT_FOUND', 'INVALID_CURSOR']),
+  code: z.enum([
+    'AUTH_REQUIRED',
+    'GROCERY_LIST_NOT_FOUND',
+    'PRODUCT_NOT_FOUND',
+    'PRODUCT_LABEL_TAKEN',
+    'INVALID_CURSOR',
+  ]),
 });
 type ErrorCode = z.infer<typeof errorSchema>['code'];
 
-const fail = (reply: FastifyReply, status: 400 | 401 | 404, code: ErrorCode) =>
+const fail = (reply: FastifyReply, status: 400 | 401 | 404 | 409, code: ErrorCode) =>
   reply.status(status).send({ code });
 
 /** Fastify plugin serving the grocery lists of the signed-in user under `/api/grocery-lists`. */
@@ -200,6 +207,34 @@ export async function groceryRoutes(
         request.params.productId,
       );
       return deleted ? reply.status(204).send(null) : fail(reply, 404, 'PRODUCT_NOT_FOUND');
+    },
+  );
+
+  app.put(
+    '/api/grocery-lists/:groceryListId/products/:productId',
+    {
+      schema: {
+        params: groceryProductParamsSchema,
+        body: updateGroceryProductBodySchema,
+        response: {
+          200: groceryProductSchema,
+          401: errorSchema,
+          404: errorSchema,
+          409: errorSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const product = await repository.updateProduct(
+        userOf(request),
+        request.params.groceryListId,
+        request.params.productId,
+        request.body,
+      );
+      if (product === 'LABEL_TAKEN') {
+        return fail(reply, 409, 'PRODUCT_LABEL_TAKEN');
+      }
+      return product ?? fail(reply, 404, 'PRODUCT_NOT_FOUND');
     },
   );
 

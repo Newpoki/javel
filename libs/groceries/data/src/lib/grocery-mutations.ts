@@ -2,7 +2,9 @@ import type {
   GroceryListDetail,
   GroceryListPage,
   SaveGroceryProductsBody,
+  UpdateGroceryProductBody,
 } from '@javel/groceries-utils';
+import { isHttpError } from '@javel/shared-data';
 import { useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 
 import {
@@ -13,6 +15,7 @@ import {
   saveGroceryProducts,
   setAllProductsChecked,
   setProductChecked,
+  updateGroceryProduct,
 } from './grocery-api.ts';
 import { groceryKeys } from './grocery-queries.ts';
 
@@ -143,6 +146,36 @@ export function useDeleteGroceryProduct(groceryListId: string) {
     },
     // The lists show how many products each one has.
     onSettled: () => queryClient.invalidateQueries({ queryKey: groceryKeys.lists() }),
+  });
+}
+
+export type UpdateGroceryProductVariables = {
+  productId: string;
+  changes: UpdateGroceryProductBody;
+};
+
+/** Whether a product was refused its new name, another one of the list having it. */
+export function isProductLabelTaken(error: unknown): boolean {
+  return isHttpError(error, 409);
+}
+
+/** Changes the name and details of a product. */
+export function useUpdateGroceryProduct(groceryListId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ productId, changes }: UpdateGroceryProductVariables) =>
+      updateGroceryProduct(groceryListId, productId, changes),
+    onSuccess: (saved) => {
+      queryClient.setQueryData<GroceryListDetail>(groceryKeys.list(groceryListId), (list) =>
+        list === undefined
+          ? list
+          : {
+              ...list,
+              products: list.products.map((product) => (product.id === saved.id ? saved : product)),
+            },
+      );
+    },
   });
 }
 

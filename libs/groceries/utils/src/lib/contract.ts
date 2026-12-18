@@ -6,6 +6,11 @@ import { normalizeProductLabel } from './product-label.ts';
 
 export const GROCERY_LIST_NAME_MAX_LENGTH = 50;
 export const PRODUCT_LABEL_MAX_LENGTH = 80;
+export const PRODUCT_UNIT_MAX_LENGTH = 20;
+export const PRODUCT_NOTES_MAX_LENGTH = 500;
+/** Digits accepted before and after the decimal separator of a quantity and of a price. */
+export const PRODUCT_QUANTITY_DIGITS = { integer: 5, decimal: 3 } as const;
+export const PRODUCT_PRICE_DIGITS = { integer: 5, decimal: 2 } as const;
 export const GROCERY_LISTS_PAGE_SIZE = 20;
 
 export const groceryListNameSchema = z.string().trim().min(1).max(GROCERY_LIST_NAME_MAX_LENGTH);
@@ -50,7 +55,26 @@ export const groceryListPageSchema = z.object({
 });
 export type GroceryListPage = z.infer<typeof groceryListPageSchema>;
 
-export const groceryProductSchema = z.object({
+/** What may be told about a product besides its name; null when it is not. */
+export const groceryProductDetailsSchema = z.object({
+  quantity: z.number().nullable(),
+  /** Unit of the quantity, e.g. `kg`. */
+  unit: z.string().nullable(),
+  notes: z.string().nullable(),
+  /** Price of one unit, in euros. */
+  price: z.number().nullable(),
+});
+export type GroceryProductDetails = z.infer<typeof groceryProductDetailsSchema>;
+
+/** Details of a product nothing was told about yet. */
+export const NO_PRODUCT_DETAILS: GroceryProductDetails = {
+  quantity: null,
+  unit: null,
+  notes: null,
+  price: null,
+};
+
+export const groceryProductSchema = groceryProductDetailsSchema.extend({
   id: z.string(),
   label: z.string(),
   /** False for products of the list's history, only suggested when adding products. */
@@ -79,6 +103,33 @@ export const saveGroceryProductsBodySchema = z.object({
 export type SaveGroceryProductsBody = z.input<typeof saveGroceryProductsBodySchema>;
 /** The same once validated, its labels normalized. */
 export type GroceryProductSelection = z.output<typeof saveGroceryProductsBodySchema>;
+
+/** A positive number with a bounded number of digits; extra decimals are rounded. */
+const boundedNumber = ({ integer, decimal }: { integer: number; decimal: number }) =>
+  z
+    .number()
+    .min(0)
+    .transform((value) => Number(value.toFixed(decimal)))
+    .pipe(z.number().lt(10 ** integer));
+
+/** An optional text, trimmed; a blank one is the same as none. */
+const optionalText = (maxLength: number) =>
+  z
+    .string()
+    .trim()
+    .max(maxLength)
+    .transform((value) => (value === '' ? null : value))
+    .nullable();
+
+/** Everything that can be changed in a product, sent as a whole. */
+export const updateGroceryProductBodySchema = z.object({
+  label: productLabelSchema,
+  quantity: boundedNumber(PRODUCT_QUANTITY_DIGITS).nullable(),
+  unit: optionalText(PRODUCT_UNIT_MAX_LENGTH),
+  notes: optionalText(PRODUCT_NOTES_MAX_LENGTH),
+  price: boundedNumber(PRODUCT_PRICE_DIGITS).nullable(),
+});
+export type UpdateGroceryProductBody = z.infer<typeof updateGroceryProductBodySchema>;
 
 export const setProductCheckedBodySchema = z.object({ checked: z.boolean() });
 export type SetProductCheckedBody = z.infer<typeof setProductCheckedBodySchema>;

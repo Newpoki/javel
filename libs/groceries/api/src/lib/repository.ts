@@ -4,6 +4,7 @@ import type {
   GroceryListSummary,
   GroceryProduct,
   GroceryProductSelection,
+  UpdateGroceryProductBody,
 } from '@javel/groceries-utils';
 
 /** Where a page of grocery lists starts: after the list created at `createdAt` with `id`. */
@@ -46,6 +47,16 @@ export type GroceryRepository = {
    * cannot be reached.
    */
   deleteProduct(userId: string, groceryListId: string, productId: string): Promise<boolean>;
+  /**
+   * Changes the name and details of a product in the list; `LABEL_TAKEN` when another product
+   * of the list, history included, has that name.
+   */
+  updateProduct(
+    userId: string,
+    groceryListId: string,
+    productId: string,
+    changes: UpdateGroceryProductBody,
+  ): Promise<GroceryProduct | 'LABEL_TAKEN' | null>;
   setProductChecked(
     userId: string,
     groceryListId: string,

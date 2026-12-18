@@ -94,6 +94,12 @@ model GroceryProduct {
   groceryListId String
   groceryList   GroceryList @relation(fields: [groceryListId], references: [id], onDelete: Cascade)
   label         String
+  /// How much to buy, in `unit`; null when not specified.
+  quantity      Decimal?    @db.Decimal(8, 3)
+  unit          String?
+  notes         String?
+  /// Price of one unit, in euros.
+  price         Decimal?    @db.Decimal(7, 2)
   inList        Boolean     @default(true)
   /// When the product went into the cart; null while it still has to be bought.
   checkedAt     DateTime?

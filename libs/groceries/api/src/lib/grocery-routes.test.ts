@@ -196,6 +196,48 @@ describe('grocery list routes', () => {
     expect((await check(true)).json()).toEqual({ code: 'PRODUCT_NOT_FOUND' });
   });
 
+  it('updates the name and details of a product, refusing a name already taken', async () => {
+    const id = await createList('ada', 'Weekend');
+    await saveProducts('ada', id, ['Milk', 'Eggs', 'Flour']);
+    const [milk] = (await saveProducts('ada', id, ['Milk', 'Eggs'])).json<GroceryListDetail>()
+      .products;
+    if (milk === undefined) {
+      throw new Error('Milk was not saved.');
+    }
+    expect(milk).toMatchObject({ quantity: null, unit: null, notes: null, price: null });
+    const details = { label: 'Milk', quantity: 1.5, unit: 'l', notes: 'Fresh', price: 1.2 };
+    const update = (changes: object, user = 'ada') =>
+      app.inject({
+        method: 'PUT',
+        url: `/api/grocery-lists/${id}/products/${milk.id}`,
+        headers: { 'x-user': user },
+        payload: { ...details, ...changes },
+      });
+
+    expect((await update({ label: ' Oat  milk ' })).json()).toEqual({
+      ...milk,
+      ...details,
+      label: 'Oat milk',
+    });
+    expect((await update({ label: 'MILK', price: 1.239, unit: ' ', notes: '' })).json()).toEqual({
+      ...milk,
+      ...details,
+      label: 'MILK',
+      price: 1.24,
+      unit: null,
+      notes: null,
+    });
+    for (const label of ['eggs', 'Flour']) {
+      const taken = await update({ label });
+      expect(taken.statusCode).toBe(409);
+      expect(taken.json()).toEqual({ code: 'PRODUCT_LABEL_TAKEN' });
+    }
+    expect((await update({ label: ' ' })).statusCode).toBe(400);
+    expect((await update({ quantity: -1 })).statusCode).toBe(400);
+    expect((await update({ price: 100_000 })).statusCode).toBe(400);
+    expect((await update({}, 'grace')).statusCode).toBe(404);
+  });
+
   it('deletes a product of the list for good, history included', async () => {
     const id = await createList('ada', 'Weekend');
     await saveProducts('ada', id, ['Milk', 'Eggs']);

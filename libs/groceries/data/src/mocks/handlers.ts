@@ -1,11 +1,14 @@
 import {
   createGroceryListBodySchema,
+  NO_PRODUCT_DETAILS,
   productLabelKey,
   renameGroceryListBodySchema,
   saveGroceryProductsBodySchema,
   setAllProductsCheckedBodySchema,
   setProductCheckedBodySchema,
+  updateGroceryProductBodySchema,
   type GroceryListDetail,
+  type GroceryProduct,
 } from '@javel/groceries-utils';
 import { http, HttpResponse } from 'msw';
 
@@ -117,7 +120,7 @@ export function createGroceryMocks({
       }
       for (const label of wanted.values()) {
         const checked = check.has(productLabelKey(label));
-        list.products.push({ id: nextId('product'), label, inList: true, checked });
+        list.products.push(mockGroceryProduct({ id: nextId('product'), label, checked }));
       }
       return HttpResponse.json(list);
     }),
@@ -131,6 +134,23 @@ export function createGroceryMocks({
       products.splice(index, 1);
       return new HttpResponse(null, { status: 204 });
     }),
+
+    http.put(
+      '/api/grocery-lists/:groceryListId/products/:productId',
+      async ({ params, request }) => {
+        const products = find(params['groceryListId'])?.products ?? [];
+        const product = products.find(({ id }) => id === params['productId']);
+        const body = updateGroceryProductBodySchema.safeParse(await request.json());
+        if (product === undefined || !body.success) {
+          return HttpResponse.json({ code: 'PRODUCT_NOT_FOUND' }, { status: 404 });
+        }
+        const key = productLabelKey(body.data.label);
+        if (products.some((other) => other !== product && productLabelKey(other.label) === key)) {
+          return HttpResponse.json({ code: 'PRODUCT_LABEL_TAKEN' }, { status: 409 });
+        }
+        return HttpResponse.json(Object.assign(product, body.data));
+      },
+    ),
 
     http.patch(
       '/api/grocery-lists/:groceryListId/products/:productId',
@@ -154,4 +174,16 @@ export function createGroceryMocks({
 /** A grocery list for tests. */
 export function mockGroceryList(overrides: Partial<GroceryListDetail> = {}): GroceryListDetail {
   return { id: 'list-1', name: 'Weekend', products: [], ...overrides };
+}
+
+/** A product for tests: in the list, still to buy, without details. */
+export function mockGroceryProduct(overrides: Partial<GroceryProduct> = {}): GroceryProduct {
+  return {
+    id: 'milk',
+    label: 'Milk',
+    ...NO_PRODUCT_DETAILS,
+    inList: true,
+    checked: false,
+    ...overrides,
+  };
 }

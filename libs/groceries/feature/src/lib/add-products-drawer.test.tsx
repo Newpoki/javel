@@ -1,4 +1,8 @@
-import { createGroceryMocks, mockGroceryList } from '@javel/groceries-data/mocks';
+import {
+  createGroceryMocks,
+  mockGroceryList,
+  mockGroceryProduct,
+} from '@javel/groceries-data/mocks';
 import type { GroceryProduct } from '@javel/groceries-utils';
 import { toast } from '@javel/shared-ui/components/sonner';
 import { fireEvent, screen, within } from '@testing-library/react';
@@ -25,7 +29,7 @@ afterAll(() => {
 });
 
 function product(label: string, inList: boolean, checked = false): GroceryProduct {
-  return { id: label.toLowerCase(), label, inList, checked };
+  return mockGroceryProduct({ id: label.toLowerCase(), label, inList, checked });
 }
 
 async function openDrawer(products: GroceryProduct[]) {

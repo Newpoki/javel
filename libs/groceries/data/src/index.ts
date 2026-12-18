@@ -8,8 +8,10 @@ export {
   saveGroceryProducts,
   setAllProductsChecked,
   setProductChecked,
+  updateGroceryProduct,
 } from './lib/grocery-api.ts';
 export {
+  isProductLabelTaken,
   useCreateGroceryList,
   useDeleteGroceryList,
   useDeleteGroceryProduct,
@@ -17,7 +19,9 @@ export {
   useSaveGroceryProducts,
   useSetAllProductsChecked,
   useSetProductChecked,
+  useUpdateGroceryProduct,
   type SetProductCheckedVariables,
+  type UpdateGroceryProductVariables,
 } from './lib/grocery-mutations.ts';
 export {
   groceryKeys,

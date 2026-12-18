@@ -1,4 +1,8 @@
-import { createGroceryMocks, mockGroceryList } from '@javel/groceries-data/mocks';
+import {
+  createGroceryMocks,
+  mockGroceryList,
+  mockGroceryProduct,
+} from '@javel/groceries-data/mocks';
 import { act, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
@@ -34,8 +38,8 @@ describe('GroceryListsPage', () => {
   it('shows the lists of the user, linking to each one', async () => {
     const weekend = mockGroceryList({
       products: [
-        { id: 'milk', label: 'Milk', inList: true, checked: true },
-        { id: 'eggs', label: 'Eggs', inList: false, checked: false },
+        mockGroceryProduct({ id: 'milk', label: 'Milk', inList: true, checked: true }),
+        mockGroceryProduct({ id: 'eggs', label: 'Eggs', inList: false, checked: false }),
       ],
     });
     server.use(...createGroceryMocks({ lists: [weekend] }).handlers);
@@ -117,10 +121,10 @@ describe('GroceryListsPage', () => {
       id: 'list-2',
       name: 'Party',
       products: [
-        { id: 'chips', label: 'Chips', inList: true, checked: true },
-        { id: 'soda', label: 'Soda', inList: true, checked: false },
-        { id: 'cake', label: 'Cake', inList: true, checked: false },
-        { id: 'ice', label: 'Ice', inList: true, checked: false },
+        mockGroceryProduct({ id: 'chips', label: 'Chips', inList: true, checked: true }),
+        mockGroceryProduct({ id: 'soda', label: 'Soda', inList: true, checked: false }),
+        mockGroceryProduct({ id: 'cake', label: 'Cake', inList: true, checked: false }),
+        mockGroceryProduct({ id: 'ice', label: 'Ice', inList: true, checked: false }),
       ],
     });
     server.use(...createGroceryMocks({ lists: [party, mockGroceryList()] }).handlers);

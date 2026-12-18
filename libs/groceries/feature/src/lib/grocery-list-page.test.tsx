@@ -1,4 +1,8 @@
-import { createGroceryMocks, mockGroceryList } from '@javel/groceries-data/mocks';
+import {
+  createGroceryMocks,
+  mockGroceryList,
+  mockGroceryProduct,
+} from '@javel/groceries-data/mocks';
 import type { GroceryProduct } from '@javel/groceries-utils';
 import { screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
@@ -25,7 +29,7 @@ afterAll(() => {
 });
 
 function product(label: string, overrides: Partial<GroceryProduct> = {}): GroceryProduct {
-  return { id: label.toLowerCase(), label, inList: true, checked: false, ...overrides };
+  return mockGroceryProduct({ id: label.toLowerCase(), label, ...overrides });
 }
 
 async function openList(products: GroceryProduct[]) {
