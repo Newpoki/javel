@@ -50,7 +50,7 @@
   },
   "add": {
     "title": "Add products",
-    "description": "Select the products of the list, then confirm.",
+    "description": "Add products or uncheck those to buy again, then confirm.",
     "searchLabel": "Search or add a product",
     "searchPlaceholder": "Search for a product",
     "suggestion": "Add “{{label}}”",

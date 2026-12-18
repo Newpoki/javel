@@ -124,32 +124,12 @@ describe('GroceryListPage', () => {
     expect(screen.getByRole('checkbox', { name: 'Milk' })).not.toBeChecked();
   });
 
-  it('deletes a product for good with its bin, checked or not', async () => {
-    const mocks = await openList([product('Milk'), product('Bread', { checked: true })]);
-
-    await userEvent.click(screen.getByRole('button', { name: 'Supprimer Milk' }));
+  it('has no bin: products are deleted from the drawer', async () => {
+    await openList([product('Milk'), product('Bread', { checked: true })]);
     await userEvent.click(showChecked(1) ?? document.body);
-    await userEvent.click(screen.getByRole('button', { name: 'Supprimer Bread' }));
 
-    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
-    await vi.waitFor(() => {
-      expect(mocks.lists[0]?.products).toEqual([]);
-    });
-  });
-
-  it('puts the product back and tells when deleting it fails', async () => {
-    await openList([product('Milk')]);
-    server.use(
-      http.delete('/api/grocery-lists/:id/products/:productId', async () => {
-        await delay(20);
-        return HttpResponse.json({ code: 'PRODUCT_NOT_FOUND' }, { status: 404 });
-      }),
-    );
-
-    await userEvent.click(screen.getByRole('button', { name: 'Supprimer Milk' }));
-
-    expect(await screen.findByText(fr.product.deleteFailed)).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: 'Milk' })).toBeInTheDocument();
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: /^Supprimer/u })).not.toBeInTheDocument();
   });
 
   describe('options menu', () => {

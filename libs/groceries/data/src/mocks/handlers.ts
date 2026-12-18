@@ -102,10 +102,13 @@ export function createGroceryMocks({
         return notFound();
       }
       const wanted = new Map(body.data.labels.map((label) => [productLabelKey(label), label]));
+      const check = new Set(body.data.check.map(productLabelKey));
+      const uncheck = new Set(body.data.uncheck.map(productLabelKey));
       for (const product of list.products) {
         const key = productLabelKey(product.label);
         if (wanted.has(key)) {
-          product.checked = product.inList && product.checked;
+          product.checked =
+            check.has(key) || (product.inList && product.checked && !uncheck.has(key));
           product.inList = true;
           wanted.delete(key);
         } else {
@@ -113,7 +116,8 @@ export function createGroceryMocks({
         }
       }
       for (const label of wanted.values()) {
-        list.products.push({ id: nextId('product'), label, inList: true, checked: false });
+        const checked = check.has(productLabelKey(label));
+        list.products.push({ id: nextId('product'), label, inList: true, checked });
       }
       return HttpResponse.json(list);
     }),

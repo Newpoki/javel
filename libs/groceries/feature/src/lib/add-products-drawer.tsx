@@ -6,6 +6,7 @@ import {
   type GroceryListDetail,
 } from '@javel/groceries-utils';
 import { useTranslation } from '@javel/shared-i18n';
+import { Button } from '@javel/shared-ui/components/button';
 import { FloatingActionButton } from '@javel/shared-ui/components/floating-action-button';
 import { Input } from '@javel/shared-ui/components/input';
 import {
@@ -16,17 +17,18 @@ import {
   ResponsiveDialogTitle,
 } from '@javel/shared-ui/components/responsive-dialog';
 import { toast } from '@javel/shared-ui/components/sonner';
-import { cn } from '@javel/shared-utils';
-import { CheckIcon, PlusIcon } from 'lucide-react';
+import { CheckIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { useRef, useState, type RefObject } from 'react';
 
-import { DeleteProductButton } from './product-row.tsx';
+import { ProductRow } from './product-row.tsx';
 
-/** A product that can be put in the list, identified by its label key. */
+/** A product of the list, saved or not yet, identified by its label key. */
 type Candidate = {
   key: string;
   label: string;
 };
+
+const labelsOf = (products: Candidate[]) => products.map(({ label }) => label);
 
 export type AddProductsDrawerProps = {
   list: GroceryListDetail;
@@ -35,10 +37,12 @@ export type AddProductsDrawerProps = {
 };
 
 /**
- * Full-screen drawer choosing the products of a list among those it ever had,
- * or new ones typed in the search field. Choices stay local until "Done"
- * saves them all at once, which closes it; a bin deletes a product for good at
- * once. Only "Done" closes it, or dragging the drawer down, which drops the choices.
+ * Full-screen drawer adding products to a list, typed in the search field, and
+ * checking or unchecking those it has, as the list itself does: a product is
+ * unchecked while it is to buy, checked once in the cart. Changes stay local
+ * until "Done" saves them all at once, which closes it; a bin deletes a product
+ * for good at once. Only "Done" closes it, or dragging the drawer down, which
+ * drops the changes.
  */
 export function AddProductsDrawer({ list, open, onOpenChange }: AddProductsDrawerProps) {
   const { t } = useTranslation('groceries');
@@ -86,14 +90,27 @@ function ProductPicker({ list, search, onSaved }: ProductPickerProps) {
   const [productIds] = useState(
     () => new Map(list.products.map(({ id, label }) => [productLabelKey(label), id])),
   );
-  const [candidates, setCandidates] = useState<Candidate[]>(() =>
-    list.products.map(({ label }) => ({ key: productLabelKey(label), label })),
-  );
-  const [selected, setSelected] = useState<ReadonlySet<string>>(
+  /** Keys of the products in the cart when the drawer opened. */
+  const [inCart] = useState<ReadonlySet<string>>(
     () =>
       new Set(
         list.products
-          .filter((product) => product.inList)
+          .filter((product) => product.inList && product.checked)
+          .map(({ label }) => productLabelKey(label)),
+      ),
+  );
+  const [candidates, setCandidates] = useState<Candidate[]>(() =>
+    list.products.map(({ label }) => ({ key: productLabelKey(label), label })),
+  );
+  /**
+   * Keys of the checked products. Those taken out of the list by earlier versions count as
+   * checked: they are not to buy either, and saving puts them in the cart.
+   */
+  const [checked, setChecked] = useState<ReadonlySet<string>>(
+    () =>
+      new Set(
+        list.products
+          .filter((product) => product.checked || !product.inList)
           .map(({ label }) => productLabelKey(label)),
       ),
   );
@@ -107,25 +124,32 @@ function ProductPicker({ list, search, onSaved }: ProductPickerProps) {
   const exactMatch = candidates.find((candidate) => candidate.key === productLabelKey(typed));
   const suggestion = typed !== '' && exactMatch === undefined ? typed : undefined;
 
-  const select = (key: string) => {
-    setSelected((current) => new Set(current).add(key));
-  };
-  const remove = (candidate: Candidate) => {
-    const previous = { candidates, selected };
-    setCandidates((current) => current.filter(({ key }) => key !== candidate.key));
-    setSelected((current) => {
+  const uncheck = (key: string) => {
+    setChecked((current) => {
       const next = new Set(current);
-      next.delete(candidate.key);
+      next.delete(key);
       return next;
     });
+  };
+  const toggle = (key: string) => {
+    setChecked((current) => {
+      const next = new Set(current);
+      if (!next.delete(key)) {
+        next.add(key);
+      }
+      return next;
+    });
+  };
+  const remove = (candidate: Candidate) => {
+    const previous = candidates;
+    setCandidates((current) => current.filter(({ key }) => key !== candidate.key));
     const productId = productIds.get(candidate.key);
     if (productId === undefined) {
       return;
     }
     deleteProduct.mutate(productId, {
       onError: () => {
-        setCandidates(previous.candidates);
-        setSelected(previous.selected);
+        setCandidates(previous);
         toast.error(t('product.deleteFailed'));
       },
     });
@@ -133,15 +157,19 @@ function ProductPicker({ list, search, onSaved }: ProductPickerProps) {
   const addSuggestion = (label: string) => {
     const key = productLabelKey(label);
     setCandidates((current) => [{ key, label }, ...current]);
-    select(key);
+    // It may have been checked, then deleted.
+    uncheck(key);
     setQuery('');
   };
 
   const done = () => {
-    const labels = candidates
-      .filter((candidate) => selected.has(candidate.key))
-      .map((candidate) => candidate.label);
-    save.mutate(labels, {
+    const selection = {
+      labels: labelsOf(candidates),
+      // Only what changed, so that products checked meanwhile by someone else stay so.
+      check: labelsOf(candidates.filter(({ key }) => checked.has(key) && !inCart.has(key))),
+      uncheck: labelsOf(candidates.filter(({ key }) => !checked.has(key) && inCart.has(key))),
+    };
+    save.mutate(selection, {
       onSuccess: () => {
         toast.success(t('add.saved'));
         onSaved();
@@ -174,7 +202,7 @@ function ProductPicker({ list, search, onSaved }: ProductPickerProps) {
             if (suggestion !== undefined) {
               addSuggestion(suggestion);
             } else if (exactMatch !== undefined) {
-              select(exactMatch.key);
+              uncheck(exactMatch.key);
               setQuery('');
             }
           }}
@@ -186,57 +214,42 @@ function ProductPicker({ list, search, onSaved }: ProductPickerProps) {
           <li>
             <button
               type="button"
-              className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="flex w-full items-center gap-3 rounded-md px-2 py-3 text-left hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
               onClick={() => {
                 addSuggestion(suggestion);
                 // As with Enter, the next product can be typed at once.
                 search.current?.focus();
               }}
             >
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed text-muted-foreground">
-                <PlusIcon className="size-4" aria-hidden />
-              </span>
+              <PlusIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
               <span className="min-w-0 break-words">
                 {t('add.suggestion', { label: suggestion })}
               </span>
             </button>
           </li>
         )}
-        {matches.map((candidate) => {
-          const isSelected = selected.has(candidate.key);
-          return (
-            <li key={candidate.key} className="flex items-center gap-1">
-              <button
-                type="button"
-                aria-pressed={isSelected}
-                className="flex min-w-0 flex-1 items-center gap-3 rounded-md px-2 py-2 text-left hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                onClick={() => {
-                  select(candidate.key);
-                }}
-              >
-                <span
-                  className={cn(
-                    'flex size-8 shrink-0 items-center justify-center rounded-full transition-[background-color,color,rotate] duration-200',
-                    isSelected
-                      ? 'rotate-45 bg-primary text-primary-foreground'
-                      : 'bg-muted text-muted-foreground',
-                  )}
-                >
-                  <PlusIcon className="size-4" aria-hidden />
-                </span>
-                <span className="min-w-0 break-words">{candidate.label}</span>
-              </button>
-              {isSelected && (
-                <DeleteProductButton
-                  label={candidate.label}
-                  onClick={() => {
-                    remove(candidate);
-                  }}
-                />
-              )}
-            </li>
-          );
-        })}
+        {matches.map((candidate) => (
+          <li key={candidate.key} className="flex items-center gap-1">
+            <ProductRow
+              label={candidate.label}
+              checked={checked.has(candidate.key)}
+              onToggle={() => {
+                toggle(candidate.key);
+              }}
+            />
+            <Button
+              variant="ghost"
+              size="icon"
+              className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20"
+              aria-label={t('product.delete', { label: candidate.label })}
+              onClick={() => {
+                remove(candidate);
+              }}
+            >
+              <Trash2Icon aria-hidden />
+            </Button>
+          </li>
+        ))}
         {candidates.length === 0 && suggestion === undefined && (
           <li className="px-2 py-6 text-center text-muted-foreground">{t('add.hint')}</li>
         )}

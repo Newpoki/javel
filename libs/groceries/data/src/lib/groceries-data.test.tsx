@@ -88,7 +88,7 @@ describe('grocery lists data', () => {
     const { queryClient, wrapper, mocks } = setup({ lists: [weekend] });
 
     const { result } = renderHook(() => useSaveGroceryProducts(weekend.id), { wrapper });
-    await act(() => result.current.mutateAsync(['Milk', 'Bread']));
+    await act(() => result.current.mutateAsync({ labels: ['Milk', 'Bread'] }));
 
     expect(detail(queryClient)?.products.map(({ label, inList }) => ({ label, inList }))).toEqual([
       { label: 'Milk', inList: true },

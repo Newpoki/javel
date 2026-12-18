@@ -8,6 +8,7 @@ import {
   type GroceryListPage,
   type GroceryListSummary,
   type GroceryProduct,
+  type SaveGroceryProductsBody,
 } from '@javel/groceries-utils';
 import { httpClient } from '@javel/shared-data';
 
@@ -60,11 +61,11 @@ export async function setAllProductsChecked(
 
 export async function saveGroceryProducts(
   groceryListId: string,
-  labels: readonly string[],
+  selection: SaveGroceryProductsBody,
 ): Promise<GroceryListDetail> {
   const response = await httpClient.put<unknown>(
     `/grocery-lists/${encodeURIComponent(groceryListId)}/products`,
-    { labels },
+    selection,
   );
   return groceryListDetailSchema.parse(response.data);
 }
