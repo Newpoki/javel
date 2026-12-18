@@ -9,10 +9,13 @@ import {
   isProductLabelTaken,
   useDeleteGroceryList,
   useDeleteGroceryProduct,
+  useLeaveGroceryList,
+  useRemoveGroceryListShare,
   useRenameGroceryList,
   useSaveGroceryProducts,
   useSetAllProductsChecked,
   useSetProductChecked,
+  useShareGroceryList,
   useUpdateGroceryProduct,
 } from './grocery-mutations.ts';
 import {
@@ -266,5 +269,31 @@ describe('grocery lists data', () => {
     expect(
       queryClient.getQueryState(groceryListsInfiniteQueryOptions.queryKey)?.isInvalidated,
     ).toBe(true);
+  });
+
+  it('shares a list, stops sharing it, and leaves one', async () => {
+    const party = mockGroceryList({ id: 'party', role: 'guest', shared: true });
+    const { mocks, queryClient, wrapper } = setup({ lists: [weekend, party] });
+    const { result } = renderHook(
+      () => ({
+        share: useShareGroceryList(weekend.id),
+        remove: useRemoveGroceryListShare(weekend.id),
+        leave: useLeaveGroceryList(),
+      }),
+      { wrapper },
+    );
+
+    await act(() => result.current.share.mutateAsync(['grace@example.com']));
+    expect(detail(queryClient)).toMatchObject({
+      shared: true,
+      members: [{ email: 'grace@example.com', person: null }],
+    });
+
+    const [member] = mocks.lists[0]?.members ?? [];
+    await act(() => result.current.remove.mutateAsync(member?.id ?? ''));
+    expect(detail(queryClient)).toMatchObject({ shared: false, members: [] });
+
+    await act(() => result.current.leave.mutateAsync(party.id));
+    expect(mocks.lists.map(({ id }) => id)).toEqual([weekend.id]);
   });
 });

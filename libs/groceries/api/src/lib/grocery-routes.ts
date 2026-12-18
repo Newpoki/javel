@@ -4,6 +4,7 @@ import {
   groceryListDetailSchema,
   groceryListPageSchema,
   groceryListParamsSchema,
+  groceryListShareParamsSchema,
   groceryListsQuerySchema,
   groceryListSummarySchema,
   groceryProductParamsSchema,
@@ -12,6 +13,7 @@ import {
   saveGroceryProductsBodySchema,
   setAllProductsCheckedBodySchema,
   setProductCheckedBodySchema,
+  shareGroceryListBodySchema,
   updateGroceryProductBodySchema,
 } from '@javel/groceries-utils';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -23,7 +25,8 @@ import {
 import { z } from 'zod';
 
 import { decodeCursor } from './cursor.ts';
-import type { GroceryRepository } from './repository.ts';
+import { createGroceryEvents } from './grocery-events.ts';
+import type { GroceryListAudience, GroceryRepository, GroceryUser } from './repository.ts';
 
 export type GroceryRoutesOptions = {
   repository: GroceryRepository;
@@ -38,6 +41,9 @@ const errorSchema = z.object({
     'PRODUCT_NOT_FOUND',
     'PRODUCT_LABEL_TAKEN',
     'INVALID_CURSOR',
+    'OWN_EMAIL',
+    'TOO_MANY_MEMBERS',
+    'SHARE_NOT_FOUND',
   ]),
 });
 type ErrorCode = z.infer<typeof errorSchema>['code'];
@@ -55,22 +61,60 @@ export async function groceryRoutes(
   app.setSerializerCompiler(serializerCompiler);
 
   // Every route needs a signed-in user; handlers read it from here.
-  const users = new WeakMap<FastifyRequest, string>();
+  const users = new WeakMap<FastifyRequest, GroceryUser>();
   app.addHook('preHandler', async (request, reply) => {
     const user = await authenticate(request);
     if (user === null) {
       return fail(reply, 401, 'AUTH_REQUIRED');
     }
-    users.set(request, user.id);
+    users.set(request, { id: user.id, email: user.email });
     return undefined;
   });
-  const userOf = (request: FastifyRequest): string => {
-    const userId = users.get(request);
-    if (userId === undefined) {
+  const userOf = (request: FastifyRequest): GroceryUser => {
+    const user = users.get(request);
+    if (user === undefined) {
       throw new Error('The request went through without authentication.');
     }
-    return userId;
+    return user;
   };
+
+  const events = createGroceryEvents();
+  app.addHook('preClose', async () => {
+    events.close();
+  });
+  /**
+   * Tells the people of a list that it changed. Those who could access it before are given when
+   * the change takes it away from some of them.
+   */
+  const announce = async (
+    request: FastifyRequest,
+    groceryListId: string,
+    before?: GroceryListAudience | null,
+  ) => {
+    try {
+      const audience = before ?? (await repository.getAudience(groceryListId));
+      if (audience !== null) {
+        events.publish(audience, { groceryListId });
+      }
+    } catch (error) {
+      // The change is saved: failing to tell the others must not make it look refused.
+      request.log.error(error);
+    }
+  };
+
+  app.get(
+    '/api/grocery-lists/events',
+    // A HEAD request would open a stream nobody reads.
+    { exposeHeadRoute: false },
+    (request, reply) =>
+      reply
+        .header('content-type', 'text/event-stream')
+        // Proxies must neither keep nor compress the events, which would delay them.
+        .header('cache-control', 'no-cache, no-transform')
+        // Once the stream ends, the connection must not keep the server from stopping.
+        .header('connection', 'close')
+        .send(events.connect(userOf(request))),
+  );
 
   app.get(
     '/api/grocery-lists',
@@ -133,7 +177,11 @@ export async function groceryRoutes(
         request.params.groceryListId,
         request.body.name,
       );
-      return list ?? fail(reply, 404, 'GROCERY_LIST_NOT_FOUND');
+      if (list === null) {
+        return fail(reply, 404, 'GROCERY_LIST_NOT_FOUND');
+      }
+      await announce(request, request.params.groceryListId);
+      return list;
     },
   );
 
@@ -146,11 +194,16 @@ export async function groceryRoutes(
       },
     },
     async (request, reply) => {
+      const audience = await repository.getAudience(request.params.groceryListId);
       const deleted = await repository.deleteGroceryList(
         userOf(request),
         request.params.groceryListId,
       );
-      return deleted ? reply.status(204).send(null) : fail(reply, 404, 'GROCERY_LIST_NOT_FOUND');
+      if (!deleted) {
+        return fail(reply, 404, 'GROCERY_LIST_NOT_FOUND');
+      }
+      await announce(request, request.params.groceryListId, audience);
+      return reply.status(204).send(null);
     },
   );
 
@@ -169,7 +222,11 @@ export async function groceryRoutes(
         request.params.groceryListId,
         request.body.checked,
       );
-      return list ?? fail(reply, 404, 'GROCERY_LIST_NOT_FOUND');
+      if (list === null) {
+        return fail(reply, 404, 'GROCERY_LIST_NOT_FOUND');
+      }
+      await announce(request, request.params.groceryListId);
+      return list;
     },
   );
 
@@ -188,7 +245,11 @@ export async function groceryRoutes(
         request.params.groceryListId,
         request.body,
       );
-      return list ?? fail(reply, 404, 'GROCERY_LIST_NOT_FOUND');
+      if (list === null) {
+        return fail(reply, 404, 'GROCERY_LIST_NOT_FOUND');
+      }
+      await announce(request, request.params.groceryListId);
+      return list;
     },
   );
 
@@ -206,7 +267,11 @@ export async function groceryRoutes(
         request.params.groceryListId,
         request.params.productId,
       );
-      return deleted ? reply.status(204).send(null) : fail(reply, 404, 'PRODUCT_NOT_FOUND');
+      if (!deleted) {
+        return fail(reply, 404, 'PRODUCT_NOT_FOUND');
+      }
+      await announce(request, request.params.groceryListId);
+      return reply.status(204).send(null);
     },
   );
 
@@ -234,7 +299,11 @@ export async function groceryRoutes(
       if (product === 'LABEL_TAKEN') {
         return fail(reply, 409, 'PRODUCT_LABEL_TAKEN');
       }
-      return product ?? fail(reply, 404, 'PRODUCT_NOT_FOUND');
+      if (product === null) {
+        return fail(reply, 404, 'PRODUCT_NOT_FOUND');
+      }
+      await announce(request, request.params.groceryListId);
+      return product;
     },
   );
 
@@ -254,7 +323,85 @@ export async function groceryRoutes(
         request.params.productId,
         request.body.checked,
       );
-      return product ?? fail(reply, 404, 'PRODUCT_NOT_FOUND');
+      if (product === null) {
+        return fail(reply, 404, 'PRODUCT_NOT_FOUND');
+      }
+      await announce(request, request.params.groceryListId);
+      return product;
+    },
+  );
+
+  app.post(
+    '/api/grocery-lists/:groceryListId/shares',
+    {
+      schema: {
+        params: groceryListParamsSchema,
+        body: shareGroceryListBodySchema,
+        response: {
+          200: groceryListDetailSchema,
+          401: errorSchema,
+          404: errorSchema,
+          409: errorSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const list = await repository.shareGroceryList(
+        userOf(request),
+        request.params.groceryListId,
+        request.body.emails,
+      );
+      if (typeof list === 'string') {
+        return fail(reply, 409, list);
+      }
+      if (list === null) {
+        return fail(reply, 404, 'GROCERY_LIST_NOT_FOUND');
+      }
+      await announce(request, request.params.groceryListId);
+      return list;
+    },
+  );
+
+  app.delete(
+    '/api/grocery-lists/:groceryListId/shares/:shareId',
+    {
+      schema: {
+        params: groceryListShareParamsSchema,
+        response: { 200: groceryListDetailSchema, 401: errorSchema, 404: errorSchema },
+      },
+    },
+    async (request, reply) => {
+      const audience = await repository.getAudience(request.params.groceryListId);
+      const list = await repository.removeShare(
+        userOf(request),
+        request.params.groceryListId,
+        request.params.shareId,
+      );
+      if (list === null) {
+        return fail(reply, 404, 'SHARE_NOT_FOUND');
+      }
+      await announce(request, request.params.groceryListId, audience);
+      return list;
+    },
+  );
+
+  // The user leaves a list shared with them.
+  app.delete(
+    '/api/grocery-lists/:groceryListId/membership',
+    {
+      schema: {
+        params: groceryListParamsSchema,
+        response: { 204: z.null(), 401: errorSchema, 404: errorSchema },
+      },
+    },
+    async (request, reply) => {
+      const audience = await repository.getAudience(request.params.groceryListId);
+      const left = await repository.leaveGroceryList(userOf(request), request.params.groceryListId);
+      if (!left) {
+        return fail(reply, 404, 'GROCERY_LIST_NOT_FOUND');
+      }
+      await announce(request, request.params.groceryListId, audience);
+      return reply.status(204).send(null);
     },
   );
 }

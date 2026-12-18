@@ -19,6 +19,8 @@ export type ProductRowProps = {
   onToggle: () => void;
   /** Opens the product from its name; without it, the whole row checks and unchecks it. */
   onOpen?: (() => void) | undefined;
+  /** Whether the product opens to be read only. */
+  readOnly?: boolean;
 };
 
 /**
@@ -29,7 +31,13 @@ export type ProductRowProps = {
  * the icon is in the label of a native (hidden) switch. iOS only plays it when a finger really
  * taps the label, so the row must not toggle the product from a script instead.
  */
-export function ProductRow({ label, checked, onToggle, onOpen }: ProductRowProps) {
+export function ProductRow({
+  label,
+  checked,
+  onToggle,
+  onOpen,
+  readOnly = false,
+}: ProductRowProps) {
   const { t } = useTranslation('groceries');
   const toggle = (
     <>
@@ -73,7 +81,7 @@ export function ProductRow({ label, checked, onToggle, onOpen }: ProductRowProps
       </label>
       <button
         type="button"
-        aria-label={t('product.edit', { label })}
+        aria-label={readOnly ? t('product.view', { label }) : t('product.edit', { label })}
         className="flex min-w-0 flex-1 items-center rounded-md py-3 pr-2 text-left focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         onClick={onOpen}
       >

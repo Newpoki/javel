@@ -2,6 +2,7 @@ import { isHttpError } from '@javel/shared-data';
 import {
   infiniteQueryOptions,
   queryOptions,
+  useQuery,
   useSuspenseInfiniteQuery,
   useSuspenseQuery,
 } from '@tanstack/react-query';
@@ -25,6 +26,8 @@ export const groceryListsInfiniteQueryOptions = infiniteQueryOptions({
   queryFn: ({ pageParam }) => fetchGroceryListsPage(pageParam),
   initialPageParam: undefined as string | undefined,
   getNextPageParam: (page) => page.nextCursor ?? undefined,
+  // Without a shared list, nothing tells that somebody has just shared a first one.
+  refetchOnWindowFocus: 'always',
 });
 
 /** A grocery list with its products and their history. */
@@ -45,4 +48,14 @@ export function useGroceryLists() {
 /** A grocery list, loaded beforehand by its route. */
 export function useGroceryList(groceryListId: string) {
   return useSuspenseQuery(groceryListQueryOptions(groceryListId)).data;
+}
+
+/** A grocery list, loaded once `enabled`; undefined meanwhile. */
+export function useGroceryListOnDemand(groceryListId: string, enabled: boolean) {
+  return useQuery({ ...groceryListQueryOptions(groceryListId), enabled }).data;
+}
+
+/** Whether a list on screen is gone: deleted, or no longer shared with the user. */
+export function useIsGroceryListGone(groceryListId: string): boolean {
+  return isGroceryListNotFound(useQuery(groceryListQueryOptions(groceryListId)).error);
 }

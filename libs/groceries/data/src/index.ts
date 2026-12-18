@@ -4,10 +4,13 @@ export {
   deleteGroceryProduct,
   fetchGroceryList,
   fetchGroceryListsPage,
+  leaveGroceryList,
+  removeGroceryListShare,
   renameGroceryList,
   saveGroceryProducts,
   setAllProductsChecked,
   setProductChecked,
+  shareGroceryList,
   updateGroceryProduct,
 } from './lib/grocery-api.ts';
 export {
@@ -15,10 +18,13 @@ export {
   useCreateGroceryList,
   useDeleteGroceryList,
   useDeleteGroceryProduct,
+  useLeaveGroceryList,
+  useRemoveGroceryListShare,
   useRenameGroceryList,
   useSaveGroceryProducts,
   useSetAllProductsChecked,
   useSetProductChecked,
+  useShareGroceryList,
   useUpdateGroceryProduct,
   type SetProductCheckedVariables,
   type UpdateGroceryProductVariables,
@@ -29,5 +35,8 @@ export {
   groceryListsInfiniteQueryOptions,
   isGroceryListNotFound,
   useGroceryList,
+  useGroceryListOnDemand,
   useGroceryLists,
+  useIsGroceryListGone,
 } from './lib/grocery-queries.ts';
+export { useGroceryListEvents } from './lib/use-grocery-list-events.ts';

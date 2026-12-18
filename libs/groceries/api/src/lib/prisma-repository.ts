@@ -1,21 +1,30 @@
 import {
+  GROCERY_LIST_MAX_MEMBERS,
   productLabelKey,
   type GroceryListDetail,
+  type GroceryPerson,
   type GroceryProduct,
 } from '@javel/groceries-utils';
 import type { PrismaClient } from '@javel/shared-db';
 
 import { encodeCursor } from './cursor.ts';
 import { planProductSave } from './plan-product-save.ts';
-import type { GroceryRepository } from './repository.ts';
+import { presentSharing, roleOf } from './present-sharing.ts';
+import type { GroceryRepository, GroceryUser } from './repository.ts';
 
-/**
- * Lists a user can access. Only their own for now: sharing lists will widen
- * this filter, and every query goes through it.
- */
-function accessibleBy(userId: string) {
-  return { ownerId: userId };
+/** Lists a user can access: their own and those shared with their email. */
+function accessibleBy({ id, email }: GroceryUser) {
+  return {
+    OR: [{ ownerId: id }, ...(email === null ? [] : [{ shares: { some: { email } } }])],
+  };
 }
+
+/** Lists a user can manage. */
+function ownedBy({ id }: GroceryUser) {
+  return { ownerId: id };
+}
+
+const personSelect = { id: true, name: true, image: true } as const;
 
 const productSelect = {
   id: true,
@@ -26,6 +35,7 @@ const productSelect = {
   price: true,
   inList: true,
   checkedAt: true,
+  addedBy: { select: personSelect },
 } as const;
 const productOrder = [{ addedAt: 'asc' }, { id: 'asc' }] as const;
 
@@ -41,6 +51,7 @@ function toProduct(product: {
   price: DecimalNumber | null;
   inList: boolean;
   checkedAt: Date | null;
+  addedBy: GroceryPerson | null;
 }): GroceryProduct {
   return {
     id: product.id,
@@ -51,39 +62,59 @@ function toProduct(product: {
     price: product.price?.toNumber() ?? null,
     inList: product.inList,
     checked: product.checkedAt !== null,
+    addedBy: product.addedBy,
   };
 }
 
 /** Grocery lists stored in PostgreSQL through Prisma. */
 export function createPrismaGroceryRepository(prisma: PrismaClient): GroceryRepository {
   const detail = async (
-    userId: string,
+    user: GroceryUser,
     groceryListId: string,
   ): Promise<GroceryListDetail | null> => {
     const list = await prisma.groceryList.findFirst({
-      where: { id: groceryListId, ...accessibleBy(userId) },
+      where: { id: groceryListId, ...accessibleBy(user) },
       select: {
         id: true,
         name: true,
+        owner: { select: personSelect },
         products: { select: productSelect, orderBy: [...productOrder] },
+        shares: {
+          select: { id: true, email: true },
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        },
       },
     });
-    return list === null ? null : { ...list, products: list.products.map(toProduct) };
+    if (list === null) {
+      return null;
+    }
+    const { shares, products, ...rest } = list;
+    const people = await prisma.user.findMany({
+      where: { email: { in: shares.map(({ email }) => email) }, emailVerified: true },
+      select: { ...personSelect, email: true },
+    });
+    return {
+      ...rest,
+      products: products.map(toProduct),
+      ...presentSharing({ user, ownerId: list.owner.id, shares, people }),
+    };
   };
 
   return {
-    async listGroceryLists(userId, { cursor, limit }) {
+    async listGroceryLists(user, { cursor, limit }) {
       const lists = await prisma.groceryList.findMany({
         where: {
-          ...accessibleBy(userId),
-          ...(cursor === undefined
-            ? {}
-            : {
-                OR: [
-                  { createdAt: { lt: cursor.createdAt } },
-                  { createdAt: cursor.createdAt, id: { lt: cursor.id } },
-                ],
-              }),
+          AND: [
+            accessibleBy(user),
+            cursor === undefined
+              ? {}
+              : {
+                  OR: [
+                    { createdAt: { lt: cursor.createdAt } },
+                    { createdAt: cursor.createdAt, id: { lt: cursor.id } },
+                  ],
+                },
+          ],
         },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: limit + 1,
@@ -91,7 +122,8 @@ export function createPrismaGroceryRepository(prisma: PrismaClient): GroceryRepo
           id: true,
           name: true,
           createdAt: true,
-          _count: { select: { products: { where: { inList: true } } } },
+          ownerId: true,
+          _count: { select: { products: { where: { inList: true } }, shares: true } },
         },
       });
       const page = lists.slice(0, limit);
@@ -118,41 +150,44 @@ export function createPrismaGroceryRepository(prisma: PrismaClient): GroceryRepo
           // oxlint-disable-next-line no-underscore-dangle -- name given by Prisma.
           productCount: list._count.products,
           checkedCount: checkedCounts.get(list.id) ?? 0,
+          role: roleOf(user, list.ownerId),
+          // oxlint-disable-next-line no-underscore-dangle -- name given by Prisma.
+          shared: list._count.shares > 0,
         })),
         nextCursor: lists.length > limit && last !== undefined ? encodeCursor(last) : null,
       };
     },
 
-    async createGroceryList(userId, name) {
+    async createGroceryList(user, name) {
       const list = await prisma.groceryList.create({
-        data: { name, ownerId: userId },
+        data: { name, ownerId: user.id },
         select: { id: true, name: true },
       });
-      return { ...list, productCount: 0, checkedCount: 0 };
+      return { ...list, productCount: 0, checkedCount: 0, role: 'owner', shared: false };
     },
 
     getGroceryList: detail,
 
-    async renameGroceryList(userId, groceryListId, name) {
+    async renameGroceryList(user, groceryListId, name) {
       const { count } = await prisma.groceryList.updateMany({
-        where: { id: groceryListId, ...accessibleBy(userId) },
+        where: { id: groceryListId, ...ownedBy(user) },
         data: { name },
       });
-      return count === 0 ? null : detail(userId, groceryListId);
+      return count === 0 ? null : detail(user, groceryListId);
     },
 
-    async deleteGroceryList(userId, groceryListId) {
+    async deleteGroceryList(user, groceryListId) {
       // Products go with the list (cascade).
       const { count } = await prisma.groceryList.deleteMany({
-        where: { id: groceryListId, ...accessibleBy(userId) },
+        where: { id: groceryListId, ...ownedBy(user) },
       });
       return count > 0;
     },
 
-    async saveProducts(userId, groceryListId, selection) {
+    async saveProducts(user, groceryListId, selection) {
       const saved = await prisma.$transaction(async (tx) => {
         const list = await tx.groceryList.findFirst({
-          where: { id: groceryListId, ...accessibleBy(userId) },
+          where: { id: groceryListId, ...accessibleBy(user) },
           select: { id: true, products: { select: productSelect } },
         });
         if (list === null) {
@@ -162,9 +197,15 @@ export function createPrismaGroceryRepository(prisma: PrismaClient): GroceryRepo
         const start = Date.now();
 
         for (const { id, position } of plan.restore) {
+          const fromHistory = list.products.some((product) => product.id === id && !product.inList);
           await tx.groceryProduct.update({
             where: { id },
-            data: { inList: true, checkedAt: null, addedAt: new Date(start + position) },
+            data: {
+              inList: true,
+              checkedAt: null,
+              addedAt: new Date(start + position),
+              ...(fromHistory ? { addedById: user.id } : {}),
+            },
           });
         }
         await tx.groceryProduct.createMany({
@@ -173,32 +214,29 @@ export function createPrismaGroceryRepository(prisma: PrismaClient): GroceryRepo
             label,
             checkedAt: checked ? new Date(start) : null,
             addedAt: new Date(start + position),
+            addedById: user.id,
           })),
         });
         await tx.groceryProduct.updateMany({
           where: { id: { in: plan.check } },
           data: { checkedAt: new Date(start) },
         });
-        await tx.groceryProduct.updateMany({
-          where: { id: { in: plan.remove } },
-          data: { inList: false, checkedAt: null },
-        });
         return true;
       });
-      return saved ? detail(userId, groceryListId) : null;
+      return saved ? detail(user, groceryListId) : null;
     },
 
-    async deleteProduct(userId, groceryListId, productId) {
+    async deleteProduct(user, groceryListId, productId) {
       const { count } = await prisma.groceryProduct.deleteMany({
-        where: { id: productId, groceryListId, groceryList: accessibleBy(userId) },
+        where: { id: productId, groceryListId, groceryList: ownedBy(user) },
       });
       return count > 0;
     },
 
-    async updateProduct(userId, groceryListId, productId, changes) {
+    async updateProduct(user, groceryListId, productId, changes) {
       return prisma.$transaction(async (tx) => {
         const siblings = await tx.groceryProduct.findMany({
-          where: { groceryListId, groceryList: accessibleBy(userId) },
+          where: { groceryListId, groceryList: ownedBy(user) },
           select: { id: true, label: true, inList: true },
         });
         if (!siblings.some(({ id, inList }) => id === productId && inList)) {
@@ -217,12 +255,12 @@ export function createPrismaGroceryRepository(prisma: PrismaClient): GroceryRepo
       });
     },
 
-    async setProductChecked(userId, groceryListId, productId, checked) {
+    async setProductChecked(user, groceryListId, productId, checked) {
       const where = {
         id: productId,
         groceryListId,
         inList: true,
-        groceryList: accessibleBy(userId),
+        groceryList: accessibleBy(user),
       };
       const { count } = await prisma.groceryProduct.updateMany({
         where,
@@ -235,9 +273,9 @@ export function createPrismaGroceryRepository(prisma: PrismaClient): GroceryRepo
       return product === null ? null : toProduct(product);
     },
 
-    async setAllProductsChecked(userId, groceryListId, checked) {
+    async setAllProductsChecked(user, groceryListId, checked) {
       const list = await prisma.groceryList.findFirst({
-        where: { id: groceryListId, ...accessibleBy(userId) },
+        where: { id: groceryListId, ...accessibleBy(user) },
         select: { id: true },
       });
       if (list === null) {
@@ -247,7 +285,62 @@ export function createPrismaGroceryRepository(prisma: PrismaClient): GroceryRepo
         where: { groceryListId: list.id, inList: true, checkedAt: checked ? null : { not: null } },
         data: { checkedAt: checked ? new Date() : null },
       });
-      return detail(userId, groceryListId);
+      return detail(user, groceryListId);
+    },
+
+    async shareGroceryList(user, groceryListId, emails) {
+      const refusal = await prisma.$transaction(async (tx) => {
+        const list = await tx.groceryList.findFirst({
+          where: { id: groceryListId, ...ownedBy(user) },
+          select: { owner: { select: { email: true } }, shares: { select: { email: true } } },
+        });
+        if (list === null) {
+          return 'NOT_FOUND';
+        }
+        if (emails.includes(list.owner.email.toLowerCase())) {
+          return 'OWN_EMAIL';
+        }
+        const all = new Set([...list.shares.map(({ email }) => email), ...emails]);
+        if (all.size > GROCERY_LIST_MAX_MEMBERS) {
+          return 'TOO_MANY_MEMBERS';
+        }
+        await tx.groceryListShare.createMany({
+          data: emails.map((email) => ({ groceryListId, email })),
+          skipDuplicates: true,
+        });
+        return undefined;
+      });
+      if (refusal === undefined) {
+        return detail(user, groceryListId);
+      }
+      return refusal === 'NOT_FOUND' ? null : refusal;
+    },
+
+    async removeShare(user, groceryListId, shareId) {
+      const { count } = await prisma.groceryListShare.deleteMany({
+        where: { id: shareId, groceryListId, groceryList: ownedBy(user) },
+      });
+      return count === 0 ? null : detail(user, groceryListId);
+    },
+
+    async leaveGroceryList({ email }, groceryListId) {
+      if (email === null) {
+        return false;
+      }
+      const { count } = await prisma.groceryListShare.deleteMany({
+        where: { groceryListId, email },
+      });
+      return count > 0;
+    },
+
+    async getAudience(groceryListId) {
+      const list = await prisma.groceryList.findUnique({
+        where: { id: groceryListId },
+        select: { ownerId: true, shares: { select: { email: true } } },
+      });
+      return list === null
+        ? null
+        : { ownerId: list.ownerId, emails: list.shares.map(({ email }) => email) };
     },
   };
 }

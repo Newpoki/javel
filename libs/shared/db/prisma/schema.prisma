@@ -12,16 +12,17 @@ datasource db {
 }
 
 model User {
-  id            String    @id
-  name          String
-  email         String    @unique
-  emailVerified Boolean   @default(false)
-  image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  sessions      Session[]
-  accounts      Account[]
-  groceryLists  GroceryList[]
+  id                   String           @id
+  name                 String
+  email                String           @unique
+  emailVerified        Boolean          @default(false)
+  image                String?
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+  sessions             Session[]
+  accounts             Account[]
+  groceryLists         GroceryList[]
+  groceryProductsAdded GroceryProduct[]
 
   @@map("user")
 }
@@ -73,18 +74,33 @@ model Verification {
   @@map("verification")
 }
 
-/// A grocery list. Only its owner can access it for now (see `accessibleBy`).
+/// A grocery list, accessible to its owner and to those it is shared with (see `accessibleBy`).
 model GroceryList {
-  id        String           @id @default(uuid(7))
+  id        String             @id @default(uuid(7))
   name      String
   ownerId   String
-  owner     User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner     User               @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   products  GroceryProduct[]
-  createdAt DateTime         @default(now())
-  updatedAt DateTime         @updatedAt
+  shares    GroceryListShare[]
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
 
   @@index([ownerId, createdAt(sort: Desc), id])
   @@map("grocery_list")
+}
+
+/// Gives whoever signs in with `email` access to a list; the account may not exist yet.
+model GroceryListShare {
+  id            String      @id @default(uuid(7))
+  groceryListId String
+  groceryList   GroceryList @relation(fields: [groceryListId], references: [id], onDelete: Cascade)
+  /// In lower case, as Better Auth stores those of the users.
+  email         String
+  createdAt     DateTime    @default(now())
+
+  @@unique([groceryListId, email])
+  @@index([email])
+  @@map("grocery_list_share")
 }
 
 /// A product ever added to a grocery list. Products taken out of the list stay
@@ -105,11 +121,15 @@ model GroceryProduct {
   checkedAt     DateTime?
   /// When the product was last put in the list, which orders the list.
   addedAt       DateTime    @default(now())
+  /// Who last put the product in the list; null once their account is deleted.
+  addedById     String?
+  addedBy       User?       @relation(fields: [addedById], references: [id], onDelete: SetNull)
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
 
   @@unique([groceryListId, label])
   @@index([groceryListId, addedAt])
+  @@index([addedById])
   @@map("grocery_product")
 }
 

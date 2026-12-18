@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom/vitest';
+import { MockEventSource } from '@javel/groceries-data/mocks';
 import { MotionGlobalConfig } from 'motion/react';
 
 import { installIntersectionObserver } from './testing.tsx';
@@ -19,6 +20,9 @@ Object.defineProperty(CSSStyleDeclaration.prototype, 'mozTransform', {
 });
 
 installIntersectionObserver();
+
+// jsdom cannot receive server-sent events.
+Object.assign(globalThis, { EventSource: MockEventSource });
 
 // Animations end at once.
 MotionGlobalConfig.skipAnimations = true;

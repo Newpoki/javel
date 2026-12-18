@@ -1,4 +1,4 @@
-import { useGroceryLists } from '@javel/groceries-data';
+import { useGroceryListEvents, useGroceryLists } from '@javel/groceries-data';
 import { Link } from '@javel/groceries-router';
 import { useTranslation } from '@javel/shared-i18n';
 import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
@@ -17,6 +17,8 @@ export function GroceryListsPage() {
   const { t } = useTranslation('groceries');
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage } = useGroceryLists();
   const lists = data.pages.flatMap((page) => page.items);
+  // The counts of the shared lists follow what others check.
+  useGroceryListEvents(lists.some((list) => list.shared));
   const endOfList = useOnVisible(
     () => {
       void fetchNextPage();

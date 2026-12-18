@@ -8,7 +8,9 @@ import { createInMemoryGroceryRepository } from './in-memory-repository.ts';
 /** Tests sign requests in with an `x-user` header. */
 const authenticate: Authenticate = async (request) => {
   const user = request.headers['x-user'];
-  return typeof user === 'string' ? { id: user, isAdmin: false } : null;
+  return typeof user === 'string'
+    ? { id: user, email: `${user}@example.com`, isAdmin: false }
+    : null;
 };
 
 let app: FastifyInstance;
@@ -67,7 +69,15 @@ describe('grocery list routes', () => {
       url: `/api/grocery-lists/${id}`,
       headers: { 'x-user': 'ada' },
     });
-    expect(list.json()).toEqual({ id, name: 'Weekend', products: [] });
+    expect(list.json()).toEqual({
+      id,
+      name: 'Weekend',
+      products: [],
+      role: 'owner',
+      shared: false,
+      owner: { id: 'ada', name: 'ada', image: null },
+      members: [],
+    });
     expect(blank.statusCode).toBe(400);
   });
 
@@ -125,7 +135,7 @@ describe('grocery list routes', () => {
     expect(response.json()).toEqual({ code: 'INVALID_CURSOR' });
   });
 
-  it('saves the products of a list and keeps removed ones as history', async () => {
+  it('adds products to a list, leaving the others as they are', async () => {
     const id = await createList('ada', 'Weekend');
     const first = (await saveProducts('ada', id, ['Milk', 'Eggs'])).json<GroceryListDetail>();
     const milk = first.products.find((product) => product.label === 'Milk');
@@ -150,7 +160,7 @@ describe('grocery list routes', () => {
       })),
     ).toEqual([
       { label: 'Milk', inList: true, checked: true },
-      { label: 'Eggs', inList: false, checked: false },
+      { label: 'Eggs', inList: true, checked: false },
       { label: 'Bread', inList: true, checked: false },
     ]);
     const lists = await app.inject({
@@ -159,7 +169,7 @@ describe('grocery list routes', () => {
       headers: { 'x-user': 'ada' },
     });
     expect(lists.json<GroceryListPage>().items[0]).toMatchObject({
-      productCount: 2,
+      productCount: 3,
       checkedCount: 1,
     });
 
@@ -171,7 +181,12 @@ describe('grocery list routes', () => {
       .json<GroceryListDetail>()
       .products.filter((product) => product.inList)
       .map((product) => [product.label, product.checked]);
-    expect(Object.fromEntries(checked)).toEqual({ Milk: false, Bread: true, Rice: true });
+    expect(Object.fromEntries(checked)).toEqual({
+      Milk: false,
+      Eggs: false,
+      Bread: true,
+      Rice: true,
+    });
   });
 
   it('checks and unchecks a product of the list only', async () => {
@@ -192,15 +207,19 @@ describe('grocery list routes', () => {
     expect((await check(false)).json()).toEqual({ ...milk, checked: false });
     expect((await check(true, 'grace')).statusCode).toBe(404);
 
-    await saveProducts('ada', id, []);
+    await app.inject({
+      method: 'DELETE',
+      url: `/api/grocery-lists/${id}/products/${milk.id}`,
+      headers: { 'x-user': 'ada' },
+    });
     expect((await check(true)).json()).toEqual({ code: 'PRODUCT_NOT_FOUND' });
   });
 
   it('updates the name and details of a product, refusing a name already taken', async () => {
     const id = await createList('ada', 'Weekend');
-    await saveProducts('ada', id, ['Milk', 'Eggs', 'Flour']);
-    const [milk] = (await saveProducts('ada', id, ['Milk', 'Eggs'])).json<GroceryListDetail>()
-      .products;
+    const [milk] = (
+      await saveProducts('ada', id, ['Milk', 'Eggs', 'Flour'])
+    ).json<GroceryListDetail>().products;
     if (milk === undefined) {
       throw new Error('Milk was not saved.');
     }
@@ -238,10 +257,9 @@ describe('grocery list routes', () => {
     expect((await update({}, 'grace')).statusCode).toBe(404);
   });
 
-  it('deletes a product of the list for good, history included', async () => {
+  it('deletes a product of the list for good', async () => {
     const id = await createList('ada', 'Weekend');
-    await saveProducts('ada', id, ['Milk', 'Eggs']);
-    const [milk, eggs] = (await saveProducts('ada', id, ['Milk'])).json<GroceryListDetail>()
+    const [milk, eggs] = (await saveProducts('ada', id, ['Milk', 'Eggs'])).json<GroceryListDetail>()
       .products;
     if (milk === undefined || eggs === undefined) {
       throw new Error('The products were not saved.');
@@ -255,7 +273,6 @@ describe('grocery list routes', () => {
 
     expect((await remove(milk.id, 'grace')).statusCode).toBe(404);
     expect((await remove(milk.id)).statusCode).toBe(204);
-    // Products of the history can be deleted too.
     expect((await remove(eggs.id)).statusCode).toBe(204);
     expect((await remove(milk.id)).json()).toEqual({ code: 'PRODUCT_NOT_FOUND' });
 
@@ -289,7 +306,7 @@ describe('grocery list routes', () => {
       payload: { name: 'Mine' },
     });
 
-    expect(renamed.json()).toEqual({ id, name: 'Party', products: [] });
+    expect(renamed.json()).toMatchObject({ id, name: 'Party', products: [] });
     expect(blank.statusCode).toBe(400);
     expect(byOther.statusCode).toBe(404);
   });
@@ -328,7 +345,6 @@ describe('grocery list routes', () => {
   it('checks or unchecks every product of a list at once', async () => {
     const id = await createList('ada', 'Weekend');
     await saveProducts('ada', id, ['Milk', 'Eggs']);
-    await saveProducts('ada', id, ['Milk']);
 
     const setAll = (user: string, checked: boolean) =>
       app.inject({
@@ -344,11 +360,11 @@ describe('grocery list routes', () => {
 
     expect(checkedOf(await setAll('ada', true))).toEqual([
       { label: 'Milk', inList: true, checked: true },
-      { label: 'Eggs', inList: false, checked: false },
+      { label: 'Eggs', inList: true, checked: true },
     ]);
     expect(checkedOf(await setAll('ada', false))).toEqual([
       { label: 'Milk', inList: true, checked: false },
-      { label: 'Eggs', inList: false, checked: false },
+      { label: 'Eggs', inList: true, checked: false },
     ]);
     expect((await setAll('grace', true)).statusCode).toBe(404);
   });

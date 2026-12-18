@@ -12,6 +12,8 @@ export const PRODUCT_NOTES_MAX_LENGTH = 500;
 export const PRODUCT_QUANTITY_DIGITS = { integer: 5, decimal: 3 } as const;
 export const PRODUCT_PRICE_DIGITS = { integer: 5, decimal: 2 } as const;
 export const GROCERY_LISTS_PAGE_SIZE = 20;
+/** People a list can be shared with, its owner not counted. */
+export const GROCERY_LIST_MAX_MEMBERS = 20;
 
 export const groceryListNameSchema = z.string().trim().min(1).max(GROCERY_LIST_NAME_MAX_LENGTH);
 
@@ -38,7 +40,40 @@ export const groceryProductParamsSchema = groceryListParamsSchema.extend({
   productId: z.string().min(1),
 });
 
-export const groceryListSummarySchema = z.object({
+/** What the users of a list see of each other. */
+export const groceryPersonSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  image: z.string().nullable(),
+});
+export type GroceryPerson = z.infer<typeof groceryPersonSchema>;
+
+/**
+ * The owner does anything with a list; a guest, to whom it is shared, adds, checks and unchecks
+ * its products.
+ */
+export const groceryListRoleSchema = z.enum(['owner', 'guest']);
+export type GroceryListRole = z.infer<typeof groceryListRoleSchema>;
+
+/** Somebody a list is shared with. */
+export const groceryListMemberSchema = z.object({
+  /** Identifies the share, not the person. */
+  id: z.string(),
+  /** Only told to the owner of the list. */
+  email: z.string().nullable(),
+  /** Null until somebody signs in with the email, which only the owner knows about. */
+  person: groceryPersonSchema.nullable(),
+});
+export type GroceryListMember = z.infer<typeof groceryListMemberSchema>;
+
+/** How the user reaches a list. */
+const groceryListAccessSchema = z.object({
+  role: groceryListRoleSchema,
+  /** Whether the list is shared with at least one person, signed up or not. */
+  shared: z.boolean(),
+});
+
+export const groceryListSummarySchema = groceryListAccessSchema.extend({
   id: z.string(),
   name: z.string(),
   /** Products currently in the list, checked or not. */
@@ -81,18 +116,22 @@ export const groceryProductSchema = groceryProductDetailsSchema.extend({
   inList: z.boolean(),
   /** True once the product is in the cart. */
   checked: z.boolean(),
+  /** Who last put the product in the list; null when their account is gone. */
+  addedBy: groceryPersonSchema.nullable(),
 });
 export type GroceryProduct = z.infer<typeof groceryProductSchema>;
 
-export const groceryListDetailSchema = z.object({
+export const groceryListDetailSchema = groceryListAccessSchema.extend({
   id: z.string(),
   name: z.string(),
   /** Every product ever added to the list, in the order they were added. */
   products: z.array(groceryProductSchema),
+  owner: groceryPersonSchema,
+  members: z.array(groceryListMemberSchema),
 });
 export type GroceryListDetail = z.infer<typeof groceryListDetailSchema>;
 
-/** The products the list must contain; every other product goes back to the history. */
+/** Products to put in a list, or to change in it; its other products stay as they are. */
 export const saveGroceryProductsBodySchema = z.object({
   labels: z.array(productLabelSchema).max(500),
   /** Those of `labels` to put in the cart. */
@@ -137,3 +176,20 @@ export type SetProductCheckedBody = z.infer<typeof setProductCheckedBodySchema>;
 /** Checks, or unchecks, every product of the list at once. */
 export const setAllProductsCheckedBodySchema = z.object({ checked: z.boolean() });
 export type SetAllProductsCheckedBody = z.infer<typeof setAllProductsCheckedBodySchema>;
+
+/** An email as it identifies a user, whatever its case. */
+export const shareEmailSchema = z.string().trim().toLowerCase().pipe(z.email().max(254));
+
+/** The emails of the people to share a list with, besides those it already is shared with. */
+export const shareGroceryListBodySchema = z.object({
+  emails: z.array(shareEmailSchema).min(1).max(GROCERY_LIST_MAX_MEMBERS),
+});
+export type ShareGroceryListBody = z.infer<typeof shareGroceryListBodySchema>;
+
+export const groceryListShareParamsSchema = groceryListParamsSchema.extend({
+  shareId: z.string().min(1),
+});
+
+/** Tells the people of a shared list that it changed, or that they may have lost access to it. */
+export const groceryListEventSchema = z.object({ groceryListId: z.string() });
+export type GroceryListEvent = z.infer<typeof groceryListEventSchema>;

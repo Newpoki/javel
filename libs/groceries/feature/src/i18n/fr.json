@@ -9,14 +9,16 @@
     "menu": {
       "open": "Options de « {{name}} »",
       "title": "Options de « {{name}} »",
-      "description": "Renommer ou supprimer la liste.",
+      "description": "Renommer, partager ou supprimer la liste.",
       "rename": "Renommer",
-      "delete": "Supprimer"
+      "delete": "Supprimer",
+      "share": "Partager"
     },
     "progress": {
       "label": "Produits cochés",
       "value": "{{checked}} / {{total}}"
-    }
+    },
+    "sharedWithYou": "Partagé avec vous"
   },
   "new": {
     "title": "Nouvelle liste",
@@ -47,7 +49,8 @@
       "title": "Terminé !",
       "description": "Ajoutez d’autres produits ou passez en caisse."
     },
-    "back": "Retour aux listes"
+    "back": "Retour aux listes",
+    "gone": "Cette liste n’est plus disponible."
   },
   "add": {
     "title": "Ajouter des produits",
@@ -76,7 +79,8 @@
     "checkAll": "Cocher tous les produits",
     "uncheckAll": "Décocher tous les produits",
     "delete": "Supprimer la liste",
-    "checkAllFailed": "Les produits n’ont pas pu être mis à jour. Réessayez."
+    "checkAllFailed": "Les produits n’ont pas pu être mis à jour. Réessayez.",
+    "leave": "Quitter la liste"
   },
   "rename": {
     "title": "Renommer la liste",
@@ -114,7 +118,44 @@
     "delete": "Supprimer le produit",
     "deleteTitle": "Supprimer « {{label}} » ?",
     "deleteDescription": "Le produit sera définitivement supprimé de la liste.",
-    "deleteFailed": "Le produit n’a pas pu être supprimé. Réessayez."
+    "deleteFailed": "Le produit n’a pas pu être supprimé. Réessayez.",
+    "readTitle": "Produit",
+    "close": "Fermer",
+    "addedBy": "A ajouté ce produit",
+    "view": "Voir {{label}}"
+  },
+  "share": {
+    "open": "Partager la liste",
+    "title": "Partager la liste",
+    "description": "Chaque personne retrouvera la liste en se connectant avec cet email. Aucun message ne lui est envoyé : pensez à la prévenir.",
+    "emailLabel": "Email",
+    "emailPlaceholder": "prenom@exemple.fr",
+    "add": "Ajouter",
+    "failed": "La liste n’a pas pu être partagée avec {{email}}. Réessayez.",
+    "errors": {
+      "invalid": "Saisissez un email valide.",
+      "own": "C’est votre propre email.",
+      "taken": "Cet email est déjà dans le partage.",
+      "tooMany": "Une liste se partage avec {{max}} personnes au plus."
+    }
+  },
+  "members": {
+    "title": "Participants",
+    "owner": "Créateur de la liste",
+    "you": "Vous",
+    "pending": "En attente de sa première connexion",
+    "remove": "Retirer {{name}}",
+    "removeTitle": "Retirer {{name}} ?",
+    "removeDescription": "Cette personne n’aura plus accès à la liste. Les produits qu’elle a ajoutés y restent.",
+    "removeConfirm": "Retirer",
+    "removeFailed": "Cette personne n’a pas pu être retirée. Réessayez."
+  },
+  "leave": {
+    "title": "Quitter « {{name}} » ?",
+    "description": "Vous n’aurez plus accès à cette liste, sauf si son créateur la partage de nouveau avec vous.",
+    "confirm": "Quitter",
+    "left": "Vous avez quitté la liste",
+    "failed": "Vous n’avez pas pu quitter la liste. Réessayez."
   },
   "install": {
     "title": "Installez Groceries",

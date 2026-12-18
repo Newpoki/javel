@@ -187,6 +187,21 @@ Images are files in `UPLOADS_DIR` (`uploads/` locally, a Docker volume in produc
 database holds their name, type and size. Replacing an image or deleting its project deletes the
 file; images uploaded but never saved go after a day, at the next upload.
 
+### Shared grocery lists
+
+The owner of a list shares it with emails (`GroceryListShare`): whoever signs in with one of them,
+verified, reaches the list, even if their account did not exist yet. No message is sent.
+
+- **Rights**: guests see the list, add products, check and uncheck them, and can leave. Everything
+  else is for the owner. In `libs/groceries/api/src/lib/prisma-repository.ts`, `accessibleBy` and
+  `ownedBy` hold these rules: every query goes through one of them, and a refusal is a 404.
+- **Privacy**: only the owner is told the emails and who has not signed in yet.
+- **Live updates**: the pages showing a shared list open `GET /api/grocery-lists/events`
+  (server-sent events), which names the list that changed; the page then loads it again. Lists
+  that are not shared open no connection. A route changing a list must call `announce`.
+- Connections live in the memory of the API: running several instances would need a relay between
+  them, e.g. PostgreSQL's `LISTEN`/`NOTIFY`.
+
 ### Loading states
 
 Content never loads behind a spinner or a "Loading…" text: it shows a **skeleton** reproducing

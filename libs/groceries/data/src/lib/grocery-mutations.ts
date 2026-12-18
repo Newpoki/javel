@@ -5,16 +5,24 @@ import type {
   UpdateGroceryProductBody,
 } from '@javel/groceries-utils';
 import { isHttpError } from '@javel/shared-data';
-import { useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
+import {
+  mutationOptions,
+  useMutation,
+  useQueryClient,
+  type InfiniteData,
+} from '@tanstack/react-query';
 
 import {
   createGroceryList,
   deleteGroceryList,
   deleteGroceryProduct,
+  leaveGroceryList,
+  removeGroceryListShare,
   renameGroceryList,
   saveGroceryProducts,
   setAllProductsChecked,
   setProductChecked,
+  shareGroceryList,
   updateGroceryProduct,
 } from './grocery-api.ts';
 import { groceryKeys } from './grocery-queries.ts';
@@ -25,12 +33,7 @@ export function useCreateGroceryList() {
 
   return useMutation({
     mutationFn: createGroceryList,
-    onSuccess: async (list) => {
-      queryClient.setQueryData<GroceryListDetail>(groceryKeys.list(list.id), {
-        id: list.id,
-        name: list.name,
-        products: [],
-      });
+    onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: groceryKeys.lists() });
     },
   });
@@ -51,10 +54,20 @@ export function useRenameGroceryList(groceryListId: string) {
 
 /** Deletes a grocery list; it leaves the lists at once. */
 export function useDeleteGroceryList() {
+  return useMutation(useRemoval(deleteGroceryList));
+}
+
+/** Leaves a list shared with the user; it leaves their lists at once. */
+export function useLeaveGroceryList() {
+  return useMutation(useRemoval(leaveGroceryList));
+}
+
+/** Options of a mutation taking a list, given its id, away from the user. */
+function useRemoval(remove: (groceryListId: string) => Promise<void>) {
   const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: deleteGroceryList,
+  return mutationOptions({
+    mutationFn: remove,
     onSuccess: async (_data, groceryListId) => {
       queryClient.setQueryData<InfiniteData<GroceryListPage>>(groceryKeys.lists(), (lists) =>
         lists === undefined
@@ -68,6 +81,32 @@ export function useDeleteGroceryList() {
             },
       );
       queryClient.removeQueries({ queryKey: groceryKeys.list(groceryListId), exact: true });
+      await queryClient.invalidateQueries({ queryKey: groceryKeys.lists() });
+    },
+  });
+}
+
+/** Shares a list with more people, known by their emails. */
+export function useShareGroceryList(groceryListId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (emails: string[]) => shareGroceryList(groceryListId, { emails }),
+    onSuccess: async (list) => {
+      queryClient.setQueryData(groceryKeys.list(groceryListId), list);
+      await queryClient.invalidateQueries({ queryKey: groceryKeys.lists() });
+    },
+  });
+}
+
+/** Stops sharing a list with a person, given the id of their share. */
+export function useRemoveGroceryListShare(groceryListId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (shareId: string) => removeGroceryListShare(groceryListId, shareId),
+    onSuccess: async (list) => {
+      queryClient.setQueryData(groceryKeys.list(groceryListId), list);
       await queryClient.invalidateQueries({ queryKey: groceryKeys.lists() });
     },
   });
@@ -108,7 +147,7 @@ export function useSetAllProductsChecked(groceryListId: string) {
   });
 }
 
-/** Saves which products a list contains (the selection made in the add drawer). */
+/** Adds products to a list, and checks or unchecks some (the changes made in the add drawer). */
 export function useSaveGroceryProducts(groceryListId: string) {
   const queryClient = useQueryClient();
 

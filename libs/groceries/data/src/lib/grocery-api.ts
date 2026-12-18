@@ -9,6 +9,7 @@ import {
   type GroceryListSummary,
   type GroceryProduct,
   type SaveGroceryProductsBody,
+  type ShareGroceryListBody,
   type UpdateGroceryProductBody,
 } from '@javel/groceries-utils';
 import { httpClient } from '@javel/shared-data';
@@ -102,4 +103,30 @@ export async function setProductChecked(
     { checked },
   );
   return groceryProductSchema.parse(response.data);
+}
+
+export async function shareGroceryList(
+  groceryListId: string,
+  body: ShareGroceryListBody,
+): Promise<GroceryListDetail> {
+  const response = await httpClient.post<unknown>(
+    `/grocery-lists/${encodeURIComponent(groceryListId)}/shares`,
+    body,
+  );
+  return groceryListDetailSchema.parse(response.data);
+}
+
+export async function removeGroceryListShare(
+  groceryListId: string,
+  shareId: string,
+): Promise<GroceryListDetail> {
+  const response = await httpClient.delete<unknown>(
+    `/grocery-lists/${encodeURIComponent(groceryListId)}/shares/${encodeURIComponent(shareId)}`,
+  );
+  return groceryListDetailSchema.parse(response.data);
+}
+
+/** Takes the user out of a list shared with them. */
+export async function leaveGroceryList(groceryListId: string): Promise<void> {
+  await httpClient.delete(`/grocery-lists/${encodeURIComponent(groceryListId)}/membership`);
 }

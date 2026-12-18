@@ -1,3 +1,4 @@
+import { UserIdentity } from '@javel/auth-feature';
 import {
   isProductLabelTaken,
   useDeleteGroceryProduct,
@@ -38,6 +39,10 @@ import { UnitPresets } from './unit-presets.tsx';
 export type EditProductDrawerProps = {
   groceryListId: string;
   product: GroceryProduct;
+  /** Only shows the product: its user is a guest of the list. */
+  readOnly: boolean;
+  /** Shows who put the product in the list. */
+  showAuthor: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
@@ -45,10 +50,13 @@ export type EditProductDrawerProps = {
 /**
  * Drawer changing the name and details of a product, all saved at once by the button at its
  * top; closing it otherwise drops the changes. Its last button deletes the product for good.
+ * Guests of a list only read it.
  */
 export function EditProductDrawer({
   groceryListId,
   product,
+  readOnly,
+  showAuthor,
   open,
   onOpenChange,
 }: EditProductDrawerProps) {
@@ -78,7 +86,9 @@ export function EditProductDrawer({
         <ProductForm
           groceryListId={groceryListId}
           product={product}
-          onSaved={() => {
+          readOnly={readOnly}
+          showAuthor={showAuthor}
+          onClose={() => {
             onOpenChange(false);
           }}
           onDelete={() => {
@@ -100,11 +110,21 @@ export function EditProductDrawer({
 type ProductFormProps = {
   groceryListId: string;
   product: GroceryProduct;
-  onSaved: () => void;
+  readOnly: boolean;
+  showAuthor: boolean;
+  /** Closes the drawer, once the product is saved or when there is nothing to save. */
+  onClose: () => void;
   onDelete: () => void;
 };
 
-function ProductForm({ groceryListId, product, onSaved, onDelete }: ProductFormProps) {
+function ProductForm({
+  groceryListId,
+  product,
+  readOnly,
+  showAuthor,
+  onClose,
+  onDelete,
+}: ProductFormProps) {
   const { t, i18n } = useTranslation('groceries');
   const update = useUpdateGroceryProduct(groceryListId);
   const id = useId();
@@ -133,7 +153,7 @@ function ProductForm({ groceryListId, product, onSaved, onDelete }: ProductFormP
         // The mutation keeps the error, shown in the form.
         return;
       }
-      onSaved();
+      onClose();
     },
   });
 
@@ -158,21 +178,32 @@ function ProductForm({ groceryListId, product, onSaved, onDelete }: ProductFormP
     >
       <div className="flex items-center justify-between gap-2 py-2 pr-2 pl-4">
         <ResponsiveDialogHeader className="min-w-0 p-0">
-          <ResponsiveDialogTitle>{t('product.title')}</ResponsiveDialogTitle>
+          <ResponsiveDialogTitle>
+            {readOnly ? t('product.readTitle') : t('product.title')}
+          </ResponsiveDialogTitle>
           <ResponsiveDialogDescription className="sr-only">
             {t('product.description')}
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
-        <form.Subscribe selector={(state) => state.isSubmitting}>
-          {(isSubmitting) => (
-            <Button type="submit" variant="ghost" size="lg" disabled={isSubmitting}>
-              {t('product.save')}
-            </Button>
-          )}
-        </form.Subscribe>
+        {readOnly ? (
+          <Button type="button" variant="ghost" size="lg" onClick={onClose}>
+            {t('product.close')}
+          </Button>
+        ) : (
+          <form.Subscribe selector={(state) => state.isSubmitting}>
+            {(isSubmitting) => (
+              <Button type="submit" variant="ghost" size="lg" disabled={isSubmitting}>
+                {t('product.save')}
+              </Button>
+            )}
+          </form.Subscribe>
+        )}
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 pt-2">
+        {showAuthor && product.addedBy !== null && (
+          <UserIdentity user={product.addedBy} description={t('product.addedBy')} />
+        )}
         <form.Field name="label" validators={{ onChange: productLabelSchema }}>
           {(field) => {
             const invalid = labelTaken || !field.state.meta.isValid;
@@ -182,6 +213,7 @@ function ProductForm({ groceryListId, product, onSaved, onDelete }: ProductFormP
                 <Input
                   id={`${id}-label`}
                   value={field.state.value}
+                  readOnly={readOnly}
                   autoComplete="off"
                   className="h-10"
                   aria-invalid={invalid}
@@ -207,6 +239,7 @@ function ProductForm({ groceryListId, product, onSaved, onDelete }: ProductFormP
                   id={`${id}-quantity`}
                   inputMode="decimal"
                   value={field.state.value}
+                  readOnly={readOnly}
                   autoComplete="off"
                   className="h-10"
                   onBlur={field.handleBlur}
@@ -226,6 +259,7 @@ function ProductForm({ groceryListId, product, onSaved, onDelete }: ProductFormP
                 <Input
                   id={`${id}-unit`}
                   value={field.state.value}
+                  readOnly={readOnly}
                   maxLength={PRODUCT_UNIT_MAX_LENGTH}
                   autoComplete="off"
                   autoCapitalize="none"
@@ -253,8 +287,9 @@ function ProductForm({ groceryListId, product, onSaved, onDelete }: ProductFormP
               <Textarea
                 id={`${id}-notes`}
                 value={field.state.value}
+                readOnly={readOnly}
                 maxLength={PRODUCT_NOTES_MAX_LENGTH}
-                placeholder={t('product.notesPlaceholder')}
+                placeholder={readOnly ? undefined : t('product.notesPlaceholder')}
                 // Three lines at least; it grows with its content.
                 className="min-h-23 shrink-0"
                 onBlur={field.handleBlur}
@@ -275,6 +310,7 @@ function ProductForm({ groceryListId, product, onSaved, onDelete }: ProductFormP
                   id={`${id}-price`}
                   inputMode="decimal"
                   value={field.state.value}
+                  readOnly={readOnly}
                   autoComplete="off"
                   className="h-10"
                   onBlur={field.handleBlur}
@@ -301,22 +337,24 @@ function ProductForm({ groceryListId, product, onSaved, onDelete }: ProductFormP
         )}
 
         {/* At the very bottom of the drawer, apart from the fields. */}
-        <div className="mt-auto pt-2 pb-[env(safe-area-inset-bottom)]">
-          <Button
-            type="button"
-            variant="destructive"
-            size="lg"
-            className="w-full"
-            onClick={onDelete}
-          >
-            <Trash2Icon aria-hidden />
-            {t('product.delete')}
-          </Button>
-        </div>
+        {!readOnly && (
+          <div className="mt-auto pt-2 pb-[env(safe-area-inset-bottom)]">
+            <Button
+              type="button"
+              variant="destructive"
+              size="lg"
+              className="w-full"
+              onClick={onDelete}
+            >
+              <Trash2Icon aria-hidden />
+              {t('product.delete')}
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Last in the drawer, whose bottom follows the phone's keyboard: right above it. */}
-      {unitFocused && (
+      {unitFocused && !readOnly && (
         <form.Subscribe selector={(state) => state.values.unit}>
           {(unit) => (
             <UnitPresets

@@ -9,14 +9,16 @@
     "menu": {
       "open": "Options of “{{name}}”",
       "title": "Options of “{{name}}”",
-      "description": "Rename or delete the list.",
+      "description": "Rename, share or delete the list.",
       "rename": "Rename",
-      "delete": "Delete"
+      "delete": "Delete",
+      "share": "Share"
     },
     "progress": {
       "label": "Checked products",
       "value": "{{checked}} / {{total}}"
-    }
+    },
+    "sharedWithYou": "Shared with you"
   },
   "new": {
     "title": "New list",
@@ -47,7 +49,8 @@
       "title": "Done!",
       "description": "Add more products or go to checkout."
     },
-    "back": "Back to the lists"
+    "back": "Back to the lists",
+    "gone": "This list is no longer available."
   },
   "add": {
     "title": "Add products",
@@ -76,7 +79,8 @@
     "checkAll": "Check all items",
     "uncheckAll": "Uncheck all items",
     "delete": "Delete list",
-    "checkAllFailed": "The products could not be updated. Please try again."
+    "checkAllFailed": "The products could not be updated. Please try again.",
+    "leave": "Leave the list"
   },
   "rename": {
     "title": "Rename list",
@@ -114,7 +118,44 @@
     "delete": "Delete product",
     "deleteTitle": "Delete “{{label}}”?",
     "deleteDescription": "The product will be permanently deleted from the list.",
-    "deleteFailed": "The product could not be deleted. Please try again."
+    "deleteFailed": "The product could not be deleted. Please try again.",
+    "readTitle": "Product",
+    "close": "Close",
+    "addedBy": "Added this product",
+    "view": "View {{label}}"
+  },
+  "share": {
+    "open": "Share the list",
+    "title": "Share the list",
+    "description": "Each person will find the list by signing in with this email. No message is sent to them: remember to let them know.",
+    "emailLabel": "Email",
+    "emailPlaceholder": "name@example.com",
+    "add": "Add",
+    "failed": "The list could not be shared with {{email}}. Please try again.",
+    "errors": {
+      "invalid": "Enter a valid email.",
+      "own": "This is your own email.",
+      "taken": "This email has already been added.",
+      "tooMany": "A list can be shared with {{max}} people at most."
+    }
+  },
+  "members": {
+    "title": "People",
+    "owner": "Owner of the list",
+    "you": "You",
+    "pending": "Waiting for their first sign-in",
+    "remove": "Remove {{name}}",
+    "removeTitle": "Remove {{name}}?",
+    "removeDescription": "They will no longer have access to the list. The products they added stay in it.",
+    "removeConfirm": "Remove",
+    "removeFailed": "This person could not be removed. Please try again."
+  },
+  "leave": {
+    "title": "Leave “{{name}}”?",
+    "description": "You will no longer have access to this list, unless its owner shares it with you again.",
+    "confirm": "Leave",
+    "left": "You left the list",
+    "failed": "You could not leave the list. Please try again."
   },
   "install": {
     "title": "Install Groceries",

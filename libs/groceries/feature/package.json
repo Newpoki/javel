@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@javel/auth-data": "workspace:*",
+    "@javel/auth-feature": "workspace:*",
     "@javel/groceries-data": "workspace:*",
     "@javel/groceries-router": "workspace:*",
     "@javel/groceries-utils": "workspace:*",
