@@ -15,6 +15,7 @@ beforeAll(() => {
   server.listen({ onUnhandledFrame: 'error' });
 });
 afterEach(() => {
+  vi.unstubAllGlobals();
   // Toasts outlive the page: the next test would find them.
   toast.dismiss();
   server.resetHandlers();
@@ -60,13 +61,30 @@ describe('AddProductsDrawer', () => {
     expect(search).toHaveFocus();
   });
 
-  it('closes with "Done" only: no close button, Escape keeps it open', async () => {
+  it('has no close button on phones, where Escape keeps it open', async () => {
     const { drawer } = await openDrawer([product('Milk', true)]);
 
     await userEvent.keyboard('{Escape}');
 
     expect(within(drawer).queryByRole('button', { name: /Fermer/u })).not.toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: fr.add.title })).toBeInTheDocument();
+  });
+
+  it('drops the changes on Escape on wider screens', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    const { drawer, mocks } = await openDrawer([product('Milk', true)]);
+    await userEvent.click(row(drawer, 'Milk'));
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog', { name: fr.add.title })).not.toBeInTheDocument();
+    expect(mocks.lists[0]?.products).toEqual([product('Milk', true)]);
+    await userEvent.click(screen.getByRole('button', { name: fr.list.addProducts }));
+    expect(row(await screen.findByRole('dialog'), 'Milk')).not.toBeChecked();
   });
 
   it('checks a product with a tap, and unchecks it with another', async () => {

@@ -41,8 +41,8 @@ export type AddProductsDrawerProps = {
  * checking or unchecking those it has, as the list itself does: a product is
  * unchecked while it is to buy, checked once in the cart. Changes stay local
  * until "Done" saves them all at once, which closes it; a bin deletes a product
- * for good at once. Only "Done" closes it, or dragging the drawer down, which
- * drops the changes.
+ * for good at once. Dragging the drawer down drops the changes, as do Escape and
+ * a click outside on wider screens, where it is a dialog.
  */
 export function AddProductsDrawer({ list, open, onOpenChange }: AddProductsDrawerProps) {
   const { t } = useTranslation('groceries');
@@ -52,7 +52,7 @@ export function AddProductsDrawer({ list, open, onOpenChange }: AddProductsDrawe
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent
         showCloseButton={false}
-        dismissible={false}
+        dismissibleDrawer={false}
         // Once the drawer has slid in: the keyboard would otherwise open over it.
         initialFocus={search}
         drawerClassName="h-dvh data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:max-h-none data-[vaul-drawer-direction=bottom]:rounded-none"

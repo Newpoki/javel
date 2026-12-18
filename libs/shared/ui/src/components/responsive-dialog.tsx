@@ -76,10 +76,10 @@ export type ResponsiveDialogContentProps = ComponentProps<'div'> & {
   /** Shows the dialog's close button; drawers close by dragging or tapping outside. */
   showCloseButton?: boolean;
   /**
-   * Closes on Escape or a click outside (the default). Without, only the content's own
-   * actions close it, and dragging a drawer down.
+   * Closes the drawer on Escape or a tap outside (the default). Without, only the content's
+   * own actions close it, and dragging it down. A dialog always closes both ways.
    */
-  dismissible?: boolean;
+  dismissibleDrawer?: boolean;
   /**
    * Element to focus once open: at once in a dialog, once a drawer has slid in. Focusing a
    * field while the drawer still moves opens the phone's keyboard over it.
@@ -92,11 +92,11 @@ export function ResponsiveDialogContent({
   drawerClassName,
   dialogClassName,
   showCloseButton = true,
-  dismissible = true,
+  dismissibleDrawer = true,
   initialFocus,
   ...props
 }: ResponsiveDialogContentProps) {
-  const keepOpen = dismissible
+  const keepOpen = dismissibleDrawer
     ? {}
     : {
         onEscapeKeyDown: (event: KeyboardEvent) => {
@@ -135,7 +135,6 @@ export function ResponsiveDialogContent({
     <DialogContent
       showCloseButton={showCloseButton}
       className={cn(className, dialogClassName)}
-      {...keepOpen}
       {...dialogFocus}
       {...props}
     />

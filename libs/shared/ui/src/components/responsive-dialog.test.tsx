@@ -12,12 +12,12 @@ import {
   ResponsiveDialogTitle,
 } from './responsive-dialog.tsx';
 
-function renderDialog({ dismissible = true } = {}) {
+function renderDialog({ dismissibleDrawer = true } = {}) {
   const onOpenChange = vi.fn<(open: boolean) => void>();
   const field = createRef<HTMLInputElement>();
   renderWithI18n(
     <ResponsiveDialog open onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent dismissible={dismissible} initialFocus={field}>
+      <ResponsiveDialogContent dismissibleDrawer={dismissibleDrawer} initialFocus={field}>
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>Options</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>Pick one.</ResponsiveDialogDescription>
@@ -89,11 +89,24 @@ describe('ResponsiveDialog', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it('stays open on Escape when it is not dismissible', async () => {
-    const { onOpenChange } = renderDialog({ dismissible: false });
+  it('keeps a drawer that is not dismissible open on Escape', async () => {
+    const { onOpenChange } = renderDialog({ dismissibleDrawer: false });
 
     await userEvent.keyboard('{Escape}');
 
     expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('closes a dialog on Escape or a click outside in any case', async () => {
+    stubDesktop();
+    const { onOpenChange } = renderDialog({ dismissibleDrawer: false });
+
+    await userEvent.keyboard('{Escape}');
+    expect(onOpenChange).toHaveBeenCalledTimes(1);
+
+    const overlay = document.querySelector('[data-slot="dialog-overlay"]');
+    await userEvent.click(overlay ?? document.body, { pointerEventsCheck: 0 });
+    expect(onOpenChange).toHaveBeenCalledTimes(2);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
   });
 });
