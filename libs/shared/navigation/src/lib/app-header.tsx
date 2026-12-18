@@ -11,19 +11,21 @@ import {
   PopoverTrigger,
 } from '@javel/shared-ui/components/popover';
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { AllAppsLink } from './all-apps-link.tsx';
 import { HamburgerIcon } from './hamburger-icon.tsx';
 import { noItems, useSamePath, type NavigationConfig, type NavItem } from './navigation-config.ts';
 import { SettingsLink } from './settings-link.tsx';
+import { useScrollAway } from './use-scroll-away.ts';
 
 const ACTIVE_LINK_PROPS = { 'aria-current': 'page', className: 'bg-muted' } as const;
 
 /**
- * Top bar of every page of every application. On mobile, a hamburger opens a
- * full-page menu below the bar; from `md` up, the links and the user menu sit
- * in the bar itself.
+ * Top bar of every page of every application. On mobile, it scrolls away with
+ * the page, comes back as soon as the page is scrolled up, and a hamburger opens
+ * a full-page menu below it; from `md` up, it always shows, with the links and
+ * the user menu in the bar itself.
  */
 export function AppHeader({
   app,
@@ -44,6 +46,8 @@ export function AppHeader({
       ? [...items, { to: localize('/login'), label: t('nav.login') }]
       : items;
   const [menuOpen, setMenuOpen] = useState(false);
+  const bar = useRef<HTMLElement>(null);
+  useScrollAway(bar, menuOpen);
 
   const closeMenu = () => {
     setMenuOpen(false);
@@ -52,7 +56,10 @@ export function AppHeader({
   return (
     <Popover open={menuOpen} onOpenChange={setMenuOpen}>
       <PopoverAnchor asChild>
-        <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur">
+        <header
+          ref={bar}
+          className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur max-md:translate-y-[var(--app-header-offset,0px)]"
+        >
           <div className="mx-auto flex h-14 max-w-5xl items-center gap-4 px-4 md:px-6">
             <Link to={localize('/')} className="text-lg font-semibold" onClick={closeMenu}>
               {t(`apps.${app}.name`)}
