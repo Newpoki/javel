@@ -9,8 +9,9 @@ describe('HomePage', () => {
   it('introduces the owner in French', () => {
     renderWithI18n(<HomePage />, { resources: { portfolioHome: fr } });
 
-    expect(screen.getByRole('heading', { level: 1, name: fr.heading })).toBeInTheDocument();
-    expect(screen.getByText(fr.jobTitle)).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: `${fr.heading} ${fr.jobTitle}` }),
+    ).toBeInTheDocument();
     expect(screen.getByText(fr.intro)).toBeInTheDocument();
   });
 

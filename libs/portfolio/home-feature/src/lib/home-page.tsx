@@ -7,13 +7,16 @@ export function HomePage() {
   const { t } = useTranslation('portfolioHome');
 
   return (
-    <article className="flex min-h-[60vh] flex-col items-center justify-center gap-8 text-center">
-      <header className="flex flex-col gap-3">
-        <h1 className="text-4xl font-semibold tracking-tight md:text-6xl">{t('heading')}</h1>
-        <p className="text-xl text-muted-foreground md:text-2xl">{t('jobTitle')}</p>
-      </header>
-      <p className="text-balance md:text-lg">{t('intro')}</p>
-      <Button size="lg" asChild>
+    // Fills the screen below the bar. On wide screens, the title goes past the width of the
+    // other pages.
+    <article className="flex min-h-[calc(100dvh-7rem)] flex-col items-center justify-center gap-10 text-center md:gap-14 xl:-mx-24 2xl:-mx-56">
+      <h1 className="text-5xl leading-[1.1] font-bold tracking-tight text-balance uppercase sm:text-6xl md:text-7xl xl:text-8xl 2xl:text-9xl">
+        <span className="block">{t('heading')}</span> <span className="block">{t('jobTitle')}</span>
+      </h1>
+      <p className="text-xl font-medium text-balance text-muted-foreground md:text-4xl">
+        {t('intro')}
+      </p>
+      <Button size="lg" className="h-12 px-6 text-base md:h-14 md:px-8 md:text-lg" asChild>
         {/* Served by the application from its public folder. */}
         <a href="/resume.pdf" download="resume-jason-savelli.pdf">
           <DownloadIcon aria-hidden />
