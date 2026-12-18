@@ -10,7 +10,6 @@ import {
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
 } from '@javel/shared-ui/components/responsive-dialog';
-import { Separator } from '@javel/shared-ui/components/separator';
 import { toast } from '@javel/shared-ui/components/sonner';
 import {
   CheckCheckIcon,
@@ -82,7 +81,7 @@ export function GroceryListMenu({ list, hasUnchecked, hasChecked }: GroceryListM
               <ResponsiveDialogTitle>{t('menu.title')}</ResponsiveDialogTitle>
               <ResponsiveDialogDescription>{t('menu.description')}</ResponsiveDialogDescription>
             </ResponsiveDialogHeader>
-            <section className="flex flex-col items-start p-4">
+            <section className="flex flex-col items-start gap-1 p-4">
               <Button
                 variant="ghost"
                 size="lg"
@@ -93,9 +92,6 @@ export function GroceryListMenu({ list, hasUnchecked, hasChecked }: GroceryListM
                 <PencilIcon aria-hidden />
                 {t('menu.rename')}
               </Button>
-            </section>
-            <Separator />
-            <section className="flex flex-col items-start gap-1 p-4">
               <Button
                 variant="ghost"
                 size="lg"
