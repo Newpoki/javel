@@ -206,3 +206,113 @@ describe('sharing a grocery list', () => {
     expect(second).toMatchObject({ items: [{ name: 'Weekend', role: 'guest' }], nextCursor: null });
   });
 });
+
+/** Connects a user; `received` empties what they were told since the last call. */
+async function connect(user: string) {
+  const response = await app.inject({
+    method: 'GET',
+    url: '/api/grocery-lists/events',
+    headers: { 'x-user': user },
+    payloadAsStream: true,
+  });
+  let text = '';
+  let ended = false;
+  const stream = response.stream();
+  stream.on('data', (chunk: Buffer) => {
+    text += chunk.toString();
+  });
+  stream.on('end', () => {
+    ended = true;
+  });
+  const received = async () => {
+    // Lets what was just written reach the stream.
+    await new Promise((resolve) => {
+      setTimeout(resolve, 5);
+    });
+    const events = text
+      .split('\n\n')
+      .filter((event) => event.startsWith('data: '))
+      .map((event): unknown => JSON.parse(event.slice('data: '.length)));
+    text = '';
+    return events;
+  };
+  return { response, received, hasEnded: () => ended };
+}
+
+describe('live updates', () => {
+  it('is for signed-in users', async () => {
+    const response = await app.inject({ method: 'GET', url: '/api/grocery-lists/events' });
+
+    expect(response.statusCode).toBe(401);
+  });
+
+  it('tells the people of a shared list, and nobody else, about every change', async () => {
+    await share('grace@example.com', 'unverified@example.com');
+    const [owner, guest, stranger, unverified] = await Promise.all(
+      ['ada', 'grace', 'alan', 'unverified'].map(connect),
+    );
+    const event = { groceryListId: listId };
+    const milk = await addMilk('grace');
+    const product = `/${listId}/products/${milk.id}`;
+    const changes = [
+      () => call('grace', 'PATCH', product, { checked: true }),
+      () => call('grace', 'PATCH', `/${listId}/products`, { checked: false }),
+      () => call('ada', 'PUT', product, milkDetails),
+      () => call('ada', 'DELETE', product),
+      () => call('ada', 'PATCH', `/${listId}`, { name: 'Party' }),
+      () => share('new@example.com'),
+    ];
+
+    expect(owner?.response.headers['content-type']).toBe('text/event-stream');
+    expect(await guest?.received()).toEqual([event]);
+    expect(await owner?.received()).toEqual([event]);
+    for (const change of changes) {
+      expect((await change()).statusCode).toBeLessThan(300);
+      expect(await owner?.received()).toEqual([event]);
+      expect(await guest?.received()).toEqual([event]);
+    }
+    expect(await stranger?.received()).toEqual([]);
+    expect(await unverified?.received()).toEqual([]);
+  });
+
+  it('says nothing about a list that is not shared, nor about refused changes', async () => {
+    const owner = await connect('ada');
+    await addMilk('ada');
+    expect(await owner.received()).toEqual([]);
+
+    await share('grace@example.com');
+    await owner.received();
+    await call('grace', 'PATCH', `/${listId}`, { name: 'Mine' });
+    expect(await owner.received()).toEqual([]);
+  });
+
+  it('tells those who lose access once, then nothing more', async () => {
+    const shared = (await share('grace@example.com', 'alan@example.com')).json<GroceryListDetail>();
+    const [owner, guest, other] = await Promise.all(['ada', 'grace', 'alan'].map(connect));
+    const event = { groceryListId: listId };
+
+    await call('ada', 'DELETE', `/${listId}/shares/${shared.members[0]?.id ?? ''}`);
+    expect(await guest?.received()).toEqual([event]);
+    await call('ada', 'PATCH', `/${listId}`, { name: 'Party' });
+    expect(await guest?.received()).toEqual([]);
+
+    await other?.received();
+    await owner?.received();
+    await call('alan', 'DELETE', `/${listId}/membership`);
+    expect(await owner?.received()).toEqual([event]);
+
+    await share('alan@example.com');
+    await other?.received();
+    await call('ada', 'DELETE', `/${listId}`);
+    expect(await other?.received()).toEqual([event]);
+  });
+
+  it('ends the connections when the server stops', async () => {
+    const owner = await connect('ada');
+
+    await app.close();
+    await owner.received();
+
+    expect(owner.hasEnded()).toBe(true);
+  });
+});
