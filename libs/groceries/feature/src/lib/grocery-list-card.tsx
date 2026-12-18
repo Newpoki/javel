@@ -10,7 +10,6 @@ import {
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
 } from '@javel/shared-ui/components/responsive-dialog';
-import { Separator } from '@javel/shared-ui/components/separator';
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { EllipsisVerticalIcon, PencilIcon, Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
@@ -102,7 +101,7 @@ function GroceryListCardMenu({ list }: { list: GroceryListSummary }) {
                 {t('lists.menu.description')}
               </ResponsiveDialogDescription>
             </ResponsiveDialogHeader>
-            <section className="p-2">
+            <section className="flex flex-col p-2">
               <Button
                 variant="ghost"
                 size="lg"
@@ -112,9 +111,6 @@ function GroceryListCardMenu({ list }: { list: GroceryListSummary }) {
                 <PencilIcon aria-hidden />
                 {t('lists.menu.rename')}
               </Button>
-            </section>
-            <Separator />
-            <section className="p-2">
               <Button
                 variant="ghost"
                 size="lg"
