@@ -114,5 +114,20 @@
     "deleteTitle": "Delete “{{label}}”?",
     "deleteDescription": "The product will be permanently deleted from the list.",
     "deleteFailed": "The product could not be deleted. Please try again."
+  },
+  "install": {
+    "title": "Install Groceries",
+    "description": "Add Groceries to your home screen for a better experience.",
+    "install": "Install",
+    "later": "Later",
+    "alreadyInstalled": "I already have the app",
+    "tapLabel": "Tap <strong>“{{label}}”</strong>.",
+    "tapIconLabel": "Tap <icon/> <strong>“{{label}}”</strong>.",
+    "places": {
+      "addressBar": "Tap <icon/> in the address bar.",
+      "toolbar": "Tap <icon/> (share) in the toolbar.",
+      "browserMenu": "Tap <icon/> to open the browser’s menu."
+    },
+    "signInAgain": "Then open Groceries from your home screen and sign in once again."
   }
 }

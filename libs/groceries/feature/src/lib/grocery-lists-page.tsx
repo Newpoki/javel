@@ -7,6 +7,7 @@ import { useOnVisible } from '@javel/shared-ui/hooks/use-on-visible';
 import { PlusIcon, ShoppingBasketIcon } from 'lucide-react';
 
 import { GroceryListCard, GroceryListCardSkeleton } from './grocery-list-card.tsx';
+import { InstallDrawer } from './install-drawer.tsx';
 
 /** Placeholders shown at the end of the lists while the next page loads. */
 const NEXT_PAGE_PLACEHOLDERS = ['first', 'second'] as const;
@@ -54,6 +55,7 @@ export function GroceryListsPage() {
       )}
       <div ref={endOfList} aria-hidden />
 
+      <InstallDrawer />
       <FloatingActionButton asChild>
         <Link to="/new" aria-label={t('lists.create')}>
           <PlusIcon aria-hidden />
