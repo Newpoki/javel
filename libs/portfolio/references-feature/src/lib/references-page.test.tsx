@@ -13,6 +13,17 @@ describe('ReferencesPage', () => {
     expect(screen.getByText(fr.description)).toBeInTheDocument();
   });
 
+  it('lists the people to contact with their role', () => {
+    renderWithI18n(<ReferencesPage />, { resources: { portfolioReferences: fr } });
+
+    expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual([
+      'Damien Souquieres',
+      'Michaël Haberzettel',
+      'Lorenzo Gentilli',
+    ]);
+    expect(screen.getByText(fr.roles.frontEndArchitect)).toBeInTheDocument();
+  });
+
   it('shows its title in English', () => {
     renderWithI18n(<ReferencesPage />, { resources: { portfolioReferences: en }, locale: 'en' });
 
