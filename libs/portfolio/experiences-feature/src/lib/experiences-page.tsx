@@ -1,6 +1,7 @@
 import { useExperiences } from '@javel/portfolio-data';
 import { formatDay, type Experience } from '@javel/portfolio-utils';
 import { useLocale, useTranslation } from '@javel/shared-i18n';
+import { Card, CardContent, CardHeader } from '@javel/shared-ui/components/card';
 
 import { RichText } from './rich-text.tsx';
 
@@ -18,12 +19,12 @@ export function ExperiencesPage() {
       {experiences.length === 0 ? (
         <p>{t('empty')}</p>
       ) : (
-        <ol className="mx-auto flex w-full max-w-2xl flex-col gap-12 border-l pl-6 md:pl-10">
+        <ol className="mx-auto flex w-full max-w-2xl flex-col gap-8 border-l-2 border-foreground/25 pl-6 md:pl-10">
           {experiences.map((experience) => (
             <li key={experience.id} className="relative">
               <span
                 aria-hidden
-                className="absolute top-2 -left-6 size-3 -translate-x-1/2 rounded-full bg-primary ring-4 ring-background md:-left-10"
+                className="absolute top-7 -left-[25px] size-3 -translate-x-1/2 rounded-full bg-primary ring-4 ring-background md:-left-[41px]"
               />
               <TimelineEntry experience={experience} />
             </li>
@@ -40,10 +41,10 @@ function TimelineEntry({ experience }: { experience: Experience }) {
   const { company, city, country, startedOn, endedOn, content } = experience;
 
   return (
-    <section className="flex flex-col gap-4">
-      <header className="flex flex-col gap-1">
+    <Card className="text-base shadow-sm [--card-spacing:--spacing(5)]">
+      <CardHeader>
         <h2 className="text-xl font-semibold">{company}</h2>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-foreground/80">
           <time dateTime={startedOn}>{formatDay(startedOn, locale)}</time>
           {' – '}
           {endedOn === null ? (
@@ -52,11 +53,13 @@ function TimelineEntry({ experience }: { experience: Experience }) {
             <time dateTime={endedOn}>{formatDay(endedOn, locale)}</time>
           )}
         </p>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-foreground/80">
           {city}, {country}
         </p>
-      </header>
-      <RichText document={content[locale]} />
-    </section>
+      </CardHeader>
+      <CardContent>
+        <RichText document={content[locale]} />
+      </CardContent>
+    </Card>
   );
 }
