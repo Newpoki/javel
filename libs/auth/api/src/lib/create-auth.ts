@@ -61,7 +61,11 @@ export function createAuth(options: CreateAuthOptions) {
         }),
     plugins: [
       customSession(async ({ user, session }) => ({
-        user: { ...user, isAdmin: admins.has(user.email.toLowerCase()) },
+        user: {
+          ...user,
+          // An unverified address proves nothing about who signed in.
+          isAdmin: user.emailVerified && admins.has(user.email.toLowerCase()),
+        },
         session,
       })),
     ],

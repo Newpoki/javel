@@ -1,7 +1,105 @@
 {
   "title": "Administration",
   "description": "Gérer le contenu du portfolio.",
-  "intro": "Contenu à venir.",
+  "actions": {
+    "add": "Ajouter",
+    "edit": "Modifier {{name}}",
+    "delete": "Supprimer {{name}}",
+    "save": "Enregistrer",
+    "back": "Retour"
+  },
+  "delete": {
+    "title": "Supprimer « {{name}} » ?",
+    "description": "Cette action est définitive.",
+    "cancel": "Annuler",
+    "confirm": "Supprimer",
+    "deleted": "Suppression effectuée.",
+    "failed": "La suppression a échoué. Réessayez."
+  },
+  "form": {
+    "saved": "Modifications enregistrées.",
+    "failed": "L’enregistrement a échoué. Réessayez.",
+    "invalid": "Certains champs sont à corriger.",
+    "errors": {
+      "required": "Ce champ est obligatoire.",
+      "tooLong": "Ce texte est trop long.",
+      "slug": "Uniquement des minuscules, des chiffres et des tirets.",
+      "slugTaken": "Un autre projet utilise déjà cette adresse.",
+      "url": "Entrez une adresse complète, en https://.",
+      "endBeforeStart": "La fin doit suivre le début."
+    }
+  },
+  "image": {
+    "drop": "Déposez une image ici, ou cliquez pour en choisir une",
+    "replace": "Déposez une autre image ici, ou cliquez pour la remplacer",
+    "hint": "PNG, JPEG ou WebP, 5 Mo au maximum.",
+    "uploading": "Envoi en cours…",
+    "preview": "Aperçu de l’image",
+    "invalidType": "Choisissez une image PNG, JPEG ou WebP.",
+    "tooBig": "Cette image dépasse 5 Mo.",
+    "failed": "L’envoi a échoué. Réessayez."
+  },
+  "projects": {
+    "title": "Projets",
+    "description": "Créer, modifier ou supprimer un projet.",
+    "empty": "Aucun projet pour l’instant.",
+    "favorite": "Projet favori",
+    "new": "Nouveau projet",
+    "edit": "Modifier le projet",
+    "fields": {
+      "name": "Nom",
+      "slug": "Adresse",
+      "slugHint": "La fin de l’adresse de la page, par exemple « mon-projet ».",
+      "shortDescriptionFr": "Description courte (français)",
+      "shortDescriptionEn": "Description courte (anglais)",
+      "descriptionFr": "Description (français)",
+      "descriptionEn": "Description (anglais)",
+      "image": "Illustration",
+      "illustrationAlt": "Description de l’illustration",
+      "illustrationAltHint": "Lue aux personnes qui ne voient pas l’image.",
+      "deployedOn": "Date de livraison",
+      "websiteUrl": "Adresse du site (facultatif)",
+      "githubUrl": "Adresse du code sur GitHub (facultatif)",
+      "isFavorite": "Projet favori, affiché en premier",
+      "framework": "Framework",
+      "bundler": "Bundler",
+      "userInterface": "Interface utilisateur",
+      "stateManagement": "Gestion d’état"
+    }
+  },
+  "editor": {
+    "bold": "Gras",
+    "italic": "Italique",
+    "strike": "Barré",
+    "bulletList": "Liste à puces",
+    "orderedList": "Liste numérotée",
+    "link": "Lien",
+    "linkAddress": "Adresse du lien",
+    "linkApply": "Appliquer",
+    "linkRemove": "Retirer le lien",
+    "linkInvalid": "Entrez une adresse en https:// ou mailto:.",
+    "toolbar": "Mise en forme : {{label}}",
+    "preview": "Aperçu",
+    "edit": "Modifier le texte"
+  },
+  "experiences": {
+    "title": "Expériences",
+    "description": "Créer, modifier ou supprimer une expérience.",
+    "empty": "Aucune expérience pour l’instant.",
+    "today": "Aujourd’hui",
+    "new": "Nouvelle expérience",
+    "edit": "Modifier l’expérience",
+    "fields": {
+      "company": "Entreprise",
+      "city": "Ville",
+      "country": "Pays",
+      "startedOn": "Date de début",
+      "endedOn": "Date de fin",
+      "endedOnHint": "Vide si vous y travaillez toujours.",
+      "contentFr": "Description (français)",
+      "contentEn": "Description (anglais)"
+    }
+  },
   "forbidden": {
     "title": "Accès refusé",
     "description": "Cette page est réservée au propriétaire du portfolio.",

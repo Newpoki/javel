@@ -1,4 +1,6 @@
 import { mockAdminSession, mockSession } from '@javel/auth-data/mocks';
+import { createPortfolioMocks } from '@javel/portfolio-data/mocks';
+import { testExperience, testProject } from '@javel/portfolio-utils/testing';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { act, screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
@@ -7,7 +9,25 @@ import { createRoot, type Root } from 'react-dom/client';
 
 import { getRouter } from './router.tsx';
 
-const server = setupServer(http.get('/api/auth/get-session', () => HttpResponse.json(null)));
+const mocks = createPortfolioMocks({
+  projects: [testProject()],
+  experiences: [testExperience()],
+});
+const server = setupServer(
+  http.get('/api/auth/get-session', () => HttpResponse.json(null)),
+  ...mocks.handlers,
+);
+
+/** Every page of the admin panel, with its title. */
+const ADMIN_PAGES = [
+  ['/admin', 'Administration'],
+  ['/admin/projects', 'Projets'],
+  ['/admin/projects/new', 'Nouveau projet'],
+  ['/admin/projects/project-1', 'Modifier le projet'],
+  ['/admin/experiences', 'Expériences'],
+  ['/admin/experiences/new', 'Nouvelle expérience'],
+  ['/admin/experiences/experience-1', 'Modifier l’expérience'],
+] as const;
 
 beforeAll(() => {
   server.listen({ onUnhandledFrame: 'error' });
@@ -19,6 +39,7 @@ afterEach(() => {
     root?.unmount();
   });
   server.resetHandlers();
+  mocks.adminCalls.length = 0;
 });
 afterAll(() => {
   server.close();
@@ -40,7 +61,7 @@ function signInAs(session: typeof mockSession | typeof mockAdminSession) {
 }
 
 describe('Portfolio application', () => {
-  it('shows the pages to visitors, without offering to sign in', async () => {
+  it('shows the pages to visitors, offering to sign in', async () => {
     await renderAppAt('/projects');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Projets' })).toBeInTheDocument();
@@ -48,7 +69,11 @@ describe('Portfolio application', () => {
       'href',
       '/experiences',
     );
-    expect(screen.queryByRole('link', { name: 'Se connecter' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Se connecter' })).toHaveAttribute(
+      'href',
+      '/login',
+    );
+    expect(screen.queryByRole('link', { name: 'Administration' })).not.toBeInTheDocument();
   });
 
   it('keeps the language of the page in the links', async () => {
@@ -56,34 +81,39 @@ describe('Portfolio application', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Projects' })).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'About' })[0]).toHaveAttribute('href', '/en/about');
+    expect(await screen.findByRole('link', { name: 'Sign in' })).toHaveAttribute(
+      'href',
+      '/en/login',
+    );
     expect(screen.getByRole('link', { name: 'Portfolio' })).toHaveAttribute('href', '/en');
   });
 
-  it('sends visitors of the admin panel to the login page', async () => {
-    const router = await renderAppAt('/admin');
+  it.each(ADMIN_PAGES)('sends visitors of %s to the login page', async (path) => {
+    const router = await renderAppAt(path);
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Connexion' })).toBeInTheDocument();
-    expect(router.state.location.search).toEqual({ redirect: '/admin' });
+    expect(router.state.location.search).toEqual({ redirect: path });
+    expect(mocks.adminCalls).toEqual([]);
   });
 
-  it('tells signed-in users who are not the owner that the panel is reserved', async () => {
+  it.each(ADMIN_PAGES)('turns signed-in users who are not the owner away from %s', async (path) => {
     signInAs(mockSession);
 
-    await renderAppAt('/admin');
+    await renderAppAt(path);
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Accès refusé' }),
     ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Administration' })).not.toBeInTheDocument();
+    expect(mocks.adminCalls).toEqual([]);
   });
 
-  it('opens the admin panel to the owner, and links to it', async () => {
+  it.each(ADMIN_PAGES)('opens %s to the owner, and links to the panel', async (path, title) => {
     signInAs(mockAdminSession);
 
-    await renderAppAt('/admin');
+    await renderAppAt(path);
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Administration' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'Administration' })[0]).toHaveAttribute(
       'href',
       '/admin',

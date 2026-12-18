@@ -54,6 +54,10 @@ services:
     environment:
       HOST: 0.0.0.0
       PORT: 3000
+      UPLOADS_DIR: /data/uploads
+    volumes:
+      # The images of the portfolio's projects, kept across deploys.
+      - uploads:/data/uploads
     depends_on:
       postgres:
         condition: service_healthy
@@ -61,6 +65,9 @@ services:
   portfolio:
     image: ghcr.io/newpoki/javel-portfolio:${PORTFOLIO_TAG:-latest}
     <<: *restart
+    environment:
+      # Where the server rendering the pages reads the projects and experiences.
+      API_ORIGIN: http://api:3000
     # --dir: without it, srvx looks for --static from the entry's folder (dist/server).
     command:
       - node_modules/.bin/srvx
@@ -91,3 +98,4 @@ volumes:
   caddy-data:
   caddy-config:
   postgres-data:
+  uploads:

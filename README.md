@@ -6,7 +6,7 @@ one design system and one navigation. It is an [Nx](https://nx.dev) monorepo: th
 
 | App          | Development             | Production                   | Access                         | Rendering            |
 | ------------ | ----------------------- | ---------------------------- | ------------------------------ | -------------------- |
-| `hub`        | <http://localhost:4200> | `jasonsavelli.fr`            | signed in                      | Vite SPA             |
+| `hub`        | <http://localhost:4200> | `jasonsavelli.fr`            | public                         | Vite SPA             |
 | `groceries`  | <http://localhost:4201> | `groceries.jasonsavelli.fr`  | signed in                      | Vite SPA             |
 | `portfolio`  | <http://localhost:4202> | `portfolio.jasonsavelli.fr`  | public, `/admin` for the owner | TanStack Start (SSR) |
 | `accountant` | <http://localhost:4203> | `accountant.jasonsavelli.fr` | signed in                      | Vite SPA             |
@@ -100,7 +100,10 @@ libs/
   groceries/api/             Grocery list routes and their Prisma repository
   portfolio/*-feature/       One package per portfolio page: home, projects, experiences,
                              about, references, admin
-  portfolio/utils/           Localized paths and SEO tags (head, JSON-LD, sitemap, robots)
+  portfolio/data/            Project and experience queries and mutations, MSW mocks
+  portfolio/utils/           Localized paths, SEO tags (head, JSON-LD, sitemap, robots), API
+                             contract (zod schemas, rich text)
+  portfolio/api/             Project, experience and image routes, Prisma repository, image storage
   accountant/feature/        Accountant page (only its title for now)
   settings/feature/          Settings page: language and theme
 ```
@@ -144,9 +147,9 @@ Each SPA declares its routes, without components, in its router library
 tree and re-exports the TanStack Router API, so `<Link to="…">` is type-checked in the app's
 feature libraries. Shared libraries import the same API from `@javel/shared-router` and link with
 plain paths every app defines (`/`, `/login`, `/settings`). Importing `@tanstack/react-router`
-anywhere else is a lint error. Every app has a `/login` and a `/settings` page; its other pages
-sit under the `_authenticated` layout, whose `requireSession` guard sends visitors to
-`/login?redirect=…`.
+anywhere else is a lint error. Every app has a `/login` and a `/settings` page. The pages
+requiring a signed-in user sit under the `_authenticated` layout, whose `requireSession` guard
+sends visitors to `/login?redirect=…`; the hub has none, so that visitors see the apps first.
 
 `apps/<app>/src/app/route-components.ts` maps each route to its page and to the skeleton shown
 while it loads; the map is typed, so a route without a page or a skeleton does not compile. Pages
@@ -163,6 +166,30 @@ attaches the pages from its packages there. Every page sits under an optional la
 server with their `head()` (title, description, canonical URL, `hreflang` alternates, Open Graph,
 and a schema.org `Person` on the home page); `/login` and `/admin` render in the browser only
 (`ssr: false`) and are not indexed. `/sitemap.xml` and `/robots.txt` are server routes.
+
+### Content of the portfolio
+
+The home, about and references pages are written in the `src/i18n/{fr,en}.json` of their
+packages. Projects and experiences live in PostgreSQL and are edited at `/admin`, without a
+deployment. The server rendering the pages reads them from the API at `API_ORIGIN`
+(`http://localhost:3000` by default).
+
+The admin panel is for the users whose verified email is in `ADMIN_EMAILS` only:
+
+- **API**: every route under `/api/portfolio/admin` sits behind one hook, which answers 401 to
+  visitors and 403 to other users. Add admin routes to that plugin
+  (`libs/portfolio/api/src/lib/admin-routes.ts`) and they are covered.
+- **Pages**: every page under `/admin` sits below a route guarded by `requireAdmin`, which runs
+  before they load anything.
+- **Link**: the navigation shows it to them alone.
+
+Images are files in `UPLOADS_DIR` (`uploads/` locally, a Docker volume in production); the
+database holds their name, type and size. Replacing an image or deleting its project deletes the
+file; images uploaded but never saved go after a day, at the next upload.
+
+To copy the content of the previous portfolio into the database of `.env`, start it on port 3000
+with the Javel API stopped, then run `pnpm nx run portfolio-api:import-legacy` (`--url=…` for
+another address). It can run again: what is already there is left alone.
 
 ### Loading states
 
@@ -285,6 +312,8 @@ Run from `/opt/javel` on the server, as `deploy`:
 | Back up the database  | `docker compose exec -T postgres pg_dump -U javel javel \| gzip > backup.sql.gz` |
 | Restore a backup      | `gunzip -c backup.sql.gz \| docker compose exec -T postgres psql -U javel javel` |
 | Open a database shell | `docker compose exec postgres psql -U javel javel`                               |
+| Back up the images    | `docker compose exec -T api tar -C /data/uploads -czf - . > uploads.tar.gz`      |
+| Restore the images    | `docker compose exec -T api tar -C /data/uploads -xzf - < uploads.tar.gz`        |
 
 A rollback lasts until the next deploy, which brings every service back to `latest`. Security
 updates of the system are installed automatically.

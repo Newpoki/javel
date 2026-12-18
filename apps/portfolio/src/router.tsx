@@ -15,10 +15,14 @@ import {
   type CreateAppRouterOptions,
   type RouterContext,
 } from '@javel/shared-router';
+import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query';
 import type { ReactNode } from 'react';
 
+import { setApiOrigin } from './api-origin.ts';
 import { routeTree } from './route-tree.gen.ts';
 import { SHELL_NAMESPACES, translations } from './translations.ts';
+
+setApiOrigin();
 
 /** Dependencies of the portfolio's routes: its i18n instance on top of the usual ones. */
 export type PortfolioContext = RouterContext & {
@@ -66,5 +70,7 @@ export async function getRouter(options: CreateAppRouterOptions = {}) {
     defaultErrorComponent: PageError,
     defaultNotFoundComponent: PageNotFound,
   });
+  // Hands the browser the data the server rendered the page with.
+  setupRouterSsrQueryIntegration({ router, queryClient, wrapQueryClient: false });
   return router;
 }

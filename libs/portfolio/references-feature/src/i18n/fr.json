@@ -1,5 +1,12 @@
 {
   "title": "Références",
-  "description": "Ce que disent de mon travail les personnes avec qui j’ai collaboré.",
-  "intro": "Contenu à venir."
+  "description": "Des personnes avec qui j’ai travaillé et qui peuvent en dire plus sur moi.",
+  "intro": "Je vous ai dit qui je suis, mais il est parfois intéressant de laisser d’autres personnes parler pour nous. Voici une liste de personnes avec qui j’ai travaillé et qui seraient ravies de vous dire comment c’était de travailler avec moi.",
+  "privacy": "Je ne partage pas leurs coordonnées ici pour des raisons de confidentialité, mais n’hésitez pas à me les demander et je serai ravi de vous les transmettre.",
+  "listTitle": "Les personnes à contacter",
+  "roles": {
+    "directorOfEngineering": "Director of engineering",
+    "frontEndArchitect": "Architecte front-end",
+    "productManager": "Product manager"
+  }
 }

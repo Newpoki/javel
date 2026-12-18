@@ -34,11 +34,35 @@ function signIn() {
 }
 
 describe('Hub application', () => {
-  it('sends visitors to the login page', async () => {
+  it('lists the applications to visitors, offering to sign in', async () => {
     await renderAppAt('/');
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Connexion' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Se connecter avec Google' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Mes applications' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Portfolio' })).toHaveAttribute(
+      'href',
+      'http://localhost:4202',
+    );
+
+    await userEvent.click(await screen.findByRole('link', { name: 'Se connecter' }));
+
+    expect(
+      await screen.findByRole('button', { name: 'Se connecter avec Google' }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps users on the applications once signed out', async () => {
+    signIn();
+    server.use(http.post('/api/auth/sign-out', () => HttpResponse.json({ success: true })));
+    await renderAppAt('/');
+
+    await userEvent.click(await screen.findByRole('button', { name: /Ada Lovelace/u }));
+    server.use(http.get('/api/auth/get-session', () => HttpResponse.json(null)));
+    await userEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
+
+    expect(await screen.findByRole('link', { name: 'Se connecter' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Mes applications' })).toBeInTheDocument();
   });
 
   it('lists the applications to signed-in users', async () => {

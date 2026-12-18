@@ -8,6 +8,7 @@
     "@fastify/helmet": "^13.2.1",
     "@javel/auth-api": "workspace:*",
     "@javel/groceries-api": "workspace:*",
+    "@javel/portfolio-api": "workspace:*",
     "@javel/shared-db": "workspace:*",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",

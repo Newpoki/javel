@@ -11,8 +11,13 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
+    "@javel/portfolio-data": "workspace:*",
+    "@javel/portfolio-utils": "workspace:*",
+    "@javel/shared-data": "workspace:*",
     "@javel/shared-i18n": "workspace:*",
+    "@javel/shared-router": "workspace:*",
     "@javel/shared-ui": "workspace:*",
+    "lucide-react": "^1.93.0",
     "react": "^19.3.1"
   },
   "nx": {

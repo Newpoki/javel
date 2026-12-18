@@ -14,6 +14,7 @@ describe('parseEnv', () => {
       WEB_ORIGIN_PORTFOLIO: 'http://localhost:4202',
       WEB_ORIGIN_ACCOUNTANT: 'http://localhost:4203',
       ADMIN_EMAILS: [],
+      UPLOADS_DIR: 'uploads',
       BETTER_AUTH_URL: 'http://localhost:4200',
     });
     expect(parseEnv(required).AUTH_COOKIE_DOMAIN).toBeUndefined();

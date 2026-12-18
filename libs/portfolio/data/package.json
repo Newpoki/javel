@@ -1,0 +1,25 @@
+{
+  "name": "@javel/portfolio-data",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./mocks": "./src/mocks/handlers.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@javel/portfolio-utils": "workspace:*",
+    "@javel/shared-data": "workspace:*",
+    "@tanstack/react-query": "^5.108.7",
+    "msw": "^3.0.11",
+    "zod": "^4.6.7"
+  },
+  "nx": {
+    "name": "portfolio-data",
+    "tags": [
+      "type:data",
+      "platform:web"
+    ]
+  }
+}

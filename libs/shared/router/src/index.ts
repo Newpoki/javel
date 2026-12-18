@@ -23,7 +23,9 @@ export {
 
 export { createAppRouter, type CreateAppRouterOptions } from './create-app-router.ts';
 export {
+  ForbiddenError,
   redirectSignedIn,
+  requireAdmin,
   requireSession,
   validateLoginSearch,
   type LoginSearch,

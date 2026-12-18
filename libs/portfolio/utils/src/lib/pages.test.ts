@@ -12,6 +12,7 @@ describe('localizedPath', () => {
     ['fr', 'projects', '/projects'],
     ['en', 'home', '/en'],
     ['en', 'about', '/en/about'],
+    ['en', { project: 'engine' }, '/en/projects/engine'],
   ] as const)('gives the %s path of %s', (locale, page, path) => {
     expect(localizedPath(locale, page)).toBe(path);
   });

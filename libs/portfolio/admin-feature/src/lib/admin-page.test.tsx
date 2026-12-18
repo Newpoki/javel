@@ -10,13 +10,27 @@ import { AdminForbidden } from './admin-forbidden.tsx';
 import { AdminPage } from './admin-page.tsx';
 
 describe('AdminPage', () => {
-  it('shows its title in French and in English', () => {
-    const { unmount } = renderWithI18n(<AdminPage />, { resources: { portfolioAdmin: fr } });
-    expect(screen.getByRole('heading', { level: 1, name: fr.title })).toBeInTheDocument();
-    unmount();
+  it.each([
+    ['fr', fr, '/admin/projects'],
+    ['en', en, '/en/admin/projects'],
+  ] as const)('links to what can be edited (%s)', async (locale, translations, path) => {
+    const router = createTestRouter({
+      context: { queryClient: createQueryClient() },
+      root: AdminPage,
+    });
 
-    renderWithI18n(<AdminPage />, { resources: { portfolioAdmin: en }, locale: 'en' });
-    expect(screen.getByRole('heading', { level: 1, name: en.title })).toBeInTheDocument();
+    renderWithI18n(<RouterProvider router={router} />, {
+      resources: { portfolioAdmin: translations },
+      locale,
+    });
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: translations.title }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: translations.projects.title })).toHaveAttribute(
+      'href',
+      path,
+    );
   });
 });
 

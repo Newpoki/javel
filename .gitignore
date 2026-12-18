@@ -35,6 +35,9 @@ pnpm-debug.log*
 # Generated Prisma client
 libs/shared/db/src/generated/
 
+# Images uploaded in development (UPLOADS_DIR)
+/uploads/
+
 # Editors
 .idea/
 .vscode/*

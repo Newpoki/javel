@@ -25,10 +25,10 @@ async function serve(options: Partial<CreateAuthOptions> = {}) {
 }
 
 /** Signs `email` in directly in the database; returns the session cookie. */
-async function sessionCookieOf(email: string) {
+async function sessionCookieOf(email: string, emailVerified = true) {
   const context = await auth.$context;
   const user = await context.internalAdapter.createUser(
-    { email, name: email, emailVerified: true },
+    { email, name: email, emailVerified },
     { method: 'admin' },
   );
   const session = await context.internalAdapter.createSession(user.id, false);
@@ -36,11 +36,11 @@ async function sessionCookieOf(email: string) {
   return `${context.authCookies.sessionToken.name}=${signed}`;
 }
 
-async function userOf(email: string) {
+async function userOf(email: string, emailVerified = true) {
   const response = await app.inject({
     method: 'GET',
     url: '/api/auth/get-session',
-    headers: { cookie: await sessionCookieOf(email) },
+    headers: { cookie: await sessionCookieOf(email, emailVerified) },
   });
   return response.json<{ user: { email: string; isAdmin: boolean } }>().user;
 }
@@ -84,6 +84,10 @@ describe('auth routes', () => {
   it('tells whether the signed-in user is an admin', async () => {
     expect(await userOf('ada@example.com')).toMatchObject({ isAdmin: true });
     expect(await userOf('grace@example.com')).toMatchObject({ isAdmin: false });
+  });
+
+  it('does not trust an unverified email', async () => {
+    expect(await userOf('ada@example.com', false)).toMatchObject({ isAdmin: false });
   });
 
   it('shares its cookies with the subdomains of the cookie domain', async () => {

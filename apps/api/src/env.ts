@@ -39,6 +39,8 @@ const envSchema = z.object({
   /** Emails of the users allowed into the admin areas. */
   ADMIN_EMAILS: commaSeparated.pipe(z.array(z.email())).default([]),
   DATABASE_URL: z.url(),
+  /** Folder of the uploaded images; a relative path starts at the root of the workspace. */
+  UPLOADS_DIR: z.string().min(1).default('uploads'),
   /** Secret signing session cookies; generate one with `openssl rand -base64 32`. */
   BETTER_AUTH_SECRET: z.string().min(32),
   /**

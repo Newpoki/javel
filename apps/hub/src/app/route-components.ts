@@ -8,18 +8,12 @@ import {
 } from '@javel/hub-router';
 import { SettingsPageSkeleton } from '@javel/settings-feature/skeletons';
 import type { Namespaces } from '@javel/shared-i18n';
-import {
-  AuthenticatedLayout,
-  createRootLayout,
-  PageError,
-  PageNotFound,
-  PublicLayout,
-} from '@javel/shared-navigation';
+import { createRootLayout, PageError, PageNotFound, PublicLayout } from '@javel/shared-navigation';
 
 /** Loads the translations of a namespace for the current locale. */
 export type LoadNamespace = (namespace: keyof Namespaces) => Promise<unknown>;
 
-type LayoutId = '__root__' | '/_public' | '/_authenticated';
+type LayoutId = '__root__' | '/_public';
 type PageId = Exclude<RouterIds, LayoutId>;
 
 /** A page and the placeholder shown while it loads. */
@@ -30,9 +24,9 @@ type PageView = {
 
 const layouts = {
   // The hub lists the applications itself: no links, nor a link back to it.
-  __root__: createRootLayout({ app: 'hub', showAllApps: false }),
+  // It is public: signing out leads back to the list.
+  __root__: createRootLayout({ app: 'hub', showAllApps: false, signOutTo: '/' }),
   '/_public': PublicLayout,
-  '/_authenticated': AuthenticatedLayout,
 } satisfies Record<LayoutId, RouteComponent>;
 
 /**
@@ -67,7 +61,7 @@ function createPages(loadNamespace: LoadNamespace): Record<PageId, PageView> {
       ),
       pendingComponent: SettingsPageSkeleton,
     },
-    '/_authenticated/': {
+    '/_public/': {
       component: lazyRouteComponent(
         withTranslations('hub', () => import('@javel/hub-feature')),
         'AppsPage',

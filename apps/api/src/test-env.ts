@@ -1,5 +1,9 @@
 import { createAuth } from '@javel/auth-api';
 import { createInMemoryGroceryRepository } from '@javel/groceries-api';
+import {
+  createInMemoryImageStorage,
+  createInMemoryPortfolioRepository,
+} from '@javel/portfolio-api';
 import { memoryAdapter } from 'better-auth/adapters/memory';
 
 import type { AppDependencies } from './app.ts';
@@ -26,5 +30,11 @@ export function createTestDependencies(): AppDependencies {
     adminEmails: env.ADMIN_EMAILS,
     google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET },
   });
-  return { env, auth, groceryRepository: createInMemoryGroceryRepository() };
+  return {
+    env,
+    auth,
+    groceryRepository: createInMemoryGroceryRepository(),
+    portfolioRepository: createInMemoryPortfolioRepository(),
+    portfolioImages: createInMemoryImageStorage(),
+  };
 }

@@ -4,7 +4,7 @@
     "rootDir": "src",
     "outDir": "out-tsc/app",
     "tsBuildInfoFile": "out-tsc/app/tsconfig.app.tsbuildinfo",
-    "types": ["vite/client"]
+    "types": ["vite/client", "node"]
   },
   "include": ["src/**/*.ts", "src/**/*.tsx"],
   "exclude": ["src/test-setup.ts", "src/**/*.test.ts", "src/**/*.test.tsx"],
@@ -44,6 +44,9 @@
     },
     {
       "path": "../../libs/portfolio/experiences-feature/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/portfolio/data/tsconfig.lib.json"
     },
     {
       "path": "../../libs/portfolio/admin-feature/tsconfig.lib.json"

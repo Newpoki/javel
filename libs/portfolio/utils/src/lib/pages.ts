@@ -10,6 +10,9 @@ export const PORTFOLIO_PAGES = ['home', 'projects', 'experiences', 'about', 'ref
 
 export type PortfolioPage = (typeof PORTFOLIO_PAGES)[number];
 
+/** A public page, or the page of the project with that slug. */
+export type PublicPage = PortfolioPage | { project: string };
+
 /** Path of a page, without the locale prefix. */
 const PAGE_PATHS: Record<PortfolioPage, string> = {
   home: '/',
@@ -24,8 +27,11 @@ export function isPortfolioLocale(value: unknown): value is PortfolioLocale {
 }
 
 /** Path of a page in a locale, e.g. `/projects` in French and `/en/projects` in English. */
-export function localizedPath(locale: PortfolioLocale, page: PortfolioPage): string {
-  const path = PAGE_PATHS[page];
+export function localizedPath(locale: PortfolioLocale, page: PublicPage): string {
+  const path =
+    typeof page === 'string'
+      ? PAGE_PATHS[page]
+      : `${PAGE_PATHS.projects}/${encodeURIComponent(page.project)}`;
   if (locale === DEFAULT_PORTFOLIO_LOCALE) {
     return path;
   }
@@ -33,11 +39,7 @@ export function localizedPath(locale: PortfolioLocale, page: PortfolioPage): str
 }
 
 /** Absolute URL of a page in a locale. */
-export function localizedUrl(
-  siteUrl: string,
-  locale: PortfolioLocale,
-  page: PortfolioPage,
-): string {
+export function localizedUrl(siteUrl: string, locale: PortfolioLocale, page: PublicPage): string {
   return `${siteUrl.replace(/\/+$/u, '')}${localizedPath(locale, page)}`;
 }
 

@@ -28,7 +28,6 @@ const ACTIVE_LINK_PROPS = { 'aria-current': 'page', className: 'bg-muted' } as c
 export function AppHeader({
   app,
   useItems = noItems,
-  showSignIn = true,
   showAllApps = true,
   signOutTo = '/login',
   useLocalizePath = useSamePath,
@@ -41,7 +40,7 @@ export function AppHeader({
   // The application's links never wait for the session (public pages render
   // them on the server); only the sign-in link does.
   const navItems: readonly NavItem[] =
-    !isPending && session === null && showSignIn
+    !isPending && session === null
       ? [...items, { to: localize('/login'), label: t('nav.login') }]
       : items;
   const [menuOpen, setMenuOpen] = useState(false);
@@ -73,7 +72,11 @@ export function AppHeader({
               {isPending ? (
                 <UserIdentitySkeleton className="px-2 py-1" />
               ) : session === null ? (
-                <SettingsLink to={localize('/settings')} />
+                <>
+                  {/* Only its icon until the bar has room for every label. */}
+                  {showAllApps && <AllAppsLink className="max-lg:[&>span]:sr-only" />}
+                  <SettingsLink to={localize('/settings')} />
+                </>
               ) : (
                 <UserMenu user={session.user} signOutTo={localize(signOutTo)}>
                   {showAllApps && <AllAppsLink />}
@@ -121,9 +124,7 @@ export function AppHeader({
           </nav>
 
           <div className="mt-auto flex flex-col gap-4 border-t pt-4">
-            {showAllApps && session !== null && (
-              <AllAppsLink className="-mx-2 self-start" onClick={closeMenu} />
-            )}
+            {showAllApps && <AllAppsLink className="-mx-2 self-start" onClick={closeMenu} />}
             <SettingsLink
               to={localize('/settings')}
               className="-mx-2 self-start"

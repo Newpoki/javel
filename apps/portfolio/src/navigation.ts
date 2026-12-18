@@ -30,14 +30,10 @@ function useNavItems(session: Session): readonly NavItem[] {
     : pages;
 }
 
-/**
- * The portfolio is public: visitors are not offered to sign in (the owner
- * goes to /login), nor sent to the login page once signed out.
- */
+/** The portfolio is public: signing out leads to the home page, not to the login page. */
 export const portfolioNavigation: NavigationConfig = {
   app: 'portfolio',
   useItems: useNavItems,
-  showSignIn: false,
   signOutTo: '/',
   useLocalizePath,
 };

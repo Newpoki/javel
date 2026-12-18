@@ -3,13 +3,15 @@ import { resolve } from 'node:path';
 
 import { createAuth, prismaDatabase } from '@javel/auth-api';
 import { createPrismaGroceryRepository } from '@javel/groceries-api';
+import { createDiskImageStorage, createPrismaPortfolioRepository } from '@javel/portfolio-api';
 import { createPrismaClient } from '@javel/shared-db';
 
 import { buildApp } from './app.ts';
 import { parseEnv, webOrigins } from './env.ts';
 
 // The workspace shares a single .env file (see .env.example at the root).
-const envFile = resolve(import.meta.dirname, '../../../.env');
+const workspaceRoot = resolve(import.meta.dirname, '../../..');
+const envFile = resolve(workspaceRoot, '.env');
 if (existsSync(envFile)) {
   process.loadEnvFile(envFile);
 }
@@ -30,6 +32,8 @@ const app = await buildApp({
   env,
   auth,
   groceryRepository: createPrismaGroceryRepository(prisma),
+  portfolioRepository: createPrismaPortfolioRepository(prisma),
+  portfolioImages: createDiskImageStorage(resolve(workspaceRoot, env.UPLOADS_DIR)),
 });
 app.addHook('onClose', async () => {
   await prisma.$disconnect();
