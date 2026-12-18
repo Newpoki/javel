@@ -11,8 +11,12 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
+    "@javel/portfolio-data": "workspace:*",
+    "@javel/portfolio-utils": "workspace:*",
+    "@javel/shared-data": "workspace:*",
     "@javel/shared-i18n": "workspace:*",
     "@javel/shared-ui": "workspace:*",
+    "cn": "^0.5.2",
     "react": "^19.3.1"
   },
   "nx": {

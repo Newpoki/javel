@@ -1,5 +1,6 @@
 {
   "title": "Expériences",
   "description": "Mon parcours professionnel et mes missions.",
-  "intro": "Contenu à venir."
+  "empty": "Aucune expérience pour l’instant.",
+  "today": "Aujourd’hui"
 }

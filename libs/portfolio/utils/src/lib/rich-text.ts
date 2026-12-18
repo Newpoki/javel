@@ -36,6 +36,16 @@ const richTextMarkSchema = z
   })
   .refine((mark) => mark.type !== 'link' || mark.attrs?.href !== undefined);
 
+// Written out: inferred from its schema, a recursive type gets lost in the declaration files.
+export type RichTextNode = {
+  type: (typeof RICH_TEXT_NODES)[number];
+  text?: string | undefined;
+  attrs?: { level?: number | undefined; start?: number | undefined } | undefined;
+  marks?: z.infer<typeof richTextMarkSchema>[] | undefined;
+  content?: RichTextNode[] | undefined;
+};
+export type RichTextDocument = RichTextNode & { type: 'doc' };
+
 const richTextNodeSchema = z.object({
   type: z.enum(RICH_TEXT_NODES),
   text: z.string().optional(),
@@ -46,15 +56,12 @@ const richTextNodeSchema = z.object({
     })
     .optional(),
   marks: z.array(richTextMarkSchema).optional(),
-  get content() {
+  get content(): z.ZodOptional<z.ZodArray<z.ZodType<RichTextNode, RichTextNode>>> {
     return z.array(richTextNodeSchema).optional();
   },
 });
 
 export const richTextSchema = richTextNodeSchema.extend({ type: z.literal('doc') });
-
-export type RichTextNode = z.infer<typeof richTextNodeSchema>;
-export type RichTextDocument = z.infer<typeof richTextSchema>;
 
 /** The text of a rich text without its formatting, its blocks separated by spaces. */
 export function richTextToPlainText(node: RichTextNode): string {

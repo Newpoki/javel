@@ -1,12 +1,16 @@
 // @vitest-environment node
 import { createPortfolioMocks } from '@javel/portfolio-data/mocks';
-import { testProject } from '@javel/portfolio-utils/testing';
+import { testExperience, testProject } from '@javel/portfolio-utils/testing';
 import { createRequestHandler, defaultRenderHandler } from '@tanstack/react-router/ssr/server';
 import { setupServer } from 'msw/node';
 
 import { getRouter } from './router.tsx';
 
-const server = setupServer(...createPortfolioMocks({ projects: [testProject()] }).handlers);
+const mocks = createPortfolioMocks({
+  projects: [testProject()],
+  experiences: [testExperience()],
+});
+const server = setupServer(...mocks.handlers);
 
 beforeAll(() => {
   server.listen({ onUnhandledFrame: 'error' });
@@ -57,6 +61,13 @@ describe('server rendering', () => {
       '<meta property="og:image" content="http://localhost:4202/api/portfolio/images/image-1"/>',
     );
     expect(html).toContain('Computes Bernoulli numbers.');
+  });
+
+  it('renders the experiences', async () => {
+    const { html } = await renderOnServer('/en/experiences');
+
+    expect(html).toMatch(/<h2[^>]*>Babbage &amp; Co<\/h2>/u);
+    expect(html).toContain('<p>Punched cards.</p>');
   });
 
   it('answers 404 for an unknown project', async () => {
