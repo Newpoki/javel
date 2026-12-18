@@ -1,3 +1,4 @@
+import { useGroceryListOnDemand } from '@javel/groceries-data';
 import { Link } from '@javel/groceries-router';
 import type { GroceryListSummary } from '@javel/groceries-utils';
 import { useTranslation } from '@javel/shared-i18n';
@@ -15,12 +16,16 @@ import { EllipsisVerticalIcon, PencilIcon, Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
 
 import { DeleteGroceryListDialog } from './delete-grocery-list-dialog.tsx';
+import { ListMembers } from './list-members.tsx';
 import { ListProgressBar } from './list-progress-bar.tsx';
 import { RenameGroceryListDrawer } from './rename-grocery-list-drawer.tsx';
+import { ShareListButton } from './share-list-button.tsx';
+import { ShareListDrawer } from './share-list-drawer.tsx';
 
 /**
  * A grocery list in the lists page, opening the list: its name, how many of its
- * products are checked, and a menu renaming or deleting it.
+ * products are checked, and a menu renaming, sharing or deleting it. Those shared with the
+ * user say so instead: only their owner manages them.
  */
 export function GroceryListCard({ list }: { list: GroceryListSummary }) {
   return (
@@ -39,7 +44,7 @@ export function GroceryListCard({ list }: { list: GroceryListSummary }) {
           <ListProgress list={list} />
         </CardHeader>
       </Link>
-      <GroceryListCardMenu list={list} />
+      {list.role === 'owner' ? <GroceryListCardMenu list={list} /> : <SharedWithYou />}
     </Card>
   );
 }
@@ -62,12 +67,28 @@ function ListProgress({ list }: { list: GroceryListSummary }) {
   );
 }
 
-/** Button opening, from the bottom of the screen, the options of a list: rename or delete it. */
+function SharedWithYou() {
+  const { t } = useTranslation('groceries');
+
+  return (
+    <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">
+      {t('lists.sharedWithYou')}
+    </span>
+  );
+}
+
+/**
+ * Button opening, from the bottom of the screen, the options of a list: rename, share or
+ * delete it, and see who it is shared with.
+ */
 function GroceryListCardMenu({ list }: { list: GroceryListSummary }) {
   const { t } = useTranslation('groceries');
   const [open, setOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  // The lists do not tell who they are shared with.
+  const detail = useGroceryListOnDemand(list.id, open && list.shared);
 
   /** Closes the menu, then opens the chosen option. */
   const choose = (option: (open: boolean) => void) => () => {
@@ -102,15 +123,18 @@ function GroceryListCardMenu({ list }: { list: GroceryListSummary }) {
               </ResponsiveDialogDescription>
             </ResponsiveDialogHeader>
             <section className="flex flex-col p-2">
-              <Button
-                variant="ghost"
-                size="lg"
-                className="w-full justify-start"
-                onClick={choose(setRenaming)}
-              >
-                <PencilIcon aria-hidden />
-                {t('lists.menu.rename')}
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="lg"
+                  className="flex-1 justify-start"
+                  onClick={choose(setRenaming)}
+                >
+                  <PencilIcon aria-hidden />
+                  {t('lists.menu.rename')}
+                </Button>
+                <ShareListButton onClick={choose(setSharing)} />
+              </div>
               <Button
                 variant="ghost"
                 size="lg"
@@ -121,12 +145,18 @@ function GroceryListCardMenu({ list }: { list: GroceryListSummary }) {
                 {t('lists.menu.delete')}
               </Button>
             </section>
+            {detail?.shared === true && (
+              <div className="border-t p-4">
+                <ListMembers list={detail} />
+              </div>
+            )}
           </div>
         </ResponsiveDialogContent>
       </ResponsiveDialog>
 
       <RenameGroceryListDrawer list={list} open={renaming} onOpenChange={setRenaming} />
       <DeleteGroceryListDialog list={list} open={deleting} onOpenChange={setDeleting} />
+      <ShareListDrawer list={list} open={sharing} onOpenChange={setSharing} />
     </>
   );
 }

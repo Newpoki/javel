@@ -1,5 +1,10 @@
-import { useGroceryList, useSetProductChecked } from '@javel/groceries-data';
-import { getRouteApi, Link } from '@javel/groceries-router';
+import {
+  useGroceryList,
+  useGroceryListEvents,
+  useIsGroceryListGone,
+  useSetProductChecked,
+} from '@javel/groceries-data';
+import { getRouteApi, Link, useNavigate } from '@javel/groceries-router';
 import type { GroceryProduct } from '@javel/groceries-utils';
 import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
@@ -22,7 +27,7 @@ import {
   type Transition,
 } from 'motion/react';
 import * as m from 'motion/react-m';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { AddProductsDrawer } from './add-products-drawer.tsx';
 import { EditProductDrawer } from './edit-product-drawer.tsx';
@@ -42,13 +47,23 @@ const route = getRouteApi('/_authenticated/$groceryListId');
  * all in the cart), then, folded away, those already in the cart. Tapping the icon of a product
  * checks or unchecks it at once, then, after a short while, moves it from one part to the other;
  * tapping its name opens the drawer editing or deleting it. The floating button opens the
- * drawer adding products. A bar that never scrolls away shows how much is left to buy.
+ * drawer adding products. A shared list follows what others do to it. A bar that never scrolls away shows how much is left to buy.
  */
 export function GroceryListPage() {
   const { t } = useTranslation('groceries');
   const { groceryListId } = route.useParams();
   const list = useGroceryList(groceryListId);
   const setChecked = useSetProductChecked(groceryListId);
+  const navigate = useNavigate();
+  const isGuest = list.role === 'guest';
+  useGroceryListEvents(list.shared);
+  const gone = useIsGroceryListGone(groceryListId);
+  useEffect(() => {
+    if (gone) {
+      toast.info(t('list.gone'));
+      void navigate({ to: '/' });
+    }
+  }, [gone, navigate, t]);
   const reducedMotion = useReducedMotion() === true;
   const [cartOpen, setCartOpen] = useState(false);
   const cart = useRef<HTMLDivElement>(null);
@@ -140,6 +155,7 @@ export function GroceryListPage() {
                         productId={product.id}
                         label={product.label}
                         checked={product.checked}
+                        readOnly={isGuest}
                         onToggle={() => {
                           toggle(product);
                         }}
@@ -176,6 +192,7 @@ export function GroceryListPage() {
                             productId={product.id}
                             label={product.label}
                             checked={product.checked}
+                            readOnly={isGuest}
                             onToggle={() => {
                               toggle(product);
                             }}
@@ -207,6 +224,8 @@ export function GroceryListPage() {
         <EditProductDrawer
           groceryListId={list.id}
           product={edited}
+          readOnly={isGuest}
+          showAuthor={list.shared}
           open={editing}
           onOpenChange={setEditing}
         />

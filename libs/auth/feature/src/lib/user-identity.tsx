@@ -15,12 +15,14 @@ function initials(name: string): string {
 }
 
 export type UserIdentityProps = {
-  user: User;
+  user: Pick<User, 'name' | 'image'>;
+  /** Shown below the name, e.g. their email. */
+  description?: string | undefined;
   className?: string;
 };
 
 /** Avatar of the user's Google account next to their full name. */
-export function UserIdentity({ user, className }: UserIdentityProps) {
+export function UserIdentity({ user, description, className }: UserIdentityProps) {
   return (
     <span className={cn('flex min-w-0 items-center gap-2', className)}>
       <Avatar>
@@ -28,7 +30,12 @@ export function UserIdentity({ user, className }: UserIdentityProps) {
         <AvatarImage src={user.image ?? undefined} alt="" referrerPolicy="no-referrer" />
         <AvatarFallback>{initials(user.name)}</AvatarFallback>
       </Avatar>
-      <span className="truncate font-medium">{user.name}</span>
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate font-medium">{user.name}</span>
+        {description !== undefined && (
+          <span className="truncate text-xs text-muted-foreground">{description}</span>
+        )}
+      </span>
     </span>
   );
 }

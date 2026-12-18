@@ -13,6 +13,8 @@ import {
 export type ConfirmDeleteDialogProps = {
   title: string;
   description: string;
+  /** Label of the button confirming; "Delete" by default. */
+  confirmLabel?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Whether the deletion is under way. */
@@ -21,10 +23,11 @@ export type ConfirmDeleteDialogProps = {
   onConfirm: () => void;
 };
 
-/** Asks to confirm a deletion, of a list or of a product. */
+/** Asks to confirm a deletion: of a list, of a product or of an access. */
 export function ConfirmDeleteDialog({
   title,
   description,
+  confirmLabel,
   open,
   onOpenChange,
   pending = false,
@@ -49,7 +52,7 @@ export function ConfirmDeleteDialog({
               onConfirm();
             }}
           >
-            {t('delete.confirm')}
+            {confirmLabel ?? t('delete.confirm')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
