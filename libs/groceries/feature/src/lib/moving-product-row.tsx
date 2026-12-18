@@ -67,7 +67,10 @@ export function MovingProductRow({ productId, ref, ...row }: MovingProductRowPro
       animate="shown"
       exit="leave"
       aria-hidden={!isPresent}
-      className={isPresent ? undefined : 'pointer-events-none'}
+      // Flies over the other rows.
+      className={
+        isPresent ? undefined : 'pointer-events-none z-10 rounded-md bg-background shadow-md'
+      }
     >
       <div ref={content}>
         <ProductRow {...row} />

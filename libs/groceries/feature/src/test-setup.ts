@@ -22,3 +22,8 @@ installIntersectionObserver();
 
 // Animations end at once.
 MotionGlobalConfig.skipAnimations = true;
+
+// jsdom has no canvas to draw confetti on.
+vi.mock('canvas-confetti', () => ({
+  create: vi.fn(() => Object.assign(vi.fn(), { reset: vi.fn() })),
+}));

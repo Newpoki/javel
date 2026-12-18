@@ -11,13 +11,7 @@ import {
 } from '@javel/shared-ui/components/collapsible';
 import { FloatingActionButton } from '@javel/shared-ui/components/floating-action-button';
 import { toast } from '@javel/shared-ui/components/sonner';
-import {
-  ArrowLeftIcon,
-  ChevronDownIcon,
-  PartyPopperIcon,
-  PlusIcon,
-  ShoppingCartIcon,
-} from 'lucide-react';
+import { ArrowLeftIcon, ChevronDownIcon, PlusIcon, ShoppingCartIcon } from 'lucide-react';
 import {
   AnimatePresence,
   domMax,
@@ -32,6 +26,7 @@ import { useRef, useState } from 'react';
 
 import { AddProductsDrawer } from './add-products-drawer.tsx';
 import { GroceryListMenu } from './grocery-list-menu.tsx';
+import { ListDone } from './list-done.tsx';
 import { ListProgressBar, PINNED_BAR_CLASS } from './list-progress-bar.tsx';
 import { MovingProductRow, type RowDeparture } from './moving-product-row.tsx';
 import { useSettlingProducts } from './use-settling-products.ts';
@@ -63,6 +58,12 @@ export function GroceryListPage() {
   const { hold, isPlacedAsChecked } = useSettlingProducts();
   const toBuy = products.filter((product) => !isPlacedAsChecked(product));
   const inCart = products.filter(isPlacedAsChecked);
+
+  /** Whether products were left to buy since the page opened: emptying the list is an event. */
+  const [hadToBuy, setHadToBuy] = useState(toBuy.length > 0);
+  if (toBuy.length > 0 && !hadToBuy) {
+    setHadToBuy(true);
+  }
 
   const toggle = ({ id: productId, checked }: GroceryProduct) => {
     hold(productId, checked);
@@ -135,13 +136,7 @@ export function GroceryListPage() {
                     ))}
                   </AnimatePresence>
                 </ul>
-                {toBuy.length === 0 && (
-                  <div className="flex flex-col items-center gap-2 py-8 text-center">
-                    <PartyPopperIcon className="size-10 text-primary" aria-hidden />
-                    <h2 className="text-lg font-semibold">{t('list.done.title')}</h2>
-                    <p className="text-sm text-muted-foreground">{t('list.done.description')}</p>
-                  </div>
-                )}
+                {toBuy.length === 0 && <ListDone celebrate={hadToBuy} />}
               </div>
 
               {/* Always there, for the first product put in the cart to know where to go. */}

@@ -2,6 +2,7 @@ import { createGroceryMocks, mockGroceryList } from '@javel/groceries-data/mocks
 import type { GroceryProduct } from '@javel/groceries-utils';
 import { screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { create as createConfetti } from 'canvas-confetti';
 import { delay, http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
@@ -15,6 +16,7 @@ beforeAll(() => {
   server.listen({ onUnhandledFrame: 'error' });
 });
 afterEach(() => {
+  vi.mocked(createConfetti).mockClear();
   vi.unstubAllGlobals();
   server.resetHandlers();
 });
@@ -68,6 +70,7 @@ describe('GroceryListPage', () => {
   it('congratulates once every product is in the cart', async () => {
     await openList([product('Milk'), product('Bread', { checked: true })]);
     expect(screen.queryByRole('heading', { name: fr.list.done.title })).not.toBeInTheDocument();
+    expect(createConfetti).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Milk' }));
 
@@ -76,6 +79,14 @@ describe('GroceryListPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(fr.list.done.description)).toBeInTheDocument();
     expect(showChecked(2)).toBeInTheDocument();
+    expect(createConfetti).toHaveBeenCalledOnce();
+  });
+
+  it('does not celebrate again a list which was already done', async () => {
+    await openList([product('Milk', { checked: true })]);
+
+    expect(screen.getByRole('heading', { level: 2, name: fr.list.done.title })).toBeInTheDocument();
+    expect(createConfetti).not.toHaveBeenCalled();
   });
 
   it('lists the products to buy, unchecked, without the history', async () => {
