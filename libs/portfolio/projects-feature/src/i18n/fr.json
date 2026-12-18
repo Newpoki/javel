@@ -1,5 +1,19 @@
 {
   "title": "Projets",
-  "description": "Les projets que j’ai conçus et réalisés.",
-  "intro": "Contenu à venir."
+  "description": "Quelques projets personnels que j’ai conçus et réalisés.",
+  "empty": "Aucun projet pour l’instant.",
+  "favorite": "Projet favori",
+  "back": "Tous les projets",
+  "links": {
+    "website": "Voir le site",
+    "github": "Voir le code sur GitHub"
+  },
+  "sheet": {
+    "title": "Fiche technique",
+    "deployedOn": "Date de livraison",
+    "bundler": "Bundler",
+    "framework": "Framework",
+    "userInterface": "Interface utilisateur",
+    "stateManagement": "Gestion d’état"
+  }
 }

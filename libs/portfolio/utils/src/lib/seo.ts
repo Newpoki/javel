@@ -4,7 +4,7 @@ import {
   PORTFOLIO_LOCALES,
   PORTFOLIO_PAGES,
   type PortfolioLocale,
-  type PortfolioPage,
+  type PublicPage,
 } from './pages.ts';
 
 /** A `<meta>` tag, in the shape TanStack Router's `head()` expects. */
@@ -22,13 +22,15 @@ export type PageHeadOptions = {
   /** Public URL of the portfolio, e.g. `https://portfolio.example.com`. */
   siteUrl: string;
   locale: PortfolioLocale;
-  page: PortfolioPage;
+  page: PublicPage;
   /** Title of the page, already translated; the site name is appended. */
   title: string;
   /** Summary shown by search engines and link previews, already translated. */
   description: string;
   /** Name of the site, e.g. the owner's name. */
   siteName: string;
+  /** Path of the image of link previews. */
+  image: string;
 };
 
 /** Open Graph locale of each language. */
@@ -46,7 +48,9 @@ export function pageHead({
   title,
   description,
   siteName,
+  image,
 }: PageHeadOptions): PageHead {
+  const imageUrl = `${siteUrl.replace(/\/+$/u, '')}${image}`;
   const url = localizedUrl(siteUrl, locale, page);
   const fullTitle = page === 'home' ? siteName : `${title} · ${siteName}`;
 
@@ -59,14 +63,16 @@ export function pageHead({
       { property: 'og:title', content: fullTitle },
       { property: 'og:description', content: description },
       { property: 'og:url', content: url },
+      { property: 'og:image', content: imageUrl },
       { property: 'og:locale', content: OG_LOCALES[locale] },
       ...PORTFOLIO_LOCALES.filter((other) => other !== locale).map((other) => ({
         property: 'og:locale:alternate',
         content: OG_LOCALES[other],
       })),
-      { name: 'twitter:card', content: 'summary' },
+      { name: 'twitter:card', content: 'summary_large_image' },
       { name: 'twitter:title', content: fullTitle },
       { name: 'twitter:description', content: description },
+      { name: 'twitter:image', content: imageUrl },
     ],
     links: [
       { rel: 'canonical', href: url },
@@ -113,9 +119,10 @@ export function personJsonLd({
   };
 }
 
-/** XML sitemap listing every page in every language, with its translations. */
-export function sitemapXml(siteUrl: string): string {
-  const urls = PORTFOLIO_PAGES.flatMap((page) =>
+/** XML sitemap listing every page and project in every language, with its translations. */
+export function sitemapXml(siteUrl: string, projectSlugs: readonly string[] = []): string {
+  const pages: PublicPage[] = [...PORTFOLIO_PAGES, ...projectSlugs.map((project) => ({ project }))];
+  const urls = pages.flatMap((page) =>
     PORTFOLIO_LOCALES.map((locale) => {
       const alternates = PORTFOLIO_LOCALES.map(
         (other) =>

@@ -65,6 +65,9 @@ services:
   portfolio:
     image: ghcr.io/newpoki/javel-portfolio:${PORTFOLIO_TAG:-latest}
     <<: *restart
+    environment:
+      # Where the server rendering the pages reads the projects and experiences.
+      API_ORIGIN: http://api:3000
     # --dir: without it, srvx looks for --static from the entry's folder (dist/server).
     command:
       - node_modules/.bin/srvx

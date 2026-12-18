@@ -1,7 +1,19 @@
 // @vitest-environment node
+import { createPortfolioMocks } from '@javel/portfolio-data/mocks';
+import { testProject } from '@javel/portfolio-utils/testing';
 import { createRequestHandler, defaultRenderHandler } from '@tanstack/react-router/ssr/server';
+import { setupServer } from 'msw/node';
 
 import { getRouter } from './router.tsx';
+
+const server = setupServer(...createPortfolioMocks({ projects: [testProject()] }).handlers);
+
+beforeAll(() => {
+  server.listen({ onUnhandledFrame: 'error' });
+});
+afterAll(() => {
+  server.close();
+});
 
 /** Renders a page as the server does for a request, without a browser. */
 async function renderOnServer(path: string): Promise<{ status: number; html: string }> {
@@ -24,7 +36,7 @@ describe('server rendering', () => {
     expect(html).toContain('<html lang="fr"');
     expect(html).toContain('<title>Projets · Jason Savelli</title>');
     expect(html).toContain(
-      '<meta name="description" content="Les projets que j’ai conçus et réalisés."/>',
+      '<meta name="description" content="Quelques projets personnels que j’ai conçus et réalisés."/>',
     );
     expect(html).toContain('<link rel="canonical" href="http://localhost:4202/projects"/>');
     expect(html).toContain(
@@ -32,6 +44,26 @@ describe('server rendering', () => {
     );
     expect(html).toContain('<meta property="og:title" content="Projets · Jason Savelli"/>');
     expect(html).toMatch(/<h1[^>]*>Projets<\/h1>/u);
+    expect(html).toContain('Une machine à calculer.');
+  });
+
+  it('renders a project with its own description and preview image', async () => {
+    const { status, html } = await renderOnServer('/en/projects/engine');
+
+    expect(status).toBe(200);
+    expect(html).toContain('<title>Analytical Engine · Jason Savelli</title>');
+    expect(html).toContain('<meta name="description" content="A calculating machine."/>');
+    expect(html).toContain(
+      '<meta property="og:image" content="http://localhost:4202/api/portfolio/images/image-1"/>',
+    );
+    expect(html).toContain('Computes Bernoulli numbers.');
+  });
+
+  it('answers 404 for an unknown project', async () => {
+    const { status, html } = await renderOnServer('/projects/unknown');
+
+    expect(status).toBe(404);
+    expect(html).toMatch(/<h1[^>]*>Page introuvable<\/h1>/u);
   });
 
   it('renders the English page under /en', async () => {

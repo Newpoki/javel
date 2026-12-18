@@ -4,7 +4,7 @@ import {
   pageHead,
   type PageHead,
   type PortfolioLocale,
-  type PortfolioPage,
+  type PublicPage,
 } from '@javel/portfolio-utils';
 import type { I18n, Namespaces } from '@javel/shared-i18n';
 
@@ -34,9 +34,10 @@ export function paramLocale(locale: string | undefined): PortfolioLocale {
 
 /** Tags of a public page: title, description, canonical URL, translations and previews. */
 export function publicPageHead(
-  page: PortfolioPage,
+  page: PublicPage,
   locale: string | undefined,
   text: PageText | undefined,
+  image: string = OWNER.image,
 ): PageHead {
   return pageHead({
     siteUrl: SITE_URL,
@@ -45,6 +46,7 @@ export function publicPageHead(
     title: text?.title ?? OWNER.name,
     description: text?.description ?? '',
     siteName: OWNER.name,
+    image,
   });
 }
 

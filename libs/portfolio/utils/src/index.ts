@@ -9,6 +9,7 @@ export {
   PORTFOLIO_PAGES,
   type PortfolioLocale,
   type PortfolioPage,
+  type PublicPage,
 } from './lib/pages.ts';
 export {
   pageHead,

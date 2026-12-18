@@ -1,4 +1,5 @@
 import { mockAdminSession, mockSession } from '@javel/auth-data/mocks';
+import { createPortfolioMocks } from '@javel/portfolio-data/mocks';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { act, screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
@@ -7,7 +8,10 @@ import { createRoot, type Root } from 'react-dom/client';
 
 import { getRouter } from './router.tsx';
 
-const server = setupServer(http.get('/api/auth/get-session', () => HttpResponse.json(null)));
+const server = setupServer(
+  http.get('/api/auth/get-session', () => HttpResponse.json(null)),
+  ...createPortfolioMocks().handlers,
+);
 
 beforeAll(() => {
   server.listen({ onUnhandledFrame: 'error' });

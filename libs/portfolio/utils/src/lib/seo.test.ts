@@ -10,6 +10,7 @@ describe('pageHead', () => {
     title: 'Projects',
     description: 'What I built.',
     siteName: 'Ada Lovelace',
+    image: '/me.jpg',
   });
 
   it('titles and describes the page', () => {
@@ -18,6 +19,11 @@ describe('pageHead', () => {
     expect(head.meta).toContainEqual({ property: 'og:title', content: 'Projects · Ada Lovelace' });
     expect(head.meta).toContainEqual({ property: 'og:locale', content: 'en_US' });
     expect(head.meta).toContainEqual({ property: 'og:locale:alternate', content: 'fr_FR' });
+  });
+
+  it('previews links with an image, which needs an absolute address', () => {
+    expect(head.meta).toContainEqual({ property: 'og:image', content: `${siteUrl}/me.jpg` });
+    expect(head.meta).toContainEqual({ name: 'twitter:image', content: `${siteUrl}/me.jpg` });
   });
 
   it('points to its canonical URL and its translations', () => {
@@ -37,6 +43,7 @@ describe('pageHead', () => {
       title: 'Accueil',
       description: 'Portfolio.',
       siteName: 'Ada Lovelace',
+      image: '/me.jpg',
     });
 
     expect(home.meta).toContainEqual({ title: 'Ada Lovelace' });
@@ -73,6 +80,13 @@ describe('sitemapXml', () => {
     expect(xml.match(/<url>/gu)).toHaveLength(10);
     expect(xml).toContain(`<loc>${siteUrl}/en/about</loc>`);
     expect(xml).toContain(`<xhtml:link rel="alternate" hreflang="fr" href="${siteUrl}/about"/>`);
+  });
+
+  it('lists the projects too', () => {
+    const xml = sitemapXml(siteUrl, ['engine']);
+
+    expect(xml.match(/<url>/gu)).toHaveLength(12);
+    expect(xml).toContain(`<loc>${siteUrl}/en/projects/engine</loc>`);
   });
 });
 

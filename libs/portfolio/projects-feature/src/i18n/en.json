@@ -1,5 +1,19 @@
 {
   "title": "Projects",
-  "description": "The projects I designed and built.",
-  "intro": "Content coming soon."
+  "description": "A few personal projects I designed and built.",
+  "empty": "No projects yet.",
+  "favorite": "Favorite project",
+  "back": "All projects",
+  "links": {
+    "website": "Visit the website",
+    "github": "View the code on GitHub"
+  },
+  "sheet": {
+    "title": "Technical details",
+    "deployedOn": "Delivery date",
+    "bundler": "Bundler",
+    "framework": "Framework",
+    "userInterface": "User interface",
+    "stateManagement": "State management"
+  }
 }
