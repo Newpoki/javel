@@ -18,13 +18,26 @@ import {
   PlusIcon,
   ShoppingCartIcon,
 } from 'lucide-react';
-import { useState } from 'react';
+import {
+  AnimatePresence,
+  domMax,
+  LayoutGroup,
+  LazyMotion,
+  MotionConfig,
+  useReducedMotion,
+  type Transition,
+} from 'motion/react';
+import * as m from 'motion/react-m';
+import { useRef, useState } from 'react';
 
 import { AddProductsDrawer } from './add-products-drawer.tsx';
 import { GroceryListMenu } from './grocery-list-menu.tsx';
 import { ListProgressBar, PINNED_BAR_CLASS } from './list-progress-bar.tsx';
-import { ProductRow } from './product-row.tsx';
+import { MovingProductRow, type RowDeparture } from './moving-product-row.tsx';
 import { useSettlingProducts } from './use-settling-products.ts';
+
+/** Movement of the products between the parts of the list. */
+const MOVE: Transition = { type: 'spring', visualDuration: 0.35, bounce: 0.15 };
 
 const route = getRouteApi('/_authenticated/$groceryListId');
 
@@ -39,6 +52,9 @@ export function GroceryListPage() {
   const { groceryListId } = route.useParams();
   const list = useGroceryList(groceryListId);
   const setChecked = useSetProductChecked(groceryListId);
+  const reducedMotion = useReducedMotion() === true;
+  const [cartOpen, setCartOpen] = useState(false);
+  const cart = useRef<HTMLDivElement>(null);
   const [adding, setAdding] = useState(false);
 
   const products = list.products.filter((product) => product.inList);
@@ -58,6 +74,11 @@ export function GroceryListPage() {
         },
       },
     );
+  };
+
+  // Products going to the folded part fly to its title; otherwise they show up where they go.
+  const departure: RowDeparture = {
+    foldedPart: cartOpen || reducedMotion ? undefined : cart,
   };
 
   return (
@@ -93,53 +114,72 @@ export function GroceryListPage() {
             <CardDescription>{t('list.empty.description')}</CardDescription>
           </CardHeader>
         </Card>
-      ) : toBuy.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 py-8 text-center">
-          <PartyPopperIcon className="size-10 text-primary" aria-hidden />
-          <h2 className="text-lg font-semibold">{t('list.done.title')}</h2>
-          <p className="text-sm text-muted-foreground">{t('list.done.description')}</p>
-        </div>
       ) : (
-        <ul className="flex flex-col">
-          {toBuy.map((product) => (
-            <li key={product.id}>
-              <ProductRow
-                label={product.label}
-                checked={product.checked}
-                onToggle={() => {
-                  toggle(product);
-                }}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
+        <LazyMotion features={domMax} strict>
+          <MotionConfig reducedMotion="user" transition={MOVE}>
+            <LayoutGroup>
+              <div className="flex flex-col">
+                {/* Always there, so that the last product to buy can be seen leaving. */}
+                <ul className="relative flex flex-col empty:hidden">
+                  <AnimatePresence mode="popLayout" custom={departure}>
+                    {toBuy.map((product) => (
+                      <MovingProductRow
+                        key={product.id}
+                        productId={product.id}
+                        label={product.label}
+                        checked={product.checked}
+                        onToggle={() => {
+                          toggle(product);
+                        }}
+                      />
+                    ))}
+                  </AnimatePresence>
+                </ul>
+                {toBuy.length === 0 && (
+                  <div className="flex flex-col items-center gap-2 py-8 text-center">
+                    <PartyPopperIcon className="size-10 text-primary" aria-hidden />
+                    <h2 className="text-lg font-semibold">{t('list.done.title')}</h2>
+                    <p className="text-sm text-muted-foreground">{t('list.done.description')}</p>
+                  </div>
+                )}
+              </div>
 
-      {inCart.length > 0 && (
-        <Collapsible className="flex flex-col gap-1 border-t pt-4">
-          <CollapsibleTrigger className="group flex items-center gap-2 self-start rounded-md px-2 py-1 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
-            <ChevronDownIcon
-              className="size-4 -rotate-90 transition-transform group-data-[state=open]:rotate-0"
-              aria-hidden
-            />
-            {t('list.showChecked', { count: inCart.length })}
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <ul className="flex flex-col">
-              {inCart.map((product) => (
-                <li key={product.id}>
-                  <ProductRow
-                    label={product.label}
-                    checked={product.checked}
-                    onToggle={() => {
-                      toggle(product);
-                    }}
-                  />
-                </li>
-              ))}
-            </ul>
-          </CollapsibleContent>
-        </Collapsible>
+              {/* Always there, for the first product put in the cart to know where to go. */}
+              <m.div ref={cart} layout="position">
+                {inCart.length > 0 && (
+                  <Collapsible
+                    className="flex flex-col gap-1 border-t pt-4"
+                    open={cartOpen}
+                    onOpenChange={setCartOpen}
+                  >
+                    <CollapsibleTrigger className="group flex items-center gap-2 self-start rounded-md px-2 py-1 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+                      <ChevronDownIcon
+                        className="size-4 -rotate-90 transition-transform group-data-[state=open]:rotate-0"
+                        aria-hidden
+                      />
+                      {t('list.showChecked', { count: inCart.length })}
+                    </CollapsibleTrigger>
+                    <CollapsibleContent>
+                      <ul className="flex flex-col">
+                        {inCart.map((product) => (
+                          <MovingProductRow
+                            key={product.id}
+                            productId={product.id}
+                            label={product.label}
+                            checked={product.checked}
+                            onToggle={() => {
+                              toggle(product);
+                            }}
+                          />
+                        ))}
+                      </ul>
+                    </CollapsibleContent>
+                  </Collapsible>
+                )}
+              </m.div>
+            </LayoutGroup>
+          </MotionConfig>
+        </LazyMotion>
       )}
 
       <FloatingActionButton
