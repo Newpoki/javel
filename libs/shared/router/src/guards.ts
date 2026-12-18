@@ -23,6 +23,29 @@ export async function requireSession({
   return { session };
 }
 
+/** Thrown by {@link requireAdmin}: the user is signed in, but is not an administrator. */
+export class ForbiddenError extends Error {
+  constructor() {
+    super('Reserved for administrators');
+    this.name = 'ForbiddenError';
+  }
+}
+
+/**
+ * `beforeLoad` of the admin areas. Visitors go to the login page; for other users
+ * it throws a {@link ForbiddenError}, so neither the loaders nor the pages below
+ * run. The API makes the same check on its own, on every call.
+ */
+export async function requireAdmin(
+  options: GuardOptions,
+): Promise<{ session: NonNullable<Session> }> {
+  const { session } = await requireSession(options);
+  if (!session.user.isAdmin) {
+    throw new ForbiddenError();
+  }
+  return { session };
+}
+
 /** Search params of the login page: where to go once signed in. */
 export type LoginSearch = {
   redirect?: string;

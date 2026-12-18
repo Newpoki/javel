@@ -19,6 +19,7 @@ import { Route as Char123LocaleChar125ExperiencesRouteImport } from './routes/{-
 import { Route as Char123LocaleChar125LoginRouteImport } from './routes/{-$locale}/login';
 import { Route as Char123LocaleChar125ReferencesRouteImport } from './routes/{-$locale}/references';
 import { Route as Char123LocaleChar125SettingsRouteImport } from './routes/{-$locale}/settings';
+import { Route as Char123LocaleChar125AdminIndexRouteImport } from './routes/{-$locale}/admin/index';
 import { Route as Char123LocaleChar125ProjectsIndexRouteImport } from './routes/{-$locale}/projects/index';
 import { Route as Char123LocaleChar125ProjectsSlugRouteImport } from './routes/{-$locale}/projects/$slug';
 
@@ -79,6 +80,12 @@ const Char123LocaleChar125SettingsRoute =
     path: '/settings',
     getParentRoute: () => Char123LocaleChar125Route,
   } as any);
+const Char123LocaleChar125AdminIndexRoute =
+  Char123LocaleChar125AdminIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => Char123LocaleChar125AdminRoute,
+  } as any);
 const Char123LocaleChar125ProjectsIndexRoute =
   Char123LocaleChar125ProjectsIndexRouteImport.update({
     id: '/projects/',
@@ -97,26 +104,27 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute;
   '/{-$locale}': typeof Char123LocaleChar125RouteWithChildren;
   '/{-$locale}/about': typeof Char123LocaleChar125AboutRoute;
-  '/{-$locale}/admin': typeof Char123LocaleChar125AdminRoute;
+  '/{-$locale}/admin': typeof Char123LocaleChar125AdminRouteWithChildren;
   '/{-$locale}/experiences': typeof Char123LocaleChar125ExperiencesRoute;
   '/{-$locale}/login': typeof Char123LocaleChar125LoginRoute;
   '/{-$locale}/references': typeof Char123LocaleChar125ReferencesRoute;
   '/{-$locale}/settings': typeof Char123LocaleChar125SettingsRoute;
   '/{-$locale}/': typeof Char123LocaleChar125IndexRoute;
   '/{-$locale}/projects/$slug': typeof Char123LocaleChar125ProjectsSlugRoute;
+  '/{-$locale}/admin/': typeof Char123LocaleChar125AdminIndexRoute;
   '/{-$locale}/projects/': typeof Char123LocaleChar125ProjectsIndexRoute;
 }
 export interface FileRoutesByTo {
   '/robots.txt': typeof RobotsDottxtRoute;
   '/sitemap.xml': typeof SitemapDotxmlRoute;
   '/{-$locale}/about': typeof Char123LocaleChar125AboutRoute;
-  '/{-$locale}/admin': typeof Char123LocaleChar125AdminRoute;
   '/{-$locale}/experiences': typeof Char123LocaleChar125ExperiencesRoute;
   '/{-$locale}/login': typeof Char123LocaleChar125LoginRoute;
   '/{-$locale}/references': typeof Char123LocaleChar125ReferencesRoute;
   '/{-$locale}/settings': typeof Char123LocaleChar125SettingsRoute;
   '/{-$locale}': typeof Char123LocaleChar125IndexRoute;
   '/{-$locale}/projects/$slug': typeof Char123LocaleChar125ProjectsSlugRoute;
+  '/{-$locale}/admin': typeof Char123LocaleChar125AdminIndexRoute;
   '/{-$locale}/projects': typeof Char123LocaleChar125ProjectsIndexRoute;
 }
 export interface FileRoutesById {
@@ -125,13 +133,14 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute;
   '/{-$locale}': typeof Char123LocaleChar125RouteWithChildren;
   '/{-$locale}/about': typeof Char123LocaleChar125AboutRoute;
-  '/{-$locale}/admin': typeof Char123LocaleChar125AdminRoute;
+  '/{-$locale}/admin': typeof Char123LocaleChar125AdminRouteWithChildren;
   '/{-$locale}/experiences': typeof Char123LocaleChar125ExperiencesRoute;
   '/{-$locale}/login': typeof Char123LocaleChar125LoginRoute;
   '/{-$locale}/references': typeof Char123LocaleChar125ReferencesRoute;
   '/{-$locale}/settings': typeof Char123LocaleChar125SettingsRoute;
   '/{-$locale}/': typeof Char123LocaleChar125IndexRoute;
   '/{-$locale}/projects/$slug': typeof Char123LocaleChar125ProjectsSlugRoute;
+  '/{-$locale}/admin/': typeof Char123LocaleChar125AdminIndexRoute;
   '/{-$locale}/projects/': typeof Char123LocaleChar125ProjectsIndexRoute;
 }
 export interface FileRouteTypes {
@@ -148,19 +157,20 @@ export interface FileRouteTypes {
     | '/{-$locale}/settings'
     | '/{-$locale}/'
     | '/{-$locale}/projects/$slug'
+    | '/{-$locale}/admin/'
     | '/{-$locale}/projects/';
   fileRoutesByTo: FileRoutesByTo;
   to:
     | '/robots.txt'
     | '/sitemap.xml'
     | '/{-$locale}/about'
-    | '/{-$locale}/admin'
     | '/{-$locale}/experiences'
     | '/{-$locale}/login'
     | '/{-$locale}/references'
     | '/{-$locale}/settings'
     | '/{-$locale}'
     | '/{-$locale}/projects/$slug'
+    | '/{-$locale}/admin'
     | '/{-$locale}/projects';
   id:
     | '__root__'
@@ -175,6 +185,7 @@ export interface FileRouteTypes {
     | '/{-$locale}/settings'
     | '/{-$locale}/'
     | '/{-$locale}/projects/$slug'
+    | '/{-$locale}/admin/'
     | '/{-$locale}/projects/';
   fileRoutesById: FileRoutesById;
 }
@@ -256,6 +267,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof Char123LocaleChar125SettingsRouteImport;
       parentRoute: typeof Char123LocaleChar125Route;
     };
+    '/{-$locale}/admin/': {
+      id: '/{-$locale}/admin/';
+      path: '/';
+      fullPath: '/{-$locale}/admin/';
+      preLoaderRoute: typeof Char123LocaleChar125AdminIndexRouteImport;
+      parentRoute: typeof Char123LocaleChar125AdminRoute;
+    };
     '/{-$locale}/projects/': {
       id: '/{-$locale}/projects/';
       path: '/projects';
@@ -273,9 +291,23 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface Char123LocaleChar125AdminRouteChildren {
+  Char123LocaleChar125AdminIndexRoute: typeof Char123LocaleChar125AdminIndexRoute;
+}
+
+const Char123LocaleChar125AdminRouteChildren: Char123LocaleChar125AdminRouteChildren =
+  {
+    Char123LocaleChar125AdminIndexRoute: Char123LocaleChar125AdminIndexRoute,
+  };
+
+const Char123LocaleChar125AdminRouteWithChildren =
+  Char123LocaleChar125AdminRoute._addFileChildren(
+    Char123LocaleChar125AdminRouteChildren,
+  );
+
 interface Char123LocaleChar125RouteChildren {
   Char123LocaleChar125AboutRoute: typeof Char123LocaleChar125AboutRoute;
-  Char123LocaleChar125AdminRoute: typeof Char123LocaleChar125AdminRoute;
+  Char123LocaleChar125AdminRoute: typeof Char123LocaleChar125AdminRouteWithChildren;
   Char123LocaleChar125ExperiencesRoute: typeof Char123LocaleChar125ExperiencesRoute;
   Char123LocaleChar125LoginRoute: typeof Char123LocaleChar125LoginRoute;
   Char123LocaleChar125ReferencesRoute: typeof Char123LocaleChar125ReferencesRoute;
@@ -287,7 +319,7 @@ interface Char123LocaleChar125RouteChildren {
 
 const Char123LocaleChar125RouteChildren: Char123LocaleChar125RouteChildren = {
   Char123LocaleChar125AboutRoute: Char123LocaleChar125AboutRoute,
-  Char123LocaleChar125AdminRoute: Char123LocaleChar125AdminRoute,
+  Char123LocaleChar125AdminRoute: Char123LocaleChar125AdminRouteWithChildren,
   Char123LocaleChar125ExperiencesRoute: Char123LocaleChar125ExperiencesRoute,
   Char123LocaleChar125LoginRoute: Char123LocaleChar125LoginRoute,
   Char123LocaleChar125ReferencesRoute: Char123LocaleChar125ReferencesRoute,

@@ -53,6 +53,7 @@ describe('Portfolio application', () => {
       '/experiences',
     );
     expect(screen.queryByRole('link', { name: 'Se connecter' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Administration' })).not.toBeInTheDocument();
   });
 
   it('keeps the language of the page in the links', async () => {
@@ -78,6 +79,7 @@ describe('Portfolio application', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Accès refusé' }),
     ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Administration' })).not.toBeInTheDocument();
   });
 
   it('opens the admin panel to the owner, and links to it', async () => {

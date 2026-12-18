@@ -1,10 +1,16 @@
-import { mockSession } from '@javel/auth-data/mocks';
+import { mockAdminSession, mockSession } from '@javel/auth-data/mocks';
 import { createQueryClient } from '@javel/shared-data';
 import { isRedirect } from '@tanstack/react-router';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
-import { redirectSignedIn, requireSession, validateLoginSearch } from './guards.ts';
+import {
+  ForbiddenError,
+  redirectSignedIn,
+  requireAdmin,
+  requireSession,
+  validateLoginSearch,
+} from './guards.ts';
 
 const server = setupServer();
 
@@ -18,7 +24,7 @@ afterAll(() => {
   server.close();
 });
 
-function sessionIs(session: typeof mockSession | null) {
+function sessionIs(session: typeof mockSession | typeof mockAdminSession | null) {
   server.use(http.get('/api/auth/get-session', () => HttpResponse.json(session)));
   return { queryClient: createQueryClient() };
 }
@@ -48,6 +54,30 @@ describe('requireSession', () => {
     await expect(
       requireSession({ context: sessionIs(mockSession), location: { href: '/' } }),
     ).resolves.toEqual({ session: mockSession });
+  });
+});
+
+describe('requireAdmin', () => {
+  it('sends visitors to the login page', async () => {
+    const error = await thrown(
+      requireAdmin({ context: sessionIs(null), location: { href: '/admin' } }),
+    );
+
+    expect(isRedirect(error) && error.options.to).toBe('/login');
+  });
+
+  it('turns the other users away', async () => {
+    const error = await thrown(
+      requireAdmin({ context: sessionIs(mockSession), location: { href: '/admin' } }),
+    );
+
+    expect(error).toBeInstanceOf(ForbiddenError);
+  });
+
+  it('lets administrators through', async () => {
+    await expect(
+      requireAdmin({ context: sessionIs(mockAdminSession), location: { href: '/admin' } }),
+    ).resolves.toEqual({ session: mockAdminSession });
   });
 });
 
