@@ -8,7 +8,6 @@ import {
   ResponsiveDialogTitle,
 } from '@javel/shared-ui/components/responsive-dialog';
 import {
-  DownloadIcon,
   EllipsisIcon,
   EllipsisVerticalIcon,
   ShareIcon,
@@ -129,9 +128,12 @@ export function InstallDrawer() {
         <div className="mx-auto flex min-h-0 w-full max-w-md flex-col gap-5 overflow-y-auto p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           <ResponsiveDialogHeader className="gap-4 p-0 text-left!">
             <div className="flex items-center gap-3">
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-                <DownloadIcon className="size-6" aria-hidden />
-              </span>
+              {/* The icon the home screen will show, served by the application. */}
+              <img
+                src="/favicon-192.png"
+                alt=""
+                className="size-12 shrink-0 rounded-[22%] ring-1 ring-foreground/15"
+              />
               <ResponsiveDialogTitle className="text-xl font-semibold">
                 {t('install.title')}
               </ResponsiveDialogTitle>
