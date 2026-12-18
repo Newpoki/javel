@@ -10,7 +10,7 @@ const STACK = [
   { key: 'dataFetching', tools: 'TanStack Query' },
   { key: 'stateManagement', tools: 'Jotai' },
   { key: 'dates', tools: 'Day.js' },
-  { key: 'unitTests', tools: 'Jest' },
+  { key: 'unitTests', tools: 'Vitest' },
   { key: 'integrationTests', tools: 'React Testing Library' },
 ] as const;
 
