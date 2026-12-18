@@ -6,7 +6,7 @@ import { delay, http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
 import fr from '../i18n/fr.json';
-import { renderGroceriesAt } from '../testing.tsx';
+import { productLabels, renderGroceriesAt } from '../testing.tsx';
 
 const server = setupServer();
 
@@ -79,7 +79,7 @@ describe('GroceryListPage', () => {
     await openList([product('Milk'), product('Eggs', { inList: false }), product('Bread')]);
 
     const products = within(toBuy() ?? document.body).getAllByRole('checkbox');
-    expect(products.map((row) => row.textContent)).toEqual(['Milk', 'Bread']);
+    expect(productLabels(toBuy())).toEqual(['Milk', 'Bread']);
     expect(products[0]).not.toBeChecked();
     expect(showChecked(0)).not.toBeInTheDocument();
   });
@@ -103,11 +103,7 @@ describe('GroceryListPage', () => {
     await userEvent.click(milk);
 
     expect(showChecked(1)).not.toBeInTheDocument();
-    expect(
-      within(toBuy() ?? document.body)
-        .getAllByRole('checkbox')
-        .map((row) => row.textContent),
-    ).toEqual(['Milk', 'Bread']);
+    expect(productLabels(toBuy())).toEqual(['Milk', 'Bread']);
   });
 
   it('shows how much is in the cart in a bar, which follows the checks', async () => {
@@ -209,11 +205,7 @@ describe('GroceryListPage', () => {
       await userEvent.click(within(again).getByRole('button', { name: fr.menu.uncheckAll }));
 
       expect(showChecked(2)).not.toBeInTheDocument();
-      expect(
-        within(toBuy() ?? document.body)
-          .getAllByRole('checkbox')
-          .map((row) => row.textContent),
-      ).toEqual(['Milk', 'Bread']);
+      expect(productLabels(toBuy())).toEqual(['Milk', 'Bread']);
     });
 
     it('deletes the list after confirmation, then shows the lists', async () => {

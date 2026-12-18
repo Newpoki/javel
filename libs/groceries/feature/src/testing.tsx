@@ -12,7 +12,7 @@ import { I18nProvider } from '@javel/shared-i18n';
 import { createTestI18n } from '@javel/shared-i18n/testing';
 import { Toaster } from '@javel/shared-ui/components/sonner';
 import commonFr from '@javel/shared-ui/i18n/fr.json';
-import { render } from '@testing-library/react';
+import { render, within } from '@testing-library/react';
 
 import fr from './i18n/fr.json';
 import { GroceryListNotFound } from './lib/grocery-list-not-found.tsx';
@@ -99,4 +99,11 @@ export function scrollToEnd(): void {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only these fields are read.
     callback([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver);
   }
+}
+
+/** Labels of the product rows found in `container`, in order. */
+export function productLabels(container: HTMLElement = document.body): (string | null)[] {
+  return within(container)
+    .getAllByRole<HTMLInputElement>('checkbox')
+    .map((checkbox) => checkbox.labels?.[0]?.textContent ?? null);
 }

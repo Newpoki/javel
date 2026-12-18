@@ -7,7 +7,7 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
 import fr from '../i18n/fr.json';
-import { renderGroceriesAt } from '../testing.tsx';
+import { productLabels, renderGroceriesAt } from '../testing.tsx';
 
 const server = setupServer();
 
@@ -118,10 +118,7 @@ describe('AddProductsDrawer', () => {
       product('Eggs', true),
     ]);
     await vi.waitFor(() => {
-      expect(screen.getAllByRole('checkbox').map((item) => item.textContent)).toEqual([
-        'Ail',
-        'Eggs',
-      ]);
+      expect(productLabels()).toEqual(['Ail', 'Eggs']);
     });
   });
 
@@ -211,10 +208,7 @@ describe('AddProductsDrawer', () => {
       { label: 'Eggs', inList: true },
       { label: 'Bread', inList: true },
     ]);
-    expect(screen.getAllByRole('checkbox').map((item) => item.textContent)).toEqual([
-      'Eggs',
-      'Bread',
-    ]);
+    expect(productLabels()).toEqual(['Eggs', 'Bread']);
   });
 
   it('stays open and tells when saving fails', async () => {
