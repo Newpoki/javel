@@ -51,6 +51,7 @@ describe('GroceryListPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(fr.list.empty.description)).toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
 
   it('goes back to the lists from the arrow beside the title', async () => {
@@ -107,6 +108,21 @@ describe('GroceryListPage', () => {
         .getAllByRole('checkbox')
         .map((row) => row.textContent),
     ).toEqual(['Milk', 'Bread']);
+  });
+
+  it('shows how much is in the cart in a bar, which follows the checks', async () => {
+    await openList([
+      product('Milk'),
+      product('Bread', { checked: true }),
+      product('Eggs', { inList: false }),
+    ]);
+    const bar = screen.getByRole('progressbar', { name: fr.lists.progress.label });
+    expect(bar).toHaveAttribute('aria-valuenow', '50');
+    expect(bar).toHaveAttribute('aria-valuetext', '1 / 2');
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Milk' }));
+
+    expect(bar).toHaveAttribute('aria-valuenow', '100');
   });
 
   it('puts the product back and tells when checking fails', async () => {
