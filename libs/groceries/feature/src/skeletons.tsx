@@ -1,6 +1,8 @@
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
+import { cn } from '@javel/shared-utils';
 
 import { GroceryListCardSkeleton } from './lib/grocery-list-card.tsx';
+import { PINNED_BAR_CLASS } from './lib/list-progress-bar.tsx';
 import { ProductRowSkeleton } from './lib/product-row.tsx';
 
 const LIST_PLACEHOLDERS = ['first', 'second', 'third', 'fourth'] as const;
@@ -28,6 +30,7 @@ export function GroceryListsPageSkeleton() {
 export function NewGroceryListPageSkeleton() {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6" aria-busy="true">
+      <Skeleton className={cn('h-1.5', PINNED_BAR_CLASS)} />
       <Skeleton className="h-8 w-48" />
       <div className="flex flex-col gap-3">
         <Skeleton className="h-4 w-32" />

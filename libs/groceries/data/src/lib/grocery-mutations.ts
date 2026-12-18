@@ -1,4 +1,8 @@
-import type { GroceryListDetail, GroceryListPage } from '@javel/groceries-utils';
+import type {
+  GroceryListDetail,
+  GroceryListPage,
+  SaveGroceryProductsBody,
+} from '@javel/groceries-utils';
 import { useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 
 import {
@@ -106,7 +110,8 @@ export function useSaveGroceryProducts(groceryListId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (labels: readonly string[]) => saveGroceryProducts(groceryListId, labels),
+    mutationFn: (selection: SaveGroceryProductsBody) =>
+      saveGroceryProducts(groceryListId, selection),
     onSuccess: async (list) => {
       queryClient.setQueryData(groceryKeys.list(groceryListId), list);
       await queryClient.invalidateQueries({ queryKey: groceryKeys.lists() });

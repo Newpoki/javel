@@ -3,7 +3,6 @@ import type { GroceryListSummary } from '@javel/groceries-utils';
 import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
 import { Card, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
-import { Progress } from '@javel/shared-ui/components/progress';
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -17,6 +16,7 @@ import { EllipsisVerticalIcon, PencilIcon, Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
 
 import { DeleteGroceryListDialog } from './delete-grocery-list-dialog.tsx';
+import { ListProgressBar } from './list-progress-bar.tsx';
 import { RenameGroceryListDrawer } from './rename-grocery-list-drawer.tsx';
 
 /**
@@ -50,22 +50,13 @@ export function GroceryListCard({ list }: { list: GroceryListSummary }) {
  */
 function ListProgress({ list }: { list: GroceryListSummary }) {
   const { t } = useTranslation('groceries');
-  const value = t('lists.progress.value', {
-    checked: list.checkedCount,
-    total: list.productCount,
-  });
 
   return (
     <div className="flex items-center gap-3">
-      <Progress
-        className="h-1.5 flex-1"
-        value={list.productCount === 0 ? 0 : (list.checkedCount / list.productCount) * 100}
-        aria-label={t('lists.progress.label')}
-        aria-valuetext={value}
-      />
+      <ListProgressBar className="flex-1" checked={list.checkedCount} total={list.productCount} />
       {/* A fixed width keeps the bars of every card the same size. */}
       <span className="w-14 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
-        {value}
+        {t('lists.progress.value', { checked: list.checkedCount, total: list.productCount })}
       </span>
     </div>
   );

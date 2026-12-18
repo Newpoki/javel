@@ -1,8 +1,4 @@
-import {
-  useDeleteGroceryProduct,
-  useGroceryList,
-  useSetProductChecked,
-} from '@javel/groceries-data';
+import { useGroceryList, useSetProductChecked } from '@javel/groceries-data';
 import { getRouteApi, Link } from '@javel/groceries-router';
 import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
@@ -25,6 +21,7 @@ import { useState } from 'react';
 
 import { AddProductsDrawer } from './add-products-drawer.tsx';
 import { GroceryListMenu } from './grocery-list-menu.tsx';
+import { ListProgressBar, PINNED_BAR_CLASS } from './list-progress-bar.tsx';
 import { ProductRow } from './product-row.tsx';
 
 const route = getRouteApi('/_authenticated/$groceryListId');
@@ -32,15 +29,14 @@ const route = getRouteApi('/_authenticated/$groceryListId');
 /**
  * A grocery list: the products still to buy (or a "done" message once they are
  * all in the cart), then, folded away, those already in the cart. Tapping a product moves it
- * from one part to the other, its bin deletes it for good; the floating button opens the
- * drawer adding products.
+ * from one part to the other; the floating button opens the drawer adding or deleting
+ * products. A bar that never scrolls away shows how much is left to buy.
  */
 export function GroceryListPage() {
   const { t } = useTranslation('groceries');
   const { groceryListId } = route.useParams();
   const list = useGroceryList(groceryListId);
   const setChecked = useSetProductChecked(groceryListId);
-  const deleteProduct = useDeleteGroceryProduct(groceryListId);
   const [adding, setAdding] = useState(false);
 
   const products = list.products.filter((product) => product.inList);
@@ -58,16 +54,15 @@ export function GroceryListPage() {
     );
   };
 
-  const remove = (productId: string) => {
-    deleteProduct.mutate(productId, {
-      onError: () => {
-        toast.error(t('product.deleteFailed'));
-      },
-    });
-  };
-
   return (
     <div className="flex flex-col gap-6 pb-24">
+      {products.length > 0 && (
+        <ListProgressBar
+          className={PINNED_BAR_CLASS}
+          checked={inCart.length}
+          total={products.length}
+        />
+      )}
       <div className="flex items-start gap-1">
         <Button variant="ghost" size="icon-lg" className="-ml-2 shrink-0" asChild>
           <Link to="/" aria-label={t('list.back')}>
@@ -103,12 +98,10 @@ export function GroceryListPage() {
           {toBuy.map((product) => (
             <li key={product.id}>
               <ProductRow
-                product={product}
+                label={product.label}
+                checked={product.checked}
                 onToggle={() => {
                   toggle(product.id, true);
-                }}
-                onDelete={() => {
-                  remove(product.id);
                 }}
               />
             </li>
@@ -130,12 +123,10 @@ export function GroceryListPage() {
               {inCart.map((product) => (
                 <li key={product.id}>
                   <ProductRow
-                    product={product}
+                    label={product.label}
+                    checked={product.checked}
                     onToggle={() => {
                       toggle(product.id, false);
-                    }}
-                    onDelete={() => {
-                      remove(product.id);
                     }}
                   />
                 </li>

@@ -12,9 +12,9 @@ describe('grocery list contract', () => {
   });
 
   it('normalizes product labels', () => {
-    expect(saveGroceryProductsBodySchema.parse({ labels: ['  Œufs   bio '] })).toEqual({
-      labels: ['Œufs bio'],
-    });
+    expect(
+      saveGroceryProductsBodySchema.parse({ labels: ['  Œufs   bio '], uncheck: [' Œufs  bio'] }),
+    ).toEqual({ labels: ['Œufs bio'], check: [], uncheck: ['Œufs bio'] });
     expect(saveGroceryProductsBodySchema.safeParse({ labels: [' '] }).success).toBe(false);
   });
 

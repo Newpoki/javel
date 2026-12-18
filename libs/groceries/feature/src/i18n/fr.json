@@ -50,7 +50,7 @@
   },
   "add": {
     "title": "Ajouter des produits",
-    "description": "Sélectionnez les produits de la liste, puis validez.",
+    "description": "Ajoutez des produits ou décochez ceux à racheter, puis validez.",
     "searchLabel": "Rechercher ou ajouter un produit",
     "searchPlaceholder": "Rechercher un produit",
     "suggestion": "Ajouter « {{label}} »",

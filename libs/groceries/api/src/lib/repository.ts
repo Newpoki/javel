@@ -3,6 +3,7 @@ import type {
   GroceryListPage,
   GroceryListSummary,
   GroceryProduct,
+  GroceryProductSelection,
 } from '@javel/groceries-utils';
 
 /** Where a page of grocery lists starts: after the list created at `createdAt` with `id`. */
@@ -31,11 +32,14 @@ export type GroceryRepository = {
   ): Promise<GroceryListDetail | null>;
   /** Deletes the list and its products; false when the list cannot be reached. */
   deleteGroceryList(userId: string, groceryListId: string): Promise<boolean>;
-  /** Makes `labels` the products of the list; the others go back to its history. */
+  /**
+   * Makes `labels` the products of the list, the others going back to its history; puts
+   * those to `check` in the cart, and takes those to `uncheck` out of it.
+   */
   saveProducts(
     userId: string,
     groceryListId: string,
-    labels: readonly string[],
+    selection: GroceryProductSelection,
   ): Promise<GroceryListDetail | null>;
   /**
    * Deletes a product from the list for good, history included; false when the product

@@ -110,13 +110,13 @@ export function createInMemoryGroceryRepository({
       return true;
     },
 
-    async saveProducts(userId, groceryListId, labels) {
+    async saveProducts(userId, groceryListId, selection) {
       const list = findList(userId, groceryListId);
       if (list === undefined) {
         return null;
       }
       const stored = products.filter((product) => product.groceryListId === list.id);
-      const plan = planProductSave(stored, labels);
+      const plan = planProductSave(stored, selection);
       const start = now().getTime();
 
       for (const { id, position } of plan.restore) {
@@ -129,17 +129,20 @@ export function createInMemoryGroceryRepository({
           });
         }
       }
-      for (const { label, position } of plan.create) {
+      for (const { label, position, checked } of plan.create) {
         products.push({
           id: nextId('product'),
           groceryListId: list.id,
           label,
           inList: true,
-          checkedAt: null,
+          checkedAt: checked ? new Date(start) : null,
           addedAt: new Date(start + position),
         });
       }
       for (const product of stored) {
+        if (plan.check.includes(product.id)) {
+          product.checkedAt = new Date(start);
+        }
         if (plan.remove.includes(product.id)) {
           Object.assign(product, { inList: false, checkedAt: null });
         }

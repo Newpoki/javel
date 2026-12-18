@@ -179,7 +179,7 @@ export async function groceryRoutes(
       const list = await repository.saveProducts(
         userOf(request),
         request.params.groceryListId,
-        request.body.labels,
+        request.body,
       );
       return list ?? fail(reply, 404, 'GROCERY_LIST_NOT_FOUND');
     },

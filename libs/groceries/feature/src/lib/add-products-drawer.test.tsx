@@ -1,5 +1,6 @@
 import { createGroceryMocks, mockGroceryList } from '@javel/groceries-data/mocks';
 import type { GroceryProduct } from '@javel/groceries-utils';
+import { toast } from '@javel/shared-ui/components/sonner';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -14,14 +15,17 @@ beforeAll(() => {
   server.listen({ onUnhandledFrame: 'error' });
 });
 afterEach(() => {
+  vi.unstubAllGlobals();
+  // Toasts outlive the page: the next test would find them.
+  toast.dismiss();
   server.resetHandlers();
 });
 afterAll(() => {
   server.close();
 });
 
-function product(label: string, inList: boolean): GroceryProduct {
-  return { id: label.toLowerCase(), label, inList, checked: false };
+function product(label: string, inList: boolean, checked = false): GroceryProduct {
+  return { id: label.toLowerCase(), label, inList, checked };
 }
 
 async function openDrawer(products: GroceryProduct[]) {
@@ -34,18 +38,16 @@ async function openDrawer(products: GroceryProduct[]) {
 }
 
 const row = (drawer: HTMLElement, label: string) =>
-  within(drawer).getByRole('button', { name: label });
+  within(drawer).getByRole('checkbox', { name: label });
 
 describe('AddProductsDrawer', () => {
-  it('lists the products the list ever had, those in the list selected', async () => {
-    const { drawer } = await openDrawer([product('Milk', true), product('Eggs', false)]);
+  it('shows the products checked as in the list, each with a bin', async () => {
+    const { drawer } = await openDrawer([product('Milk', true), product('Eggs', true, true)]);
 
-    expect(row(drawer, 'Milk')).toHaveAttribute('aria-pressed', 'true');
-    expect(row(drawer, 'Eggs')).toHaveAttribute('aria-pressed', 'false');
+    expect(row(drawer, 'Milk')).not.toBeChecked();
+    expect(row(drawer, 'Eggs')).toBeChecked();
     expect(within(drawer).getByRole('button', { name: 'Supprimer Milk' })).toBeInTheDocument();
-    expect(
-      within(drawer).queryByRole('button', { name: 'Supprimer Eggs' }),
-    ).not.toBeInTheDocument();
+    expect(within(drawer).getByRole('button', { name: 'Supprimer Eggs' })).toBeInTheDocument();
   });
 
   it('focuses the search field once the drawer has slid in, not before', async () => {
@@ -59,7 +61,7 @@ describe('AddProductsDrawer', () => {
     expect(search).toHaveFocus();
   });
 
-  it('closes with "Done" only: no close button, Escape keeps it open', async () => {
+  it('has no close button on phones, where Escape keeps it open', async () => {
     const { drawer } = await openDrawer([product('Milk', true)]);
 
     await userEvent.keyboard('{Escape}');
@@ -68,13 +70,70 @@ describe('AddProductsDrawer', () => {
     expect(screen.getByRole('dialog', { name: fr.add.title })).toBeInTheDocument();
   });
 
-  it('selects a product with a tap, which another tap does not undo', async () => {
-    const { drawer } = await openDrawer([product('Eggs', false)]);
+  it('drops the changes on Escape on wider screens', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    const { drawer, mocks } = await openDrawer([product('Milk', true)]);
+    await userEvent.click(row(drawer, 'Milk'));
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog', { name: fr.add.title })).not.toBeInTheDocument();
+    expect(mocks.lists[0]?.products).toEqual([product('Milk', true)]);
+    await userEvent.click(screen.getByRole('button', { name: fr.list.addProducts }));
+    expect(row(await screen.findByRole('dialog'), 'Milk')).not.toBeChecked();
+  });
+
+  it('checks a product with a tap, and unchecks it with another', async () => {
+    const { drawer } = await openDrawer([product('Eggs', true)]);
 
     await userEvent.click(row(drawer, 'Eggs'));
-    expect(row(drawer, 'Eggs')).toHaveAttribute('aria-pressed', 'true');
+    expect(row(drawer, 'Eggs')).toBeChecked();
     await userEvent.click(row(drawer, 'Eggs'));
-    expect(row(drawer, 'Eggs')).toHaveAttribute('aria-pressed', 'true');
+    expect(row(drawer, 'Eggs')).not.toBeChecked();
+  });
+
+  it('moves the products checked or unchecked to the other part of the list', async () => {
+    const { drawer, mocks } = await openDrawer([
+      product('Ail', true, true),
+      product('Riz', true, true),
+      product('Milk', true),
+      product('Eggs', true),
+    ]);
+
+    await userEvent.click(row(drawer, 'Milk'));
+    await userEvent.type(within(drawer).getByRole('searchbox'), 'Ail');
+    await userEvent.click(row(drawer, 'Ail'));
+    expect(row(drawer, 'Ail')).not.toBeChecked();
+    await userEvent.click(within(drawer).getByRole('button', { name: fr.add.done }));
+
+    expect(await screen.findByText(fr.add.saved)).toBeInTheDocument();
+    expect(mocks.lists[0]?.products).toEqual([
+      product('Ail', true),
+      product('Riz', true, true),
+      product('Milk', true, true),
+      product('Eggs', true),
+    ]);
+    await vi.waitFor(() => {
+      expect(screen.getAllByRole('checkbox').map((item) => item.textContent)).toEqual([
+        'Ail',
+        'Eggs',
+      ]);
+    });
+  });
+
+  it('puts the products once taken out of the list back in it, in the cart', async () => {
+    const { drawer, mocks } = await openDrawer([product('Milk', false), product('Eggs', false)]);
+    expect(row(drawer, 'Eggs')).toBeChecked();
+
+    await userEvent.click(row(drawer, 'Milk'));
+    await userEvent.click(within(drawer).getByRole('button', { name: fr.add.done }));
+
+    expect(await screen.findByText(fr.add.saved)).toBeInTheDocument();
+    expect(mocks.lists[0]?.products).toEqual([product('Milk', true), product('Eggs', true, true)]);
   });
 
   it('deletes a product from the list for good with its bin', async () => {
@@ -82,7 +141,7 @@ describe('AddProductsDrawer', () => {
 
     await userEvent.click(within(drawer).getByRole('button', { name: 'Supprimer Milk' }));
 
-    expect(within(drawer).queryByRole('button', { name: 'Milk' })).not.toBeInTheDocument();
+    expect(within(drawer).queryByRole('checkbox', { name: 'Milk' })).not.toBeInTheDocument();
     await vi.waitFor(() => {
       expect(mocks.lists[0]?.products.map((item) => item.label)).toEqual(['Eggs']);
     });
@@ -94,7 +153,7 @@ describe('AddProductsDrawer', () => {
     await userEvent.type(within(drawer).getByRole('searchbox'), 'Bread{Enter}');
     await userEvent.click(within(drawer).getByRole('button', { name: 'Supprimer Bread' }));
 
-    expect(within(drawer).queryByRole('button', { name: 'Bread' })).not.toBeInTheDocument();
+    expect(within(drawer).queryByRole('checkbox', { name: 'Bread' })).not.toBeInTheDocument();
   });
 
   it('puts the product back and tells when deleting it fails', async () => {
@@ -108,7 +167,7 @@ describe('AddProductsDrawer', () => {
     await userEvent.click(within(drawer).getByRole('button', { name: 'Supprimer Milk' }));
 
     expect(await screen.findByText(fr.product.deleteFailed)).toBeInTheDocument();
-    expect(row(drawer, 'Milk')).toHaveAttribute('aria-pressed', 'true');
+    expect(row(drawer, 'Milk')).not.toBeChecked();
   });
 
   it('filters products while searching, ignoring case and accents', async () => {
@@ -117,7 +176,7 @@ describe('AddProductsDrawer', () => {
     await userEvent.type(within(drawer).getByRole('searchbox'), 'pat');
 
     expect(row(drawer, 'Pâtes')).toBeInTheDocument();
-    expect(within(drawer).queryByRole('button', { name: 'Riz' })).not.toBeInTheDocument();
+    expect(within(drawer).queryByRole('checkbox', { name: 'Riz' })).not.toBeInTheDocument();
   });
 
   it('suggests adding what was typed when no product has that name', async () => {
@@ -133,7 +192,7 @@ describe('AddProductsDrawer', () => {
 
     expect(search).toHaveValue('');
     expect(search).toHaveFocus();
-    expect(row(drawer, 'Fresh bread')).toHaveAttribute('aria-pressed', 'true');
+    expect(row(drawer, 'Fresh bread')).not.toBeChecked();
   });
 
   it('saves the selection, tells it and closes', async () => {

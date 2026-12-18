@@ -125,7 +125,7 @@ export function createPrismaGroceryRepository(prisma: PrismaClient): GroceryRepo
       return count > 0;
     },
 
-    async saveProducts(userId, groceryListId, labels) {
+    async saveProducts(userId, groceryListId, selection) {
       const saved = await prisma.$transaction(async (tx) => {
         const list = await tx.groceryList.findFirst({
           where: { id: groceryListId, ...accessibleBy(userId) },
@@ -134,7 +134,7 @@ export function createPrismaGroceryRepository(prisma: PrismaClient): GroceryRepo
         if (list === null) {
           return false;
         }
-        const plan = planProductSave(list.products, labels);
+        const plan = planProductSave(list.products, selection);
         const start = Date.now();
 
         for (const { id, position } of plan.restore) {
@@ -144,11 +144,16 @@ export function createPrismaGroceryRepository(prisma: PrismaClient): GroceryRepo
           });
         }
         await tx.groceryProduct.createMany({
-          data: plan.create.map(({ label, position }) => ({
+          data: plan.create.map(({ label, position, checked }) => ({
             groceryListId: list.id,
             label,
+            checkedAt: checked ? new Date(start) : null,
             addedAt: new Date(start + position),
           })),
+        });
+        await tx.groceryProduct.updateMany({
+          where: { id: { in: plan.check } },
+          data: { checkedAt: new Date(start) },
         });
         await tx.groceryProduct.updateMany({
           where: { id: { in: plan.remove } },
