@@ -1,5 +1,32 @@
 {
   "title": "À propos",
-  "description": "Qui je suis, comment je travaille et ce qui m’intéresse.",
-  "intro": "Contenu à venir."
+  "description": "Apprenez-en plus sur Jason Savelli, développeur front-end et guitariste.",
+  "heading": "Front-end et guitare",
+  "intro": "Apprenez-en plus sur moi, comment j’en suis arrivé là, ce que j’aime dans le front-end, et aussi quelques riffs de guitare.",
+  "portraitAlt": "Photo en noir et blanc de Jason portant des lunettes de soleil, touché par un rayon de soleil",
+  "whoAmI": {
+    "title": "Qui suis-je ?",
+    "content": "Je suis Jason Savelli (il / lui). Je suis né le 24 décembre 1996 à Marignane, en France. Je vis à Barbentane, près d’Avignon, en France. J’ai deux magnifiques toutous que j’aime plus que tout, je joue de la guitare et aux jeux vidéo."
+  },
+  "journey": {
+    "title": "Comment en suis-je arrivé là ?",
+    "content": "J’étais étudiant à <school>O’clock</school> en 2019, où j’ai approfondi mon amour pour l’écosystème web. Très tôt dans mon parcours, j’ai découvert que j’adorais JavaScript, alors je donne 200 % de moi-même pour m’améliorer chaque jour."
+  },
+  "stack": {
+    "title": "Ma stack de rêve",
+    "library": "Bibliothèque front-end",
+    "userInterface": "Interface utilisateur",
+    "dataFetching": "Récupération des données",
+    "stateManagement": "Gestion d’état",
+    "dates": "Gestion des dates",
+    "unitTests": "Tests unitaires",
+    "integrationTests": "Tests d’intégration"
+  },
+  "outside": {
+    "title": "En dehors du code",
+    "content": "Quand je ne suis pas devant l’ordinateur, vous pouvez me trouver en train de prendre des photos de magnifiques chiens, de jouer de la guitare ou de passer du temps avec mes amis.",
+    "dogsAlt": "Photo de Redux et Nouchka, deux bergers australiens",
+    "guitarLabel": "Vidéo de Jason jouant de la guitare",
+    "friendsAlt": "Photo de Jason et de certains de ses amis à un mariage"
+  }
 }

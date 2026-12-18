@@ -1,19 +1,15 @@
-import { Card, CardContent } from '@javel/shared-ui/components/card';
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 
 /** Placeholder of {@link HomePage} while it loads. */
 export function HomePageSkeleton() {
   return (
-    <div className="flex flex-col gap-6" aria-busy="true">
-      <div className="flex flex-col gap-1">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-5 w-96 max-w-full" />
+    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-8" aria-busy="true">
+      <div className="flex w-full flex-col items-center gap-3">
+        <Skeleton className="h-10 w-64 md:h-15 md:w-96" />
+        <Skeleton className="h-7 w-80 max-w-full md:h-8" />
       </div>
-      <Card>
-        <CardContent>
-          <Skeleton className="h-5 w-40" />
-        </CardContent>
-      </Card>
+      <Skeleton className="h-6 w-96 max-w-full" />
+      <Skeleton className="h-9 w-44" />
     </div>
   );
 }

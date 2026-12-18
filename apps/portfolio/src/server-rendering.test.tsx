@@ -40,7 +40,8 @@ describe('server rendering', () => {
     expect(html).toContain('<html lang="en"');
     expect(html).toContain('<title>About · Jason Savelli</title>');
     expect(html).toContain('<link rel="canonical" href="http://localhost:4202/en/about"/>');
-    expect(html).toMatch(/<h1[^>]*>About<\/h1>/u);
+    expect(html).toMatch(/<h1[^>]*>Front-end and guitar<\/h1>/u);
+    expect(html).toContain('I was born on the 24th of December 1996');
     expect(html).toContain('aria-label="Main navigation"');
   });
 
@@ -51,7 +52,7 @@ describe('server rendering', () => {
     expect(JSON.parse(jsonLd ?? 'null')).toMatchObject({
       '@type': 'Person',
       name: 'Jason Savelli',
-      jobTitle: 'Développeur web',
+      jobTitle: 'Senior front-end software engineer',
     });
   });
 

@@ -1,5 +1,32 @@
 {
   "title": "About",
-  "description": "Who I am, how I work and what I care about.",
-  "intro": "Content coming soon."
+  "description": "Learn more about Jason Savelli, front-end developer and guitarist.",
+  "heading": "Front-end and guitar",
+  "intro": "Learn more about me, how I got here, what I love in front-end, and also some guitar riffs.",
+  "portraitAlt": "Black and white picture of Jason wearing sunglasses, hit by a sunbeam",
+  "whoAmI": {
+    "title": "Who am I?",
+    "content": "I’m Jason Savelli (he / him). I was born on the 24th of December 1996 in Marignane, France. I live in Barbentane, near Avignon, France. I have two beautiful doggos that I love more than anything, and I play guitar and video games."
+  },
+  "journey": {
+    "title": "How did I get there?",
+    "content": "I was a student at <school>O’clock</school> in 2019, where I deepened my love for the web ecosystem. Early in my journey, I found out that I really love JavaScript, so I give 200% of myself to get better every day."
+  },
+  "stack": {
+    "title": "My dream stack",
+    "library": "Front-end library",
+    "userInterface": "User interface",
+    "dataFetching": "Data fetching",
+    "stateManagement": "State management",
+    "dates": "Date management",
+    "unitTests": "Unit tests",
+    "integrationTests": "Integration tests"
+  },
+  "outside": {
+    "title": "Away from code",
+    "content": "When I’m not at the computer, you can find me taking photos of beautiful dogs, playing guitar or spending time with my friends.",
+    "dogsAlt": "Picture of Redux and Nouchka, two Australian shepherds",
+    "guitarLabel": "Video of Jason playing guitar",
+    "friendsAlt": "Picture of Jason and some of his friends at a wedding"
+  }
 }

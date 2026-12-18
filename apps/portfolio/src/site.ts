@@ -9,5 +9,5 @@ export const SITE_URL = appUrl('portfolio');
  */
 export const OWNER = {
   name: 'Jason Savelli',
-  sameAs: [] as readonly string[],
+  sameAs: ['https://github.com/Newpoki'] as readonly string[],
 };
