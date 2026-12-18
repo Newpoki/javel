@@ -36,12 +36,12 @@ async function createList(user: string, name: string) {
   return response.json<{ id: string }>().id;
 }
 
-async function saveProducts(user: string, listId: string, labels: string[]) {
+async function saveProducts(user: string, listId: string, labels: string[], changes: object = {}) {
   return app.inject({
     method: 'PUT',
     url: `/api/grocery-lists/${listId}/products`,
     headers: { 'x-user': user },
-    payload: { labels },
+    payload: { labels, ...changes },
   });
 }
 
@@ -162,6 +162,16 @@ describe('grocery list routes', () => {
       productCount: 2,
       checkedCount: 1,
     });
+
+    const third = await saveProducts('ada', id, ['Milk', 'Bread', 'Rice'], {
+      check: ['Bread', 'Rice'],
+      uncheck: ['Milk'],
+    });
+    const checked = third
+      .json<GroceryListDetail>()
+      .products.filter((product) => product.inList)
+      .map((product) => [product.label, product.checked]);
+    expect(Object.fromEntries(checked)).toEqual({ Milk: false, Bread: true, Rice: true });
   });
 
   it('checks and unchecks a product of the list only', async () => {

@@ -71,8 +71,14 @@ export type GroceryListDetail = z.infer<typeof groceryListDetailSchema>;
 /** The products the list must contain; every other product goes back to the history. */
 export const saveGroceryProductsBodySchema = z.object({
   labels: z.array(productLabelSchema).max(500),
+  /** Those of `labels` to put in the cart. */
+  check: z.array(productLabelSchema).max(500).default([]),
+  /** Those of `labels` to take out of the cart, to be bought again. */
+  uncheck: z.array(productLabelSchema).max(500).default([]),
 });
 export type SaveGroceryProductsBody = z.input<typeof saveGroceryProductsBodySchema>;
+/** The same once validated, its labels normalized. */
+export type GroceryProductSelection = z.output<typeof saveGroceryProductsBodySchema>;
 
 export const setProductCheckedBodySchema = z.object({ checked: z.boolean() });
 export type SetProductCheckedBody = z.infer<typeof setProductCheckedBodySchema>;
