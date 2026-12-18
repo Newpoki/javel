@@ -25,8 +25,6 @@ import { DeleteGroceryListDialog } from './delete-grocery-list-dialog.tsx';
 import { LeaveGroceryListDialog } from './leave-grocery-list-dialog.tsx';
 import { ListMembers } from './list-members.tsx';
 import { RenameGroceryListDrawer } from './rename-grocery-list-drawer.tsx';
-import { ShareListButton } from './share-list-button.tsx';
-import { ShareListDrawer } from './share-list-drawer.tsx';
 import { TALL_DRAWER_CLASS } from './tall-drawer.ts';
 
 export type GroceryListMenuProps = {
@@ -39,8 +37,8 @@ export type GroceryListMenuProps = {
 
 /**
  * Button opening the options of a grocery list in a drawer covering most of
- * the screen: rename the list, check or uncheck all its products, share it, see who uses it,
- * delete it. Guests can neither rename, share nor delete it, but leave it.
+ * the screen: rename the list, check or uncheck all its products, see who uses it,
+ * delete it. Guests can neither rename nor delete it, but leave it.
  */
 export function GroceryListMenu({ list, hasUnchecked, hasChecked }: GroceryListMenuProps) {
   const { t } = useTranslation('groceries');
@@ -49,7 +47,6 @@ export function GroceryListMenu({ list, hasUnchecked, hasChecked }: GroceryListM
   const [open, setOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [sharing, setSharing] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const isOwner = list.role === 'owner';
   const goToLists = () => {
@@ -93,47 +90,38 @@ export function GroceryListMenu({ list, hasUnchecked, hasChecked }: GroceryListM
               <ResponsiveDialogTitle>{t('menu.title')}</ResponsiveDialogTitle>
               <ResponsiveDialogDescription>{t('menu.description')}</ResponsiveDialogDescription>
             </ResponsiveDialogHeader>
-            <div className="flex items-start justify-between gap-2 p-4">
-              <section className="flex flex-col items-start gap-1">
-                {isOwner && (
-                  <Button
-                    variant="ghost"
-                    size="lg"
-                    onClick={choose(() => {
-                      setRenaming(true);
-                    })}
-                  >
-                    <PencilIcon aria-hidden />
-                    {t('menu.rename')}
-                  </Button>
-                )}
-                <Button
-                  variant="ghost"
-                  size="lg"
-                  disabled={!hasUnchecked}
-                  onClick={choose(checkAll(true))}
-                >
-                  <CheckCheckIcon aria-hidden />
-                  {t('menu.checkAll')}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="lg"
-                  disabled={!hasChecked}
-                  onClick={choose(checkAll(false))}
-                >
-                  <RotateCcwIcon aria-hidden />
-                  {t('menu.uncheckAll')}
-                </Button>
-              </section>
+            <section className="flex flex-col items-start gap-1 p-4">
               {isOwner && (
-                <ShareListButton
+                <Button
+                  variant="ghost"
+                  size="lg"
                   onClick={choose(() => {
-                    setSharing(true);
+                    setRenaming(true);
                   })}
-                />
+                >
+                  <PencilIcon aria-hidden />
+                  {t('menu.rename')}
+                </Button>
               )}
-            </div>
+              <Button
+                variant="ghost"
+                size="lg"
+                disabled={!hasUnchecked}
+                onClick={choose(checkAll(true))}
+              >
+                <CheckCheckIcon aria-hidden />
+                {t('menu.checkAll')}
+              </Button>
+              <Button
+                variant="ghost"
+                size="lg"
+                disabled={!hasChecked}
+                onClick={choose(checkAll(false))}
+              >
+                <RotateCcwIcon aria-hidden />
+                {t('menu.uncheckAll')}
+              </Button>
+            </section>
             <div className="px-4 empty:hidden">
               <ListMembers list={list} />
             </div>
@@ -166,7 +154,6 @@ export function GroceryListMenu({ list, hasUnchecked, hasChecked }: GroceryListM
         onOpenChange={setDeleting}
         onDeleted={goToLists}
       />
-      <ShareListDrawer list={list} open={sharing} onOpenChange={setSharing} />
       <LeaveGroceryListDialog
         list={list}
         open={leaving}

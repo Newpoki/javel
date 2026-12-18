@@ -13,14 +13,13 @@ import {
 } from '@javel/shared-ui/components/responsive-dialog';
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { cn } from '@javel/shared-utils';
-import { EllipsisVerticalIcon, PencilIcon, Trash2Icon } from 'lucide-react';
+import { EllipsisVerticalIcon, PencilIcon, Trash2Icon, UserPlusIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { DeleteGroceryListDialog } from './delete-grocery-list-dialog.tsx';
 import { ListMembers } from './list-members.tsx';
 import { ListProgressBar } from './list-progress-bar.tsx';
 import { RenameGroceryListDrawer } from './rename-grocery-list-drawer.tsx';
-import { ShareListButton } from './share-list-button.tsx';
 import { ShareListDrawer } from './share-list-drawer.tsx';
 
 /**
@@ -135,18 +134,24 @@ function GroceryListCardMenu({ list }: { list: GroceryListSummary }) {
               </ResponsiveDialogDescription>
             </ResponsiveDialogHeader>
             <section className="flex flex-col p-2">
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="ghost"
-                  size="lg"
-                  className="flex-1 justify-start"
-                  onClick={choose(setRenaming)}
-                >
-                  <PencilIcon aria-hidden />
-                  {t('lists.menu.rename')}
-                </Button>
-                <ShareListButton onClick={choose(setSharing)} />
-              </div>
+              <Button
+                variant="ghost"
+                size="lg"
+                className="w-full justify-start"
+                onClick={choose(setRenaming)}
+              >
+                <PencilIcon aria-hidden />
+                {t('lists.menu.rename')}
+              </Button>
+              <Button
+                variant="ghost"
+                size="lg"
+                className="w-full justify-start"
+                onClick={choose(setSharing)}
+              >
+                <UserPlusIcon aria-hidden />
+                {t('lists.menu.share')}
+              </Button>
               <Button
                 variant="ghost"
                 size="lg"

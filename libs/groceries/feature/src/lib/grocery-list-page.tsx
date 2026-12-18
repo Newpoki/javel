@@ -35,6 +35,7 @@ import { GroceryListMenu } from './grocery-list-menu.tsx';
 import { ListDone } from './list-done.tsx';
 import { ListProgressBar, PINNED_BAR_CLASS } from './list-progress-bar.tsx';
 import { MovingProductRow, type RowDeparture } from './moving-product-row.tsx';
+import { ShareListButton } from './share-list-button.tsx';
 import { useSettlingProducts } from './use-settling-products.ts';
 
 /** Movement of the products between the parts of the list. */
@@ -124,6 +125,7 @@ export function GroceryListPage() {
           </Link>
         </Button>
         <h1 className="min-w-0 flex-1 text-2xl font-semibold break-words">{list.name}</h1>
+        {!isGuest && <ShareListButton list={list} />}
         <GroceryListMenu
           list={list}
           hasUnchecked={checkedCount < products.length}

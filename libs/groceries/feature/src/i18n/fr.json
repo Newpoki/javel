@@ -11,7 +11,8 @@
       "title": "Options de « {{name}} »",
       "description": "Renommer, partager ou supprimer la liste.",
       "rename": "Renommer",
-      "delete": "Supprimer"
+      "delete": "Supprimer",
+      "share": "Partager"
     },
     "progress": {
       "label": "Produits cochés",
@@ -73,7 +74,7 @@
   "menu": {
     "open": "Options de la liste",
     "title": "Options de la liste",
-    "description": "Renommer, cocher, partager ou supprimer la liste.",
+    "description": "Renommer, cocher ou supprimer la liste.",
     "rename": "Renommer la liste",
     "checkAll": "Cocher tous les produits",
     "uncheckAll": "Décocher tous les produits",

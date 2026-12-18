@@ -11,7 +11,8 @@
       "title": "Options of “{{name}}”",
       "description": "Rename, share or delete the list.",
       "rename": "Rename",
-      "delete": "Delete"
+      "delete": "Delete",
+      "share": "Share"
     },
     "progress": {
       "label": "Checked products",
@@ -73,7 +74,7 @@
   "menu": {
     "open": "List options",
     "title": "List options",
-    "description": "Rename, check, share or delete the list.",
+    "description": "Rename, check or delete the list.",
     "rename": "Rename list",
     "checkAll": "Check all items",
     "uncheckAll": "Uncheck all items",

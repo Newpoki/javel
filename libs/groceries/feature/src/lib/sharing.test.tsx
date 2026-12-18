@@ -67,8 +67,13 @@ async function openMenu(name: string = fr.menu.open) {
   return screen.findByRole('dialog', { name });
 }
 
+/** Opens the sharing drawer of the list on screen or, from the lists, from the menu of one. */
 async function openSharing(menuName?: string) {
-  await click(await openMenu(menuName), fr.share.open);
+  if (menuName === undefined) {
+    await userEvent.click(screen.getByRole('button', { name: fr.share.open }));
+  } else {
+    await click(await openMenu(menuName), fr.lists.menu.share);
+  }
   const drawer = await screen.findByRole('dialog', { name: fr.share.title });
   return { drawer, email: within(drawer).getByRole('textbox', { name: fr.share.emailLabel }) };
 }
@@ -237,9 +242,10 @@ describe('a list shared with the user', () => {
 
   it('can be left, but neither renamed, shared nor deleted', async () => {
     const { mocks, router } = await open('/list-1', receivedList);
+    expect(screen.queryByRole('button', { name: fr.share.open })).not.toBeInTheDocument();
     const menu = await openMenu();
 
-    for (const name of [fr.menu.rename, fr.menu.delete, fr.share.open]) {
+    for (const name of [fr.menu.rename, fr.menu.delete]) {
       expect(within(menu).queryByRole('button', { name })).not.toBeInTheDocument();
     }
     expect(within(menu).getByRole('button', { name: fr.menu.checkAll })).toBeEnabled();
