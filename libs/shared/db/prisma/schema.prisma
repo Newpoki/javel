@@ -106,3 +106,86 @@ model GroceryProduct {
   @@index([groceryListId, addedAt])
   @@map("grocery_product")
 }
+
+enum PortfolioBundler {
+  TURBOPACK
+  VITE
+  WEBPACK
+}
+
+enum PortfolioFramework {
+  NEXT
+  REACT
+  TANSTACK_START
+}
+
+enum PortfolioUserInterface {
+  MATERIAL_UI
+  SHADCN
+  STYLED_COMPONENTS
+  TAILWIND_CSS
+}
+
+enum PortfolioStateManagement {
+  CONTEXT
+  JOTAI
+  NONE
+  ZUSTAND
+}
+
+/// A project shown on the portfolio, edited from its admin panel.
+model PortfolioProject {
+  id                 String                   @id @default(uuid(7))
+  slug               String                   @unique
+  name               String
+  shortDescriptionFr String
+  shortDescriptionEn String
+  descriptionFr      String
+  descriptionEn      String
+  imageId            String
+  image              PortfolioImage           @relation(fields: [imageId], references: [id], onDelete: Restrict)
+  illustrationAlt    String
+  deployedOn         DateTime                 @db.Date
+  githubUrl          String?
+  websiteUrl         String?
+  isFavorite         Boolean                  @default(false)
+  bundler            PortfolioBundler
+  framework          PortfolioFramework
+  userInterface      PortfolioUserInterface
+  stateManagement    PortfolioStateManagement
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+
+  @@index([imageId])
+  @@map("portfolio_project")
+}
+
+/// An uploaded image. The file itself is in the API's uploads folder, under `fileName`.
+model PortfolioImage {
+  id          String             @id
+  fileName    String             @unique
+  contentType String
+  size        Int
+  createdAt   DateTime           @default(now())
+  projects    PortfolioProject[]
+
+  @@map("portfolio_image")
+}
+
+/// A job shown on the portfolio, edited from its admin panel.
+model PortfolioExperience {
+  id        String    @id @default(uuid(7))
+  company   String
+  city      String
+  country   String
+  startedOn DateTime  @db.Date
+  /// Null for the current job.
+  endedOn   DateTime? @db.Date
+  /// Rich text (Tiptap JSON), checked against the schema of `@javel/portfolio-utils`.
+  contentFr Json
+  contentEn Json
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@map("portfolio_experience")
+}
