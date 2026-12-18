@@ -85,7 +85,11 @@ describe('AppHeader', () => {
       '/login',
     );
     expect(within(menu).queryByRole('button', { name: authFr.signOut })).not.toBeInTheDocument();
-    expect(within(menu).queryByRole('link', { name: fr.nav.allApps })).not.toBeInTheDocument();
+    // The hub asks them to sign in.
+    expect(within(menu).getByRole('link', { name: fr.nav.allApps })).toHaveAttribute(
+      'href',
+      'http://localhost:4200',
+    );
     expectSettingsBesideTheUser(menu);
   });
 

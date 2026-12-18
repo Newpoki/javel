@@ -72,7 +72,11 @@ export function AppHeader({
               {isPending ? (
                 <UserIdentitySkeleton className="px-2 py-1" />
               ) : session === null ? (
-                <SettingsLink to={localize('/settings')} />
+                <>
+                  {/* Only its icon until the bar has room for every label. */}
+                  {showAllApps && <AllAppsLink className="max-lg:[&>span]:sr-only" />}
+                  <SettingsLink to={localize('/settings')} />
+                </>
               ) : (
                 <UserMenu user={session.user} signOutTo={localize(signOutTo)}>
                   {showAllApps && <AllAppsLink />}
@@ -120,9 +124,7 @@ export function AppHeader({
           </nav>
 
           <div className="mt-auto flex flex-col gap-4 border-t pt-4">
-            {showAllApps && session !== null && (
-              <AllAppsLink className="-mx-2 self-start" onClick={closeMenu} />
-            )}
+            {showAllApps && <AllAppsLink className="-mx-2 self-start" onClick={closeMenu} />}
             <SettingsLink
               to={localize('/settings')}
               className="-mx-2 self-start"

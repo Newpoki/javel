@@ -19,7 +19,7 @@ export function AllAppsLink({ className, onClick }: AllAppsLinkProps) {
     <Button variant="ghost" className={cn('justify-start', className)} asChild>
       <a href={appUrl('hub')} onClick={onClick}>
         <LayoutGridIcon aria-hidden />
-        {t('nav.allApps')}
+        <span>{t('nav.allApps')}</span>
       </a>
     </Button>
   );
