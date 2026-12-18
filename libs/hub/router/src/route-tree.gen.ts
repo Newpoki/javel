@@ -9,24 +9,19 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root';
-import { Route as AuthenticatedRouteImport } from './routes/_authenticated';
 import { Route as PublicRouteImport } from './routes/_public';
-import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index';
+import { Route as PublicIndexRouteImport } from './routes/_public/index';
 import { Route as PublicLoginRouteImport } from './routes/_public/login';
 import { Route as PublicSettingsRouteImport } from './routes/_public/settings';
 
-const AuthenticatedRoute = AuthenticatedRouteImport.update({
-  id: '/_authenticated',
-  getParentRoute: () => rootRouteImport,
-} as any);
 const PublicRoute = PublicRouteImport.update({
   id: '/_public',
   getParentRoute: () => rootRouteImport,
 } as any);
-const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
+const PublicIndexRoute = PublicIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => AuthenticatedRoute,
+  getParentRoute: () => PublicRoute,
 } as any);
 const PublicLoginRoute = PublicLoginRouteImport.update({
   id: '/login',
@@ -40,51 +35,41 @@ const PublicSettingsRoute = PublicSettingsRouteImport.update({
 } as any);
 
 export interface FileRoutesByFullPath {
-  '/': typeof AuthenticatedIndexRoute;
+  '/': typeof PublicIndexRoute;
   '/login': typeof PublicLoginRoute;
   '/settings': typeof PublicSettingsRoute;
 }
 export interface FileRoutesByTo {
-  '/': typeof AuthenticatedIndexRoute;
   '/login': typeof PublicLoginRoute;
   '/settings': typeof PublicSettingsRoute;
+  '/': typeof PublicIndexRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
-  '/_authenticated': typeof AuthenticatedRouteWithChildren;
   '/_public': typeof PublicRouteWithChildren;
   '/_public/login': typeof PublicLoginRoute;
   '/_public/settings': typeof PublicSettingsRoute;
-  '/_authenticated/': typeof AuthenticatedIndexRoute;
+  '/_public/': typeof PublicIndexRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
   fullPaths: '/' | '/login' | '/settings';
   fileRoutesByTo: FileRoutesByTo;
-  to: '/' | '/login' | '/settings';
+  to: '/login' | '/settings' | '/';
   id:
     | '__root__'
-    | '/_authenticated'
     | '/_public'
     | '/_public/login'
     | '/_public/settings'
-    | '/_authenticated/';
+    | '/_public/';
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
-  AuthenticatedRoute: typeof AuthenticatedRouteWithChildren;
   PublicRoute: typeof PublicRouteWithChildren;
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/_authenticated': {
-      id: '/_authenticated';
-      path: '';
-      fullPath: '/';
-      preLoaderRoute: typeof AuthenticatedRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
     '/_public': {
       id: '/_public';
       path: '';
@@ -92,12 +77,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicRouteImport;
       parentRoute: typeof rootRouteImport;
     };
-    '/_authenticated/': {
-      id: '/_authenticated/';
+    '/_public/': {
+      id: '/_public/';
       path: '/';
       fullPath: '/';
-      preLoaderRoute: typeof AuthenticatedIndexRouteImport;
-      parentRoute: typeof AuthenticatedRoute;
+      preLoaderRoute: typeof PublicIndexRouteImport;
+      parentRoute: typeof PublicRoute;
     };
     '/_public/login': {
       id: '/_public/login';
@@ -116,33 +101,22 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AuthenticatedRouteChildren {
-  AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute;
-}
-
-const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
-  AuthenticatedIndexRoute: AuthenticatedIndexRoute,
-};
-
-const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
-  AuthenticatedRouteChildren,
-);
-
 interface PublicRouteChildren {
   PublicLoginRoute: typeof PublicLoginRoute;
   PublicSettingsRoute: typeof PublicSettingsRoute;
+  PublicIndexRoute: typeof PublicIndexRoute;
 }
 
 const PublicRouteChildren: PublicRouteChildren = {
   PublicLoginRoute: PublicLoginRoute,
   PublicSettingsRoute: PublicSettingsRoute,
+  PublicIndexRoute: PublicIndexRoute,
 };
 
 const PublicRouteWithChildren =
   PublicRoute._addFileChildren(PublicRouteChildren);
 
 const rootRouteChildren: RootRouteChildren = {
-  AuthenticatedRoute: AuthenticatedRouteWithChildren,
   PublicRoute: PublicRouteWithChildren,
 };
 export const routeTree = rootRouteImport

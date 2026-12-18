@@ -9,10 +9,9 @@ describe('createAppRouter', () => {
     const expected: RouterIds[] = [
       '__root__',
       '/_public',
+      '/_public/',
       '/_public/login',
       '/_public/settings',
-      '/_authenticated',
-      '/_authenticated/',
     ];
     expect(Object.keys(router.routesById).toSorted()).toEqual(expected.toSorted());
   });

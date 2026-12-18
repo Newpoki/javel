@@ -6,7 +6,7 @@ one design system and one navigation. It is an [Nx](https://nx.dev) monorepo: th
 
 | App          | Development             | Production                   | Access                         | Rendering            |
 | ------------ | ----------------------- | ---------------------------- | ------------------------------ | -------------------- |
-| `hub`        | <http://localhost:4200> | `jasonsavelli.fr`            | signed in                      | Vite SPA             |
+| `hub`        | <http://localhost:4200> | `jasonsavelli.fr`            | public                         | Vite SPA             |
 | `groceries`  | <http://localhost:4201> | `groceries.jasonsavelli.fr`  | signed in                      | Vite SPA             |
 | `portfolio`  | <http://localhost:4202> | `portfolio.jasonsavelli.fr`  | public, `/admin` for the owner | TanStack Start (SSR) |
 | `accountant` | <http://localhost:4203> | `accountant.jasonsavelli.fr` | signed in                      | Vite SPA             |
@@ -147,9 +147,9 @@ Each SPA declares its routes, without components, in its router library
 tree and re-exports the TanStack Router API, so `<Link to="…">` is type-checked in the app's
 feature libraries. Shared libraries import the same API from `@javel/shared-router` and link with
 plain paths every app defines (`/`, `/login`, `/settings`). Importing `@tanstack/react-router`
-anywhere else is a lint error. Every app has a `/login` and a `/settings` page; its other pages
-sit under the `_authenticated` layout, whose `requireSession` guard sends visitors to
-`/login?redirect=…`.
+anywhere else is a lint error. Every app has a `/login` and a `/settings` page. The pages
+requiring a signed-in user sit under the `_authenticated` layout, whose `requireSession` guard
+sends visitors to `/login?redirect=…`; the hub has none, so that visitors see the apps first.
 
 `apps/<app>/src/app/route-components.ts` maps each route to its page and to the skeleton shown
 while it loads; the map is typed, so a route without a page or a skeleton does not compile. Pages

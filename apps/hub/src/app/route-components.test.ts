@@ -3,7 +3,7 @@ import { createQueryClient } from '@javel/shared-data';
 
 import { attachRouteComponents } from './route-components.ts';
 
-const LAYOUTS = new Set<RouterIds>(['__root__', '/_public', '/_authenticated']);
+const LAYOUTS = new Set<RouterIds>(['__root__', '/_public']);
 
 describe('attachRouteComponents', () => {
   it('gives every page a component and a skeleton', () => {
