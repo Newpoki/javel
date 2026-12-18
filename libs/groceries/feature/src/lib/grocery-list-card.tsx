@@ -32,7 +32,13 @@ export function GroceryListCard({ list }: { list: GroceryListSummary }) {
   const isGuest = list.role === 'guest';
 
   return (
-    <Card className="relative flex-row items-start gap-2 pr-(--card-spacing) transition-colors hover:bg-muted/50 has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50">
+    <Card
+      className={cn(
+        'relative flex-row items-start gap-2 transition-colors hover:bg-muted/50 has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50',
+        // Without a menu, the progress goes up to the right edge.
+        !isGuest && 'pr-(--card-spacing)',
+      )}
+    >
       {/* The link covers the whole card; the menu button sits above it. */}
       <Link
         to="/$groceryListId"
@@ -42,8 +48,7 @@ export function GroceryListCard({ list }: { list: GroceryListSummary }) {
         {/* An explicit column: an automatic one would grow with a long name, over the menu. */}
         <CardHeader className="grid-cols-1">
           <CardTitle>
-            {/* Without a menu, the title takes its place too. */}
-            <div className={cn('flex items-center gap-2', isGuest && '-mr-14')}>
+            <div className="flex items-center gap-2">
               <h2 className="min-w-0 flex-1 truncate">{list.name}</h2>
               {isGuest && <SharedWithYou />}
             </div>
@@ -51,8 +56,7 @@ export function GroceryListCard({ list }: { list: GroceryListSummary }) {
           <ListProgress list={list} />
         </CardHeader>
       </Link>
-      {/* As wide as the menu, for the progress bars of every card to be the same size. */}
-      {isGuest ? <div className="w-8 shrink-0" /> : <GroceryListCardMenu list={list} />}
+      {!isGuest && <GroceryListCardMenu list={list} />}
     </Card>
   );
 }
