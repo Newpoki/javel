@@ -74,28 +74,36 @@ async function openSharing(menuName?: string) {
 }
 
 describe('sharing a list', () => {
-  it('gathers emails with the button or Enter, then shares with all of them', async () => {
+  it('shares with each email at once, added with the button or Enter', async () => {
     const { mocks } = await open('/list-1', mockGroceryList());
     const { drawer, email } = await openSharing();
-    expect(within(drawer).getByRole('button', { name: fr.share.save })).toBeDisabled();
+    const saved = () => mocks.lists[0]?.members.map((member) => member.email);
 
     await userEvent.type(email, ' Grace@Example.com');
     await click(drawer, fr.share.add);
-    await userEvent.type(email, 'typo@example.com{Enter}');
-    await userEvent.type(email, 'new@example.com');
-    expect(within(drawer).getAllByRole('listitem')).toHaveLength(2);
-    await click(drawer, 'Retirer typo@example.com');
-    expect(mocks.lists[0]?.members).toEqual([]);
-    // The email still in the field is shared with too.
-    await click(drawer, fr.share.save);
+    expect(await within(drawer).findByText('Grace Hopper')).toBeInTheDocument();
+    expect(saved()).toEqual(['grace@example.com']);
 
-    expect(await screen.findByText(fr.share.saved)).toBeInTheDocument();
-    expect(mocks.lists[0]?.members.map(({ email: saved }) => saved)).toEqual([
-      'grace@example.com',
-      'new@example.com',
-    ]);
-    const menu = await openMenu();
-    expect(within(menu).getByText('Grace Hopper')).toBeInTheDocument();
+    // Without waiting for the first one to be saved.
+    await userEvent.type(email, 'new@example.com{Enter}alan@example.com{Enter}');
+    expect(email).toHaveValue('');
+    expect(await within(drawer).findByText('new@example.com')).toBeInTheDocument();
+    expect(await within(drawer).findByText('alan@example.com')).toBeInTheDocument();
+    expect(within(drawer).getAllByText(fr.members.pending)).toHaveLength(2);
+    expect(saved()).toEqual(['grace@example.com', 'new@example.com', 'alan@example.com']);
+  });
+
+  it('removes somebody from the same drawer', async () => {
+    const { mocks } = await open('/list-1', ownList);
+    const { drawer } = await openSharing();
+
+    await click(drawer, 'Retirer Grace Hopper');
+    await click(await screen.findByRole('alertdialog'), fr.members.removeConfirm);
+
+    await waitFor(() => {
+      expect(within(drawer).queryByText('Grace Hopper')).not.toBeInTheDocument();
+    });
+    expect(mocks.lists[0]?.members).toEqual([pending]);
   });
 
   it('refuses invalid emails, the user’s own and those already there', async () => {
@@ -112,13 +120,11 @@ describe('sharing a list', () => {
       await userEvent.type(email, `${typed}{Enter}`);
       expect(within(drawer).getByText(message)).toBeInTheDocument();
     }
-    await click(drawer, fr.share.save);
 
     expect(mocks.lists[0]?.members).toHaveLength(2);
-    expect(within(drawer).queryByRole('listitem')).not.toBeInTheDocument();
   });
 
-  it('keeps the emails when the API fails', async () => {
+  it('keeps the email when the API fails', async () => {
     await open('/list-1', mockGroceryList());
     server.use(
       http.post('/api/grocery-lists/list-1/shares', () => HttpResponse.json({}, { status: 500 })),
@@ -126,10 +132,11 @@ describe('sharing a list', () => {
     const { drawer, email } = await openSharing();
 
     await userEvent.type(email, 'grace@example.com{Enter}');
-    await click(drawer, fr.share.save);
 
-    expect(await within(drawer).findByRole('alert')).toHaveTextContent(fr.share.failed);
-    expect(within(drawer).getByText('grace@example.com')).toBeInTheDocument();
+    expect(
+      await within(drawer).findByText(/pas pu être partagée avec grace@example.com/u),
+    ).toBeInTheDocument();
+    expect(email).toHaveValue('grace@example.com');
   });
 
   it('shares and shows the people from the lists too', async () => {
@@ -137,10 +144,12 @@ describe('sharing a list', () => {
     const menuName = 'Options de « Weekend »';
 
     const { drawer, email } = await openSharing(menuName);
-    await userEvent.type(email, 'alan@example.com');
-    await click(drawer, fr.share.save);
+    await userEvent.type(email, 'alan@example.com{Enter}');
+    await within(drawer).findByText('alan@example.com');
+    expect(mocks.lists[0]?.members).toHaveLength(3);
+    await userEvent.keyboard('{Escape}');
     await waitFor(() => {
-      expect(mocks.lists[0]?.members).toHaveLength(3);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
     const menu = await openMenu(menuName);

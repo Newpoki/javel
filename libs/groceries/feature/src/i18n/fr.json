@@ -130,11 +130,7 @@
     "emailLabel": "Email",
     "emailPlaceholder": "prenom@exemple.fr",
     "add": "Ajouter",
-    "emails": "Partage",
-    "removeEmail": "Retirer {{email}}",
-    "save": "Enregistrer",
-    "saved": "Liste partagée",
-    "failed": "La liste n’a pas pu être partagée. Réessayez.",
+    "failed": "La liste n’a pas pu être partagée avec {{email}}. Réessayez.",
     "errors": {
       "invalid": "Saisissez un email valide.",
       "own": "C’est votre propre email.",
