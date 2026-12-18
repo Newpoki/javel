@@ -28,13 +28,26 @@ describe('createAuthenticate', () => {
   });
 
   it('returns the user of the session read from the request headers', async () => {
+    const user = { id: 'user-1', email: 'Ada@Example.com', emailVerified: true, isAdmin: true };
     const getSession = vi.fn<SessionReader['api']['getSession']>(async ({ headers }) =>
-      headers.get('cookie') === 'session=valid' ? { user: { id: 'user-1', isAdmin: true } } : null,
+      headers.get('cookie') === 'session=valid' ? { user } : null,
     );
 
     expect(await whoAmI({ api: { getSession } }, { cookie: 'session=valid' })).toEqual({
       id: 'user-1',
+      email: 'ada@example.com',
       isAdmin: true,
+    });
+  });
+
+  it('does not tell an unverified email', async () => {
+    const user = { id: 'user-1', email: 'ada@example.com', emailVerified: false };
+    const getSession = async () => ({ user });
+
+    expect(await whoAmI({ api: { getSession } })).toEqual({
+      id: 'user-1',
+      email: null,
+      isAdmin: false,
     });
   });
 });

@@ -8,7 +8,9 @@ import { createInMemoryGroceryRepository } from './in-memory-repository.ts';
 /** Tests sign requests in with an `x-user` header. */
 const authenticate: Authenticate = async (request) => {
   const user = request.headers['x-user'];
-  return typeof user === 'string' ? { id: user, isAdmin: false } : null;
+  return typeof user === 'string'
+    ? { id: user, email: `${user}@example.com`, isAdmin: false }
+    : null;
 };
 
 let app: FastifyInstance;

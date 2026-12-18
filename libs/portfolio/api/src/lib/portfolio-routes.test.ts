@@ -13,7 +13,9 @@ type Who = 'visitor' | 'user' | 'owner';
 /** Tests sign requests in with an `x-user` header. */
 const authenticate: Authenticate = async (request) => {
   const user = request.headers['x-user'];
-  return user === 'user' || user === 'owner' ? { id: user, isAdmin: user === 'owner' } : null;
+  return user === 'user' || user === 'owner'
+    ? { id: user, email: `${user}@example.com`, isAdmin: user === 'owner' }
+    : null;
 };
 
 const PNG = Buffer.concat([
