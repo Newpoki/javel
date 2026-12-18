@@ -35,5 +35,8 @@ export {
   groceryListsInfiniteQueryOptions,
   isGroceryListNotFound,
   useGroceryList,
+  useGroceryListOnDemand,
   useGroceryLists,
+  useIsGroceryListGone,
 } from './lib/grocery-queries.ts';
+export { useGroceryListEvents } from './lib/use-grocery-list-events.ts';

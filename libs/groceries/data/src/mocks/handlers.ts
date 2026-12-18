@@ -247,3 +247,5 @@ export function mockGroceryProduct(overrides: Partial<GroceryProduct> = {}): Gro
     ...overrides,
   };
 }
+
+export { MockEventSource } from './event-source.ts';
