@@ -22,6 +22,9 @@ import { Route as Char123LocaleChar125SettingsRouteImport } from './routes/{-$lo
 import { Route as Char123LocaleChar125AdminIndexRouteImport } from './routes/{-$locale}/admin/index';
 import { Route as Char123LocaleChar125ProjectsIndexRouteImport } from './routes/{-$locale}/projects/index';
 import { Route as Char123LocaleChar125ProjectsSlugRouteImport } from './routes/{-$locale}/projects/$slug';
+import { Route as Char123LocaleChar125AdminExperiencesIndexRouteImport } from './routes/{-$locale}/admin/experiences/index';
+import { Route as Char123LocaleChar125AdminExperiencesIdRouteImport } from './routes/{-$locale}/admin/experiences/$id';
+import { Route as Char123LocaleChar125AdminExperiencesNewRouteImport } from './routes/{-$locale}/admin/experiences/new';
 import { Route as Char123LocaleChar125AdminProjectsIndexRouteImport } from './routes/{-$locale}/admin/projects/index';
 import { Route as Char123LocaleChar125AdminProjectsIdRouteImport } from './routes/{-$locale}/admin/projects/$id';
 import { Route as Char123LocaleChar125AdminProjectsNewRouteImport } from './routes/{-$locale}/admin/projects/new';
@@ -101,6 +104,24 @@ const Char123LocaleChar125ProjectsSlugRoute =
     path: '/projects/$slug',
     getParentRoute: () => Char123LocaleChar125Route,
   } as any);
+const Char123LocaleChar125AdminExperiencesIndexRoute =
+  Char123LocaleChar125AdminExperiencesIndexRouteImport.update({
+    id: '/experiences/',
+    path: '/experiences/',
+    getParentRoute: () => Char123LocaleChar125AdminRoute,
+  } as any);
+const Char123LocaleChar125AdminExperiencesIdRoute =
+  Char123LocaleChar125AdminExperiencesIdRouteImport.update({
+    id: '/experiences/$id',
+    path: '/experiences/$id',
+    getParentRoute: () => Char123LocaleChar125AdminRoute,
+  } as any);
+const Char123LocaleChar125AdminExperiencesNewRoute =
+  Char123LocaleChar125AdminExperiencesNewRouteImport.update({
+    id: '/experiences/new',
+    path: '/experiences/new',
+    getParentRoute: () => Char123LocaleChar125AdminRoute,
+  } as any);
 const Char123LocaleChar125AdminProjectsIndexRoute =
   Char123LocaleChar125AdminProjectsIndexRouteImport.update({
     id: '/projects/',
@@ -134,8 +155,11 @@ export interface FileRoutesByFullPath {
   '/{-$locale}/projects/$slug': typeof Char123LocaleChar125ProjectsSlugRoute;
   '/{-$locale}/admin/': typeof Char123LocaleChar125AdminIndexRoute;
   '/{-$locale}/projects/': typeof Char123LocaleChar125ProjectsIndexRoute;
+  '/{-$locale}/admin/experiences/$id': typeof Char123LocaleChar125AdminExperiencesIdRoute;
+  '/{-$locale}/admin/experiences/new': typeof Char123LocaleChar125AdminExperiencesNewRoute;
   '/{-$locale}/admin/projects/$id': typeof Char123LocaleChar125AdminProjectsIdRoute;
   '/{-$locale}/admin/projects/new': typeof Char123LocaleChar125AdminProjectsNewRoute;
+  '/{-$locale}/admin/experiences/': typeof Char123LocaleChar125AdminExperiencesIndexRoute;
   '/{-$locale}/admin/projects/': typeof Char123LocaleChar125AdminProjectsIndexRoute;
 }
 export interface FileRoutesByTo {
@@ -150,8 +174,11 @@ export interface FileRoutesByTo {
   '/{-$locale}/projects/$slug': typeof Char123LocaleChar125ProjectsSlugRoute;
   '/{-$locale}/admin': typeof Char123LocaleChar125AdminIndexRoute;
   '/{-$locale}/projects': typeof Char123LocaleChar125ProjectsIndexRoute;
+  '/{-$locale}/admin/experiences/$id': typeof Char123LocaleChar125AdminExperiencesIdRoute;
+  '/{-$locale}/admin/experiences/new': typeof Char123LocaleChar125AdminExperiencesNewRoute;
   '/{-$locale}/admin/projects/$id': typeof Char123LocaleChar125AdminProjectsIdRoute;
   '/{-$locale}/admin/projects/new': typeof Char123LocaleChar125AdminProjectsNewRoute;
+  '/{-$locale}/admin/experiences': typeof Char123LocaleChar125AdminExperiencesIndexRoute;
   '/{-$locale}/admin/projects': typeof Char123LocaleChar125AdminProjectsIndexRoute;
 }
 export interface FileRoutesById {
@@ -169,8 +196,11 @@ export interface FileRoutesById {
   '/{-$locale}/projects/$slug': typeof Char123LocaleChar125ProjectsSlugRoute;
   '/{-$locale}/admin/': typeof Char123LocaleChar125AdminIndexRoute;
   '/{-$locale}/projects/': typeof Char123LocaleChar125ProjectsIndexRoute;
+  '/{-$locale}/admin/experiences/$id': typeof Char123LocaleChar125AdminExperiencesIdRoute;
+  '/{-$locale}/admin/experiences/new': typeof Char123LocaleChar125AdminExperiencesNewRoute;
   '/{-$locale}/admin/projects/$id': typeof Char123LocaleChar125AdminProjectsIdRoute;
   '/{-$locale}/admin/projects/new': typeof Char123LocaleChar125AdminProjectsNewRoute;
+  '/{-$locale}/admin/experiences/': typeof Char123LocaleChar125AdminExperiencesIndexRoute;
   '/{-$locale}/admin/projects/': typeof Char123LocaleChar125AdminProjectsIndexRoute;
 }
 export interface FileRouteTypes {
@@ -189,8 +219,11 @@ export interface FileRouteTypes {
     | '/{-$locale}/projects/$slug'
     | '/{-$locale}/admin/'
     | '/{-$locale}/projects/'
+    | '/{-$locale}/admin/experiences/$id'
+    | '/{-$locale}/admin/experiences/new'
     | '/{-$locale}/admin/projects/$id'
     | '/{-$locale}/admin/projects/new'
+    | '/{-$locale}/admin/experiences/'
     | '/{-$locale}/admin/projects/';
   fileRoutesByTo: FileRoutesByTo;
   to:
@@ -205,8 +238,11 @@ export interface FileRouteTypes {
     | '/{-$locale}/projects/$slug'
     | '/{-$locale}/admin'
     | '/{-$locale}/projects'
+    | '/{-$locale}/admin/experiences/$id'
+    | '/{-$locale}/admin/experiences/new'
     | '/{-$locale}/admin/projects/$id'
     | '/{-$locale}/admin/projects/new'
+    | '/{-$locale}/admin/experiences'
     | '/{-$locale}/admin/projects';
   id:
     | '__root__'
@@ -223,8 +259,11 @@ export interface FileRouteTypes {
     | '/{-$locale}/projects/$slug'
     | '/{-$locale}/admin/'
     | '/{-$locale}/projects/'
+    | '/{-$locale}/admin/experiences/$id'
+    | '/{-$locale}/admin/experiences/new'
     | '/{-$locale}/admin/projects/$id'
     | '/{-$locale}/admin/projects/new'
+    | '/{-$locale}/admin/experiences/'
     | '/{-$locale}/admin/projects/';
   fileRoutesById: FileRoutesById;
 }
@@ -327,6 +366,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof Char123LocaleChar125ProjectsSlugRouteImport;
       parentRoute: typeof Char123LocaleChar125Route;
     };
+    '/{-$locale}/admin/experiences/': {
+      id: '/{-$locale}/admin/experiences/';
+      path: '/experiences';
+      fullPath: '/{-$locale}/admin/experiences/';
+      preLoaderRoute: typeof Char123LocaleChar125AdminExperiencesIndexRouteImport;
+      parentRoute: typeof Char123LocaleChar125AdminRoute;
+    };
+    '/{-$locale}/admin/experiences/$id': {
+      id: '/{-$locale}/admin/experiences/$id';
+      path: '/experiences/$id';
+      fullPath: '/{-$locale}/admin/experiences/$id';
+      preLoaderRoute: typeof Char123LocaleChar125AdminExperiencesIdRouteImport;
+      parentRoute: typeof Char123LocaleChar125AdminRoute;
+    };
+    '/{-$locale}/admin/experiences/new': {
+      id: '/{-$locale}/admin/experiences/new';
+      path: '/experiences/new';
+      fullPath: '/{-$locale}/admin/experiences/new';
+      preLoaderRoute: typeof Char123LocaleChar125AdminExperiencesNewRouteImport;
+      parentRoute: typeof Char123LocaleChar125AdminRoute;
+    };
     '/{-$locale}/admin/projects/': {
       id: '/{-$locale}/admin/projects/';
       path: '/projects';
@@ -353,18 +413,27 @@ declare module '@tanstack/react-router' {
 
 interface Char123LocaleChar125AdminRouteChildren {
   Char123LocaleChar125AdminIndexRoute: typeof Char123LocaleChar125AdminIndexRoute;
+  Char123LocaleChar125AdminExperiencesIdRoute: typeof Char123LocaleChar125AdminExperiencesIdRoute;
+  Char123LocaleChar125AdminExperiencesNewRoute: typeof Char123LocaleChar125AdminExperiencesNewRoute;
   Char123LocaleChar125AdminProjectsIdRoute: typeof Char123LocaleChar125AdminProjectsIdRoute;
   Char123LocaleChar125AdminProjectsNewRoute: typeof Char123LocaleChar125AdminProjectsNewRoute;
+  Char123LocaleChar125AdminExperiencesIndexRoute: typeof Char123LocaleChar125AdminExperiencesIndexRoute;
   Char123LocaleChar125AdminProjectsIndexRoute: typeof Char123LocaleChar125AdminProjectsIndexRoute;
 }
 
 const Char123LocaleChar125AdminRouteChildren: Char123LocaleChar125AdminRouteChildren =
   {
     Char123LocaleChar125AdminIndexRoute: Char123LocaleChar125AdminIndexRoute,
+    Char123LocaleChar125AdminExperiencesIdRoute:
+      Char123LocaleChar125AdminExperiencesIdRoute,
+    Char123LocaleChar125AdminExperiencesNewRoute:
+      Char123LocaleChar125AdminExperiencesNewRoute,
     Char123LocaleChar125AdminProjectsIdRoute:
       Char123LocaleChar125AdminProjectsIdRoute,
     Char123LocaleChar125AdminProjectsNewRoute:
       Char123LocaleChar125AdminProjectsNewRoute,
+    Char123LocaleChar125AdminExperiencesIndexRoute:
+      Char123LocaleChar125AdminExperiencesIndexRoute,
     Char123LocaleChar125AdminProjectsIndexRoute:
       Char123LocaleChar125AdminProjectsIndexRoute,
   };

@@ -4,7 +4,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/c
 
 import { useAdminPath } from './use-admin-path.ts';
 
-const SECTIONS = ['projects'] as const;
+const SECTIONS = ['projects', 'experiences'] as const;
 
 /** Where the owner chooses what to edit. */
 export function AdminPage() {

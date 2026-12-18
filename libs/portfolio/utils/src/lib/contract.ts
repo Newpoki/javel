@@ -92,6 +92,9 @@ export const projectSummarySchema = projectSchema.pick({
 });
 export type ProjectSummary = z.infer<typeof projectSummarySchema>;
 
+// Forms see any value: following a recursive type into their fields never ends.
+const richTextInput = z.unknown().pipe(requiredRichTextSchema);
+
 const experienceFields = z.object({
   company: requiredText,
   city: requiredText,
@@ -99,7 +102,7 @@ const experienceFields = z.object({
   startedOn: day,
   /** Null for the current job. */
   endedOn: z.union([z.literal('').transform(() => null), day, z.null()]),
-  content: z.object({ fr: requiredRichTextSchema, en: requiredRichTextSchema }),
+  content: z.object({ fr: richTextInput, en: richTextInput }),
 });
 
 export const experienceInputSchema = experienceFields.refine(

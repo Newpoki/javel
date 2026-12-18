@@ -5,12 +5,13 @@ import { createFormHook } from '@tanstack/react-form';
 import { SelectField, SwitchField, TextField } from './fields.tsx';
 import { fieldContext, formContext } from './form-context.ts';
 import { ImageField } from './image-field.tsx';
+import { RichTextField } from './rich-text-field.tsx';
 
 /** `useForm` with the fields of the admin panel. */
 export const { useAppForm } = createFormHook({
   fieldContext,
   formContext,
-  fieldComponents: { TextField, SelectField, SwitchField, ImageField },
+  fieldComponents: { TextField, SelectField, SwitchField, ImageField, RichTextField },
   formComponents: {},
 });
 

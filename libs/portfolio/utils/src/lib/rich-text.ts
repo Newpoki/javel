@@ -32,32 +32,32 @@ export function isSafeLink(href: string): boolean {
 const richTextMarkSchema = z
   .object({
     type: z.enum(RICH_TEXT_MARKS),
-    attrs: z.object({ href: safeLinkSchema.optional() }).optional(),
+    attrs: z.object({ href: safeLinkSchema.exactOptional() }).exactOptional(),
   })
   .refine((mark) => mark.type !== 'link' || mark.attrs?.href !== undefined);
 
 // Written out: inferred from its schema, a recursive type gets lost in the declaration files.
 export type RichTextNode = {
   type: (typeof RICH_TEXT_NODES)[number];
-  text?: string | undefined;
-  attrs?: { level?: number | undefined; start?: number | undefined } | undefined;
-  marks?: z.infer<typeof richTextMarkSchema>[] | undefined;
-  content?: RichTextNode[] | undefined;
+  text?: string;
+  attrs?: { level?: number; start?: number };
+  marks?: z.infer<typeof richTextMarkSchema>[];
+  content?: RichTextNode[];
 };
 export type RichTextDocument = RichTextNode & { type: 'doc' };
 
 const richTextNodeSchema = z.object({
   type: z.enum(RICH_TEXT_NODES),
-  text: z.string().optional(),
+  text: z.string().exactOptional(),
   attrs: z
     .object({
-      level: z.number().int().min(1).max(6).optional(),
-      start: z.number().int().optional(),
+      level: z.number().int().min(1).max(6).exactOptional(),
+      start: z.number().int().exactOptional(),
     })
-    .optional(),
-  marks: z.array(richTextMarkSchema).optional(),
-  get content(): z.ZodOptional<z.ZodArray<z.ZodType<RichTextNode, RichTextNode>>> {
-    return z.array(richTextNodeSchema).optional();
+    .exactOptional(),
+  marks: z.array(richTextMarkSchema).exactOptional(),
+  get content(): z.ZodExactOptional<z.ZodArray<z.ZodType<RichTextNode, RichTextNode>>> {
+    return z.array(richTextNodeSchema).exactOptional();
   },
 });
 

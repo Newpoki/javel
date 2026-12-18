@@ -25,7 +25,8 @@
       "tooLong": "Ce texte est trop long.",
       "slug": "Uniquement des minuscules, des chiffres et des tirets.",
       "slugTaken": "Un autre projet utilise déjà cette adresse.",
-      "url": "Entrez une adresse complète, en https://."
+      "url": "Entrez une adresse complète, en https://.",
+      "endBeforeStart": "La fin doit suivre le début."
     }
   },
   "image": {
@@ -64,6 +65,39 @@
       "bundler": "Bundler",
       "userInterface": "Interface utilisateur",
       "stateManagement": "Gestion d’état"
+    }
+  },
+  "editor": {
+    "bold": "Gras",
+    "italic": "Italique",
+    "strike": "Barré",
+    "bulletList": "Liste à puces",
+    "orderedList": "Liste numérotée",
+    "link": "Lien",
+    "linkAddress": "Adresse du lien",
+    "linkApply": "Appliquer",
+    "linkRemove": "Retirer le lien",
+    "linkInvalid": "Entrez une adresse en https:// ou mailto:.",
+    "toolbar": "Mise en forme : {{label}}",
+    "preview": "Aperçu",
+    "edit": "Modifier le texte"
+  },
+  "experiences": {
+    "title": "Expériences",
+    "description": "Créer, modifier ou supprimer une expérience.",
+    "empty": "Aucune expérience pour l’instant.",
+    "today": "Aujourd’hui",
+    "new": "Nouvelle expérience",
+    "edit": "Modifier l’expérience",
+    "fields": {
+      "company": "Entreprise",
+      "city": "Ville",
+      "country": "Pays",
+      "startedOn": "Date de début",
+      "endedOn": "Date de fin",
+      "endedOnHint": "Vide si vous y travaillez toujours.",
+      "contentFr": "Description (français)",
+      "contentEn": "Description (anglais)"
     }
   },
   "forbidden": {

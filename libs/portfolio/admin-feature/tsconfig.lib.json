@@ -10,6 +10,9 @@
   "exclude": ["src/test-setup.ts", "src/testing.tsx", "src/**/*.test.ts", "src/**/*.test.tsx"],
   "references": [
     {
+      "path": "../experiences-feature/tsconfig.lib.json"
+    },
+    {
       "path": "../utils/tsconfig.lib.json"
     },
     {

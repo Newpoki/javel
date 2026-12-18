@@ -1,6 +1,6 @@
 import { mockAdminSession, mockSession } from '@javel/auth-data/mocks';
 import { createPortfolioMocks } from '@javel/portfolio-data/mocks';
-import { testProject } from '@javel/portfolio-utils/testing';
+import { testExperience, testProject } from '@javel/portfolio-utils/testing';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { act, screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
@@ -9,7 +9,10 @@ import { createRoot, type Root } from 'react-dom/client';
 
 import { getRouter } from './router.tsx';
 
-const mocks = createPortfolioMocks({ projects: [testProject()] });
+const mocks = createPortfolioMocks({
+  projects: [testProject()],
+  experiences: [testExperience()],
+});
 const server = setupServer(
   http.get('/api/auth/get-session', () => HttpResponse.json(null)),
   ...mocks.handlers,
@@ -21,6 +24,9 @@ const ADMIN_PAGES = [
   ['/admin/projects', 'Projets'],
   ['/admin/projects/new', 'Nouveau projet'],
   ['/admin/projects/project-1', 'Modifier le projet'],
+  ['/admin/experiences', 'Expériences'],
+  ['/admin/experiences/new', 'Nouvelle expérience'],
+  ['/admin/experiences/experience-1', 'Modifier l’expérience'],
 ] as const;
 
 beforeAll(() => {
