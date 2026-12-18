@@ -6,8 +6,10 @@ import {
   saveGroceryProductsBodySchema,
   setAllProductsCheckedBodySchema,
   setProductCheckedBodySchema,
+  shareGroceryListBodySchema,
   updateGroceryProductBodySchema,
   type GroceryListDetail,
+  type GroceryPerson,
   type GroceryProduct,
 } from '@javel/groceries-utils';
 import { http, HttpResponse } from 'msw';
@@ -16,6 +18,8 @@ export type GroceryMocksOptions = {
   /** Lists the mocked API starts with, newest first. */
   lists?: GroceryListDetail[];
   pageSize?: number;
+  /** Users whose email is known to the application; others are invited only. */
+  accounts?: Record<string, GroceryPerson>;
 };
 
 const notFound = () => HttpResponse.json({ code: 'GROCERY_LIST_NOT_FOUND' }, { status: 404 });
@@ -27,6 +31,7 @@ const notFound = () => HttpResponse.json({ code: 'GROCERY_LIST_NOT_FOUND' }, { s
 export function createGroceryMocks({
   lists: initial = [],
   pageSize = 20,
+  accounts = {},
 }: GroceryMocksOptions = {}) {
   const lists = structuredClone(initial);
   let sequence = 0;
@@ -39,9 +44,11 @@ export function createGroceryMocks({
       const start = cursor === null ? 0 : Number(cursor);
       const end = start + pageSize;
       return HttpResponse.json({
-        items: lists.slice(start, end).map(({ id, name, products }) => ({
+        items: lists.slice(start, end).map(({ id, name, products, role, shared }) => ({
           id,
           name,
+          role,
+          shared,
           productCount: products.filter((product) => product.inList).length,
           checkedCount: products.filter((product) => product.inList && product.checked).length,
         })),
@@ -54,10 +61,17 @@ export function createGroceryMocks({
       if (!body.success) {
         return HttpResponse.json({ code: 'VALIDATION' }, { status: 400 });
       }
-      const list = { id: nextId('list'), name: body.data.name, products: [] };
+      const list = mockGroceryList({ id: nextId('list'), name: body.data.name });
       lists.unshift(list);
       return HttpResponse.json(
-        { id: list.id, name: list.name, productCount: 0, checkedCount: 0 },
+        {
+          id: list.id,
+          name: list.name,
+          productCount: 0,
+          checkedCount: 0,
+          role: list.role,
+          shared: list.shared,
+        },
         { status: 201 },
       );
     }),
@@ -164,14 +178,61 @@ export function createGroceryMocks({
         return HttpResponse.json(product);
       },
     ),
+
+    http.post('/api/grocery-lists/:groceryListId/shares', async ({ params, request }) => {
+      const list = find(params['groceryListId']);
+      const body = shareGroceryListBodySchema.safeParse(await request.json());
+      if (list === undefined || !body.success) {
+        return notFound();
+      }
+      for (const email of body.data.emails) {
+        if (!list.members.some((member) => member.email === email)) {
+          list.members.push({ id: nextId('share'), email, person: accounts[email] ?? null });
+        }
+      }
+      list.shared = true;
+      return HttpResponse.json(list);
+    }),
+
+    http.delete('/api/grocery-lists/:groceryListId/shares/:shareId', ({ params }) => {
+      const list = find(params['groceryListId']);
+      const index = list?.members.findIndex(({ id }) => id === params['shareId']) ?? -1;
+      if (list === undefined || index === -1) {
+        return HttpResponse.json({ code: 'SHARE_NOT_FOUND' }, { status: 404 });
+      }
+      list.members.splice(index, 1);
+      list.shared = list.members.length > 0;
+      return HttpResponse.json(list);
+    }),
+
+    http.delete('/api/grocery-lists/:groceryListId/membership', ({ params }) => {
+      const list = find(params['groceryListId']);
+      if (list?.role !== 'guest') {
+        return notFound();
+      }
+      lists.splice(lists.indexOf(list), 1);
+      return new HttpResponse(null, { status: 204 });
+    }),
   ];
 
   return { handlers, lists };
 }
 
-/** A grocery list for tests. */
+/** The signed-in user of the tests, as the people of a list see them. */
+export const mockPerson: GroceryPerson = { id: 'mock-user', name: 'Ada Lovelace', image: null };
+
+/** A grocery list for tests: the user's own, shared with nobody. */
 export function mockGroceryList(overrides: Partial<GroceryListDetail> = {}): GroceryListDetail {
-  return { id: 'list-1', name: 'Weekend', products: [], ...overrides };
+  return {
+    id: 'list-1',
+    name: 'Weekend',
+    products: [],
+    role: 'owner',
+    shared: false,
+    owner: mockPerson,
+    members: [],
+    ...overrides,
+  };
 }
 
 /** A product for tests: in the list, still to buy, without details. */
@@ -182,6 +243,7 @@ export function mockGroceryProduct(overrides: Partial<GroceryProduct> = {}): Gro
     ...NO_PRODUCT_DETAILS,
     inList: true,
     checked: false,
+    addedBy: mockPerson,
     ...overrides,
   };
 }

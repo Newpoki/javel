@@ -69,7 +69,15 @@ describe('grocery list routes', () => {
       url: `/api/grocery-lists/${id}`,
       headers: { 'x-user': 'ada' },
     });
-    expect(list.json()).toEqual({ id, name: 'Weekend', products: [] });
+    expect(list.json()).toEqual({
+      id,
+      name: 'Weekend',
+      products: [],
+      role: 'owner',
+      shared: false,
+      owner: { id: 'ada', name: 'ada', image: null },
+      members: [],
+    });
     expect(blank.statusCode).toBe(400);
   });
 
@@ -298,7 +306,7 @@ describe('grocery list routes', () => {
       payload: { name: 'Mine' },
     });
 
-    expect(renamed.json()).toEqual({ id, name: 'Party', products: [] });
+    expect(renamed.json()).toMatchObject({ id, name: 'Party', products: [] });
     expect(blank.statusCode).toBe(400);
     expect(byOther.statusCode).toBe(404);
   });

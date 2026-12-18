@@ -4,6 +4,7 @@ import {
   groceryListDetailSchema,
   groceryListPageSchema,
   groceryListParamsSchema,
+  groceryListShareParamsSchema,
   groceryListsQuerySchema,
   groceryListSummarySchema,
   groceryProductParamsSchema,
@@ -12,6 +13,7 @@ import {
   saveGroceryProductsBodySchema,
   setAllProductsCheckedBodySchema,
   setProductCheckedBodySchema,
+  shareGroceryListBodySchema,
   updateGroceryProductBodySchema,
 } from '@javel/groceries-utils';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -23,7 +25,7 @@ import {
 import { z } from 'zod';
 
 import { decodeCursor } from './cursor.ts';
-import type { GroceryRepository } from './repository.ts';
+import type { GroceryRepository, GroceryUser } from './repository.ts';
 
 export type GroceryRoutesOptions = {
   repository: GroceryRepository;
@@ -38,6 +40,9 @@ const errorSchema = z.object({
     'PRODUCT_NOT_FOUND',
     'PRODUCT_LABEL_TAKEN',
     'INVALID_CURSOR',
+    'OWN_EMAIL',
+    'TOO_MANY_MEMBERS',
+    'SHARE_NOT_FOUND',
   ]),
 });
 type ErrorCode = z.infer<typeof errorSchema>['code'];
@@ -55,21 +60,21 @@ export async function groceryRoutes(
   app.setSerializerCompiler(serializerCompiler);
 
   // Every route needs a signed-in user; handlers read it from here.
-  const users = new WeakMap<FastifyRequest, string>();
+  const users = new WeakMap<FastifyRequest, GroceryUser>();
   app.addHook('preHandler', async (request, reply) => {
     const user = await authenticate(request);
     if (user === null) {
       return fail(reply, 401, 'AUTH_REQUIRED');
     }
-    users.set(request, user.id);
+    users.set(request, { id: user.id, email: user.email });
     return undefined;
   });
-  const userOf = (request: FastifyRequest): string => {
-    const userId = users.get(request);
-    if (userId === undefined) {
+  const userOf = (request: FastifyRequest): GroceryUser => {
+    const user = users.get(request);
+    if (user === undefined) {
       throw new Error('The request went through without authentication.');
     }
-    return userId;
+    return user;
   };
 
   app.get(
@@ -255,6 +260,66 @@ export async function groceryRoutes(
         request.body.checked,
       );
       return product ?? fail(reply, 404, 'PRODUCT_NOT_FOUND');
+    },
+  );
+
+  app.post(
+    '/api/grocery-lists/:groceryListId/shares',
+    {
+      schema: {
+        params: groceryListParamsSchema,
+        body: shareGroceryListBodySchema,
+        response: {
+          200: groceryListDetailSchema,
+          401: errorSchema,
+          404: errorSchema,
+          409: errorSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const list = await repository.shareGroceryList(
+        userOf(request),
+        request.params.groceryListId,
+        request.body.emails,
+      );
+      if (typeof list === 'string') {
+        return fail(reply, 409, list);
+      }
+      return list ?? fail(reply, 404, 'GROCERY_LIST_NOT_FOUND');
+    },
+  );
+
+  app.delete(
+    '/api/grocery-lists/:groceryListId/shares/:shareId',
+    {
+      schema: {
+        params: groceryListShareParamsSchema,
+        response: { 200: groceryListDetailSchema, 401: errorSchema, 404: errorSchema },
+      },
+    },
+    async (request, reply) => {
+      const list = await repository.removeShare(
+        userOf(request),
+        request.params.groceryListId,
+        request.params.shareId,
+      );
+      return list ?? fail(reply, 404, 'SHARE_NOT_FOUND');
+    },
+  );
+
+  // The user leaves a list shared with them.
+  app.delete(
+    '/api/grocery-lists/:groceryListId/membership',
+    {
+      schema: {
+        params: groceryListParamsSchema,
+        response: { 204: z.null(), 401: errorSchema, 404: errorSchema },
+      },
+    },
+    async (request, reply) => {
+      const left = await repository.leaveGroceryList(userOf(request), request.params.groceryListId);
+      return left ? reply.status(204).send(null) : fail(reply, 404, 'GROCERY_LIST_NOT_FOUND');
     },
   );
 }

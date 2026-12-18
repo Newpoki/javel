@@ -1,16 +1,25 @@
 import {
+  GROCERY_LIST_MAX_MEMBERS,
   NO_PRODUCT_DETAILS,
   productLabelKey,
   type GroceryListDetail,
+  type GroceryPerson,
   type GroceryProduct,
   type GroceryProductDetails,
 } from '@javel/groceries-utils';
 
 import { encodeCursor } from './cursor.ts';
 import { planProductSave } from './plan-product-save.ts';
-import type { GroceryRepository } from './repository.ts';
+import { presentSharing, roleOf } from './present-sharing.ts';
+import type { GroceryRepository, GroceryUser } from './repository.ts';
 
-type StoredList = { id: string; name: string; ownerId: string; createdAt: Date };
+type StoredList = {
+  id: string;
+  name: string;
+  ownerId: string;
+  createdAt: Date;
+  shares: { id: string; email: string }[];
+};
 type StoredProduct = GroceryProductDetails & {
   id: string;
   groceryListId: string;
@@ -18,24 +27,37 @@ type StoredProduct = GroceryProductDetails & {
   inList: boolean;
   checkedAt: Date | null;
   addedAt: Date;
+  addedById: string;
 };
 
 export type InMemoryGroceryRepositoryOptions = {
   /** Clock, so tests can control creation times; defaults to the real one. */
   now?: () => Date;
+  /** The users known to the application, with their verified email. */
+  users?: readonly (GroceryPerson & { email: string })[];
 };
 
 /** Grocery lists kept in memory, for tests; behaves like the Prisma repository. */
 export function createInMemoryGroceryRepository({
   now = () => new Date(),
+  users = [],
 }: InMemoryGroceryRepositoryOptions = {}): GroceryRepository {
   const lists: StoredList[] = [];
   const products: StoredProduct[] = [];
   let sequence = 0;
   const nextId = (prefix: string) => `${prefix}-${String(++sequence).padStart(6, '0')}`;
 
-  const findList = (userId: string, groceryListId: string) =>
-    lists.find((list) => list.id === groceryListId && list.ownerId === userId);
+  const canAccess = ({ id, email }: GroceryUser, list: StoredList) =>
+    list.ownerId === id || list.shares.some((share) => share.email === email);
+  const findList = (user: GroceryUser, groceryListId: string) =>
+    lists.find((list) => list.id === groceryListId && canAccess(user, list));
+  const findOwnList = (user: GroceryUser, groceryListId: string) =>
+    lists.find((list) => list.id === groceryListId && list.ownerId === user.id);
+
+  const personOf = (userId: string): GroceryPerson => {
+    const user = users.find(({ id }) => id === userId);
+    return { id: userId, name: user?.name ?? userId, image: user?.image ?? null };
+  };
 
   const toProduct = (product: StoredProduct): GroceryProduct => ({
     id: product.id,
@@ -46,11 +68,14 @@ export function createInMemoryGroceryRepository({
     price: product.price,
     inList: product.inList,
     checked: product.checkedAt !== null,
+    addedBy: personOf(product.addedById),
   });
 
-  const detail = (list: StoredList): GroceryListDetail => ({
+  const detail = (user: GroceryUser, list: StoredList): GroceryListDetail => ({
     id: list.id,
     name: list.name,
+    owner: personOf(list.ownerId),
+    ...presentSharing({ user, ownerId: list.ownerId, shares: list.shares, people: users }),
     products: products
       .filter((product) => product.groceryListId === list.id)
       .toSorted((a, b) => a.addedAt.getTime() - b.addedAt.getTime() || a.id.localeCompare(b.id))
@@ -61,9 +86,9 @@ export function createInMemoryGroceryRepository({
     b.createdAt.getTime() - a.createdAt.getTime() || b.id.localeCompare(a.id);
 
   return {
-    async listGroceryLists(userId, { cursor, limit }) {
+    async listGroceryLists(user, { cursor, limit }) {
       const visible = lists
-        .filter((list) => list.ownerId === userId)
+        .filter((list) => canAccess(user, list))
         .toSorted(newestFirst)
         .filter(
           (list) =>
@@ -83,34 +108,43 @@ export function createInMemoryGroceryRepository({
             name: list.name,
             productCount: inList.length,
             checkedCount: inList.filter((product) => product.checkedAt !== null).length,
+            role: roleOf(user, list.ownerId),
+            shared: list.shares.length > 0,
           };
         }),
         nextCursor: visible.length > limit && last !== undefined ? encodeCursor(last) : null,
       };
     },
 
-    async createGroceryList(userId, name) {
-      const list = { id: nextId('list'), name, ownerId: userId, createdAt: now() };
+    async createGroceryList(user, name) {
+      const list = { id: nextId('list'), name, ownerId: user.id, createdAt: now(), shares: [] };
       lists.push(list);
-      return { id: list.id, name: list.name, productCount: 0, checkedCount: 0 };
+      return {
+        id: list.id,
+        name: list.name,
+        productCount: 0,
+        checkedCount: 0,
+        role: 'owner',
+        shared: false,
+      };
     },
 
-    async getGroceryList(userId, groceryListId) {
-      const list = findList(userId, groceryListId);
-      return list === undefined ? null : detail(list);
+    async getGroceryList(user, groceryListId) {
+      const list = findList(user, groceryListId);
+      return list === undefined ? null : detail(user, list);
     },
 
-    async renameGroceryList(userId, groceryListId, name) {
-      const list = findList(userId, groceryListId);
+    async renameGroceryList(user, groceryListId, name) {
+      const list = findOwnList(user, groceryListId);
       if (list === undefined) {
         return null;
       }
       list.name = name;
-      return detail(list);
+      return detail(user, list);
     },
 
-    async deleteGroceryList(userId, groceryListId) {
-      const list = findList(userId, groceryListId);
+    async deleteGroceryList(user, groceryListId) {
+      const list = findOwnList(user, groceryListId);
       if (list === undefined) {
         return false;
       }
@@ -120,8 +154,8 @@ export function createInMemoryGroceryRepository({
       return true;
     },
 
-    async saveProducts(userId, groceryListId, selection) {
-      const list = findList(userId, groceryListId);
+    async saveProducts(user, groceryListId, selection) {
+      const list = findList(user, groceryListId);
       if (list === undefined) {
         return null;
       }
@@ -136,6 +170,7 @@ export function createInMemoryGroceryRepository({
             inList: true,
             checkedAt: null,
             addedAt: new Date(start + position),
+            ...(product.inList ? {} : { addedById: user.id }),
           });
         }
       }
@@ -148,6 +183,7 @@ export function createInMemoryGroceryRepository({
           inList: true,
           checkedAt: checked ? new Date(start) : null,
           addedAt: new Date(start + position),
+          addedById: user.id,
         });
       }
       for (const product of stored) {
@@ -155,11 +191,11 @@ export function createInMemoryGroceryRepository({
           product.checkedAt = new Date(start);
         }
       }
-      return detail(list);
+      return detail(user, list);
     },
 
-    async deleteProduct(userId, groceryListId, productId) {
-      const list = findList(userId, groceryListId);
+    async deleteProduct(user, groceryListId, productId) {
+      const list = findOwnList(user, groceryListId);
       const index = products.findIndex(
         (product) => product.id === productId && product.groceryListId === list?.id,
       );
@@ -170,8 +206,8 @@ export function createInMemoryGroceryRepository({
       return true;
     },
 
-    async updateProduct(userId, groceryListId, productId, changes) {
-      const list = findList(userId, groceryListId);
+    async updateProduct(user, groceryListId, productId, changes) {
+      const list = findOwnList(user, groceryListId);
       const siblings = products.filter((product) => product.groceryListId === list?.id);
       const product = siblings.find(({ id, inList }) => id === productId && inList);
       if (product === undefined) {
@@ -184,8 +220,8 @@ export function createInMemoryGroceryRepository({
       return toProduct(Object.assign(product, changes));
     },
 
-    async setProductChecked(userId, groceryListId, productId, checked) {
-      const list = findList(userId, groceryListId);
+    async setProductChecked(user, groceryListId, productId, checked) {
+      const list = findList(user, groceryListId);
       const product = products.find(
         (candidate) =>
           candidate.id === productId && candidate.groceryListId === list?.id && candidate.inList,
@@ -197,8 +233,8 @@ export function createInMemoryGroceryRepository({
       return toProduct(product);
     },
 
-    async setAllProductsChecked(userId, groceryListId, checked) {
-      const list = findList(userId, groceryListId);
+    async setAllProductsChecked(user, groceryListId, checked) {
+      const list = findList(user, groceryListId);
       if (list === undefined) {
         return null;
       }
@@ -212,7 +248,52 @@ export function createInMemoryGroceryRepository({
           product.checkedAt = checked ? checkedAt : null;
         }
       }
-      return detail(list);
+      return detail(user, list);
+    },
+
+    async shareGroceryList(user, groceryListId, emails) {
+      const list = findOwnList(user, groceryListId);
+      if (list === undefined) {
+        return null;
+      }
+      if (user.email !== null && emails.includes(user.email)) {
+        return 'OWN_EMAIL';
+      }
+      const added = [...new Set(emails)].filter(
+        (email) => !list.shares.some((share) => share.email === email),
+      );
+      if (list.shares.length + added.length > GROCERY_LIST_MAX_MEMBERS) {
+        return 'TOO_MANY_MEMBERS';
+      }
+      list.shares.push(...added.map((email) => ({ id: nextId('share'), email })));
+      return detail(user, list);
+    },
+
+    async removeShare(user, groceryListId, shareId) {
+      const list = findOwnList(user, groceryListId);
+      const index = list?.shares.findIndex(({ id }) => id === shareId) ?? -1;
+      if (list === undefined || index === -1) {
+        return null;
+      }
+      list.shares.splice(index, 1);
+      return detail(user, list);
+    },
+
+    async leaveGroceryList({ email }, groceryListId) {
+      const list = lists.find(({ id }) => id === groceryListId);
+      const index = list?.shares.findIndex((share) => share.email === email) ?? -1;
+      if (list === undefined || index === -1) {
+        return false;
+      }
+      list.shares.splice(index, 1);
+      return true;
+    },
+
+    async getAudience(groceryListId) {
+      const list = lists.find(({ id }) => id === groceryListId);
+      return list === undefined
+        ? null
+        : { ownerId: list.ownerId, emails: list.shares.map(({ email }) => email) };
     },
   };
 }
