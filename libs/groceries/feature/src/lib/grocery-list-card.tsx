@@ -10,7 +10,6 @@ import {
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
 } from '@javel/shared-ui/components/responsive-dialog';
-import { Separator } from '@javel/shared-ui/components/separator';
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { EllipsisVerticalIcon, PencilIcon, Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
@@ -32,7 +31,8 @@ export function GroceryListCard({ list }: { list: GroceryListSummary }) {
         params={{ groceryListId: list.id }}
         className="min-w-0 flex-1 outline-none after:absolute after:inset-0"
       >
-        <CardHeader>
+        {/* An explicit column: an automatic one would grow with a long name, over the menu. */}
+        <CardHeader className="grid-cols-1">
           <CardTitle>
             <h2 className="truncate">{list.name}</h2>
           </CardTitle>
@@ -101,7 +101,7 @@ function GroceryListCardMenu({ list }: { list: GroceryListSummary }) {
                 {t('lists.menu.description')}
               </ResponsiveDialogDescription>
             </ResponsiveDialogHeader>
-            <section className="p-2">
+            <section className="flex flex-col p-2">
               <Button
                 variant="ghost"
                 size="lg"
@@ -111,9 +111,6 @@ function GroceryListCardMenu({ list }: { list: GroceryListSummary }) {
                 <PencilIcon aria-hidden />
                 {t('lists.menu.rename')}
               </Button>
-            </section>
-            <Separator />
-            <section className="p-2">
               <Button
                 variant="ghost"
                 size="lg"

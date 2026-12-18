@@ -1,4 +1,8 @@
-import type { GroceryListDetail, GroceryProduct } from '@javel/groceries-utils';
+import {
+  productLabelKey,
+  type GroceryListDetail,
+  type GroceryProduct,
+} from '@javel/groceries-utils';
 import type { PrismaClient } from '@javel/shared-db';
 
 import { encodeCursor } from './cursor.ts';
@@ -13,18 +17,38 @@ function accessibleBy(userId: string) {
   return { ownerId: userId };
 }
 
-const productSelect = { id: true, label: true, inList: true, checkedAt: true } as const;
+const productSelect = {
+  id: true,
+  label: true,
+  quantity: true,
+  unit: true,
+  notes: true,
+  price: true,
+  inList: true,
+  checkedAt: true,
+} as const;
 const productOrder = [{ addedAt: 'asc' }, { id: 'asc' }] as const;
+
+/** The decimal numbers of Prisma, reduced to what is read of them. */
+type DecimalNumber = { toNumber: () => number };
 
 function toProduct(product: {
   id: string;
   label: string;
+  quantity: DecimalNumber | null;
+  unit: string | null;
+  notes: string | null;
+  price: DecimalNumber | null;
   inList: boolean;
   checkedAt: Date | null;
 }): GroceryProduct {
   return {
     id: product.id,
     label: product.label,
+    quantity: product.quantity?.toNumber() ?? null,
+    unit: product.unit,
+    notes: product.notes,
+    price: product.price?.toNumber() ?? null,
     inList: product.inList,
     checked: product.checkedAt !== null,
   };
@@ -169,6 +193,28 @@ export function createPrismaGroceryRepository(prisma: PrismaClient): GroceryRepo
         where: { id: productId, groceryListId, groceryList: accessibleBy(userId) },
       });
       return count > 0;
+    },
+
+    async updateProduct(userId, groceryListId, productId, changes) {
+      return prisma.$transaction(async (tx) => {
+        const siblings = await tx.groceryProduct.findMany({
+          where: { groceryListId, groceryList: accessibleBy(userId) },
+          select: { id: true, label: true, inList: true },
+        });
+        if (!siblings.some(({ id, inList }) => id === productId && inList)) {
+          return null;
+        }
+        const key = productLabelKey(changes.label);
+        if (siblings.some(({ id, label }) => id !== productId && productLabelKey(label) === key)) {
+          return 'LABEL_TAKEN';
+        }
+        const product = await tx.groceryProduct.update({
+          where: { id: productId },
+          data: changes,
+          select: productSelect,
+        });
+        return toProduct(product);
+      });
     },
 
     async setProductChecked(userId, groceryListId, productId, checked) {

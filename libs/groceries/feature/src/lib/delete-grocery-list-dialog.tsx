@@ -1,16 +1,8 @@
 import { useDeleteGroceryList } from '@javel/groceries-data';
 import { useTranslation } from '@javel/shared-i18n';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@javel/shared-ui/components/alert-dialog';
 import { toast } from '@javel/shared-ui/components/sonner';
+
+import { ConfirmDeleteDialog } from './confirm-delete-dialog.tsx';
 
 export type DeleteGroceryListDialogProps = {
   list: { id: string; name: string };
@@ -45,29 +37,16 @@ export function DeleteGroceryListDialog({
   };
 
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t('delete.title', { name: list.name })}</AlertDialogTitle>
-          <AlertDialogDescription>{t('delete.description')}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={deleteList.isPending}>
-            {t('delete.cancel')}
-          </AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            disabled={deleteList.isPending}
-            onClick={(event) => {
-              // Stays open until the API answers.
-              event.preventDefault();
-              void confirm();
-            }}
-          >
-            {t('delete.confirm')}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDeleteDialog
+      title={t('delete.title', { name: list.name })}
+      description={t('delete.description')}
+      open={open}
+      onOpenChange={onOpenChange}
+      // Stays open until the API answers.
+      pending={deleteList.isPending}
+      onConfirm={() => {
+        void confirm();
+      }}
+    />
   );
 }

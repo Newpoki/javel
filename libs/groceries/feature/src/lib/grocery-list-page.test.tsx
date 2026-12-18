@@ -1,12 +1,18 @@
-import { createGroceryMocks, mockGroceryList } from '@javel/groceries-data/mocks';
+import {
+  createGroceryMocks,
+  mockGroceryList,
+  mockGroceryProduct,
+} from '@javel/groceries-data/mocks';
 import type { GroceryProduct } from '@javel/groceries-utils';
 import { screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { create as createConfetti } from 'canvas-confetti';
 import { delay, http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
 import fr from '../i18n/fr.json';
-import { renderGroceriesAt } from '../testing.tsx';
+import { productLabels, renderGroceriesAt } from '../testing.tsx';
+import { SETTLE_DELAY } from './use-settling-products.ts';
 
 const server = setupServer();
 
@@ -14,6 +20,7 @@ beforeAll(() => {
   server.listen({ onUnhandledFrame: 'error' });
 });
 afterEach(() => {
+  vi.mocked(createConfetti).mockClear();
   vi.unstubAllGlobals();
   server.resetHandlers();
 });
@@ -22,7 +29,7 @@ afterAll(() => {
 });
 
 function product(label: string, overrides: Partial<GroceryProduct> = {}): GroceryProduct {
-  return { id: label.toLowerCase(), label, inList: true, checked: false, ...overrides };
+  return mockGroceryProduct({ id: label.toLowerCase(), label, ...overrides });
 }
 
 async function openList(products: GroceryProduct[]) {
@@ -67,19 +74,33 @@ describe('GroceryListPage', () => {
   it('congratulates once every product is in the cart', async () => {
     await openList([product('Milk'), product('Bread', { checked: true })]);
     expect(screen.queryByRole('heading', { name: fr.list.done.title })).not.toBeInTheDocument();
+    expect(createConfetti).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Milk' }));
 
-    expect(screen.getByRole('heading', { level: 2, name: fr.list.done.title })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 2, name: fr.list.done.title }),
+    ).toBeInTheDocument();
     expect(screen.getByText(fr.list.done.description)).toBeInTheDocument();
     expect(showChecked(2)).toBeInTheDocument();
+    // Thrown right after the message is shown.
+    await vi.waitFor(() => {
+      expect(createConfetti).toHaveBeenCalledOnce();
+    });
+  });
+
+  it('does not celebrate again a list which was already done', async () => {
+    await openList([product('Milk', { checked: true })]);
+
+    expect(screen.getByRole('heading', { level: 2, name: fr.list.done.title })).toBeInTheDocument();
+    expect(createConfetti).not.toHaveBeenCalled();
   });
 
   it('lists the products to buy, unchecked, without the history', async () => {
     await openList([product('Milk'), product('Eggs', { inList: false }), product('Bread')]);
 
     const products = within(toBuy() ?? document.body).getAllByRole('checkbox');
-    expect(products.map((row) => row.textContent)).toEqual(['Milk', 'Bread']);
+    expect(productLabels(toBuy())).toEqual(['Milk', 'Bread']);
     expect(products[0]).not.toBeChecked();
     expect(showChecked(0)).not.toBeInTheDocument();
   });
@@ -89,6 +110,9 @@ describe('GroceryListPage', () => {
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Milk' }));
 
+    await vi.waitFor(() => {
+      expect(showChecked(1)).toBeInTheDocument();
+    });
     const section = showChecked(1);
     expect(section).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('checkbox', { name: 'Milk' })).not.toBeInTheDocument();
@@ -102,12 +126,54 @@ describe('GroceryListPage', () => {
 
     await userEvent.click(milk);
 
+    await vi.waitFor(() => {
+      expect(showChecked(1)).not.toBeInTheDocument();
+    });
+    expect(productLabels(toBuy())).toEqual(['Milk', 'Bread']);
+  });
+
+  it('keeps a tapped product in place for a while, showing its new state', async () => {
+    const mocks = await openList([product('Milk'), product('Bread')]);
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Milk' }));
+
+    expect(screen.getByRole('checkbox', { name: 'Milk' })).toBeChecked();
+    expect(screen.getByText('Milk')).toHaveClass('line-through');
+    expect(productLabels(toBuy())).toEqual(['Milk', 'Bread']);
     expect(showChecked(1)).not.toBeInTheDocument();
-    expect(
-      within(toBuy() ?? document.body)
-        .getAllByRole('checkbox')
-        .map((row) => row.textContent),
-    ).toEqual(['Milk', 'Bread']);
+    // Saving does not wait for the move.
+    await vi.waitFor(() => {
+      expect(mocks.lists[0]?.products[0]?.checked).toBe(true);
+    });
+    expect(productLabels(toBuy())).toEqual(['Milk', 'Bread']);
+
+    await vi.waitFor(() => {
+      expect(productLabels(toBuy())).toEqual(['Bread']);
+    });
+  });
+
+  it('leaves a product checked by mistake, then unchecked at once, where it is', async () => {
+    await openList([product('Milk'), product('Bread')]);
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Milk' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Milk' }));
+    await delay(SETTLE_DELAY + 100);
+
+    expect(screen.getByRole('checkbox', { name: 'Milk' })).not.toBeChecked();
+    expect(productLabels(toBuy())).toEqual(['Milk', 'Bread']);
+    expect(showChecked(1)).not.toBeInTheDocument();
+  });
+
+  it('moves every product checked in a row', async () => {
+    await openList([product('Milk'), product('Bread'), product('Eggs')]);
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Milk' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Bread' }));
+
+    await vi.waitFor(() => {
+      expect(showChecked(2)).toBeInTheDocument();
+    });
+    expect(productLabels(toBuy())).toEqual(['Eggs']);
   });
 
   it('shows how much is in the cart in a bar, which follows the checks', async () => {
@@ -209,11 +275,7 @@ describe('GroceryListPage', () => {
       await userEvent.click(within(again).getByRole('button', { name: fr.menu.uncheckAll }));
 
       expect(showChecked(2)).not.toBeInTheDocument();
-      expect(
-        within(toBuy() ?? document.body)
-          .getAllByRole('checkbox')
-          .map((row) => row.textContent),
-      ).toEqual(['Milk', 'Bread']);
+      expect(productLabels(toBuy())).toEqual(['Milk', 'Bread']);
     });
 
     it('deletes the list after confirmation, then shows the lists', async () => {

@@ -1,11 +1,17 @@
-import type { GroceryListDetail, GroceryProduct } from '@javel/groceries-utils';
+import {
+  NO_PRODUCT_DETAILS,
+  productLabelKey,
+  type GroceryListDetail,
+  type GroceryProduct,
+  type GroceryProductDetails,
+} from '@javel/groceries-utils';
 
 import { encodeCursor } from './cursor.ts';
 import { planProductSave } from './plan-product-save.ts';
 import type { GroceryRepository } from './repository.ts';
 
 type StoredList = { id: string; name: string; ownerId: string; createdAt: Date };
-type StoredProduct = {
+type StoredProduct = GroceryProductDetails & {
   id: string;
   groceryListId: string;
   label: string;
@@ -34,6 +40,10 @@ export function createInMemoryGroceryRepository({
   const toProduct = (product: StoredProduct): GroceryProduct => ({
     id: product.id,
     label: product.label,
+    quantity: product.quantity,
+    unit: product.unit,
+    notes: product.notes,
+    price: product.price,
     inList: product.inList,
     checked: product.checkedAt !== null,
   });
@@ -134,6 +144,7 @@ export function createInMemoryGroceryRepository({
           id: nextId('product'),
           groceryListId: list.id,
           label,
+          ...NO_PRODUCT_DETAILS,
           inList: true,
           checkedAt: checked ? new Date(start) : null,
           addedAt: new Date(start + position),
@@ -160,6 +171,20 @@ export function createInMemoryGroceryRepository({
       }
       products.splice(index, 1);
       return true;
+    },
+
+    async updateProduct(userId, groceryListId, productId, changes) {
+      const list = findList(userId, groceryListId);
+      const siblings = products.filter((product) => product.groceryListId === list?.id);
+      const product = siblings.find(({ id, inList }) => id === productId && inList);
+      if (product === undefined) {
+        return null;
+      }
+      const key = productLabelKey(changes.label);
+      if (siblings.some((other) => other !== product && productLabelKey(other.label) === key)) {
+        return 'LABEL_TAKEN';
+      }
+      return toProduct(Object.assign(product, changes));
     },
 
     async setProductChecked(userId, groceryListId, productId, checked) {

@@ -1,4 +1,6 @@
 import '@testing-library/jest-dom/vitest';
+import { MotionGlobalConfig } from 'motion/react';
+
 import { installIntersectionObserver } from './testing.tsx';
 
 // jsdom lacks the pointer capture and scrolling APIs Radix and vaul rely on.
@@ -17,3 +19,11 @@ Object.defineProperty(CSSStyleDeclaration.prototype, 'mozTransform', {
 });
 
 installIntersectionObserver();
+
+// Animations end at once.
+MotionGlobalConfig.skipAnimations = true;
+
+// jsdom has no canvas to draw confetti on.
+vi.mock('canvas-confetti', () => ({
+  create: vi.fn(() => Object.assign(vi.fn(), { reset: vi.fn() })),
+}));

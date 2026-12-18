@@ -4,14 +4,16 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import type { ReactNode } from 'react';
 
-import { createGroceryMocks, mockGroceryList } from '../mocks/handlers.ts';
+import { createGroceryMocks, mockGroceryList, mockGroceryProduct } from '../mocks/handlers.ts';
 import {
+  isProductLabelTaken,
   useDeleteGroceryList,
   useDeleteGroceryProduct,
   useRenameGroceryList,
   useSaveGroceryProducts,
   useSetAllProductsChecked,
   useSetProductChecked,
+  useUpdateGroceryProduct,
 } from './grocery-mutations.ts';
 import {
   groceryListQueryOptions,
@@ -44,8 +46,8 @@ function setup(options: Parameters<typeof createGroceryMocks>[0] = {}) {
 
 const weekend = mockGroceryList({
   products: [
-    { id: 'milk', label: 'Milk', inList: true, checked: false },
-    { id: 'eggs', label: 'Eggs', inList: false, checked: false },
+    mockGroceryProduct(),
+    mockGroceryProduct({ id: 'eggs', label: 'Eggs', inList: false }),
   ],
 });
 
@@ -107,7 +109,7 @@ describe('grocery lists data', () => {
         await new Promise<void>((resolve) => {
           answer = resolve;
         });
-        return HttpResponse.json({ id: 'milk', label: 'Milk', inList: true, checked: true });
+        return HttpResponse.json(mockGroceryProduct({ checked: true }));
       }),
     );
 
@@ -173,6 +175,25 @@ describe('grocery lists data', () => {
     await act(() => result.current.mutateAsync('milk').catch(() => undefined));
 
     expect(detail(queryClient)?.products.map((product) => product.id)).toEqual(['milk', 'eggs']);
+  });
+
+  it('updates a product and caches the result, recognising a name already taken', async () => {
+    const { queryClient, wrapper, mocks } = setup({ lists: [weekend] });
+    await queryClient.fetchQuery(groceryListQueryOptions(weekend.id));
+    const changes = { label: 'Oat milk', quantity: 2, unit: 'l', notes: null, price: 1.5 };
+
+    const { result } = renderHook(() => useUpdateGroceryProduct(weekend.id), { wrapper });
+    await act(() => result.current.mutateAsync({ productId: 'milk', changes }));
+
+    expect(detail(queryClient)?.products[0]).toEqual(mockGroceryProduct(changes));
+    expect(mocks.lists[0]?.products[0]).toEqual(mockGroceryProduct(changes));
+
+    const error: unknown = await act(() =>
+      result.current
+        .mutateAsync({ productId: 'milk', changes: { ...changes, label: 'eggs' } })
+        .catch((caught: unknown) => caught),
+    );
+    expect(isProductLabelTaken(error)).toBe(true);
   });
 
   it('renames a list and caches the result', async () => {

@@ -9,6 +9,7 @@ import {
   type GroceryListSummary,
   type GroceryProduct,
   type SaveGroceryProductsBody,
+  type UpdateGroceryProductBody,
 } from '@javel/groceries-utils';
 import { httpClient } from '@javel/shared-data';
 
@@ -77,6 +78,18 @@ export async function deleteGroceryProduct(
   await httpClient.delete(
     `/grocery-lists/${encodeURIComponent(groceryListId)}/products/${encodeURIComponent(productId)}`,
   );
+}
+
+export async function updateGroceryProduct(
+  groceryListId: string,
+  productId: string,
+  changes: UpdateGroceryProductBody,
+): Promise<GroceryProduct> {
+  const response = await httpClient.put<unknown>(
+    `/grocery-lists/${encodeURIComponent(groceryListId)}/products/${encodeURIComponent(productId)}`,
+    changes,
+  );
+  return groceryProductSchema.parse(response.data);
 }
 
 export async function setProductChecked(

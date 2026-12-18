@@ -85,7 +85,49 @@
     "failed": "The list could not be renamed. Please try again."
   },
   "product": {
-    "delete": "Delete {{label}}",
+    "edit": "Edit {{label}}",
+    "title": "Edit product",
+    "description": "Name, quantity, notes and price of the product.",
+    "save": "Save",
+    "nameLabel": "Product name",
+    "quantityLabel": "Quantity",
+    "unitLabel": "Unit",
+    "unitPresets": "Common units",
+    "units": {
+      "piece": "piece",
+      "pack": "pack",
+      "bottle": "bottle",
+      "can": "can"
+    },
+    "notesLabel": "Notes",
+    "notesPlaceholder": "Notes, e.g. expiration date",
+    "priceLabel": "Price (€)",
+    "total": "Total",
+    "noTotal": "—",
+    "errors": {
+      "required": "Give the product a name.",
+      "tooLong": "The name must not exceed {{max}} characters.",
+      "taken": "Another product of the list already has this name."
+    },
+    "saveFailed": "The product could not be updated. Please try again.",
+    "delete": "Delete product",
+    "deleteTitle": "Delete “{{label}}”?",
+    "deleteDescription": "The product will be permanently deleted from the list.",
     "deleteFailed": "The product could not be deleted. Please try again."
+  },
+  "install": {
+    "title": "Install Groceries",
+    "description": "Add Groceries to your home screen for a better experience.",
+    "install": "Install",
+    "later": "Later",
+    "alreadyInstalled": "I already have the app",
+    "tapLabel": "Tap <strong>“{{label}}”</strong>.",
+    "tapIconLabel": "Tap <icon/> <strong>“{{label}}”</strong>.",
+    "places": {
+      "addressBar": "Tap <icon/> in the address bar.",
+      "toolbar": "Tap <icon/> (share) in the toolbar.",
+      "browserMenu": "Tap <icon/> to open the browser’s menu."
+    },
+    "signInAgain": "Then open Groceries from your home screen and sign in once again."
   }
 }

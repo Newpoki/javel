@@ -10,7 +10,6 @@ import {
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
 } from '@javel/shared-ui/components/responsive-dialog';
-import { Separator } from '@javel/shared-ui/components/separator';
 import { toast } from '@javel/shared-ui/components/sonner';
 import {
   CheckCheckIcon,
@@ -23,6 +22,7 @@ import { useState } from 'react';
 
 import { DeleteGroceryListDialog } from './delete-grocery-list-dialog.tsx';
 import { RenameGroceryListDrawer } from './rename-grocery-list-drawer.tsx';
+import { TALL_DRAWER_CLASS } from './tall-drawer.ts';
 
 export type GroceryListMenuProps = {
   list: GroceryListDetail;
@@ -73,8 +73,7 @@ export function GroceryListMenu({ list, hasUnchecked, hasChecked }: GroceryListM
 
       <ResponsiveDialog open={open} onOpenChange={setOpen}>
         <ResponsiveDialogContent
-          // On phones, leaves the top 10% of the screen showing the page behind.
-          drawerClassName="h-[90dvh] data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:max-h-[90dvh]"
+          drawerClassName={TALL_DRAWER_CLASS}
           dialogClassName="gap-0 p-0 pt-6"
         >
           <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col gap-2 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
@@ -82,7 +81,7 @@ export function GroceryListMenu({ list, hasUnchecked, hasChecked }: GroceryListM
               <ResponsiveDialogTitle>{t('menu.title')}</ResponsiveDialogTitle>
               <ResponsiveDialogDescription>{t('menu.description')}</ResponsiveDialogDescription>
             </ResponsiveDialogHeader>
-            <section className="flex flex-col items-start p-4">
+            <section className="flex flex-col items-start gap-1 p-4">
               <Button
                 variant="ghost"
                 size="lg"
@@ -93,9 +92,6 @@ export function GroceryListMenu({ list, hasUnchecked, hasChecked }: GroceryListM
                 <PencilIcon aria-hidden />
                 {t('menu.rename')}
               </Button>
-            </section>
-            <Separator />
-            <section className="flex flex-col items-start gap-1 p-4">
               <Button
                 variant="ghost"
                 size="lg"

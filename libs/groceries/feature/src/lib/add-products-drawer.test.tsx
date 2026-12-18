@@ -1,4 +1,8 @@
-import { createGroceryMocks, mockGroceryList } from '@javel/groceries-data/mocks';
+import {
+  createGroceryMocks,
+  mockGroceryList,
+  mockGroceryProduct,
+} from '@javel/groceries-data/mocks';
 import type { GroceryProduct } from '@javel/groceries-utils';
 import { toast } from '@javel/shared-ui/components/sonner';
 import { fireEvent, screen, within } from '@testing-library/react';
@@ -7,7 +11,7 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
 import fr from '../i18n/fr.json';
-import { renderGroceriesAt } from '../testing.tsx';
+import { productLabels, renderGroceriesAt } from '../testing.tsx';
 
 const server = setupServer();
 
@@ -25,7 +29,7 @@ afterAll(() => {
 });
 
 function product(label: string, inList: boolean, checked = false): GroceryProduct {
-  return { id: label.toLowerCase(), label, inList, checked };
+  return mockGroceryProduct({ id: label.toLowerCase(), label, inList, checked });
 }
 
 async function openDrawer(products: GroceryProduct[]) {
@@ -41,13 +45,12 @@ const row = (drawer: HTMLElement, label: string) =>
   within(drawer).getByRole('checkbox', { name: label });
 
 describe('AddProductsDrawer', () => {
-  it('shows the products checked as in the list, each with a bin', async () => {
+  it('shows the products checked as in the list, without a bin', async () => {
     const { drawer } = await openDrawer([product('Milk', true), product('Eggs', true, true)]);
 
     expect(row(drawer, 'Milk')).not.toBeChecked();
     expect(row(drawer, 'Eggs')).toBeChecked();
-    expect(within(drawer).getByRole('button', { name: 'Supprimer Milk' })).toBeInTheDocument();
-    expect(within(drawer).getByRole('button', { name: 'Supprimer Eggs' })).toBeInTheDocument();
+    expect(within(drawer).queryByRole('button', { name: /Supprimer/u })).not.toBeInTheDocument();
   });
 
   it('focuses the search field once the drawer has slid in, not before', async () => {
@@ -118,10 +121,7 @@ describe('AddProductsDrawer', () => {
       product('Eggs', true),
     ]);
     await vi.waitFor(() => {
-      expect(screen.getAllByRole('checkbox').map((item) => item.textContent)).toEqual([
-        'Ail',
-        'Eggs',
-      ]);
+      expect(productLabels()).toEqual(['Ail', 'Eggs']);
     });
   });
 
@@ -134,40 +134,6 @@ describe('AddProductsDrawer', () => {
 
     expect(await screen.findByText(fr.add.saved)).toBeInTheDocument();
     expect(mocks.lists[0]?.products).toEqual([product('Milk', true), product('Eggs', true, true)]);
-  });
-
-  it('deletes a product from the list for good with its bin', async () => {
-    const { drawer, mocks } = await openDrawer([product('Milk', true), product('Eggs', false)]);
-
-    await userEvent.click(within(drawer).getByRole('button', { name: 'Supprimer Milk' }));
-
-    expect(within(drawer).queryByRole('checkbox', { name: 'Milk' })).not.toBeInTheDocument();
-    await vi.waitFor(() => {
-      expect(mocks.lists[0]?.products.map((item) => item.label)).toEqual(['Eggs']);
-    });
-  });
-
-  it('deletes a product typed but not saved yet without calling the API', async () => {
-    const { drawer } = await openDrawer([]);
-
-    await userEvent.type(within(drawer).getByRole('searchbox'), 'Bread{Enter}');
-    await userEvent.click(within(drawer).getByRole('button', { name: 'Supprimer Bread' }));
-
-    expect(within(drawer).queryByRole('checkbox', { name: 'Bread' })).not.toBeInTheDocument();
-  });
-
-  it('puts the product back and tells when deleting it fails', async () => {
-    const { drawer } = await openDrawer([product('Milk', true)]);
-    server.use(
-      http.delete('/api/grocery-lists/:id/products/:productId', () =>
-        HttpResponse.json({ code: 'PRODUCT_NOT_FOUND' }, { status: 404 }),
-      ),
-    );
-
-    await userEvent.click(within(drawer).getByRole('button', { name: 'Supprimer Milk' }));
-
-    expect(await screen.findByText(fr.product.deleteFailed)).toBeInTheDocument();
-    expect(row(drawer, 'Milk')).not.toBeChecked();
   });
 
   it('filters products while searching, ignoring case and accents', async () => {
@@ -198,7 +164,6 @@ describe('AddProductsDrawer', () => {
   it('saves the selection, tells it and closes', async () => {
     const { drawer, mocks } = await openDrawer([product('Milk', true), product('Eggs', false)]);
     await userEvent.click(row(drawer, 'Eggs'));
-    await userEvent.click(within(drawer).getByRole('button', { name: 'Supprimer Milk' }));
     await userEvent.type(within(drawer).getByRole('searchbox'), 'Bread{Enter}');
 
     await userEvent.click(within(drawer).getByRole('button', { name: fr.add.done }));
@@ -208,13 +173,11 @@ describe('AddProductsDrawer', () => {
       expect(screen.queryByRole('dialog', { name: fr.add.title })).not.toBeInTheDocument();
     });
     expect(mocks.lists[0]?.products.map(({ label, inList }) => ({ label, inList }))).toEqual([
+      { label: 'Milk', inList: true },
       { label: 'Eggs', inList: true },
       { label: 'Bread', inList: true },
     ]);
-    expect(screen.getAllByRole('checkbox').map((item) => item.textContent)).toEqual([
-      'Eggs',
-      'Bread',
-    ]);
+    expect(productLabels()).toEqual(['Milk', 'Eggs', 'Bread']);
   });
 
   it('stays open and tells when saving fails', async () => {

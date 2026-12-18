@@ -8,7 +8,8 @@ describe('grocery list contract', () => {
   it('trims list names and rejects blank or too long ones', () => {
     expect(createGroceryListBodySchema.parse({ name: '  Weekend  ' })).toEqual({ name: 'Weekend' });
     expect(createGroceryListBodySchema.safeParse({ name: '   ' }).success).toBe(false);
-    expect(createGroceryListBodySchema.safeParse({ name: 'x'.repeat(81) }).success).toBe(false);
+    expect(createGroceryListBodySchema.safeParse({ name: 'x'.repeat(50) }).success).toBe(true);
+    expect(createGroceryListBodySchema.safeParse({ name: 'x'.repeat(51) }).success).toBe(false);
   });
 
   it('normalizes product labels', () => {
