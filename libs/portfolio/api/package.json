@@ -20,6 +20,17 @@
     "tags": [
       "type:api",
       "platform:node"
-    ]
+    ],
+    "targets": {
+      "import-legacy": {
+        "dependsOn": [
+          "^db:generate"
+        ],
+        "command": "node src/scripts/import-legacy.ts",
+        "options": {
+          "cwd": "{projectRoot}"
+        }
+      }
+    }
   }
 }

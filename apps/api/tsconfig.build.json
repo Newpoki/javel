@@ -8,6 +8,9 @@
   },
   "references": [
     {
+      "path": "../../libs/portfolio/api/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/shared/db/tsconfig.lib.json"
     },
     {
