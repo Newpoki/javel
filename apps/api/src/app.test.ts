@@ -64,4 +64,15 @@ describe('API', () => {
     expect(response.json()).toEqual({ code: 'AUTH_REQUIRED' });
     await app.close();
   });
+
+  it('serves the portfolio to everyone, and its admin routes to the owner', async () => {
+    const app = await buildApp(createTestDependencies());
+
+    const projects = await app.inject({ method: 'GET', url: '/api/portfolio/projects' });
+    const admin = await app.inject({ method: 'GET', url: '/api/portfolio/admin/projects' });
+
+    expect(projects.json()).toEqual([]);
+    expect(admin.statusCode).toBe(401);
+    await app.close();
+  });
 });

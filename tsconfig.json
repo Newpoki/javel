@@ -79,6 +79,9 @@
       "path": "./libs/portfolio/utils"
     },
     {
+      "path": "./libs/portfolio/api"
+    },
+    {
       "path": "./libs/portfolio/experiences-feature"
     },
     {

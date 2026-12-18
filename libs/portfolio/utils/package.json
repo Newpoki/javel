@@ -11,7 +11,11 @@
       "import": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./testing": "./src/testing.ts",
     "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
   },
   "nx": {
     "name": "portfolio-utils",

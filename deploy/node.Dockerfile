@@ -14,4 +14,8 @@ WORKDIR /app
 # ADD extracts the archive, keeping the symbolic links of the pnpm node_modules.
 ADD bundle.tar /app/
 
+# The volume of the API's uploads takes the owner of this folder: without it, `node` could not
+# write there.
+RUN mkdir -p /data/uploads && chown node:node /data/uploads
+
 USER node

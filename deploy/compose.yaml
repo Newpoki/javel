@@ -54,6 +54,10 @@ services:
     environment:
       HOST: 0.0.0.0
       PORT: 3000
+      UPLOADS_DIR: /data/uploads
+    volumes:
+      # The images of the portfolio's projects, kept across deploys.
+      - uploads:/data/uploads
     depends_on:
       postgres:
         condition: service_healthy
@@ -91,3 +95,4 @@ volumes:
   caddy-data:
   caddy-config:
   postgres-data:
+  uploads:

@@ -21,3 +21,16 @@ export {
   type PageHeadOptions,
   type PersonOptions,
 } from './lib/seo.ts';
+export * from './lib/contract.ts';
+export { formatDay } from './lib/dates.ts';
+export {
+  EMPTY_RICH_TEXT,
+  isSafeLink,
+  requiredRichTextSchema,
+  RICH_TEXT_MARKS,
+  RICH_TEXT_NODES,
+  richTextSchema,
+  richTextToPlainText,
+  type RichTextDocument,
+  type RichTextNode,
+} from './lib/rich-text.ts';
