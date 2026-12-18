@@ -20,13 +20,22 @@ export function ProjectCard({ project }: ProjectCardProps) {
   const { locale } = useLocale();
 
   return (
-    <Card className="relative h-full pt-0 transition-shadow focus-within:ring-ring hover:ring-foreground/30">
-      <img
-        src={imagePath(project.imageId)}
-        alt={project.illustrationAlt}
-        loading="lazy"
-        className="aspect-video w-full object-cover"
-      />
+    <Card className="group/project relative h-full pt-0 transition-shadow focus-within:ring-ring hover:ring-foreground/30">
+      <div className="relative aspect-video overflow-hidden bg-muted p-6">
+        <img
+          src={imagePath(project.imageId)}
+          alt={project.illustrationAlt}
+          loading="lazy"
+          className="size-full object-contain transition-transform duration-300 group-hover/project:scale-110 group-has-focus-visible/project:scale-110 motion-reduce:transition-none"
+        />
+        {/* Only a visual hint: the title is the link. */}
+        <span
+          aria-hidden
+          className="absolute top-1/2 left-1/2 flex size-24 -translate-1/2 scale-0 items-center justify-center rounded-full bg-background p-3 text-center text-sm font-medium text-foreground shadow-xl transition-transform duration-300 group-hover/project:scale-100 group-has-focus-visible/project:scale-100 motion-reduce:transition-none"
+        >
+          {t('view')}
+        </span>
+      </div>
       <CardHeader>
         <CardTitle>
           <h2>
