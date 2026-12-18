@@ -27,7 +27,8 @@
       "required": "Donnez un nom à la liste.",
       "tooLong": "Le nom ne doit pas dépasser {{max}} caractères."
     },
-    "failed": "La liste n’a pas pu être créée. Réessayez."
+    "failed": "La liste n’a pas pu être créée. Réessayez.",
+    "back": "Retour aux listes"
   },
   "notFound": {
     "title": "Liste introuvable",

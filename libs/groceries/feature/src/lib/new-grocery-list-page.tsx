@@ -1,11 +1,12 @@
 import { useCreateGroceryList } from '@javel/groceries-data';
-import { useNavigate } from '@javel/groceries-router';
+import { Link, useNavigate } from '@javel/groceries-router';
 import { createGroceryListBodySchema, GROCERY_LIST_NAME_MAX_LENGTH } from '@javel/groceries-utils';
 import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
 import { Field, FieldError, FieldLabel } from '@javel/shared-ui/components/field';
 import { Input } from '@javel/shared-ui/components/input';
 import { useForm } from '@tanstack/react-form';
+import { ArrowLeftIcon } from 'lucide-react';
 import { useId } from 'react';
 
 /** Creates a grocery list from its name, then opens it. */
@@ -30,7 +31,14 @@ export function NewGroceryListPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">
-      <h1 className="text-2xl font-semibold">{t('new.title')}</h1>
+      <div className="flex items-start gap-1">
+        <Button variant="ghost" size="icon-lg" className="-ml-2 shrink-0" asChild>
+          <Link to="/" aria-label={t('new.back')}>
+            <ArrowLeftIcon aria-hidden />
+          </Link>
+        </Button>
+        <h1 className="min-w-0 flex-1 text-2xl font-semibold">{t('new.title')}</h1>
+      </div>
       <form
         noValidate
         className="flex flex-col gap-6"

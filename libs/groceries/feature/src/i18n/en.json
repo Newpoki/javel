@@ -27,7 +27,8 @@
       "required": "Give the list a name.",
       "tooLong": "The name must not exceed {{max}} characters."
     },
-    "failed": "The list could not be created. Please try again."
+    "failed": "The list could not be created. Please try again.",
+    "back": "Back to the lists"
   },
   "notFound": {
     "title": "List not found",
