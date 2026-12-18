@@ -32,7 +32,8 @@ export function GroceryListCard({ list }: { list: GroceryListSummary }) {
         params={{ groceryListId: list.id }}
         className="min-w-0 flex-1 outline-none after:absolute after:inset-0"
       >
-        <CardHeader>
+        {/* An explicit column: an automatic one would grow with a long name, over the menu. */}
+        <CardHeader className="grid-cols-1">
           <CardTitle>
             <h2 className="truncate">{list.name}</h2>
           </CardTitle>
