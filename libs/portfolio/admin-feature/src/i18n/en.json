@@ -1,7 +1,71 @@
 {
   "title": "Admin",
   "description": "Manage the content of the portfolio.",
-  "intro": "Content coming soon.",
+  "actions": {
+    "add": "Add",
+    "edit": "Edit {{name}}",
+    "delete": "Delete {{name}}",
+    "save": "Save",
+    "back": "Back"
+  },
+  "delete": {
+    "title": "Delete “{{name}}”?",
+    "description": "This cannot be undone.",
+    "cancel": "Cancel",
+    "confirm": "Delete",
+    "deleted": "Deleted.",
+    "failed": "It could not be deleted. Please try again."
+  },
+  "form": {
+    "saved": "Changes saved.",
+    "failed": "Your changes could not be saved. Please try again.",
+    "invalid": "Some fields need fixing.",
+    "errors": {
+      "required": "This field is required.",
+      "tooLong": "This text is too long.",
+      "slug": "Lowercase letters, digits and dashes only.",
+      "slugTaken": "Another project already uses this address.",
+      "url": "Enter a full address, starting with https://."
+    }
+  },
+  "image": {
+    "drop": "Drop an image here, or click to choose one",
+    "replace": "Drop another image here, or click to replace it",
+    "hint": "PNG, JPEG or WebP, 5 MB at most.",
+    "uploading": "Uploading…",
+    "preview": "Preview of the image",
+    "invalidType": "Choose a PNG, JPEG or WebP image.",
+    "tooBig": "This image is larger than 5 MB.",
+    "failed": "The upload failed. Please try again."
+  },
+  "projects": {
+    "title": "Projects",
+    "description": "Create, edit or delete a project.",
+    "empty": "No projects yet.",
+    "favorite": "Favorite project",
+    "new": "New project",
+    "edit": "Edit the project",
+    "fields": {
+      "name": "Name",
+      "slug": "Address",
+      "slugHint": "The end of the page’s address, such as “my-project”.",
+      "shortDescriptionFr": "Short description (French)",
+      "shortDescriptionEn": "Short description (English)",
+      "descriptionFr": "Description (French)",
+      "descriptionEn": "Description (English)",
+      "image": "Illustration",
+      "illustrationAlt": "Description of the illustration",
+      "illustrationAltHint": "Read to people who cannot see the image.",
+      "deployedOn": "Delivery date",
+      "websiteUrl": "Website address (optional)",
+      "githubUrl": "GitHub address (optional)",
+      "isFavorite": "Favorite project, shown first",
+      "framework": "Framework",
+      "bundler": "Bundler",
+      "userInterface": "User interface",
+      "stateManagement": "State management"
+    }
+  },
   "forbidden": {
     "title": "Access denied",
     "description": "This page is reserved for the owner of the portfolio.",

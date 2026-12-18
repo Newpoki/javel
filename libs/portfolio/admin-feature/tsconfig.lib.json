@@ -7,8 +7,14 @@
     "types": ["vite/client"]
   },
   "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.json"],
-  "exclude": ["src/test-setup.ts", "src/**/*.test.ts", "src/**/*.test.tsx"],
+  "exclude": ["src/test-setup.ts", "src/testing.tsx", "src/**/*.test.ts", "src/**/*.test.tsx"],
   "references": [
+    {
+      "path": "../utils/tsconfig.lib.json"
+    },
+    {
+      "path": "../data/tsconfig.lib.json"
+    },
     {
       "path": "../../shared/ui/tsconfig.lib.json"
     },

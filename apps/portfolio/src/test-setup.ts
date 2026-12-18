@@ -4,3 +4,13 @@ import '@testing-library/jest-dom/vitest';
 if (typeof window !== 'undefined') {
   window.scrollTo = () => undefined;
 }
+
+// Missing from jsdom; Radix measures switches and selects with it.
+vi.stubGlobal(
+  'ResizeObserver',
+  class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  },
+);
