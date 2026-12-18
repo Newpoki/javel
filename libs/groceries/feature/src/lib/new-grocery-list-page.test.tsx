@@ -36,6 +36,18 @@ describe('NewGroceryListPage', () => {
     expect(name).toHaveFocus();
   });
 
+  it('goes back to the lists without creating anything', async () => {
+    const { mocks, router } = await openForm();
+
+    await userEvent.click(screen.getByRole('link', { name: fr.new.back }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: fr.lists.title }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
+    expect(mocks.lists).toEqual([]);
+  });
+
   it('asks for a name before creating anything', async () => {
     const { mocks, name, submit } = await openForm();
 
