@@ -78,19 +78,20 @@ export function AboutPage() {
           <h2 className="text-2xl font-semibold">{t('outside.title')}</h2>
           <p className="leading-relaxed">{t('outside.content')}</p>
         </div>
+        {/* Side by side, they only keep the outer corners of the row rounded. */}
         <div className="grid gap-4 md:grid-cols-3">
           <img
             src="/about/nouchka-redux.webp"
             alt={t('outside.dogsAlt')}
             loading="lazy"
-            className={MEDIA_CLASS}
+            className={`${MEDIA_CLASS} md:rounded-r-none`}
           />
-          <GuitarVideo className={MEDIA_CLASS} />
+          <GuitarVideo className={`${MEDIA_CLASS} md:rounded-none`} />
           <img
             src="/about/me-and-friends.webp"
             alt={t('outside.friendsAlt')}
             loading="lazy"
-            className={MEDIA_CLASS}
+            className={`${MEDIA_CLASS} md:rounded-l-none`}
           />
         </div>
       </section>
