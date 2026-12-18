@@ -1,4 +1,4 @@
-import { useDeleteGroceryProduct, useSaveGroceryProducts } from '@javel/groceries-data';
+import { useSaveGroceryProducts } from '@javel/groceries-data';
 import {
   normalizeProductLabel,
   productLabelKey,
@@ -6,7 +6,6 @@ import {
   type GroceryListDetail,
 } from '@javel/groceries-utils';
 import { useTranslation } from '@javel/shared-i18n';
-import { Button } from '@javel/shared-ui/components/button';
 import { FloatingActionButton } from '@javel/shared-ui/components/floating-action-button';
 import { Input } from '@javel/shared-ui/components/input';
 import {
@@ -17,7 +16,7 @@ import {
   ResponsiveDialogTitle,
 } from '@javel/shared-ui/components/responsive-dialog';
 import { toast } from '@javel/shared-ui/components/sonner';
-import { CheckIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { CheckIcon, PlusIcon } from 'lucide-react';
 import { useRef, useState, type RefObject } from 'react';
 
 import { ProductRow } from './product-row.tsx';
@@ -41,8 +40,7 @@ export type AddProductsDrawerProps = {
  * Drawer covering most of the screen, adding products to a list, typed in the search field, and
  * checking or unchecking those it has, as the list itself does: a product is
  * unchecked while it is to buy, checked once in the cart. Changes stay local
- * until "Done" saves them all at once, which closes it; a bin deletes a product
- * for good at once. Dragging the drawer down drops the changes, as do Escape and
+ * until "Done" saves them all at once, which closes it. Dragging the drawer down drops the changes, as do Escape and
  * a click outside on wider screens, where it is a dialog.
  */
 export function AddProductsDrawer({ list, open, onOpenChange }: AddProductsDrawerProps) {
@@ -86,11 +84,6 @@ type ProductPickerProps = {
 function ProductPicker({ list, search, onSaved }: ProductPickerProps) {
   const { t } = useTranslation('groceries');
   const save = useSaveGroceryProducts(list.id);
-  const deleteProduct = useDeleteGroceryProduct(list.id);
-  // Products already saved, which a bin deletes through the API.
-  const [productIds] = useState(
-    () => new Map(list.products.map(({ id, label }) => [productLabelKey(label), id])),
-  );
   /** Keys of the products in the cart when the drawer opened. */
   const [inCart] = useState<ReadonlySet<string>>(
     () =>
@@ -141,25 +134,9 @@ function ProductPicker({ list, search, onSaved }: ProductPickerProps) {
       return next;
     });
   };
-  const remove = (candidate: Candidate) => {
-    const previous = candidates;
-    setCandidates((current) => current.filter(({ key }) => key !== candidate.key));
-    const productId = productIds.get(candidate.key);
-    if (productId === undefined) {
-      return;
-    }
-    deleteProduct.mutate(productId, {
-      onError: () => {
-        setCandidates(previous);
-        toast.error(t('product.deleteFailed'));
-      },
-    });
-  };
   const addSuggestion = (label: string) => {
     const key = productLabelKey(label);
     setCandidates((current) => [{ key, label }, ...current]);
-    // It may have been checked, then deleted.
-    uncheck(key);
     setQuery('');
   };
 
@@ -230,7 +207,7 @@ function ProductPicker({ list, search, onSaved }: ProductPickerProps) {
           </li>
         )}
         {matches.map((candidate) => (
-          <li key={candidate.key} className="flex items-center gap-1">
+          <li key={candidate.key}>
             <ProductRow
               label={candidate.label}
               checked={checked.has(candidate.key)}
@@ -238,17 +215,6 @@ function ProductPicker({ list, search, onSaved }: ProductPickerProps) {
                 toggle(candidate.key);
               }}
             />
-            <Button
-              variant="ghost"
-              size="icon"
-              className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20"
-              aria-label={t('product.delete', { label: candidate.label })}
-              onClick={() => {
-                remove(candidate);
-              }}
-            >
-              <Trash2Icon aria-hidden />
-            </Button>
           </li>
         ))}
         {candidates.length === 0 && suggestion === undefined && (

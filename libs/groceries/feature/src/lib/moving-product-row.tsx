@@ -6,6 +6,8 @@ import { ProductRow, type ProductRowProps } from './product-row.tsx';
 
 /** What a row needs to know as it leaves its part of the list; `custom` of `AnimatePresence`. */
 export type RowDeparture = {
+  /** Products now in the other part of the list; any other leaving row is of a deleted one. */
+  moved: ReadonlySet<string>;
   /**
    * The folded part of the list the row goes to: not shown there, it flies to the button
    * unfolding it. Without it, the row disappears at once: it is animated where it arrives.
@@ -36,7 +38,10 @@ export function MovingProductRow({ productId, ref, ...row }: MovingProductRowPro
   const content = useRef<HTMLDivElement>(null);
   const isPresent = useIsPresent();
 
-  const leave = ({ foldedPart }: RowDeparture): TargetAndTransition => {
+  const leave = ({ moved, foldedPart }: RowDeparture): TargetAndTransition => {
+    if (!moved.has(productId)) {
+      return { opacity: 0, transition: { duration: 0.15 } };
+    }
     // Looked up now: with the first product of that part, the button has only just appeared.
     const target = foldedPart?.current?.querySelector('button');
     if (target === null || target === undefined || content.current === null) {

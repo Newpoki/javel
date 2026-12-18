@@ -85,7 +85,34 @@
     "failed": "La liste n’a pas pu être renommée. Réessayez."
   },
   "product": {
-    "delete": "Supprimer {{label}}",
+    "edit": "Modifier {{label}}",
+    "title": "Modifier le produit",
+    "description": "Nom, quantité, notes et prix du produit.",
+    "save": "Enregistrer",
+    "nameLabel": "Nom du produit",
+    "quantityLabel": "Quantité",
+    "unitLabel": "Unité",
+    "unitPresets": "Unités courantes",
+    "units": {
+      "piece": "pièce",
+      "pack": "paquet",
+      "bottle": "bouteille",
+      "can": "boîte"
+    },
+    "notesLabel": "Notes",
+    "notesPlaceholder": "Notes, ex. date d’expiration",
+    "priceLabel": "Prix (€)",
+    "total": "Total",
+    "noTotal": "—",
+    "errors": {
+      "required": "Donnez un nom au produit.",
+      "tooLong": "Le nom ne doit pas dépasser {{max}} caractères.",
+      "taken": "Un autre produit de la liste porte déjà ce nom."
+    },
+    "saveFailed": "Le produit n’a pas pu être modifié. Réessayez.",
+    "delete": "Supprimer le produit",
+    "deleteTitle": "Supprimer « {{label}} » ?",
+    "deleteDescription": "Le produit sera définitivement supprimé de la liste.",
     "deleteFailed": "Le produit n’a pas pu être supprimé. Réessayez."
   }
 }

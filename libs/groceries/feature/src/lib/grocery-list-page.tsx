@@ -25,6 +25,7 @@ import * as m from 'motion/react-m';
 import { useRef, useState } from 'react';
 
 import { AddProductsDrawer } from './add-products-drawer.tsx';
+import { EditProductDrawer } from './edit-product-drawer.tsx';
 import { GroceryListMenu } from './grocery-list-menu.tsx';
 import { ListDone } from './list-done.tsx';
 import { ListProgressBar, PINNED_BAR_CLASS } from './list-progress-bar.tsx';
@@ -38,9 +39,10 @@ const route = getRouteApi('/_authenticated/$groceryListId');
 
 /**
  * A grocery list: the products still to buy (or a "done" message once they are
- * all in the cart), then, folded away, those already in the cart. Tapping a product checks or
- * unchecks it at once, then, after a short while, moves it from one part to the other; the floating button opens the drawer adding or deleting
- * products. A bar that never scrolls away shows how much is left to buy.
+ * all in the cart), then, folded away, those already in the cart. Tapping the icon of a product
+ * checks or unchecks it at once, then, after a short while, moves it from one part to the other;
+ * tapping its name opens the drawer editing or deleting it. The floating button opens the
+ * drawer adding products. A bar that never scrolls away shows how much is left to buy.
  */
 export function GroceryListPage() {
   const { t } = useTranslation('groceries');
@@ -51,6 +53,9 @@ export function GroceryListPage() {
   const [cartOpen, setCartOpen] = useState(false);
   const cart = useRef<HTMLDivElement>(null);
   const [adding, setAdding] = useState(false);
+  /** The product last opened, kept while its drawer closes. */
+  const [edited, setEdited] = useState<GroceryProduct>();
+  const [editing, setEditing] = useState(false);
 
   const products = list.products.filter((product) => product.inList);
   const checkedCount = products.filter((product) => product.checked).length;
@@ -77,8 +82,14 @@ export function GroceryListPage() {
     );
   };
 
+  const edit = (product: GroceryProduct) => {
+    setEdited(product);
+    setEditing(true);
+  };
+
   // Products going to the folded part fly to its title; otherwise they show up where they go.
   const departure: RowDeparture = {
+    moved: new Set(inCart.map(({ id }) => id)),
     foldedPart: cartOpen || reducedMotion ? undefined : cart,
   };
 
@@ -132,6 +143,9 @@ export function GroceryListPage() {
                         onToggle={() => {
                           toggle(product);
                         }}
+                        onOpen={() => {
+                          edit(product);
+                        }}
                       />
                     ))}
                   </AnimatePresence>
@@ -165,6 +179,9 @@ export function GroceryListPage() {
                             onToggle={() => {
                               toggle(product);
                             }}
+                            onOpen={() => {
+                              edit(product);
+                            }}
                           />
                         ))}
                       </ul>
@@ -186,6 +203,14 @@ export function GroceryListPage() {
         <PlusIcon aria-hidden />
       </FloatingActionButton>
       <AddProductsDrawer list={list} open={adding} onOpenChange={setAdding} />
+      {edited !== undefined && (
+        <EditProductDrawer
+          groceryListId={list.id}
+          product={edited}
+          open={editing}
+          onOpenChange={setEditing}
+        />
+      )}
     </div>
   );
 }

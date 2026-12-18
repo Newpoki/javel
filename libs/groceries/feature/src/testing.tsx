@@ -104,6 +104,6 @@ export function scrollToEnd(): void {
 /** Labels of the product rows found in `container`, in order. */
 export function productLabels(container: HTMLElement = document.body): (string | null)[] {
   return within(container)
-    .getAllByRole<HTMLInputElement>('checkbox')
-    .map((checkbox) => checkbox.labels?.[0]?.textContent ?? null);
+    .getAllByRole('checkbox')
+    .map((checkbox) => checkbox.getAttribute('aria-label'));
 }
