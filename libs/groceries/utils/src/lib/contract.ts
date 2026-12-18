@@ -4,7 +4,7 @@ import { normalizeProductLabel } from './product-label.ts';
 
 /** Contract of the grocery list API, shared by the server and the web application. */
 
-export const GROCERY_LIST_NAME_MAX_LENGTH = 80;
+export const GROCERY_LIST_NAME_MAX_LENGTH = 50;
 export const PRODUCT_LABEL_MAX_LENGTH = 80;
 export const GROCERY_LISTS_PAGE_SIZE = 20;
 

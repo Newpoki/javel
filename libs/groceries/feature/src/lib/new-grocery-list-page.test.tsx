@@ -1,4 +1,5 @@
 import { createGroceryMocks } from '@javel/groceries-data/mocks';
+import { GROCERY_LIST_NAME_MAX_LENGTH } from '@javel/groceries-utils';
 import { screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -49,11 +50,13 @@ describe('NewGroceryListPage', () => {
   it('rejects names that are too long', async () => {
     const { name, submit } = await openForm();
 
-    await userEvent.type(name, 'x'.repeat(81));
+    await userEvent.type(name, 'x'.repeat(GROCERY_LIST_NAME_MAX_LENGTH + 1));
     await userEvent.click(submit);
 
     expect(
-      await screen.findByText('Le nom ne doit pas dépasser 80 caractères.'),
+      await screen.findByText(
+        `Le nom ne doit pas dépasser ${String(GROCERY_LIST_NAME_MAX_LENGTH)} caractères.`,
+      ),
     ).toBeInTheDocument();
   });
 
