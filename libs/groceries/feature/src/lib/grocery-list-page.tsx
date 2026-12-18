@@ -1,5 +1,6 @@
 import { useGroceryList, useSetProductChecked } from '@javel/groceries-data';
 import { getRouteApi, Link } from '@javel/groceries-router';
+import type { GroceryProduct } from '@javel/groceries-utils';
 import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
@@ -23,13 +24,14 @@ import { AddProductsDrawer } from './add-products-drawer.tsx';
 import { GroceryListMenu } from './grocery-list-menu.tsx';
 import { ListProgressBar, PINNED_BAR_CLASS } from './list-progress-bar.tsx';
 import { ProductRow } from './product-row.tsx';
+import { useSettlingProducts } from './use-settling-products.ts';
 
 const route = getRouteApi('/_authenticated/$groceryListId');
 
 /**
  * A grocery list: the products still to buy (or a "done" message once they are
- * all in the cart), then, folded away, those already in the cart. Tapping a product moves it
- * from one part to the other; the floating button opens the drawer adding or deleting
+ * all in the cart), then, folded away, those already in the cart. Tapping a product checks or
+ * unchecks it at once, then, after a short while, moves it from one part to the other; the floating button opens the drawer adding or deleting
  * products. A bar that never scrolls away shows how much is left to buy.
  */
 export function GroceryListPage() {
@@ -40,12 +42,16 @@ export function GroceryListPage() {
   const [adding, setAdding] = useState(false);
 
   const products = list.products.filter((product) => product.inList);
-  const toBuy = products.filter((product) => !product.checked);
-  const inCart = products.filter((product) => product.checked);
+  const checkedCount = products.filter((product) => product.checked).length;
+  // Where the products are shown, which follows their state with a delay.
+  const { hold, isPlacedAsChecked } = useSettlingProducts();
+  const toBuy = products.filter((product) => !isPlacedAsChecked(product));
+  const inCart = products.filter(isPlacedAsChecked);
 
-  const toggle = (productId: string, checked: boolean) => {
+  const toggle = ({ id: productId, checked }: GroceryProduct) => {
+    hold(productId, checked);
     setChecked.mutate(
-      { productId, checked },
+      { productId, checked: !checked },
       {
         onError: () => {
           toast.error(t('list.checkFailed'));
@@ -59,7 +65,7 @@ export function GroceryListPage() {
       {products.length > 0 && (
         <ListProgressBar
           className={PINNED_BAR_CLASS}
-          checked={inCart.length}
+          checked={checkedCount}
           total={products.length}
         />
       )}
@@ -72,8 +78,8 @@ export function GroceryListPage() {
         <h1 className="min-w-0 flex-1 text-2xl font-semibold break-words">{list.name}</h1>
         <GroceryListMenu
           list={list}
-          hasUnchecked={toBuy.length > 0}
-          hasChecked={inCart.length > 0}
+          hasUnchecked={checkedCount < products.length}
+          hasChecked={checkedCount > 0}
         />
       </div>
 
@@ -101,7 +107,7 @@ export function GroceryListPage() {
                 label={product.label}
                 checked={product.checked}
                 onToggle={() => {
-                  toggle(product.id, true);
+                  toggle(product);
                 }}
               />
             </li>
@@ -126,7 +132,7 @@ export function GroceryListPage() {
                     label={product.label}
                     checked={product.checked}
                     onToggle={() => {
-                      toggle(product.id, false);
+                      toggle(product);
                     }}
                   />
                 </li>

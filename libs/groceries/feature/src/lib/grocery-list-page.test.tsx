@@ -7,6 +7,7 @@ import { setupServer } from 'msw/node';
 
 import fr from '../i18n/fr.json';
 import { productLabels, renderGroceriesAt } from '../testing.tsx';
+import { SETTLE_DELAY } from './use-settling-products.ts';
 
 const server = setupServer();
 
@@ -70,7 +71,9 @@ describe('GroceryListPage', () => {
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Milk' }));
 
-    expect(screen.getByRole('heading', { level: 2, name: fr.list.done.title })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 2, name: fr.list.done.title }),
+    ).toBeInTheDocument();
     expect(screen.getByText(fr.list.done.description)).toBeInTheDocument();
     expect(showChecked(2)).toBeInTheDocument();
   });
@@ -89,6 +92,9 @@ describe('GroceryListPage', () => {
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Milk' }));
 
+    await vi.waitFor(() => {
+      expect(showChecked(1)).toBeInTheDocument();
+    });
     const section = showChecked(1);
     expect(section).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('checkbox', { name: 'Milk' })).not.toBeInTheDocument();
@@ -102,8 +108,54 @@ describe('GroceryListPage', () => {
 
     await userEvent.click(milk);
 
-    expect(showChecked(1)).not.toBeInTheDocument();
+    await vi.waitFor(() => {
+      expect(showChecked(1)).not.toBeInTheDocument();
+    });
     expect(productLabels(toBuy())).toEqual(['Milk', 'Bread']);
+  });
+
+  it('keeps a tapped product in place for a while, showing its new state', async () => {
+    const mocks = await openList([product('Milk'), product('Bread')]);
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Milk' }));
+
+    expect(screen.getByRole('checkbox', { name: 'Milk' })).toBeChecked();
+    expect(screen.getByText('Milk')).toHaveClass('line-through');
+    expect(productLabels(toBuy())).toEqual(['Milk', 'Bread']);
+    expect(showChecked(1)).not.toBeInTheDocument();
+    // Saving does not wait for the move.
+    await vi.waitFor(() => {
+      expect(mocks.lists[0]?.products[0]?.checked).toBe(true);
+    });
+    expect(productLabels(toBuy())).toEqual(['Milk', 'Bread']);
+
+    await vi.waitFor(() => {
+      expect(productLabels(toBuy())).toEqual(['Bread']);
+    });
+  });
+
+  it('leaves a product checked by mistake, then unchecked at once, where it is', async () => {
+    await openList([product('Milk'), product('Bread')]);
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Milk' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Milk' }));
+    await delay(SETTLE_DELAY + 100);
+
+    expect(screen.getByRole('checkbox', { name: 'Milk' })).not.toBeChecked();
+    expect(productLabels(toBuy())).toEqual(['Milk', 'Bread']);
+    expect(showChecked(1)).not.toBeInTheDocument();
+  });
+
+  it('moves every product checked in a row', async () => {
+    await openList([product('Milk'), product('Bread'), product('Eggs')]);
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Milk' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Bread' }));
+
+    await vi.waitFor(() => {
+      expect(showChecked(2)).toBeInTheDocument();
+    });
+    expect(productLabels(toBuy())).toEqual(['Eggs']);
   });
 
   it('shows how much is in the cart in a bar, which follows the checks', async () => {
