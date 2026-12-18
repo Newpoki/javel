@@ -187,10 +187,6 @@ Images are files in `UPLOADS_DIR` (`uploads/` locally, a Docker volume in produc
 database holds their name, type and size. Replacing an image or deleting its project deletes the
 file; images uploaded but never saved go after a day, at the next upload.
 
-To copy the content of the previous portfolio into the database of `.env`, start it on port 3000
-with the Javel API stopped, then run `pnpm nx run portfolio-api:import-legacy` (`--url=…` for
-another address). It can run again: what is already there is left alone.
-
 ### Loading states
 
 Content never loads behind a spinner or a "Loading…" text: it shows a **skeleton** reproducing
