@@ -61,7 +61,7 @@ function signInAs(session: typeof mockSession | typeof mockAdminSession) {
 }
 
 describe('Portfolio application', () => {
-  it('shows the pages to visitors, without offering to sign in', async () => {
+  it('shows the pages to visitors, offering to sign in', async () => {
     await renderAppAt('/projects');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Projets' })).toBeInTheDocument();
@@ -69,7 +69,10 @@ describe('Portfolio application', () => {
       'href',
       '/experiences',
     );
-    expect(screen.queryByRole('link', { name: 'Se connecter' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Se connecter' })).toHaveAttribute(
+      'href',
+      '/login',
+    );
     expect(screen.queryByRole('link', { name: 'Administration' })).not.toBeInTheDocument();
   });
 
@@ -78,6 +81,10 @@ describe('Portfolio application', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Projects' })).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'About' })[0]).toHaveAttribute('href', '/en/about');
+    expect(await screen.findByRole('link', { name: 'Sign in' })).toHaveAttribute(
+      'href',
+      '/en/login',
+    );
     expect(screen.getByRole('link', { name: 'Portfolio' })).toHaveAttribute('href', '/en');
   });
 

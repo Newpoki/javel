@@ -28,7 +28,6 @@ const ACTIVE_LINK_PROPS = { 'aria-current': 'page', className: 'bg-muted' } as c
 export function AppHeader({
   app,
   useItems = noItems,
-  showSignIn = true,
   showAllApps = true,
   signOutTo = '/login',
   useLocalizePath = useSamePath,
@@ -41,7 +40,7 @@ export function AppHeader({
   // The application's links never wait for the session (public pages render
   // them on the server); only the sign-in link does.
   const navItems: readonly NavItem[] =
-    !isPending && session === null && showSignIn
+    !isPending && session === null
       ? [...items, { to: localize('/login'), label: t('nav.login') }]
       : items;
   const [menuOpen, setMenuOpen] = useState(false);

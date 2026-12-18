@@ -89,15 +89,6 @@ describe('AppHeader', () => {
     expectSettingsBesideTheUser(menu);
   });
 
-  it('does not offer to sign in on public applications that do not want it', async () => {
-    await renderHeader(null, { app: 'portfolio', showSignIn: false, useItems: () => [listsItem] });
-
-    const menu = await openMenu();
-
-    expect(within(menu).getByRole('link', { name: 'Lists' })).toBeInTheDocument();
-    expect(within(menu).queryByRole('link', { name: fr.nav.login })).not.toBeInTheDocument();
-  });
-
   it('links to the pages of the application, the hub and the user when signed in', async () => {
     await renderHeader(mockSession);
 

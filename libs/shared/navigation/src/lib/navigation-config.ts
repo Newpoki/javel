@@ -17,8 +17,6 @@ export type NavigationConfig = {
    * them and depend on the session (e.g. an admin link).
    */
   useItems?: (session: Session) => readonly NavItem[];
-  /** Offers visitors to sign in; public applications may not want to. */
-  showSignIn?: boolean;
   /** Links to the hub listing every application. */
   showAllApps?: boolean;
   /** Where to go once signed out: the login page by default. */
