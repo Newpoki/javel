@@ -21,6 +21,7 @@ import { CheckIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { useRef, useState, type RefObject } from 'react';
 
 import { ProductRow } from './product-row.tsx';
+import { TALL_DRAWER_CLASS } from './tall-drawer.ts';
 
 /** A product of the list, saved or not yet, identified by its label key. */
 type Candidate = {
@@ -37,7 +38,7 @@ export type AddProductsDrawerProps = {
 };
 
 /**
- * Full-screen drawer adding products to a list, typed in the search field, and
+ * Drawer covering most of the screen, adding products to a list, typed in the search field, and
  * checking or unchecking those it has, as the list itself does: a product is
  * unchecked while it is to buy, checked once in the cart. Changes stay local
  * until "Done" saves them all at once, which closes it; a bin deletes a product
@@ -55,7 +56,7 @@ export function AddProductsDrawer({ list, open, onOpenChange }: AddProductsDrawe
         dismissibleDrawer={false}
         // Once the drawer has slid in: the keyboard would otherwise open over it.
         initialFocus={search}
-        drawerClassName="h-dvh data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:max-h-none data-[vaul-drawer-direction=bottom]:rounded-none"
+        drawerClassName={TALL_DRAWER_CLASS}
         dialogClassName="flex h-[min(44rem,85dvh)] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg"
       >
         <ResponsiveDialogHeader className="sr-only">
