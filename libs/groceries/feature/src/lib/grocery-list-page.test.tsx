@@ -79,7 +79,10 @@ describe('GroceryListPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(fr.list.done.description)).toBeInTheDocument();
     expect(showChecked(2)).toBeInTheDocument();
-    expect(createConfetti).toHaveBeenCalledOnce();
+    // Thrown right after the message is shown.
+    await vi.waitFor(() => {
+      expect(createConfetti).toHaveBeenCalledOnce();
+    });
   });
 
   it('does not celebrate again a list which was already done', async () => {
