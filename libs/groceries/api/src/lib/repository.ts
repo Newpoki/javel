@@ -34,7 +34,7 @@ export type GroceryRepository = {
   /** Deletes the list and its products; false when the list cannot be reached. */
   deleteGroceryList(userId: string, groceryListId: string): Promise<boolean>;
   /**
-   * Makes `labels` the products of the list, the others going back to its history; puts
+   * Puts the products named by `labels` in the list, leaving the others as they are; puts
    * those to `check` in the cart, and takes those to `uncheck` out of it.
    */
   saveProducts(

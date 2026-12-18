@@ -20,14 +20,13 @@ export type ProductSavePlan = {
   create: { label: string; position: number; checked: boolean }[];
   /** Stored products to put in the cart, once restored if they are. */
   check: string[];
-  /** Products leaving the list for its history. */
-  remove: string[];
 };
 
 /**
- * Plans how to turn the stored products of a list into `labels`. Labels naming
+ * Plans how to put the products named by `labels` in a list. Labels naming
  * the same product (see `productLabelKey`) are merged; products already in the
  * list keep their place and their checked state, unless `check` or `uncheck` changes it.
+ * Products not named stay as they are: someone else may have just added them.
  */
 export function planProductSave(
   stored: readonly StoredProduct[],
@@ -37,7 +36,7 @@ export function planProductSave(
   const toCheck = new Set(check.map(productLabelKey));
   const toUncheck = new Set(uncheck.map(productLabelKey));
   const wanted = new Set<string>();
-  const plan: ProductSavePlan = { restore: [], create: [], check: [], remove: [] };
+  const plan: ProductSavePlan = { restore: [], create: [], check: [] };
 
   for (const [position, label] of labels.entries()) {
     const key = productLabelKey(label);
@@ -59,12 +58,6 @@ export function planProductSave(
       if (toCheck.has(key) && (!product.inList || product.checkedAt === null)) {
         plan.check.push(product.id);
       }
-    }
-  }
-
-  for (const product of stored) {
-    if (product.inList && !wanted.has(productLabelKey(product.label))) {
-      plan.remove.push(product.id);
     }
   }
   return plan;

@@ -154,9 +154,6 @@ export function createInMemoryGroceryRepository({
         if (plan.check.includes(product.id)) {
           product.checkedAt = new Date(start);
         }
-        if (plan.remove.includes(product.id)) {
-          Object.assign(product, { inList: false, checkedAt: null });
-        }
       }
       return detail(list);
     },

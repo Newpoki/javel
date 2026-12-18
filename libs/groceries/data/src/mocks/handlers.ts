@@ -114,8 +114,6 @@ export function createGroceryMocks({
             check.has(key) || (product.inList && product.checked && !uncheck.has(key));
           product.inList = true;
           wanted.delete(key);
-        } else {
-          Object.assign(product, { inList: false, checked: false });
         }
       }
       for (const label of wanted.values()) {

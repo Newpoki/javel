@@ -179,10 +179,6 @@ export function createPrismaGroceryRepository(prisma: PrismaClient): GroceryRepo
           where: { id: { in: plan.check } },
           data: { checkedAt: new Date(start) },
         });
-        await tx.groceryProduct.updateMany({
-          where: { id: { in: plan.remove } },
-          data: { inList: false, checkedAt: null },
-        });
         return true;
       });
       return saved ? detail(userId, groceryListId) : null;

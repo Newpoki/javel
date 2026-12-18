@@ -108,7 +108,7 @@ export function useSetAllProductsChecked(groceryListId: string) {
   });
 }
 
-/** Saves which products a list contains (the selection made in the add drawer). */
+/** Adds products to a list, and checks or unchecks some (the changes made in the add drawer). */
 export function useSaveGroceryProducts(groceryListId: string) {
   const queryClient = useQueryClient();
 

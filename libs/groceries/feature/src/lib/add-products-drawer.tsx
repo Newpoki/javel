@@ -93,6 +93,15 @@ function ProductPicker({ list, search, onSaved }: ProductPickerProps) {
           .map(({ label }) => productLabelKey(label)),
       ),
   );
+  /** Keys of the products in the list when the drawer opened. */
+  const [inList] = useState<ReadonlySet<string>>(
+    () =>
+      new Set(
+        list.products
+          .filter((product) => product.inList)
+          .map(({ label }) => productLabelKey(label)),
+      ),
+  );
   const [candidates, setCandidates] = useState<Candidate[]>(() =>
     list.products.map(({ label }) => ({ key: productLabelKey(label), label })),
   );
@@ -141,11 +150,16 @@ function ProductPicker({ list, search, onSaved }: ProductPickerProps) {
   };
 
   const done = () => {
+    // Only what changed: someone else may have checked or deleted other products meanwhile.
+    const toCheck = candidates.filter(({ key }) => checked.has(key) && !inCart.has(key));
+    const toUncheck = candidates.filter(({ key }) => !checked.has(key) && inCart.has(key));
+    const changed = new Set([...toCheck, ...toUncheck]);
     const selection = {
-      labels: labelsOf(candidates),
-      // Only what changed, so that products checked meanwhile by someone else stay so.
-      check: labelsOf(candidates.filter(({ key }) => checked.has(key) && !inCart.has(key))),
-      uncheck: labelsOf(candidates.filter(({ key }) => !checked.has(key) && inCart.has(key))),
+      labels: labelsOf(
+        candidates.filter((candidate) => changed.has(candidate) || !inList.has(candidate.key)),
+      ),
+      check: labelsOf(toCheck),
+      uncheck: labelsOf(toUncheck),
     };
     save.mutate(selection, {
       onSuccess: () => {

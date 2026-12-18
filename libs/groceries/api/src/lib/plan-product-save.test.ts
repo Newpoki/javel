@@ -7,14 +7,13 @@ const stored = [
 ];
 
 describe('planProductSave', () => {
-  it('keeps, restores, creates and removes products', () => {
+  it('keeps, restores and creates products, leaving the others alone', () => {
     expect(
       planProductSave(stored, { labels: ['milk', ' Flour ', 'Butter'], check: [], uncheck: [] }),
     ).toEqual({
       restore: [{ id: 'flour', position: 1 }],
       create: [{ label: 'Butter', position: 2, checked: false }],
       check: [],
-      remove: ['eggs'],
     });
   });
 
@@ -26,7 +25,6 @@ describe('planProductSave', () => {
       restore: [{ id: 'milk', position: 0 }],
       create: [],
       check: [],
-      remove: [],
     });
   });
 
@@ -37,7 +35,6 @@ describe('planProductSave', () => {
       restore: [{ id: 'flour', position: 2 }],
       create: [{ label: 'Butter', position: 3, checked: true }],
       check: ['eggs', 'flour'],
-      remove: [],
     });
   });
 
@@ -48,14 +45,6 @@ describe('planProductSave', () => {
       restore: [],
       create: [{ label: 'Rice', position: 0, checked: false }],
       check: [],
-      remove: [],
     });
-  });
-
-  it('empties the list', () => {
-    expect(planProductSave(stored, { labels: [], check: [], uncheck: [] }).remove).toEqual([
-      'milk',
-      'eggs',
-    ]);
   });
 });

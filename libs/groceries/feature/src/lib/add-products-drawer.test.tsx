@@ -99,6 +99,21 @@ describe('AddProductsDrawer', () => {
     expect(row(drawer, 'Eggs')).not.toBeChecked();
   });
 
+  it('only saves what changed, leaving alone what others did meanwhile', async () => {
+    const { drawer, mocks } = await openDrawer([product('Milk', true), product('Eggs', true)]);
+    mocks.lists[0]?.products.splice(0, 1, product('Rice', true, true));
+
+    await userEvent.click(row(drawer, 'Eggs'));
+    await userEvent.click(within(drawer).getByRole('button', { name: fr.add.done }));
+
+    await vi.waitFor(() => {
+      expect(mocks.lists[0]?.products).toEqual([
+        product('Rice', true, true),
+        product('Eggs', true, true),
+      ]);
+    });
+  });
+
   it('moves the products checked or unchecked to the other part of the list', async () => {
     const { drawer, mocks } = await openDrawer([
       product('Ail', true, true),

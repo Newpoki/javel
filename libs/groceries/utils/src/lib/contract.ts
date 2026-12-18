@@ -92,7 +92,7 @@ export const groceryListDetailSchema = z.object({
 });
 export type GroceryListDetail = z.infer<typeof groceryListDetailSchema>;
 
-/** The products the list must contain; every other product goes back to the history. */
+/** Products to put in a list, or to change in it; its other products stay as they are. */
 export const saveGroceryProductsBodySchema = z.object({
   labels: z.array(productLabelSchema).max(500),
   /** Those of `labels` to put in the cart. */
