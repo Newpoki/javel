@@ -22,3 +22,6 @@ Object.defineProperty(CSSStyleDeclaration.prototype, 'mozTransform', {
   configurable: true,
   get: () => 'none',
 });
+
+// jsdom has no canvas to draw confetti on.
+vi.mock('@javel/shared-ui/lib/confetti', () => ({ throwConfetti: vi.fn(() => vi.fn()) }));

@@ -1,3 +1,5 @@
+import { throwConfetti } from '@javel/shared-ui/lib/confetti';
+import { CELEBRATION_VIBRATION } from '@javel/shared-ui/lib/haptics';
 import { createTidyMocks } from '@javel/tidy-data/mocks';
 import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
@@ -12,6 +14,8 @@ beforeAll(() => {
   server.listen({ onUnhandledFrame: 'error' });
 });
 afterEach(() => {
+  vi.mocked(throwConfetti).mockClear();
+  Reflect.deleteProperty(navigator, 'vibrate');
   server.resetHandlers();
 });
 afterAll(() => {
@@ -86,6 +90,26 @@ describe('RoomPage', () => {
 
     expect(await screen.findByRole('progressbar')).toHaveAttribute('aria-valuetext', 'Ça brille !');
     expect(router.state.location.pathname).toBe('/rooms/kitchen-1');
+    await waitFor(() => {
+      expect(tidy.history).toHaveLength(1);
+    });
+  });
+
+  it('celebrates a task done, with confetti and a vibration', async () => {
+    const tidy = mockHome();
+    const vibrate = vi.fn<Navigator['vibrate']>(() => true);
+    Object.defineProperty(navigator, 'vibrate', { configurable: true, value: vibrate });
+    renderTidyAt('/rooms/kitchen-1');
+    const group = await openActions();
+    expect(throwConfetti).not.toHaveBeenCalled();
+
+    // What a finger taps: the label of a native switch, which iPhones vibrate for.
+    const nativeSwitch = within(group).getByRole('checkbox', { hidden: true });
+    expect(nativeSwitch).toHaveAttribute('switch');
+    await userEvent.click(nativeSwitch.closest('label') ?? group);
+
+    expect(throwConfetti).toHaveBeenCalledOnce();
+    expect(vibrate).toHaveBeenCalledExactlyOnceWith(CELEBRATION_VIBRATION);
     await waitFor(() => {
       expect(tidy.history).toHaveLength(1);
     });

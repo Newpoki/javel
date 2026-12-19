@@ -1,10 +1,12 @@
 import { useTranslation } from '@javel/shared-i18n';
 import { toast } from '@javel/shared-ui/components/sonner';
+import { throwConfetti } from '@javel/shared-ui/lib/confetti';
+import { CELEBRATION_VIBRATION, vibrate } from '@javel/shared-ui/lib/haptics';
 import { cn } from '@javel/shared-utils';
 import { useCompleteTask } from '@javel/tidy-data';
 import type { TidyTask } from '@javel/tidy-utils';
 import { ChevronLeftIcon, ClockIcon, SettingsIcon } from 'lucide-react';
-import { useState, type ComponentProps } from 'react';
+import { useRef, useState, type ComponentProps } from 'react';
 
 import { CompletionDateDrawer } from './completion-date-drawer.tsx';
 import { EditTaskDrawer } from './edit-task-drawer.tsx';
@@ -26,10 +28,15 @@ export function TaskActions({ task, roomId, onClose }: TaskActionsProps) {
   const { t } = useTranslation('tidy');
   const name = useLocalizedName()(task.name);
   const completeTask = useCompleteTask();
+  const actions = useRef<HTMLDivElement>(null);
   const [choosingDate, setChoosingDate] = useState(false);
   const [editing, setEditing] = useState(false);
 
   const complete = (doneAt?: Date) => {
+    vibrate(CELEBRATION_VIBRATION);
+    if (actions.current !== null) {
+      throwConfetti(actions.current);
+    }
     completeTask
       .mutateAsync({ taskId: task.id, ...(doneAt === undefined ? {} : { doneAt }) })
       .catch(() => {
@@ -40,6 +47,7 @@ export function TaskActions({ task, roomId, onClose }: TaskActionsProps) {
 
   return (
     <div
+      ref={actions}
       role="group"
       aria-label={t('task.actions', { name })}
       className={cn(
@@ -50,16 +58,11 @@ export function TaskActions({ task, roomId, onClose }: TaskActionsProps) {
       <ActionButton className="w-14 bg-pastel-blue" aria-label={t('task.back')} onClick={onClose}>
         <ChevronLeftIcon aria-hidden />
       </ActionButton>
-      <ActionButton
-        className="flex-1 bg-pastel-green text-lg font-semibold"
-        // The button of the card, which had the focus, is gone.
-        autoFocus
-        onClick={() => {
+      <DoneButton
+        onDone={() => {
           complete();
         }}
-      >
-        {t('task.done')}
-      </ActionButton>
+      />
       <ActionButton
         className="w-14 bg-pastel-orange"
         aria-label={t('task.pickDate')}
@@ -92,6 +95,30 @@ export function TaskActions({ task, roomId, onClose }: TaskActionsProps) {
         onOpenChange={setEditing}
         onDone={onClose}
       />
+    </div>
+  );
+}
+
+/**
+ * Marks the task as done. The label of a hidden native switch lies over the button: tapping it is
+ * the only way to get haptic feedback on iPhones. Keyboards and screen readers use the button.
+ */
+function DoneButton({ onDone }: { onDone: () => void }) {
+  const { t } = useTranslation('tidy');
+
+  return (
+    <div className="relative flex flex-1 hover:brightness-95 active:brightness-90 dark:hover:brightness-110">
+      <ActionButton
+        className="flex-1 bg-pastel-green text-lg font-semibold"
+        // The button of the card, which had the focus, is gone.
+        autoFocus
+        onClick={onDone}
+      >
+        {t('task.done')}
+      </ActionButton>
+      <label className="absolute inset-0 cursor-pointer select-none" aria-hidden>
+        <input type="checkbox" switch="" className="sr-only" tabIndex={-1} onChange={onDone} />
+      </label>
     </div>
   );
 }
