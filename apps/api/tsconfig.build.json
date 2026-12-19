@@ -17,6 +17,9 @@
       "path": "../../libs/shared/db/tsconfig.lib.json"
     },
     {
+      "path": "../../libs/shared/api/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/portfolio/api/tsconfig.lib.json"
     },
     {

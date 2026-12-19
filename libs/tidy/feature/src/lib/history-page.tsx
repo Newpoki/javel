@@ -1,15 +1,17 @@
 import { UserAvatar } from '@javel/auth-feature';
 import { useLocale, useTranslation } from '@javel/shared-i18n';
+import { Badge } from '@javel/shared-ui/components/badge';
 import { Button } from '@javel/shared-ui/components/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { Timeline, TimelineItem } from '@javel/shared-ui/components/timeline';
 import { useOnVisible } from '@javel/shared-ui/hooks/use-on-visible';
-import { useHistory } from '@javel/tidy-data';
+import { useHistory, useTidyEvents } from '@javel/tidy-data';
 import { Link } from '@javel/tidy-router';
 import { groupHistory, type HistoryPerson } from '@javel/tidy-utils';
 import { CheckIcon, HistoryIcon } from 'lucide-react';
 
+import { DeleteEntryButton } from './delete-entry-button.tsx';
 import { formatDay } from './format-day.ts';
 import { useLocalizedName } from './use-localized-name.ts';
 
@@ -17,6 +19,7 @@ import { useLocalizedName } from './use-localized-name.ts';
 export function HistoryPage() {
   const { t } = useTranslation('tidy');
   const { locale } = useLocale();
+  useTidyEvents();
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage } = useHistory();
   // Grouped all together: a day may go over two pages.
   const days = groupHistory(data.pages.flatMap((page) => page.items));
@@ -44,7 +47,7 @@ export function HistoryPage() {
             <CardDescription>{t('history.empty.description')}</CardDescription>
           </CardHeader>
           <Button variant="outline" asChild>
-            <Link to="/rooms">{t('history.empty.link')}</Link>
+            <Link to="/houses">{t('history.empty.link')}</Link>
           </Button>
         </Card>
       ) : (
@@ -54,9 +57,13 @@ export function HistoryPage() {
               <h2 className="font-medium first-letter:uppercase">
                 <time dateTime={day}>{formatDay(new Date(`${day}T00:00`), locale)}</time>
               </h2>
-              {people.map((person) => (
-                <PersonCard key={person.key} person={person.person} rooms={person.rooms} />
-              ))}
+              {/* Not drawn far from the screen, the history being long. The room around the cards
+                  is for their shadow, cut otherwise. */}
+              <div className="-m-2 flex flex-col gap-3 p-2 [contain-intrinsic-size:auto_10rem] [content-visibility:auto]">
+                {people.map((person) => (
+                  <PersonCard key={person.key} person={person.person} rooms={person.rooms} />
+                ))}
+              </div>
             </TimelineItem>
           ))}
           {isFetchingNextPage && (
@@ -89,7 +96,17 @@ function PersonCard({ person, rooms }: Omit<HistoryPerson, 'key'>) {
       <ul className="flex min-w-0 flex-1 flex-col gap-4">
         {rooms.map((room) => (
           <li key={room.key} className="flex flex-col gap-1.5">
-            <h3 className="font-semibold break-words">{nameOf(room.name)}</h3>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <h3 className="min-w-0 font-semibold break-words">{nameOf(room.name)}</h3>
+              {room.house !== null && (
+                <span className="min-w-0 text-xs break-words text-muted-foreground">
+                  {room.house.name}
+                </span>
+              )}
+              {room.house?.id === null && (
+                <Badge variant="destructive">{t('history.deletedHouse')}</Badge>
+              )}
+            </div>
             <ul className="flex flex-col gap-1.5">
               {room.tasks.map((task) => (
                 <li key={task.key} className="flex items-start gap-2">
@@ -102,6 +119,7 @@ function PersonCard({ person, rooms }: Omit<HistoryPerson, 'key'>) {
                       {t('history.times', { count: task.count })}
                     </span>
                   )}
+                  {task.latest.canDelete && <DeleteEntryButton entry={task.latest} />}
                 </li>
               ))}
             </ul>

@@ -5,19 +5,19 @@ import {
   validatorCompiler,
 } from 'fastify-type-provider-zod';
 
-import { adminRoutes, type AdminRoutesOptions } from './admin-routes.ts';
+import { adminRoutes } from './admin-routes.ts';
 import { fail } from './errors.ts';
-import { userRoutes } from './user-routes.ts';
+import { userRoutes, type UserRoutesOptions } from './user-routes.ts';
 
-export type TidyRoutesOptions = AdminRoutesOptions;
+export type TidyRoutesOptions = UserRoutesOptions;
 
 /**
- * Fastify plugin serving Tidy under `/api/tidy`: the home of the signed-in user, and the
+ * Fastify plugin serving Tidy under `/api/tidy`: the houses of the signed-in user, and the
  * catalogue, which administrators alone change.
  */
 export async function tidyRoutes(
   fastify: FastifyInstance,
-  { repository, authenticate }: TidyRoutesOptions,
+  { repository, images, authenticate }: TidyRoutesOptions,
 ): Promise<void> {
   fastify.setValidatorCompiler(validatorCompiler);
   fastify.setSerializerCompiler(serializerCompiler);
@@ -29,6 +29,6 @@ export async function tidyRoutes(
     throw error;
   });
 
-  await fastify.register(userRoutes, { repository, authenticate, prefix: '/api/tidy' });
+  await fastify.register(userRoutes, { repository, images, authenticate, prefix: '/api/tidy' });
   await fastify.register(adminRoutes, { repository, authenticate, prefix: '/api/tidy/admin' });
 }

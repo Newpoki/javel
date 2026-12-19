@@ -7,7 +7,7 @@ import { createDiskImageStorage } from './image-storage.ts';
 let directory: string;
 
 beforeEach(async () => {
-  directory = await mkdtemp(join(tmpdir(), 'portfolio-images-'));
+  directory = await mkdtemp(join(tmpdir(), 'images-'));
 });
 afterEach(async () => {
   await rm(directory, { recursive: true });

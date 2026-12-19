@@ -2,7 +2,7 @@ import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
 import { FloatingActionButton } from '@javel/shared-ui/components/floating-action-button';
-import { useRooms } from '@javel/tidy-data';
+import { useHouses, useRooms, useTidyEvents } from '@javel/tidy-data';
 import { getRouteApi, Link, useNavigate, useRouter, useRouterState } from '@javel/tidy-router';
 import { ArrowLeftIcon, PlusIcon, SparklesIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -16,7 +16,7 @@ import { TaskCard } from './task-card.tsx';
 import { useLocalizedName } from './use-localized-name.ts';
 import { useNow } from './use-now.ts';
 
-const route = getRouteApi('/_authenticated/rooms/$roomId');
+const route = getRouteApi('/_authenticated/houses/$houseId/rooms/$roomId');
 
 /** The task whose actions are open, named by the address. */
 function useOpenTaskId(): string | undefined {
@@ -26,13 +26,18 @@ function useOpenTaskId(): string | undefined {
 
 /**
  * A room and its tasks. Tapping a task replaces it with its actions, at an address of their
- * own, so that the back button of a phone closes them. The floating button adds tasks.
+ * own, so that the back button of a phone closes them. Only the owner of the house
+ * changes the room and its tasks, which the floating button adds.
  */
 export function RoomPage() {
   const { t } = useTranslation('tidy');
   const nameOf = useLocalizedName();
-  const { roomId } = route.useParams();
-  const room = useRooms().find(({ id }) => id === roomId);
+  const { houseId, roomId } = route.useParams();
+  const room = useRooms().find(
+    (candidate) => candidate.id === roomId && candidate.houseId === houseId,
+  );
+  const isOwner = useHouses().some(({ id, role }) => id === houseId && role === 'owner');
+  useTidyEvents();
   const openTaskId = useOpenTaskId();
   const navigate = useNavigate();
   const { history } = useRouter();
@@ -47,8 +52,8 @@ export function RoomPage() {
 
   const openTask = (taskId: string) => {
     void navigate({
-      to: '/rooms/$roomId/tasks/$taskId',
-      params: { roomId, taskId },
+      to: '/houses/$houseId/rooms/$roomId/tasks/$taskId',
+      params: { houseId, roomId, taskId },
       replace: openTaskId !== undefined,
       resetScroll: false,
     });
@@ -60,8 +65,8 @@ export function RoomPage() {
       history.back();
     } else {
       void navigate({
-        to: '/rooms/$roomId',
-        params: { roomId },
+        to: '/houses/$houseId/rooms/$roomId',
+        params: { houseId, roomId },
         replace: true,
         resetScroll: false,
       });
@@ -72,12 +77,12 @@ export function RoomPage() {
     <div className="flex flex-col gap-6 pb-24">
       <div className="flex items-start gap-1">
         <Button variant="ghost" size="icon-lg" className="-ml-2 shrink-0" asChild>
-          <Link to="/rooms" aria-label={t('room.back')}>
+          <Link to="/houses/$houseId" params={{ houseId }} aria-label={t('room.back')}>
             <ArrowLeftIcon aria-hidden />
           </Link>
         </Button>
         <h1 className="min-w-0 flex-1 text-2xl font-semibold break-words">{nameOf(room.name)}</h1>
-        <RoomMenu room={room} />
+        {isOwner && <RoomMenu room={room} />}
       </div>
 
       {room.tasks.length === 0 ? (
@@ -87,7 +92,9 @@ export function RoomPage() {
             <CardTitle>
               <h2>{t('room.empty.title')}</h2>
             </CardTitle>
-            <CardDescription>{t('room.empty.description')}</CardDescription>
+            <CardDescription>
+              {isOwner ? t('room.empty.description') : t('room.empty.guest')}
+            </CardDescription>
           </CardHeader>
         </Card>
       ) : (
@@ -95,7 +102,7 @@ export function RoomPage() {
           {room.tasks.map((task) => (
             <li key={task.id}>
               {task.id === openTaskId ? (
-                <TaskActions task={task} roomId={roomId} onClose={closeTask} />
+                <TaskActions task={task} roomId={roomId} canEdit={isOwner} onClose={closeTask} />
               ) : (
                 <TaskCard
                   task={task}
@@ -110,22 +117,26 @@ export function RoomPage() {
         </ul>
       )}
 
-      <FloatingActionButton
-        aria-label={t('room.addTasks')}
-        onClick={() => {
-          setAdding(true);
-        }}
-      >
-        <PlusIcon aria-hidden />
-      </FloatingActionButton>
-      <Sheet open={adding} onOpenChange={setAdding}>
-        <AddTasksForm
-          room={room}
-          onDone={() => {
-            setAdding(false);
-          }}
-        />
-      </Sheet>
+      {isOwner && (
+        <>
+          <FloatingActionButton
+            aria-label={t('room.addTasks')}
+            onClick={() => {
+              setAdding(true);
+            }}
+          >
+            <PlusIcon aria-hidden />
+          </FloatingActionButton>
+          <Sheet open={adding} onOpenChange={setAdding}>
+            <AddTasksForm
+              room={room}
+              onDone={() => {
+                setAdding(false);
+              }}
+            />
+          </Sheet>
+        </>
+      )}
     </div>
   );
 }

@@ -11,10 +11,12 @@
       "import": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./sharing": "./src/lib/sharing.ts",
     "./package.json": "./package.json"
   },
   "dependencies": {
-    "cn": "^0.5.2"
+    "cn": "^0.5.2",
+    "zod": "^4.6.7"
   },
   "nx": {
     "name": "shared-utils",

@@ -1,5 +1,5 @@
 import { createQueryClient, QueryClientProvider } from '@javel/shared-data';
-import type { TidyRoom } from '@javel/tidy-utils';
+import type { HistoryEntry, TidyRoom } from '@javel/tidy-utils';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 
 import { createTidyMocks } from '../mocks/handlers.ts';
 import { useCompleteTask, useDeleteTask, useUpdateTask } from './tidy-mutations.ts';
-import { roomsQueryOptions } from './tidy-queries.ts';
+import { historyInfiniteQueryOptions, roomsQueryOptions, useHistory } from './tidy-queries.ts';
 
 const server = setupServer();
 
@@ -25,6 +25,7 @@ const LAST = '2026-12-01T10:00:00.000Z';
 const rooms: TidyRoom[] = [
   {
     id: 'kitchen-1',
+    houseId: 'home',
     roomTypeId: 'kitchen',
     name: { fr: 'Cuisine', en: 'Kitchen' },
     tasks: [
@@ -37,7 +38,13 @@ const rooms: TidyRoom[] = [
       },
     ],
   },
-  { id: 'garage-1', roomTypeId: 'garage', name: { fr: 'Garage', en: 'Garage' }, tasks: [] },
+  {
+    id: 'garage-1',
+    houseId: 'home',
+    roomTypeId: 'garage',
+    name: { fr: 'Garage', en: 'Garage' },
+    tasks: [],
+  },
 ];
 
 async function setup() {
@@ -106,5 +113,42 @@ describe('useDeleteTask', () => {
     await act(() => result.current.mutateAsync('oven'));
 
     expect(tasks()).toEqual([[], []]);
+  });
+});
+
+describe('useHistory', () => {
+  it('loads a hundred entries at a time, and keeps only the first ones once left', async () => {
+    const history = Array.from({ length: 150 }, (_, index): HistoryEntry => ({
+      id: `entry-${String(index).padStart(3, '0')}`,
+      taskName: { fr: 'Four', en: 'Oven' },
+      roomId: null,
+      roomName: { fr: 'Cuisine', en: 'Kitchen' },
+      house: null,
+      // All at once: their ids alone tell them apart.
+      doneAt: LAST,
+      doneBy: null,
+      canDelete: true,
+    }));
+    server.use(...createTidyMocks({ history }).handlers);
+    const queryClient = createQueryClient();
+    await queryClient.ensureInfiniteQueryData(historyInfiniteQueryOptions);
+    const { result, unmount } = renderHook(useHistory, {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      ),
+    });
+    const ids = () => result.current.data.pages.map((page) => page.items.map(({ id }) => id));
+    expect(ids().map((page) => page.length)).toEqual([100]);
+
+    await act(() => result.current.fetchNextPage());
+
+    await waitFor(() => {
+      expect(ids().map((page) => page.length)).toEqual([100, 50]);
+    });
+    expect(new Set(ids().flat()).size).toBe(150);
+    expect(result.current.hasNextPage).toBe(false);
+
+    unmount();
+    expect(queryClient.getQueryData(historyInfiniteQueryOptions.queryKey)?.pages).toHaveLength(1);
   });
 });

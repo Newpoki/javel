@@ -6,5 +6,24 @@
     "redirecting": "Redirection vers Google…",
     "error": "La connexion a échoué. Veuillez réessayer."
   },
-  "signOut": "Se déconnecter"
+  "signOut": "Se déconnecter",
+  "share": {
+    "emailLabel": "Email",
+    "emailPlaceholder": "prenom@exemple.fr",
+    "add": "Ajouter",
+    "errors": {
+      "invalid": "Saisissez un email valide.",
+      "own": "C’est votre propre email.",
+      "taken": "Cet email est déjà dans le partage."
+    }
+  },
+  "members": {
+    "title": "Participants",
+    "you": "Vous",
+    "pending": "En attente de sa première connexion",
+    "remove": "Retirer {{name}}",
+    "removeTitle": "Retirer {{name}} ?",
+    "removeConfirm": "Retirer",
+    "removeFailed": "Cette personne n’a pas pu être retirée. Réessayez."
+  }
 }

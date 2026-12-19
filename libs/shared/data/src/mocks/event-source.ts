@@ -1,5 +1,3 @@
-import type { GroceryListEvent } from '@javel/groceries-utils';
-
 /** Stands in for the browser's EventSource, missing from jsdom: tests play the server. */
 export class MockEventSource extends EventTarget {
   static readonly CLOSED = 2;
@@ -28,8 +26,8 @@ export class MockEventSource extends EventTarget {
     }
   }
 
-  /** Tells every connection that a list changed. */
-  static send(event: GroceryListEvent): void {
+  /** Sends an event to every connection. */
+  static send(event: unknown): void {
     for (const connection of MockEventSource.connections) {
       connection.dispatchEvent(new MessageEvent('message', { data: JSON.stringify(event) }));
     }

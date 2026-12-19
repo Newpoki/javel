@@ -11,6 +11,7 @@
   "dependencies": {
     "@javel/groceries-utils": "workspace:*",
     "@javel/shared-data": "workspace:*",
+    "@javel/shared-utils": "workspace:*",
     "@tanstack/react-query": "^5.108.7",
     "msw": "^3.0.11",
     "zod": "^4.6.7"

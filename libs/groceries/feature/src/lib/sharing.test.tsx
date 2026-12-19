@@ -1,11 +1,12 @@
+import authFr from '@javel/auth-feature/i18n/fr.json';
 import {
   createGroceryMocks,
-  MockEventSource,
   mockGroceryList,
   mockGroceryProduct,
   mockPerson,
 } from '@javel/groceries-data/mocks';
 import type { GroceryListDetail, GroceryPerson } from '@javel/groceries-utils';
+import { MockEventSource } from '@javel/shared-data/mocks';
 import { toast } from '@javel/shared-ui/components/sonner';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
@@ -75,7 +76,7 @@ async function openSharing(menuName?: string) {
     await click(await openMenu(menuName), fr.lists.menu.share);
   }
   const drawer = await screen.findByRole('dialog', { name: fr.share.title });
-  return { drawer, email: within(drawer).getByRole('textbox', { name: fr.share.emailLabel }) };
+  return { drawer, email: within(drawer).getByRole('textbox', { name: authFr.share.emailLabel }) };
 }
 
 describe('sharing a list', () => {
@@ -85,7 +86,7 @@ describe('sharing a list', () => {
     const saved = () => mocks.lists[0]?.members.map((member) => member.email);
 
     await userEvent.type(email, ' Grace@Example.com');
-    await click(drawer, fr.share.add);
+    await click(drawer, authFr.share.add);
     expect(await within(drawer).findByText('Grace Hopper')).toBeInTheDocument();
     expect(saved()).toEqual(['grace@example.com']);
 
@@ -94,7 +95,7 @@ describe('sharing a list', () => {
     expect(email).toHaveValue('');
     expect(await within(drawer).findByText('new@example.com')).toBeInTheDocument();
     expect(await within(drawer).findByText('alan@example.com')).toBeInTheDocument();
-    expect(within(drawer).getAllByText(fr.members.pending)).toHaveLength(2);
+    expect(within(drawer).getAllByText(authFr.members.pending)).toHaveLength(2);
     expect(saved()).toEqual(['grace@example.com', 'new@example.com', 'alan@example.com']);
   });
 
@@ -103,7 +104,7 @@ describe('sharing a list', () => {
     const { drawer } = await openSharing();
 
     await click(drawer, 'Retirer Grace Hopper');
-    await click(await screen.findByRole('alertdialog'), fr.members.removeConfirm);
+    await click(await screen.findByRole('alertdialog'), authFr.members.removeConfirm);
 
     await waitFor(() => {
       expect(within(drawer).queryByText('Grace Hopper')).not.toBeInTheDocument();
@@ -115,9 +116,9 @@ describe('sharing a list', () => {
     const { mocks } = await open('/list-1', ownList);
     const { drawer, email } = await openSharing();
     const refusals = {
-      nope: fr.share.errors.invalid,
-      'ADA@example.com': fr.share.errors.own,
-      'grace@example.com': fr.share.errors.taken,
+      nope: authFr.share.errors.invalid,
+      'ADA@example.com': authFr.share.errors.own,
+      'grace@example.com': authFr.share.errors.taken,
     };
 
     for (const [typed, message] of Object.entries(refusals)) {
@@ -160,7 +161,7 @@ describe('sharing a list', () => {
     const menu = await openMenu(menuName);
     expect(await within(menu).findByText('alan@example.com')).toBeInTheDocument();
     await click(menu, 'Retirer Grace Hopper');
-    await click(await screen.findByRole('alertdialog'), fr.members.removeConfirm);
+    await click(await screen.findByRole('alertdialog'), authFr.members.removeConfirm);
     await waitFor(() => {
       expect(within(menu).queryByText('Grace Hopper')).not.toBeInTheDocument();
     });
@@ -176,10 +177,10 @@ describe('a list shared by the user', () => {
     expect(within(menu).getByText('Ada Lovelace')).toBeInTheDocument();
     expect(within(menu).getByText(fr.members.owner)).toBeInTheDocument();
     expect(within(menu).getByText('grace@example.com')).toBeInTheDocument();
-    expect(within(menu).getByText(fr.members.pending)).toBeInTheDocument();
+    expect(within(menu).getByText(authFr.members.pending)).toBeInTheDocument();
 
     await click(menu, 'Retirer Grace Hopper');
-    await click(await screen.findByRole('alertdialog'), fr.members.removeConfirm);
+    await click(await screen.findByRole('alertdialog'), authFr.members.removeConfirm);
     await waitFor(() => {
       expect(within(menu).queryByText('Grace Hopper')).not.toBeInTheDocument();
     });
@@ -189,7 +190,7 @@ describe('a list shared by the user', () => {
   it('shows nobody when it is not shared', async () => {
     await open('/list-1', mockGroceryList());
 
-    expect(within(await openMenu()).queryByText(fr.members.title)).not.toBeInTheDocument();
+    expect(within(await openMenu()).queryByText(authFr.members.title)).not.toBeInTheDocument();
   });
 
   it('tells who added a product, only when shared', async () => {
@@ -250,7 +251,7 @@ describe('a list shared with the user', () => {
     }
     expect(within(menu).getByRole('button', { name: fr.menu.checkAll })).toBeEnabled();
     expect(within(menu).getByText('Grace Hopper')).toBeInTheDocument();
-    expect(within(menu).getByText(fr.members.you)).toBeInTheDocument();
+    expect(within(menu).getByText(authFr.members.you)).toBeInTheDocument();
     expect(within(menu).queryByRole('button', { name: /^Retirer/u })).not.toBeInTheDocument();
 
     await click(menu, fr.menu.leave);

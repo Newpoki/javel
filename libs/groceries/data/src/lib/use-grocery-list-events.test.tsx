@@ -1,15 +1,11 @@
 import { createQueryClient, QueryClientProvider } from '@javel/shared-data';
+import { MockEventSource } from '@javel/shared-data/mocks';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import type { ReactNode } from 'react';
 
-import {
-  createGroceryMocks,
-  MockEventSource,
-  mockGroceryList,
-  mockGroceryProduct,
-} from '../mocks/handlers.ts';
+import { createGroceryMocks, mockGroceryList, mockGroceryProduct } from '../mocks/handlers.ts';
 import { useSetProductChecked } from './grocery-mutations.ts';
 import { useGroceryList, useIsGroceryListGone } from './grocery-queries.ts';
 import { useGroceryListEvents } from './use-grocery-list-events.ts';

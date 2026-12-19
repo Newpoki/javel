@@ -3,7 +3,8 @@ import { resolve } from 'node:path';
 
 import { createAuth, prismaDatabase } from '@javel/auth-api';
 import { createPrismaGroceryRepository } from '@javel/groceries-api';
-import { createDiskImageStorage, createPrismaPortfolioRepository } from '@javel/portfolio-api';
+import { createPrismaPortfolioRepository } from '@javel/portfolio-api';
+import { createDiskImageStorage } from '@javel/shared-api';
 import { createPrismaClient } from '@javel/shared-db';
 import { createPrismaTidyRepository } from '@javel/tidy-api';
 
@@ -34,7 +35,7 @@ const app = await buildApp({
   auth,
   groceryRepository: createPrismaGroceryRepository(prisma),
   portfolioRepository: createPrismaPortfolioRepository(prisma),
-  portfolioImages: createDiskImageStorage(resolve(workspaceRoot, env.UPLOADS_DIR)),
+  images: createDiskImageStorage(resolve(workspaceRoot, env.UPLOADS_DIR)),
   tidyRepository: createPrismaTidyRepository(prisma),
 });
 app.addHook('onClose', async () => {

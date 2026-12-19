@@ -1,5 +1,14 @@
 import type { PrismaClient } from '@javel/shared-db';
+import { isImageType } from '@javel/shared-utils';
 import {
+  presentSharing,
+  roleOf,
+  SHARE_MAX_MEMBERS,
+  type Sharing,
+  type SharingUser,
+} from '@javel/shared-utils/sharing';
+import {
+  CENTERED_IMAGE,
   nameRoom,
   rename,
   type FrequencyUnit,
@@ -7,11 +16,27 @@ import {
   type RoomType,
   type TaskPreset,
   type TaskPresetInput,
+  type ImagePosition,
+  type TidyHouse,
   type TidyRoom,
   type TidyTask,
 } from '@javel/tidy-utils';
 
-import type { TidyRepository } from './repository.ts';
+import type { HouseImage, Place, TidyRepository } from './repository.ts';
+
+/** Houses a user can access: their own and those shared with their email. */
+function accessibleBy({ id, email }: SharingUser) {
+  return {
+    OR: [{ ownerId: id }, ...(email === null ? [] : [{ shares: { some: { email } } }])],
+  };
+}
+
+/** What a user can change: their houses, and the rooms of these. */
+function ownedBy({ id }: SharingUser) {
+  return { ownerId: id };
+}
+
+const personSelect = { id: true, name: true, image: true } as const;
 
 type Names = { nameFr: string; nameEn: string };
 
@@ -48,8 +73,58 @@ function toTask(
 
 const oldestFirst: { createdAt?: 'asc'; id?: 'asc' }[] = [{ createdAt: 'asc' }, { id: 'asc' }];
 
+const houseSelect = {
+  id: true,
+  ownerId: true,
+  name: true,
+  imageId: true,
+  imageX: true,
+  imageY: true,
+  // One is enough to tell that it is shared.
+  shares: { select: { id: true }, take: 1 },
+} as const;
+
+type HouseRow = {
+  id: string;
+  ownerId: string;
+  name: string;
+  imageId: string | null;
+  imageX: number;
+  imageY: number;
+  shares: { id: string }[];
+};
+
+/** A house, as `user` reaches it. */
+function toHouse(user: SharingUser, house: HouseRow): TidyHouse {
+  const { id, name, imageId, imageX, imageY } = house;
+  return {
+    id,
+    name,
+    imageId,
+    imagePosition: { x: imageX, y: imageY },
+    role: roleOf(user, house.ownerId),
+    shared: house.shares.length > 0,
+  };
+}
+
+const toPosition = ({ x, y }: ImagePosition) => ({ imageX: x, imageY: y });
+
+const imageSelect = { imageId: true, imageType: true } as const;
+
+function toImage(house: { imageId: string | null; imageType: string | null }): HouseImage | null {
+  const { imageId, imageType } = house;
+  if (imageId === null) {
+    return null;
+  }
+  if (imageType === null || !isImageType(imageType)) {
+    throw new Error(`Unexpected type of image ${imageId}: ${String(imageType)}`);
+  }
+  return { id: imageId, contentType: imageType };
+}
+
 const roomSelect = {
   id: true,
+  houseId: true,
   roomTypeId: true,
   nameFr: true,
   nameEn: true,
@@ -57,10 +132,16 @@ const roomSelect = {
 } as const;
 
 function toRoom(
-  room: Names & { id: string; roomTypeId: string | null; tasks: Parameters<typeof toTask>[0][] },
+  room: Names & {
+    id: string;
+    houseId: string;
+    roomTypeId: string | null;
+    tasks: Parameters<typeof toTask>[0][];
+  },
 ): TidyRoom {
   return {
     id: room.id,
+    houseId: room.houseId,
     roomTypeId: room.roomTypeId,
     name: toName(room),
     tasks: room.tasks.map(toTask),
@@ -98,14 +179,75 @@ const presetData = ({ name, frequency, roomTypeIds }: TaskPresetInput) => ({
   roomTypes: roomTypeIds.map((id) => ({ id })),
 });
 
+/** The house of a place, whoever it belongs to. */
+function houseOf(place: Place) {
+  if ('houseId' in place) {
+    return { id: place.houseId };
+  }
+  if ('entryId' in place) {
+    return { completions: { some: { id: place.entryId } } };
+  }
+  const room = 'roomId' in place ? { id: place.roomId } : { tasks: { some: { id: place.taskId } } };
+  return { rooms: { some: room } };
+}
+
+type HistoryReader = Pick<PrismaClient, 'tidyCompletion'>;
+
+/** What deleting an entry of the history of `user` does to its task, which comes with it. */
+async function planDeletion(prisma: HistoryReader, user: SharingUser, entryId: string) {
+  const entry = await prisma.tidyCompletion.findFirst({
+    where: { id: entryId, ...ownedBy(user) },
+    select: { taskId: true, task: { select: { createdAt: true } } },
+  });
+  if (entry === null) {
+    return null;
+  }
+  const { taskId, task } = entry;
+  if (taskId === null || task === null) {
+    return { taskId: null, lastDoneAt: null };
+  }
+  const [latest, previous] = await prisma.tidyCompletion.findMany({
+    where: { taskId },
+    orderBy: [{ doneAt: 'desc' }, { id: 'desc' }],
+    take: 2,
+    select: { id: true, doneAt: true },
+  });
+  return {
+    taskId,
+    lastDoneAt: latest?.id === entryId ? (previous?.doneAt ?? task.createdAt) : null,
+  };
+}
+
 /** The data of Tidy stored in PostgreSQL through Prisma. */
 export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository {
-  const findRoom = async (ownerId: string, roomId: string): Promise<TidyRoom | null> => {
+  const findRoom = async (user: SharingUser, roomId: string): Promise<TidyRoom | null> => {
     const room = await prisma.tidyRoom.findFirst({
-      where: { id: roomId, ownerId },
+      where: { id: roomId, ...ownedBy(user) },
       select: roomSelect,
     });
     return room === null ? null : toRoom(room);
+  };
+
+  const sharingOf = async (user: SharingUser, houseId: string): Promise<Sharing | null> => {
+    const house = await prisma.tidyHouse.findFirst({
+      where: { id: houseId, ...accessibleBy(user) },
+      select: {
+        owner: { select: personSelect },
+        shares: {
+          select: { id: true, email: true },
+          orderBy: oldestFirst,
+        },
+      },
+    });
+    if (house === null) {
+      return null;
+    }
+    const { owner, shares } = house;
+    const people = await prisma.user.findMany({
+      where: { email: { in: shares.map(({ email }) => email) }, emailVerified: true },
+      select: { ...personSelect, email: true },
+    });
+    return { owner, ...presentSharing({ user, ownerId: owner.id, shares, people }) };
   };
 
   const roomTypesExist = async ({ roomTypeIds }: TaskPresetInput): Promise<boolean> => {
@@ -128,34 +270,183 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
       return { roomTypes: roomTypes.map(toRoomType), taskPresets: taskPresets.map(toPreset) };
     },
 
-    async listRooms(ownerId) {
+    async listHouses(user) {
+      const houses = await prisma.tidyHouse.findMany({
+        where: accessibleBy(user),
+        select: houseSelect,
+        orderBy: oldestFirst,
+      });
+      return houses.map((house) => toHouse(user, house));
+    },
+
+    async createHouse(user, { name }) {
+      return toHouse(
+        user,
+        await prisma.tidyHouse.create({ data: { ownerId: user.id, name }, select: houseSelect }),
+      );
+    },
+
+    async updateHouse(user, houseId, { name, imagePosition }) {
+      return prisma.$transaction(async (tx) => {
+        const [house] = await tx.tidyHouse.updateManyAndReturn({
+          where: { id: houseId, ...ownedBy(user) },
+          data: { name, ...(imagePosition !== undefined && toPosition(imagePosition)) },
+          select: houseSelect,
+        });
+        if (house === undefined) {
+          return null;
+        }
+        await tx.tidyCompletion.updateMany({ where: { houseId }, data: { houseName: name } });
+        return toHouse(user, house);
+      });
+    },
+
+    async getHouseImage(user, houseId) {
+      const house = await prisma.tidyHouse.findFirst({
+        where: { id: houseId, ...accessibleBy(user) },
+        select: imageSelect,
+      });
+      return house === null ? null : toImage(house);
+    },
+
+    async setHouseImage(user, houseId, image) {
+      return prisma.$transaction(async (tx) => {
+        const house = await tx.tidyHouse.findFirst({
+          where: { id: houseId, ...ownedBy(user) },
+          select: imageSelect,
+        });
+        if (house === null) {
+          return null;
+        }
+        return {
+          house: toHouse(
+            user,
+            await tx.tidyHouse.update({
+              where: { id: houseId },
+              data: {
+                imageId: image?.id ?? null,
+                imageType: image?.contentType ?? null,
+                ...toPosition(image?.position ?? CENTERED_IMAGE),
+              },
+              select: houseSelect,
+            }),
+          ),
+          previous: toImage(house),
+        };
+      });
+    },
+
+    async deleteHouse(user, houseId) {
+      return prisma.$transaction(async (tx) => {
+        const house = await tx.tidyHouse.findFirst({
+          where: { id: houseId, ...ownedBy(user) },
+          select: imageSelect,
+        });
+        if (house === null) {
+          return null;
+        }
+        // Rooms and tasks go with the house (cascade), while the history forgets their ids only.
+        await tx.tidyHouse.delete({ where: { id: houseId } });
+        return { image: toImage(house) };
+      });
+    },
+
+    getHouseSharing: sharingOf,
+
+    async shareHouse(user, houseId, emails) {
+      const outcome = await prisma.$transaction(async (tx) => {
+        const house = await tx.tidyHouse.findFirst({
+          where: { id: houseId, ...ownedBy(user) },
+          select: { owner: { select: { email: true } }, shares: { select: { email: true } } },
+        });
+        if (house === null) {
+          return 'NOT_FOUND';
+        }
+        if (emails.includes(house.owner.email.toLowerCase())) {
+          return 'OWN_EMAIL';
+        }
+        const all = new Set([...house.shares.map(({ email }) => email), ...emails]);
+        if (all.size > SHARE_MAX_MEMBERS) {
+          return 'TOO_MANY_MEMBERS';
+        }
+        await tx.tidyHouseShare.createMany({
+          data: emails.map((email) => ({ houseId, email })),
+          skipDuplicates: true,
+        });
+        return 'SHARED';
+      });
+      if (outcome === 'OWN_EMAIL' || outcome === 'TOO_MANY_MEMBERS') {
+        return outcome;
+      }
+      return outcome === 'NOT_FOUND' ? null : sharingOf(user, houseId);
+    },
+
+    async removeHouseShare(user, houseId, shareId) {
+      const { count } = await prisma.tidyHouseShare.deleteMany({
+        where: { id: shareId, houseId, house: ownedBy(user) },
+      });
+      return count === 0 ? null : sharingOf(user, houseId);
+    },
+
+    async leaveHouse({ email }, houseId) {
+      if (email === null) {
+        return false;
+      }
+      const { count } = await prisma.tidyHouseShare.deleteMany({ where: { houseId, email } });
+      return count > 0;
+    },
+
+    async getAudience(place) {
+      const house = await prisma.tidyHouse.findFirst({
+        where: houseOf(place),
+        select: { id: true, ownerId: true, shares: { select: { email: true } } },
+      });
+      return house === null
+        ? null
+        : {
+            houseId: house.id,
+            ownerId: house.ownerId,
+            emails: house.shares.map(({ email }) => email),
+          };
+    },
+
+    async listRooms(user) {
       const rooms = await prisma.tidyRoom.findMany({
-        where: { ownerId },
+        where: { house: accessibleBy(user) },
         select: roomSelect,
         orderBy: oldestFirst,
       });
       return rooms.map(toRoom);
     },
 
-    async createRoom(ownerId, body) {
+    async createRoom(user, body) {
+      const { houseId } = body;
+      if ((await prisma.tidyHouse.count({ where: { id: houseId, ...ownedBy(user) } })) === 0) {
+        return 'HOUSE_NOT_FOUND';
+      }
       const type = await prisma.tidyRoomType.findUnique({
         where: { id: body.roomTypeId },
         select: roomTypeSelect,
       });
       if (type === null) {
-        return null;
+        return 'ROOM_TYPE_NOT_FOUND';
       }
       const room = await prisma.tidyRoom.create({
-        data: { ownerId, roomTypeId: type.id, ...toNames(nameRoom(toRoomType(type), body)) },
+        data: {
+          ownerId: user.id,
+          houseId,
+          roomTypeId: type.id,
+          ...toNames(nameRoom(toRoomType(type), body)),
+        },
         select: roomSelect,
       });
       return toRoom(room);
     },
 
-    async renameRoom(ownerId, roomId, body) {
+    async renameRoom(user, roomId, body) {
       return prisma.$transaction(async (tx) => {
         const room = await tx.tidyRoom.findFirst({
-          where: { id: roomId, ownerId },
+          where: { id: roomId, ...ownedBy(user) },
           select: { nameFr: true, nameEn: true },
         });
         if (room === null) {
@@ -172,14 +463,16 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
       });
     },
 
-    async deleteRoom(ownerId, roomId) {
+    async deleteRoom(user, roomId) {
       // Tasks go with the room (cascade), while the history forgets its id only.
-      const { count } = await prisma.tidyRoom.deleteMany({ where: { id: roomId, ownerId } });
+      const { count } = await prisma.tidyRoom.deleteMany({
+        where: { id: roomId, ...ownedBy(user) },
+      });
       return count > 0;
     },
 
-    async addTasks(ownerId, roomId, { tasks }) {
-      const room = await findRoom(ownerId, roomId);
+    async addTasks(user, roomId, { tasks }) {
+      const room = await findRoom(user, roomId);
       if (room === null) {
         return null;
       }
@@ -221,20 +514,20 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
           }),
         ),
       });
-      return findRoom(ownerId, roomId);
+      return findRoom(user, roomId);
     },
 
-    async updateTask(ownerId, taskId, { roomId, frequency, ...typed }) {
+    async updateTask(user, taskId, { roomId, frequency, ...typed }) {
       return prisma.$transaction(async (tx) => {
         const task = await tx.tidyTask.findFirst({
-          where: { id: taskId, room: { ownerId } },
-          select: taskSelect,
+          where: { id: taskId, room: ownedBy(user) },
+          select: { ...taskSelect, room: { select: { houseId: true } } },
         });
         if (task === null) {
           return null;
         }
         const room = await tx.tidyRoom.findFirst({
-          where: { id: roomId, ownerId },
+          where: { id: roomId, ...ownedBy(user), houseId: task.room.houseId },
           select: { id: true },
         });
         if (room === null) {
@@ -255,18 +548,28 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
       });
     },
 
-    async deleteTask(ownerId, taskId) {
+    async deleteTask(user, taskId) {
       const { count } = await prisma.tidyTask.deleteMany({
-        where: { id: taskId, room: { ownerId } },
+        where: { id: taskId, room: ownedBy(user) },
       });
       return count > 0;
     },
 
-    async completeTask(ownerId, taskId, doneAt) {
+    async completeTask(user, taskId, doneAt) {
       return prisma.$transaction(async (tx) => {
         const task = await tx.tidyTask.findFirst({
-          where: { id: taskId, room: { ownerId } },
-          select: { ...taskSelect, room: { select: { id: true, nameFr: true, nameEn: true } } },
+          where: { id: taskId, room: { house: accessibleBy(user) } },
+          select: {
+            ...taskSelect,
+            room: {
+              select: {
+                id: true,
+                nameFr: true,
+                nameEn: true,
+                house: { select: { id: true, name: true, ownerId: true } },
+              },
+            },
+          },
         });
         if (task === null) {
           return null;
@@ -277,19 +580,23 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
           select: { id: true, doneAt: true },
         });
         if (latest !== null && latest.doneAt > doneAt) {
-          await tx.tidyCompletion.update({ where: { id: latest.id }, data: { doneAt } });
+          await tx.tidyCompletion.update({
+            where: { id: latest.id },
+            data: { doneAt, doneById: user.id },
+          });
         } else {
           await tx.tidyCompletion.create({
             data: {
-              ownerId,
-              // Homes are not shared yet: whoever does a task owns it.
-              doneById: ownerId,
+              ownerId: task.room.house.ownerId,
+              doneById: user.id,
               taskId,
               taskNameFr: task.nameFr,
               taskNameEn: task.nameEn,
               roomId: task.room.id,
               roomNameFr: task.room.nameFr,
               roomNameEn: task.room.nameEn,
+              houseId: task.room.house.id,
+              houseName: task.room.house.name,
               doneAt,
             },
           });
@@ -304,26 +611,73 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
       });
     },
 
-    async getHistory(ownerId, { cursor, limit }) {
+    async getHistory(user, { cursor, limit }) {
+      const shared = await prisma.tidyHouse.findMany({
+        where: { ...accessibleBy(user), ownerId: { not: user.id } },
+        select: { id: true },
+      });
       const entries = await prisma.tidyCompletion.findMany({
-        where: { ownerId },
+        where: {
+          AND: [
+            { OR: [{ ownerId: user.id }, { houseId: { in: shared.map(({ id }) => id) } }] },
+            cursor === undefined
+              ? {}
+              : {
+                  OR: [
+                    { doneAt: { lt: cursor.date } },
+                    { doneAt: cursor.date, id: { lt: cursor.id } },
+                  ],
+                },
+          ],
+        },
         orderBy: [{ doneAt: 'desc' }, { id: 'desc' }],
-        ...(cursor === undefined ? {} : { cursor: { id: cursor, ownerId }, skip: 1 }),
         take: limit + 1,
-        include: { doneBy: { select: { id: true, name: true, image: true } } },
+        include: { doneBy: { select: personSelect } },
       });
       const items = entries.slice(0, limit);
+      const last = items.at(-1);
       return {
         items: items.map((entry) => ({
           id: entry.id,
           taskName: { fr: entry.taskNameFr, en: entry.taskNameEn },
           roomId: entry.roomId,
           roomName: { fr: entry.roomNameFr, en: entry.roomNameEn },
+          house: entry.houseName === null ? null : { id: entry.houseId, name: entry.houseName },
           doneAt: entry.doneAt.toISOString(),
           doneBy: entry.doneBy,
+          canDelete: entry.ownerId === user.id,
         })),
-        nextCursor: entries.length > limit ? (items.at(-1)?.id ?? null) : null,
+        next:
+          entries.length > limit && last !== undefined ? { date: last.doneAt, id: last.id } : null,
       };
+    },
+
+    async getHistoryDeletion(user, entryId) {
+      const plan = await planDeletion(prisma, user, entryId);
+      if (plan === null) {
+        return null;
+      }
+      if (plan.taskId === null) {
+        return { task: 'GONE' };
+      }
+      return plan.lastDoneAt === null
+        ? { task: 'UNCHANGED' }
+        : { task: 'REVERTED', lastDoneAt: plan.lastDoneAt.toISOString() };
+    },
+
+    async deleteHistoryEntry(user, entryId) {
+      return prisma.$transaction(async (tx) => {
+        const plan = await planDeletion(tx, user, entryId);
+        if (plan === null) {
+          return false;
+        }
+        const { taskId, lastDoneAt } = plan;
+        await tx.tidyCompletion.delete({ where: { id: entryId } });
+        if (taskId !== null && lastDoneAt !== null) {
+          await tx.tidyTask.update({ where: { id: taskId }, data: { lastDoneAt } });
+        }
+        return true;
+      });
     },
 
     async createRoomType({ name }) {

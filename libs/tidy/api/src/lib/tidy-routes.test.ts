@@ -1,5 +1,7 @@
 import type { Authenticate } from '@javel/auth-api';
-import type { Catalog, HistoryPage, TidyRoom, TidyTask } from '@javel/tidy-utils';
+import { createInMemoryImageStorage } from '@javel/shared-api';
+import { IMAGE_MAX_SIZE } from '@javel/shared-utils';
+import type { Catalog, HistoryPage, TidyHouse, TidyRoom, TidyTask } from '@javel/tidy-utils';
 import { createInMemoryTidy } from '@javel/tidy-utils/testing';
 import Fastify, { type FastifyInstance } from 'fastify';
 
@@ -17,10 +19,12 @@ const HOUR = 60 * 60 * 1000;
 const ago = (hours: number) => new Date(Date.now() - hours * HOUR).toISOString();
 
 let app: FastifyInstance;
+let images: ReturnType<typeof createInMemoryImageStorage>;
 
 beforeEach(async () => {
   app = Fastify();
-  await app.register(tidyRoutes, { repository: createInMemoryTidy(), authenticate });
+  images = createInMemoryImageStorage();
+  await app.register(tidyRoutes, { repository: createInMemoryTidy(), images, authenticate });
 });
 afterEach(async () => {
   await app.close();
@@ -36,8 +40,21 @@ const call = (user: string | null, method: Method, path: string, payload?: objec
     ...(payload === undefined ? {} : { payload }),
   });
 
-async function createRoom(user = 'ada', roomTypeId = 'kitchen', name = 'Cuisine') {
-  const response = await call(user, 'POST', '/rooms', { roomTypeId, name, locale: 'fr' });
+const housesOf = async (user = 'ada') => (await call(user, 'GET', '/houses')).json<TidyHouse[]>();
+
+const createHouse = async (user = 'ada', name = 'Appartement') =>
+  (await call(user, 'POST', '/houses', { name })).json<TidyHouse>();
+
+/** In the first house of the user, created if needed, unless told otherwise. */
+async function createRoom(
+  user = 'ada',
+  roomTypeId = 'kitchen',
+  name = 'Cuisine',
+  house?: TidyHouse,
+) {
+  const { id: houseId } = house ?? (await housesOf(user))[0] ?? (await createHouse(user));
+  const body = { houseId, roomTypeId, name, locale: 'fr' };
+  const response = await call(user, 'POST', '/rooms', body);
   expect(response.statusCode).toBe(201);
   return response.json<TidyRoom>();
 }
@@ -62,22 +79,28 @@ const complete = (taskId: string, doneAt?: string) =>
   call('ada', 'POST', `/tasks/${taskId}/completions`, { doneAt });
 
 describe('the home of a user', () => {
-  it.each(['/catalog', '/rooms', '/history'])('requires to be signed in (%s)', async (path) => {
-    const response = await call(null, 'GET', path);
+  it.each(['/catalog', '/houses', '/rooms', '/history'])(
+    'requires to be signed in (%s)',
+    async (path) => {
+      const response = await call(null, 'GET', path);
 
-    expect(response.statusCode).toBe(401);
-    expect(response.json()).toEqual({ code: 'AUTH_REQUIRED' });
-  });
+      expect(response.statusCode).toBe(401);
+      expect(response.json()).toEqual({ code: 'AUTH_REQUIRED' });
+    },
+  );
 
   it('creates rooms, whose names stay translated until changed', async () => {
     const kitchen = await createRoom();
     const renamed = await createRoom('ada', 'kitchen', '  Petite cuisine ');
+    const { houseId } = kitchen;
     const invalid = await call('ada', 'POST', '/rooms', {
+      houseId,
       roomTypeId: 'kitchen',
       name: ' ',
       locale: 'fr',
     });
     const unknown = await call('ada', 'POST', '/rooms', {
+      houseId,
       roomTypeId: 'attic',
       name: 'Attic',
       locale: 'en',
@@ -161,6 +184,57 @@ describe('the home of a user', () => {
     expect(await historyOf('grace')).toEqual([]);
   });
 
+  it('creates, renames and deletes houses, each with its rooms', async () => {
+    const home = await createHouse();
+    const cabin = await createHouse('ada', ' Chalet ');
+    const invalid = await call('ada', 'POST', '/houses', { name: ' ' });
+    const kitchen = await createRoom('ada', 'kitchen', 'Cuisine', home);
+    await createRoom('ada', 'garage', 'Garage', cabin);
+
+    const renamed = await call('ada', 'PATCH', `/houses/${home.id}`, { name: 'Maison' });
+    const deleted = await call('ada', 'DELETE', `/houses/${cabin.id}`);
+
+    expect(cabin.name).toBe('Chalet');
+    expect(invalid.statusCode).toBe(400);
+    expect(deleted.statusCode).toBe(204);
+    expect(await housesOf()).toEqual([renamed.json()]);
+    expect(renamed.json()).toEqual({ ...home, name: 'Maison' });
+    expect((await call('ada', 'GET', '/rooms')).json()).toEqual([kitchen]);
+  });
+
+  it('keeps the houses of the users apart', async () => {
+    const home = await createHouse();
+    const room = { houseId: home.id, roomTypeId: 'kitchen', name: 'Cuisine', locale: 'fr' };
+
+    const refused = await Promise.all([
+      call('grace', 'PATCH', `/houses/${home.id}`, { name: 'Mine' }),
+      call('grace', 'DELETE', `/houses/${home.id}`),
+      call('grace', 'POST', '/rooms', room),
+    ]);
+
+    expect(refused.map((response) => response.json<unknown>())).toEqual(
+      refused.map(() => ({ code: 'HOUSE_NOT_FOUND' })),
+    );
+    expect(await housesOf()).toEqual([home]);
+    expect(await housesOf('grace')).toEqual([]);
+  });
+
+  it('keeps a task in its house', async () => {
+    const { task } = await createTask();
+    const cabin = await createHouse('ada', 'Chalet');
+    const garage = await createRoom('ada', 'garage', 'Garage', cabin);
+
+    const response = await call('ada', 'PUT', `/tasks/${task.id}`, {
+      name: 'Four',
+      locale: 'fr',
+      roomId: garage.id,
+      frequency: task.frequency,
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({ code: 'ROOM_NOT_FOUND' });
+  });
+
   it('renames a task, changes its frequency and moves it', async () => {
     const { task } = await createTask();
     const garage = await createRoom('ada', 'garage', 'Garage');
@@ -178,6 +252,94 @@ describe('the home of a user', () => {
     });
     const rooms = (await call('ada', 'GET', '/rooms')).json<TidyRoom[]>();
     expect(rooms.map(({ tasks }) => tasks.length)).toEqual([0, 1]);
+  });
+});
+
+const getImage = (user: string | null, { id, imageId }: TidyHouse) =>
+  call(user, 'GET', `/houses/${id}/images/${String(imageId)}`);
+
+describe('the image of a house', () => {
+  const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+  const sendImage = (user: string | null, houseId: string, payload = PNG, query = '') =>
+    app.inject({
+      method: 'PUT',
+      url: `/api/tidy/houses/${houseId}/image${query}`,
+      headers: { 'content-type': 'image/png', ...(user === null ? {} : { 'x-user': user }) },
+      payload,
+    });
+
+  async function createIllustratedHouse() {
+    const { id } = await createHouse();
+    return (await sendImage('ada', id)).json<TidyHouse>();
+  }
+
+  it('is given to the owner of the house only', async () => {
+    const house = await createIllustratedHouse();
+
+    const image = await getImage('ada', house);
+    const others = await Promise.all([getImage('grace', house), getImage(null, house)]);
+
+    expect(image.rawPayload).toEqual(PNG);
+    expect(image.headers['content-type']).toBe('image/png');
+    expect(image.headers['cache-control']).toContain('private');
+    expect(others.map(({ statusCode }) => statusCode)).toEqual([404, 401]);
+    expect(await housesOf()).toEqual([house]);
+  });
+
+  it('is changed and removed by the owner only, without leaving any file', async () => {
+    const house = await createIllustratedHouse();
+
+    const refused = await Promise.all([
+      sendImage('grace', house.id),
+      call('grace', 'DELETE', `/houses/${house.id}/image`),
+      sendImage(null, house.id),
+    ]);
+    expect(refused.map(({ statusCode }) => statusCode)).toEqual([404, 404, 401]);
+    expect([...images.files.keys()]).toEqual([`${String(house.imageId)}.png`]);
+
+    const replaced = (await sendImage('ada', house.id)).json<TidyHouse>();
+    expect(replaced.imageId).not.toBe(house.imageId);
+    expect([...images.files.keys()]).toEqual([`${String(replaced.imageId)}.png`]);
+    expect((await getImage('ada', house)).statusCode).toBe(404);
+
+    const removed = await call('ada', 'DELETE', `/houses/${house.id}/image`);
+    expect(removed.json()).toEqual({ ...house, imageId: null });
+    expect(images.files.size).toBe(0);
+  });
+
+  it('shows the part its owner chose, the middle by default', async () => {
+    const house = await createIllustratedHouse();
+    const move = (x: number) =>
+      call('ada', 'PATCH', `/houses/${house.id}`, { name: 'Maison', imagePosition: { x, y: 10 } });
+
+    expect(house.imagePosition).toEqual({ x: 50, y: 50 });
+    expect((await move(101)).statusCode).toBe(400);
+    expect((await move(30)).json()).toMatchObject({ imagePosition: { x: 30, y: 10 } });
+    const renamed = await call('ada', 'PATCH', `/houses/${house.id}`, { name: 'Chalet' });
+    expect(renamed.json()).toMatchObject({ imagePosition: { x: 30, y: 10 } });
+
+    const replaced = await sendImage('ada', house.id, PNG, '?x=0&y=80');
+    expect(replaced.json()).toMatchObject({ imagePosition: { x: 0, y: 80 } });
+  });
+
+  it('goes with its house', async () => {
+    const house = await createIllustratedHouse();
+
+    await call('ada', 'DELETE', `/houses/${house.id}`);
+
+    expect(images.files.size).toBe(0);
+  });
+
+  it('is refused when it is not an image, or too large', async () => {
+    const { id } = await createHouse();
+
+    const text = await sendImage('ada', id, Buffer.from('not an image'));
+    const large = await sendImage('ada', id, Buffer.concat([PNG, Buffer.alloc(IMAGE_MAX_SIZE)]));
+
+    expect(text.json()).toEqual({ code: 'INVALID_IMAGE' });
+    expect(large.statusCode).toBe(413);
+    expect(images.files.size).toBe(0);
   });
 });
 
@@ -200,6 +362,32 @@ describe('the history', () => {
     });
     expect(second.items).toHaveLength(1);
     expect(second.nextCursor).toBeNull();
+  });
+
+  it('loses nothing between two pages, even of what was done at the same time', async () => {
+    const { room } = await createTask();
+    const frequency = { every: 1, unit: 'DAY' };
+    const { tasks } = (
+      await call('ada', 'POST', `/rooms/${room.id}/tasks`, {
+        tasks: ['Sol', 'Vitres'].map((name) => ({ name, frequency })),
+      })
+    ).json<TidyRoom>();
+    const doneAt = ago(1);
+    await Promise.all(tasks.map(({ id }) => complete(id, doneAt)));
+
+    const names: string[] = [];
+    let cursor: string | null = '';
+    while (cursor !== null) {
+      const query: string = cursor === '' ? '' : `&cursor=${cursor}`;
+      const page = (await call('ada', 'GET', `/history?limit=1${query}`)).json<HistoryPage>();
+      names.push(...page.items.map(({ taskName }) => taskName.fr));
+      cursor = page.nextCursor;
+    }
+
+    expect(names.toSorted()).toEqual(['Nettoyer le four', 'Sol', 'Vitres']);
+    expect((await call('ada', 'GET', '/history?cursor=nope')).json()).toEqual({
+      code: 'INVALID_CURSOR',
+    });
   });
 
   it('corrects the latest cleaning with an earlier date', async () => {
@@ -231,6 +419,97 @@ describe('the history', () => {
     expect(await historyOf()).toMatchObject([
       { roomId: null, roomName: { fr: 'Coin repas' }, taskName: { fr: 'Nettoyer le four' } },
     ]);
+  });
+
+  it('outlives the houses, under their last names', async () => {
+    const { room, task } = await createTask();
+    await complete(task.id);
+    const { houseId } = room;
+    await call('ada', 'PATCH', `/houses/${houseId}`, { name: 'Chalet' });
+    expect(await historyOf()).toMatchObject([{ house: { id: houseId, name: 'Chalet' } }]);
+
+    await call('ada', 'DELETE', `/houses/${houseId}`);
+
+    expect(await historyOf()).toMatchObject([
+      { roomId: null, roomName: { fr: 'Cuisine' }, house: { id: null, name: 'Chalet' } },
+    ]);
+  });
+});
+
+const lastDoneAt = async () => {
+  const [room] = (await call('ada', 'GET', '/rooms')).json<TidyRoom[]>();
+  return room?.tasks[0]?.lastDoneAt;
+};
+const preview = async (entryId = '') =>
+  (await call('ada', 'GET', `/history/${entryId}/deletion`)).json<unknown>();
+const remove = (entryId = '', user = 'ada') => call(user, 'DELETE', `/history/${entryId}`);
+
+describe('deleting from the history', () => {
+  it('puts the task back to when it was done before, then to when it was added', async () => {
+    const { task } = await createTask();
+    const before = ago(48);
+    // Done before it was added to the application.
+    await complete(task.id, before);
+    await complete(task.id);
+    const [latest, first] = await historyOf();
+
+    expect(latest?.canDelete).toBe(true);
+    expect(await preview(latest?.id)).toEqual({ task: 'REVERTED', lastDoneAt: before });
+    expect((await remove(latest?.id)).statusCode).toBe(204);
+    expect(await lastDoneAt()).toBe(before);
+
+    expect(await preview(first?.id)).toEqual({ task: 'REVERTED', lastDoneAt: task.lastDoneAt });
+    await remove(first?.id);
+    expect(await lastDoneAt()).toBe(task.lastDoneAt);
+    expect(await historyOf()).toEqual([]);
+  });
+
+  it('leaves a task done again since as it is', async () => {
+    const { task } = await createTask();
+    await complete(task.id, ago(48));
+    const done = (await complete(task.id)).json<TidyTask>();
+    const [, first] = await historyOf();
+
+    expect(await preview(first?.id)).toEqual({ task: 'UNCHANGED' });
+    await remove(first?.id);
+
+    expect(await lastDoneAt()).toBe(done.lastDoneAt);
+    expect(await historyOf()).toHaveLength(1);
+  });
+
+  it('deletes what was done in places that are gone', async () => {
+    const { room, task } = await createTask();
+    await complete(task.id);
+    await call('ada', 'DELETE', `/houses/${room.houseId}`);
+    const [entry] = await historyOf();
+
+    expect(await preview(entry?.id)).toEqual({ task: 'GONE' });
+    expect((await remove(entry?.id)).statusCode).toBe(204);
+    expect(await historyOf()).toEqual([]);
+  });
+
+  it('is refused to anybody else', async () => {
+    const { task } = await createTask();
+    await complete(task.id);
+    const [entry] = await historyOf();
+
+    expect((await remove(entry?.id, 'grace')).json()).toEqual({ code: 'HISTORY_ENTRY_NOT_FOUND' });
+    expect((await call('grace', 'GET', `/history/${entry?.id ?? ''}/deletion`)).statusCode).toBe(
+      404,
+    );
+    expect(await historyOf()).toHaveLength(1);
+  });
+
+  it('does not stop the next page from loading', async () => {
+    const { task } = await createTask();
+    await complete(task.id, ago(48));
+    await complete(task.id);
+    const page = (await call('ada', 'GET', '/history?limit=1')).json<HistoryPage>();
+
+    await remove(page.items[0]?.id);
+    const next = await call('ada', 'GET', `/history?cursor=${String(page.nextCursor)}`);
+
+    expect(next.json<HistoryPage>().items).toHaveLength(1);
   });
 });
 

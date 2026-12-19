@@ -18,6 +18,7 @@
     "@javel/shared-i18n": "workspace:*",
     "@javel/shared-router": "workspace:*",
     "@javel/shared-ui": "workspace:*",
+    "@javel/shared-utils": "workspace:*",
     "@tanstack/react-form": "^1.33.6",
     "@tiptap/core": "^3.35.2",
     "@tiptap/pm": "^3.35.2",

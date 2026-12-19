@@ -6,12 +6,12 @@ import {
   saveGroceryProductsBodySchema,
   setAllProductsCheckedBodySchema,
   setProductCheckedBodySchema,
-  shareGroceryListBodySchema,
   updateGroceryProductBodySchema,
   type GroceryListDetail,
   type GroceryPerson,
   type GroceryProduct,
 } from '@javel/groceries-utils';
+import { shareBodySchema } from '@javel/shared-utils/sharing';
 import { http, HttpResponse } from 'msw';
 
 export type GroceryMocksOptions = {
@@ -181,7 +181,7 @@ export function createGroceryMocks({
 
     http.post('/api/grocery-lists/:groceryListId/shares', async ({ params, request }) => {
       const list = find(params['groceryListId']);
-      const body = shareGroceryListBodySchema.safeParse(await request.json());
+      const body = shareBodySchema.safeParse(await request.json());
       if (list === undefined || !body.success) {
         return notFound();
       }
@@ -247,5 +247,3 @@ export function mockGroceryProduct(overrides: Partial<GroceryProduct> = {}): Gro
     ...overrides,
   };
 }
-
-export { MockEventSource } from './event-source.ts';

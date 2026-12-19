@@ -2,7 +2,7 @@ import { decodeCursor, encodeCursor } from './cursor.ts';
 
 describe('page cursors', () => {
   it('round-trips', () => {
-    const cursor = { createdAt: new Date('2026-12-17T10:00:00.000Z'), id: 'list-1' };
+    const cursor = { date: new Date('2026-12-17T10:00:00.000Z'), id: 'list-1' };
 
     expect(decodeCursor(encodeCursor(cursor))).toEqual(cursor);
   });

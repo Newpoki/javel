@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { MockEventSource } from '@javel/groceries-data/mocks';
+import { MockEventSource } from '@javel/shared-data/mocks';
 import { MotionGlobalConfig } from 'motion/react';
 
 import { installIntersectionObserver } from './testing.tsx';

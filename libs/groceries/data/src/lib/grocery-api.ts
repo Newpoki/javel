@@ -9,10 +9,10 @@ import {
   type GroceryListSummary,
   type GroceryProduct,
   type SaveGroceryProductsBody,
-  type ShareGroceryListBody,
   type UpdateGroceryProductBody,
 } from '@javel/groceries-utils';
 import { httpClient } from '@javel/shared-data';
+import type { ShareBody } from '@javel/shared-utils/sharing';
 
 /** Calls of the grocery list API; responses are checked against the shared contract. */
 
@@ -107,7 +107,7 @@ export async function setProductChecked(
 
 export async function shareGroceryList(
   groceryListId: string,
-  body: ShareGroceryListBody,
+  body: ShareBody,
 ): Promise<GroceryListDetail> {
   const response = await httpClient.post<unknown>(
     `/grocery-lists/${encodeURIComponent(groceryListId)}/shares`,

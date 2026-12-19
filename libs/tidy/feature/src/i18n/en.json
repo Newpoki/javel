@@ -1,11 +1,68 @@
 {
   "appName": "Tidy",
+  "houses": {
+    "title": "Houses",
+    "add": "Add a house",
+    "empty": {
+      "title": "No houses yet",
+      "description": "Add your first house with the + button, then its rooms."
+    },
+    "sharedWithYou": "Shared with you"
+  },
+  "addHouse": {
+    "title": "New house",
+    "description": "Give the house a name, and an image if you like.",
+    "save": "Create",
+    "failed": "The house could not be created. Please try again."
+  },
+  "house": {
+    "back": "Back to the houses",
+    "name": "Name",
+    "image": "Image (optional)",
+    "imagePreview": "Whole image",
+    "imageFrame": "Part of the image to show",
+    "imageFrameHint": "Drag the frame over the part to show.",
+    "imagePreparing": "Preparing the image…",
+    "imageUnreadable": "This image could not be read. Please try another one.",
+    "imageFailed": "The house is saved, but not its image. Please try again from “Edit”.",
+    "menu": "House options",
+    "menuDescription": "Edit or delete the house.",
+    "edit": "Edit",
+    "editTitle": "Edit the house",
+    "editFailed": "The house could not be changed. Please try again.",
+    "save": "Save",
+    "delete": "Delete the house",
+    "deleteTitle": "Delete “{{name}}”?",
+    "deleteDescription": "The house, its rooms and all their tasks will be deleted. The history is kept.",
+    "deleteFailed": "The house could not be deleted. Please try again.",
+    "notFound": {
+      "title": "House not found",
+      "description": "This house does not exist, or you do not have access to it."
+    },
+    "menuGuestDescription": "See who uses the house, or leave it."
+  },
+  "shareHouse": {
+    "open": "Share the house",
+    "description": "Each person will find the house by signing in with this email, and can mark its tasks as done. No message is sent to them: remember to let them know.",
+    "tooMany": "A house can be shared with {{max}} people at most.",
+    "failed": "The house could not be shared with {{email}}. Please try again.",
+    "owner": "Owner of the house",
+    "removeDescription": "They will no longer have access to the house. What they did there stays in the history."
+  },
+  "leaveHouse": {
+    "open": "Leave the house",
+    "title": "Leave “{{name}}”?",
+    "description": "You will no longer have access to this house nor to its history, unless its owner shares it with you again.",
+    "confirm": "Leave",
+    "left": "You left the house",
+    "failed": "You could not leave the house. Please try again."
+  },
   "rooms": {
-    "title": "Rooms",
     "add": "Add a room",
     "empty": {
       "title": "No rooms yet",
-      "description": "Add your first room with the + button, then choose what to clean in it."
+      "description": "Add your first room with the + button, then choose what to clean in it.",
+      "guest": "Its owner has not added any room yet."
     },
     "taskCount_one": "{{count}} task",
     "taskCount_other": "{{count}} tasks",
@@ -78,11 +135,12 @@
     "tooLong": "{{max}} characters at most."
   },
   "room": {
-    "back": "Back to the rooms",
+    "back": "Back to the house",
     "addTasks": "Add tasks",
     "empty": {
       "title": "No tasks in this room",
-      "description": "Add tasks with the + button to keep up with their state."
+      "description": "Add tasks with the + button to keep up with their state.",
+      "guest": "The owner of the house has not added any task yet."
     },
     "menu": "Room options",
     "menuDescription": "Rename or delete the room.",
@@ -96,7 +154,7 @@
     "deleteFailed": "The room could not be deleted. Please try again.",
     "notFound": {
       "title": "Room not found",
-      "description": "This room does not exist, or no longer does."
+      "description": "This room does not exist, or you do not have access to it."
     }
   },
   "task": {
@@ -135,9 +193,21 @@
     "empty": {
       "title": "Nothing yet",
       "description": "The tasks you mark as done will show here.",
-      "link": "See the rooms"
+      "link": "See the houses"
     },
     "deletedAccount": "Deleted account",
-    "times": "× {{count}}"
+    "times": "× {{count}}",
+    "deletedHouse": "Deleted",
+    "delete": {
+      "open": "Delete “{{task}}” from the history",
+      "title": "Delete this entry from the history?",
+      "loading": "Checking the state of the task…",
+      "unknown": "The state of the task could not be checked. Close this window and try again.",
+      "reverted": "“{{task}}” ({{room}}) will be removed from the history, and the task will go back to not having been done since {{date}}.",
+      "unchanged": "“{{task}}” ({{room}}) will be removed from the history. The task was done again since: its current state does not change.",
+      "gone": "“{{task}}” ({{room}}) will be removed from the history. The task no longer exists: nothing else changes.",
+      "dateTime": "{{day}} at {{time}}",
+      "failed": "The entry could not be deleted. Please try again."
+    }
   }
 }

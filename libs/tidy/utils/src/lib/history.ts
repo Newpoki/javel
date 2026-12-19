@@ -1,10 +1,20 @@
 import type { HistoryEntry, LocalizedName } from './contract.ts';
 
+/** A task done once or several times. */
+export type HistoryTask = {
+  key: string;
+  name: LocalizedName;
+  count: number;
+  /** The last time. */
+  latest: HistoryEntry;
+};
+
 /** What was done in a room; a task done several times shows once. */
 export type HistoryRoom = {
   key: string;
   name: LocalizedName;
-  tasks: { key: string; name: LocalizedName; count: number }[];
+  house: HistoryEntry['house'];
+  tasks: HistoryTask[];
 };
 
 /** What a person did in a day. */
@@ -41,7 +51,8 @@ function findOrAdd<T extends { key: string }>(items: T[], key: string, create: (
 /** Groups a history, latest first, by day, then by person, then by room. */
 export function groupHistory(entries: readonly HistoryEntry[]): HistoryDay[] {
   const days: HistoryDay[] = [];
-  for (const { taskName, roomId, roomName, doneAt, doneBy } of entries) {
+  for (const entry of entries) {
+    const { taskName, roomId, roomName, house, doneAt, doneBy } = entry;
     const day = localDay(new Date(doneAt));
     let group = days.at(-1);
     if (group?.day !== day) {
@@ -54,14 +65,20 @@ export function groupHistory(entries: readonly HistoryEntry[]): HistoryDay[] {
       person: doneBy,
       rooms: [],
     }));
-    const roomKey = roomId ?? `${roomName.fr}/${roomName.en}`;
+    const roomKey = roomId ?? [house?.id, house?.name, roomName.fr, roomName.en].join('/');
     const room = findOrAdd(person.rooms, roomKey, () => ({
       key: roomKey,
       name: roomName,
+      house,
       tasks: [],
     }));
     const taskKey = `${taskName.fr}/${taskName.en}`;
-    findOrAdd(room.tasks, taskKey, () => ({ key: taskKey, name: taskName, count: 0 })).count += 1;
+    findOrAdd(room.tasks, taskKey, () => ({
+      key: taskKey,
+      name: taskName,
+      count: 0,
+      latest: entry,
+    })).count += 1;
   }
   return days;
 }

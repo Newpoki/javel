@@ -1,5 +1,6 @@
 import { sessionQueryOptions } from '@javel/auth-data';
 import { mockSession } from '@javel/auth-data/mocks';
+import authFr from '@javel/auth-feature/i18n/fr.json';
 import {
   createAppRouter,
   createMemoryHistory,
@@ -64,7 +65,7 @@ export async function renderGroceriesAt(
 
   render(
     <QueryClientProvider client={queryClient}>
-      <I18nProvider i18n={createTestI18n({ groceries: fr, common: commonFr })}>
+      <I18nProvider i18n={createTestI18n({ auth: authFr, groceries: fr, common: commonFr })}>
         <RouterProvider router={router} />
       </I18nProvider>
     </QueryClientProvider>,

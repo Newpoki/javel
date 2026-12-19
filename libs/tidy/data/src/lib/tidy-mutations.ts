@@ -1,26 +1,39 @@
 import { isHttpError } from '@javel/shared-data';
+import type { Sharing } from '@javel/shared-utils/sharing';
 import type {
   AddTasksBody,
+  HistoryPage,
   RoomTypeInput,
   TaskPresetInput,
+  TidyHouse,
   TidyRoom,
   TidyTask,
+  UpdateHouseBody,
   UpdateTaskBody,
 } from '@javel/tidy-utils';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 
 import {
   addTasks,
   completeTask,
+  createHouse,
   createRoom,
+  deleteHistoryEntry,
+  deleteHouse,
   deleteRoom,
   deleteRoomType,
   deleteTask,
   deleteTaskPreset,
+  leaveHouse,
+  removeHouseShare,
   renameRoom,
   saveRoomType,
   saveTaskPreset,
+  setHouseImage,
+  shareHouse,
+  updateHouse,
   updateTask,
+  type NewHouseImage,
 } from './tidy-api.ts';
 import { tidyKeys } from './tidy-queries.ts';
 
@@ -59,6 +72,106 @@ function useRoomsCache() {
     },
   };
 }
+
+/** Changes of the houses kept on this device. */
+function useHousesCache() {
+  const queryClient = useQueryClient();
+  const queryKey = tidyKeys.houses();
+  const update = (change: (houses: TidyHouse[]) => TidyHouse[]) => {
+    queryClient.setQueryData<TidyHouse[]>(queryKey, (houses) =>
+      houses === undefined ? houses : change(houses),
+    );
+  };
+
+  return {
+    update,
+    replace: (house: TidyHouse) => {
+      update((houses) => houses.map((other) => (other.id === house.id ? house : other)));
+    },
+    /** Loads the houses again, and the history, which shows their names. */
+    refresh: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey }),
+        queryClient.invalidateQueries({ queryKey: tidyKeys.history() }),
+      ]);
+    },
+  };
+}
+
+/** Creates a house, without rooms at first. */
+export function useCreateHouse() {
+  const { update } = useHousesCache();
+  return useMutation({
+    mutationFn: createHouse,
+    onSuccess: (house) => {
+      update((houses) => [...houses, house]);
+    },
+  });
+}
+
+/** Changes the name of a house, and the part of its image to show. */
+export function useUpdateHouse() {
+  const { replace, refresh } = useHousesCache();
+  return useMutation({
+    mutationFn: ({ houseId, ...body }: UpdateHouseBody & { houseId: string }) =>
+      updateHouse(houseId, body),
+    onSuccess: async (house) => {
+      replace(house);
+      await refresh();
+    },
+  });
+}
+
+/** Gives a house an image, or takes it away. */
+export function useSetHouseImage() {
+  const { replace } = useHousesCache();
+  return useMutation({
+    mutationFn: ({ houseId, image }: { houseId: string; image: NewHouseImage | null }) =>
+      setHouseImage(houseId, image),
+    onSuccess: replace,
+  });
+}
+
+/** Deletes a house with its rooms and their tasks. */
+export const useDeleteHouse = () => useHouseRemoval(deleteHouse);
+
+/** Takes the user out of a house shared with them. */
+export const useLeaveHouse = () => useHouseRemoval(leaveHouse);
+
+/** A change taking a house, given its id, away from the user. */
+function useHouseRemoval(remove: (houseId: string) => Promise<void>) {
+  const houses = useHousesCache();
+  const rooms = useRoomsCache();
+  return useMutation({
+    mutationFn: remove,
+    onSuccess: async (_data, houseId) => {
+      houses.update((all) => all.filter(({ id }) => id !== houseId));
+      rooms.update((all) => all.filter((room) => room.houseId !== houseId));
+      await houses.refresh();
+    },
+  });
+}
+
+/** A change of who can access a house. */
+function useSharingMutation(houseId: string, change: (variable: string) => Promise<Sharing>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: change,
+    onSuccess: async (sharing) => {
+      queryClient.setQueryData(tidyKeys.sharing(houseId), sharing);
+      // They tell whether they are shared.
+      await queryClient.invalidateQueries({ queryKey: tidyKeys.houses(), exact: true });
+    },
+  });
+}
+
+/** Shares a house with one more person, given their email. */
+export const useShareHouse = (houseId: string) =>
+  useSharingMutation(houseId, (email) => shareHouse(houseId, email));
+
+/** Stops sharing a house with a person, given the id of their share. */
+export const useRemoveHouseShare = (houseId: string) =>
+  useSharingMutation(houseId, (shareId) => removeHouseShare(houseId, shareId));
 
 const withTasks = (room: TidyRoom, tasks: TidyTask[]): TidyRoom => ({ ...room, tasks });
 
@@ -166,6 +279,30 @@ export function useCompleteTask() {
       context?.undo();
     },
     onSettled: refresh,
+  });
+}
+
+/** Deletes an entry of the history; its task goes back to what it was before. */
+export function useDeleteHistoryEntry() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: deleteHistoryEntry,
+    onSuccess: (_data, entryId) => {
+      queryClient.setQueryData<InfiniteData<HistoryPage>>(tidyKeys.history(), (history) =>
+        history === undefined
+          ? history
+          : {
+              ...history,
+              pages: history.pages.map((page) => ({
+                ...page,
+                items: page.items.filter(({ id }) => id !== entryId),
+              })),
+            },
+      );
+      // Without waiting: the entry is gone already.
+      void queryClient.invalidateQueries({ queryKey: tidyKeys.history() });
+      void queryClient.invalidateQueries({ queryKey: tidyKeys.rooms() });
+    },
   });
 }
 

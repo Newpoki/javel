@@ -2,7 +2,8 @@ import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import { authRoutes, createAuthenticate, type Auth } from '@javel/auth-api';
 import { groceryRoutes, type GroceryRepository } from '@javel/groceries-api';
-import { portfolioRoutes, type ImageStorage, type PortfolioRepository } from '@javel/portfolio-api';
+import { portfolioRoutes, type PortfolioRepository } from '@javel/portfolio-api';
+import type { ImageStorage } from '@javel/shared-api';
 import { tidyRoutes, type TidyRepository } from '@javel/tidy-api';
 import Fastify, { type FastifyInstance } from 'fastify';
 import {
@@ -19,7 +20,8 @@ export type AppDependencies = {
   auth: Auth;
   groceryRepository: GroceryRepository;
   portfolioRepository: PortfolioRepository;
-  portfolioImages: ImageStorage;
+  /** The images uploaded, whatever the application. */
+  images: ImageStorage;
   tidyRepository: TidyRepository;
 };
 
@@ -29,7 +31,7 @@ export async function buildApp({
   auth,
   groceryRepository,
   portfolioRepository,
-  portfolioImages,
+  images,
   tidyRepository,
 }: AppDependencies): Promise<FastifyInstance> {
   const app = Fastify({
@@ -54,10 +56,10 @@ export async function buildApp({
   });
   await app.register(portfolioRoutes, {
     repository: portfolioRepository,
-    images: portfolioImages,
+    images,
     authenticate,
   });
-  await app.register(tidyRoutes, { repository: tidyRepository, authenticate });
+  await app.register(tidyRoutes, { repository: tidyRepository, images, authenticate });
 
   app.get(
     '/api/health',

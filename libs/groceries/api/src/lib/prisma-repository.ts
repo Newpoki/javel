@@ -1,15 +1,14 @@
 import {
-  GROCERY_LIST_MAX_MEMBERS,
   productLabelKey,
   type GroceryListDetail,
   type GroceryPerson,
   type GroceryProduct,
 } from '@javel/groceries-utils';
+import { encodeCursor } from '@javel/shared-api';
 import type { PrismaClient } from '@javel/shared-db';
+import { presentSharing, roleOf, SHARE_MAX_MEMBERS } from '@javel/shared-utils/sharing';
 
-import { encodeCursor } from './cursor.ts';
 import { planProductSave } from './plan-product-save.ts';
-import { presentSharing, roleOf } from './present-sharing.ts';
 import type { GroceryRepository, GroceryUser } from './repository.ts';
 
 /** Lists a user can access: their own and those shared with their email. */
@@ -110,8 +109,8 @@ export function createPrismaGroceryRepository(prisma: PrismaClient): GroceryRepo
               ? {}
               : {
                   OR: [
-                    { createdAt: { lt: cursor.createdAt } },
-                    { createdAt: cursor.createdAt, id: { lt: cursor.id } },
+                    { createdAt: { lt: cursor.date } },
+                    { createdAt: cursor.date, id: { lt: cursor.id } },
                   ],
                 },
           ],
@@ -154,7 +153,10 @@ export function createPrismaGroceryRepository(prisma: PrismaClient): GroceryRepo
           // oxlint-disable-next-line no-underscore-dangle -- name given by Prisma.
           shared: list._count.shares > 0,
         })),
-        nextCursor: lists.length > limit && last !== undefined ? encodeCursor(last) : null,
+        nextCursor:
+          lists.length > limit && last !== undefined
+            ? encodeCursor({ date: last.createdAt, id: last.id })
+            : null,
       };
     },
 
@@ -301,7 +303,7 @@ export function createPrismaGroceryRepository(prisma: PrismaClient): GroceryRepo
           return 'OWN_EMAIL';
         }
         const all = new Set([...list.shares.map(({ email }) => email), ...emails]);
-        if (all.size > GROCERY_LIST_MAX_MEMBERS) {
+        if (all.size > SHARE_MAX_MEMBERS) {
           return 'TOO_MANY_MEMBERS';
         }
         await tx.groceryListShare.createMany({

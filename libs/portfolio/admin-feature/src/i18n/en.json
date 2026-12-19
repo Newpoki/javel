@@ -30,13 +30,8 @@
     }
   },
   "image": {
-    "drop": "Drop an image here, or click to choose one",
-    "replace": "Drop another image here, or click to replace it",
     "hint": "PNG, JPEG or WebP, 5 MB at most.",
     "uploading": "Uploading…",
-    "preview": "Preview of the image",
-    "invalidType": "Choose a PNG, JPEG or WebP image.",
-    "tooBig": "This image is larger than 5 MB.",
     "failed": "The upload failed. Please try again."
   },
   "projects": {

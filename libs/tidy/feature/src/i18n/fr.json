@@ -1,11 +1,68 @@
 {
   "appName": "Tidy",
+  "houses": {
+    "title": "Maisons",
+    "add": "Ajouter une maison",
+    "empty": {
+      "title": "Aucune maison pour l’instant",
+      "description": "Ajoutez votre première maison avec le bouton +, puis ses pièces."
+    },
+    "sharedWithYou": "Partagée avec vous"
+  },
+  "addHouse": {
+    "title": "Nouvelle maison",
+    "description": "Donnez un nom à la maison, et une image si vous le souhaitez.",
+    "save": "Créer",
+    "failed": "La maison n’a pas pu être créée. Réessayez."
+  },
+  "house": {
+    "back": "Retour aux maisons",
+    "name": "Nom",
+    "image": "Image (facultatif)",
+    "imagePreview": "Image entière",
+    "imageFrame": "Partie affichée de l’image",
+    "imageFrameHint": "Déplacez le cadre sur la partie à afficher.",
+    "imagePreparing": "Préparation de l’image…",
+    "imageUnreadable": "Cette image n’a pas pu être lue. Essayez-en une autre.",
+    "imageFailed": "La maison est enregistrée, mais pas son image. Réessayez depuis « Modifier ».",
+    "menu": "Options de la maison",
+    "menuDescription": "Modifier ou supprimer la maison.",
+    "edit": "Modifier",
+    "editTitle": "Modifier la maison",
+    "editFailed": "La maison n’a pas pu être modifiée. Réessayez.",
+    "save": "Enregistrer",
+    "delete": "Supprimer la maison",
+    "deleteTitle": "Supprimer « {{name}} » ?",
+    "deleteDescription": "La maison, ses pièces et toutes leurs tâches seront supprimées. L’historique est conservé.",
+    "deleteFailed": "La maison n’a pas pu être supprimée. Réessayez.",
+    "notFound": {
+      "title": "Maison introuvable",
+      "description": "Cette maison n’existe pas, ou vous n’y avez pas accès."
+    },
+    "menuGuestDescription": "Voir qui utilise la maison, ou la quitter."
+  },
+  "shareHouse": {
+    "open": "Partager la maison",
+    "description": "Chaque personne retrouvera la maison en se connectant avec cet email, et pourra marquer ses tâches comme faites. Aucun message ne lui est envoyé : pensez à la prévenir.",
+    "tooMany": "Une maison se partage avec {{max}} personnes au plus.",
+    "failed": "La maison n’a pas pu être partagée avec {{email}}. Réessayez.",
+    "owner": "Créateur de la maison",
+    "removeDescription": "Cette personne n’aura plus accès à la maison. Ce qu’elle y a fait reste dans l’historique."
+  },
+  "leaveHouse": {
+    "open": "Quitter la maison",
+    "title": "Quitter « {{name}} » ?",
+    "description": "Vous n’aurez plus accès à cette maison ni à son historique, sauf si son créateur la partage de nouveau avec vous.",
+    "confirm": "Quitter",
+    "left": "Vous avez quitté la maison",
+    "failed": "Vous n’avez pas pu quitter la maison. Réessayez."
+  },
   "rooms": {
-    "title": "Pièces",
     "add": "Ajouter une pièce",
     "empty": {
       "title": "Aucune pièce pour l’instant",
-      "description": "Ajoutez votre première pièce avec le bouton +, puis choisissez ce qu’il y a à y nettoyer."
+      "description": "Ajoutez votre première pièce avec le bouton +, puis choisissez ce qu’il y a à y nettoyer.",
+      "guest": "Son créateur n’y a pas encore ajouté de pièce."
     },
     "taskCount_one": "{{count}} tâche",
     "taskCount_other": "{{count}} tâches",
@@ -78,11 +135,12 @@
     "tooLong": "{{max}} caractères au maximum."
   },
   "room": {
-    "back": "Retour aux pièces",
+    "back": "Retour à la maison",
     "addTasks": "Ajouter des tâches",
     "empty": {
       "title": "Aucune tâche dans cette pièce",
-      "description": "Ajoutez des tâches avec le bouton + pour suivre leur état."
+      "description": "Ajoutez des tâches avec le bouton + pour suivre leur état.",
+      "guest": "Le créateur de la maison n’y a pas encore ajouté de tâche."
     },
     "menu": "Options de la pièce",
     "menuDescription": "Renommer ou supprimer la pièce.",
@@ -96,7 +154,7 @@
     "deleteFailed": "La pièce n’a pas pu être supprimée. Réessayez.",
     "notFound": {
       "title": "Pièce introuvable",
-      "description": "Cette pièce n’existe pas ou n’existe plus."
+      "description": "Cette pièce n’existe pas, ou vous n’y avez pas accès."
     }
   },
   "task": {
@@ -135,9 +193,21 @@
     "empty": {
       "title": "Rien pour l’instant",
       "description": "Les tâches que vous marquez comme faites apparaîtront ici.",
-      "link": "Voir les pièces"
+      "link": "Voir les maisons"
     },
     "deletedAccount": "Compte supprimé",
-    "times": "× {{count}}"
+    "times": "× {{count}}",
+    "deletedHouse": "Supprimée",
+    "delete": {
+      "open": "Supprimer « {{task}} » de l’historique",
+      "title": "Supprimer cette ligne de l’historique ?",
+      "loading": "Vérification de l’état de la tâche…",
+      "unknown": "L’état de la tâche n’a pas pu être vérifié. Fermez cette fenêtre et réessayez.",
+      "reverted": "« {{task}} » ({{room}}) sera retirée de l’historique, et la tâche redeviendra non faite depuis le {{date}}.",
+      "unchanged": "« {{task}} » ({{room}}) sera retirée de l’historique. La tâche a été faite de nouveau depuis : son état actuel ne change pas.",
+      "gone": "« {{task}} » ({{room}}) sera retirée de l’historique. La tâche n’existe plus : rien d’autre ne change.",
+      "dateTime": "{{day}} à {{time}}",
+      "failed": "La ligne n’a pas pu être supprimée. Réessayez."
+    }
   }
 }

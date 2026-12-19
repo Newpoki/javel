@@ -19,9 +19,10 @@ import { Route as PublicSettingsRouteImport } from './routes/_public/settings';
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index';
 import { Route as AuthenticatedAdminRoomsRouteImport } from './routes/_authenticated/admin/rooms';
 import { Route as AuthenticatedAdminTasksRouteImport } from './routes/_authenticated/admin/tasks';
-import { Route as AuthenticatedRoomsIndexRouteImport } from './routes/_authenticated/rooms/index';
-import { Route as AuthenticatedRoomsRoomIdRouteImport } from './routes/_authenticated/rooms/$roomId';
-import { Route as AuthenticatedRoomsRoomIdTasksTaskIdRouteImport } from './routes/_authenticated/rooms/$roomId/tasks/$taskId';
+import { Route as AuthenticatedHousesIndexRouteImport } from './routes/_authenticated/houses/index';
+import { Route as AuthenticatedHousesHouseIdIndexRouteImport } from './routes/_authenticated/houses/$houseId/index';
+import { Route as AuthenticatedHousesHouseIdRoomsRoomIdRouteImport } from './routes/_authenticated/houses/$houseId/rooms/$roomId';
+import { Route as AuthenticatedHousesHouseIdRoomsRoomIdTasksTaskIdRouteImport } from './routes/_authenticated/houses/$houseId/rooms/$roomId/tasks/$taskId';
 
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
@@ -71,22 +72,29 @@ const AuthenticatedAdminTasksRoute = AuthenticatedAdminTasksRouteImport.update({
   path: '/tasks',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any);
-const AuthenticatedRoomsIndexRoute = AuthenticatedRoomsIndexRouteImport.update({
-  id: '/rooms/',
-  path: '/rooms/',
-  getParentRoute: () => AuthenticatedRoute,
-} as any);
-const AuthenticatedRoomsRoomIdRoute =
-  AuthenticatedRoomsRoomIdRouteImport.update({
-    id: '/rooms/$roomId',
-    path: '/rooms/$roomId',
+const AuthenticatedHousesIndexRoute =
+  AuthenticatedHousesIndexRouteImport.update({
+    id: '/houses/',
+    path: '/houses/',
     getParentRoute: () => AuthenticatedRoute,
   } as any);
-const AuthenticatedRoomsRoomIdTasksTaskIdRoute =
-  AuthenticatedRoomsRoomIdTasksTaskIdRouteImport.update({
+const AuthenticatedHousesHouseIdIndexRoute =
+  AuthenticatedHousesHouseIdIndexRouteImport.update({
+    id: '/houses/$houseId/',
+    path: '/houses/$houseId/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any);
+const AuthenticatedHousesHouseIdRoomsRoomIdRoute =
+  AuthenticatedHousesHouseIdRoomsRoomIdRouteImport.update({
+    id: '/houses/$houseId/rooms/$roomId',
+    path: '/houses/$houseId/rooms/$roomId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any);
+const AuthenticatedHousesHouseIdRoomsRoomIdTasksTaskIdRoute =
+  AuthenticatedHousesHouseIdRoomsRoomIdTasksTaskIdRouteImport.update({
     id: '/tasks/$taskId',
     path: '/tasks/$taskId',
-    getParentRoute: () => AuthenticatedRoomsRoomIdRoute,
+    getParentRoute: () => AuthenticatedHousesHouseIdRoomsRoomIdRoute,
   } as any);
 
 export interface FileRoutesByFullPath {
@@ -97,10 +105,11 @@ export interface FileRoutesByFullPath {
   '/settings': typeof PublicSettingsRoute;
   '/admin/rooms': typeof AuthenticatedAdminRoomsRoute;
   '/admin/tasks': typeof AuthenticatedAdminTasksRoute;
-  '/rooms/$roomId': typeof AuthenticatedRoomsRoomIdRouteWithChildren;
   '/admin/': typeof AuthenticatedAdminIndexRoute;
-  '/rooms/': typeof AuthenticatedRoomsIndexRoute;
-  '/rooms/$roomId/tasks/$taskId': typeof AuthenticatedRoomsRoomIdTasksTaskIdRoute;
+  '/houses/': typeof AuthenticatedHousesIndexRoute;
+  '/houses/$houseId/': typeof AuthenticatedHousesHouseIdIndexRoute;
+  '/houses/$houseId/rooms/$roomId': typeof AuthenticatedHousesHouseIdRoomsRoomIdRouteWithChildren;
+  '/houses/$houseId/rooms/$roomId/tasks/$taskId': typeof AuthenticatedHousesHouseIdRoomsRoomIdTasksTaskIdRoute;
 }
 export interface FileRoutesByTo {
   '/': typeof AuthenticatedIndexRoute;
@@ -109,10 +118,11 @@ export interface FileRoutesByTo {
   '/settings': typeof PublicSettingsRoute;
   '/admin/rooms': typeof AuthenticatedAdminRoomsRoute;
   '/admin/tasks': typeof AuthenticatedAdminTasksRoute;
-  '/rooms/$roomId': typeof AuthenticatedRoomsRoomIdRouteWithChildren;
   '/admin': typeof AuthenticatedAdminIndexRoute;
-  '/rooms': typeof AuthenticatedRoomsIndexRoute;
-  '/rooms/$roomId/tasks/$taskId': typeof AuthenticatedRoomsRoomIdTasksTaskIdRoute;
+  '/houses': typeof AuthenticatedHousesIndexRoute;
+  '/houses/$houseId': typeof AuthenticatedHousesHouseIdIndexRoute;
+  '/houses/$houseId/rooms/$roomId': typeof AuthenticatedHousesHouseIdRoomsRoomIdRouteWithChildren;
+  '/houses/$houseId/rooms/$roomId/tasks/$taskId': typeof AuthenticatedHousesHouseIdRoomsRoomIdTasksTaskIdRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
@@ -125,10 +135,11 @@ export interface FileRoutesById {
   '/_authenticated/': typeof AuthenticatedIndexRoute;
   '/_authenticated/admin/rooms': typeof AuthenticatedAdminRoomsRoute;
   '/_authenticated/admin/tasks': typeof AuthenticatedAdminTasksRoute;
-  '/_authenticated/rooms/$roomId': typeof AuthenticatedRoomsRoomIdRouteWithChildren;
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute;
-  '/_authenticated/rooms/': typeof AuthenticatedRoomsIndexRoute;
-  '/_authenticated/rooms/$roomId/tasks/$taskId': typeof AuthenticatedRoomsRoomIdTasksTaskIdRoute;
+  '/_authenticated/houses/': typeof AuthenticatedHousesIndexRoute;
+  '/_authenticated/houses/$houseId/': typeof AuthenticatedHousesHouseIdIndexRoute;
+  '/_authenticated/houses/$houseId/rooms/$roomId': typeof AuthenticatedHousesHouseIdRoomsRoomIdRouteWithChildren;
+  '/_authenticated/houses/$houseId/rooms/$roomId/tasks/$taskId': typeof AuthenticatedHousesHouseIdRoomsRoomIdTasksTaskIdRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
@@ -140,10 +151,11 @@ export interface FileRouteTypes {
     | '/settings'
     | '/admin/rooms'
     | '/admin/tasks'
-    | '/rooms/$roomId'
     | '/admin/'
-    | '/rooms/'
-    | '/rooms/$roomId/tasks/$taskId';
+    | '/houses/'
+    | '/houses/$houseId/'
+    | '/houses/$houseId/rooms/$roomId'
+    | '/houses/$houseId/rooms/$roomId/tasks/$taskId';
   fileRoutesByTo: FileRoutesByTo;
   to:
     | '/'
@@ -152,10 +164,11 @@ export interface FileRouteTypes {
     | '/settings'
     | '/admin/rooms'
     | '/admin/tasks'
-    | '/rooms/$roomId'
     | '/admin'
-    | '/rooms'
-    | '/rooms/$roomId/tasks/$taskId';
+    | '/houses'
+    | '/houses/$houseId'
+    | '/houses/$houseId/rooms/$roomId'
+    | '/houses/$houseId/rooms/$roomId/tasks/$taskId';
   id:
     | '__root__'
     | '/_authenticated'
@@ -167,10 +180,11 @@ export interface FileRouteTypes {
     | '/_authenticated/'
     | '/_authenticated/admin/rooms'
     | '/_authenticated/admin/tasks'
-    | '/_authenticated/rooms/$roomId'
     | '/_authenticated/admin/'
-    | '/_authenticated/rooms/'
-    | '/_authenticated/rooms/$roomId/tasks/$taskId';
+    | '/_authenticated/houses/'
+    | '/_authenticated/houses/$houseId/'
+    | '/_authenticated/houses/$houseId/rooms/$roomId'
+    | '/_authenticated/houses/$houseId/rooms/$roomId/tasks/$taskId';
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
@@ -250,26 +264,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminTasksRouteImport;
       parentRoute: typeof AuthenticatedAdminRoute;
     };
-    '/_authenticated/rooms/': {
-      id: '/_authenticated/rooms/';
-      path: '/rooms';
-      fullPath: '/rooms/';
-      preLoaderRoute: typeof AuthenticatedRoomsIndexRouteImport;
+    '/_authenticated/houses/': {
+      id: '/_authenticated/houses/';
+      path: '/houses';
+      fullPath: '/houses/';
+      preLoaderRoute: typeof AuthenticatedHousesIndexRouteImport;
       parentRoute: typeof AuthenticatedRoute;
     };
-    '/_authenticated/rooms/$roomId': {
-      id: '/_authenticated/rooms/$roomId';
-      path: '/rooms/$roomId';
-      fullPath: '/rooms/$roomId';
-      preLoaderRoute: typeof AuthenticatedRoomsRoomIdRouteImport;
+    '/_authenticated/houses/$houseId/': {
+      id: '/_authenticated/houses/$houseId/';
+      path: '/houses/$houseId';
+      fullPath: '/houses/$houseId/';
+      preLoaderRoute: typeof AuthenticatedHousesHouseIdIndexRouteImport;
       parentRoute: typeof AuthenticatedRoute;
     };
-    '/_authenticated/rooms/$roomId/tasks/$taskId': {
-      id: '/_authenticated/rooms/$roomId/tasks/$taskId';
+    '/_authenticated/houses/$houseId/rooms/$roomId': {
+      id: '/_authenticated/houses/$houseId/rooms/$roomId';
+      path: '/houses/$houseId/rooms/$roomId';
+      fullPath: '/houses/$houseId/rooms/$roomId';
+      preLoaderRoute: typeof AuthenticatedHousesHouseIdRoomsRoomIdRouteImport;
+      parentRoute: typeof AuthenticatedRoute;
+    };
+    '/_authenticated/houses/$houseId/rooms/$roomId/tasks/$taskId': {
+      id: '/_authenticated/houses/$houseId/rooms/$roomId/tasks/$taskId';
       path: '/tasks/$taskId';
-      fullPath: '/rooms/$roomId/tasks/$taskId';
-      preLoaderRoute: typeof AuthenticatedRoomsRoomIdTasksTaskIdRouteImport;
-      parentRoute: typeof AuthenticatedRoomsRoomIdRoute;
+      fullPath: '/houses/$houseId/rooms/$roomId/tasks/$taskId';
+      preLoaderRoute: typeof AuthenticatedHousesHouseIdRoomsRoomIdTasksTaskIdRouteImport;
+      parentRoute: typeof AuthenticatedHousesHouseIdRoomsRoomIdRoute;
     };
   }
 }
@@ -289,35 +310,38 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
 const AuthenticatedAdminRouteWithChildren =
   AuthenticatedAdminRoute._addFileChildren(AuthenticatedAdminRouteChildren);
 
-interface AuthenticatedRoomsRoomIdRouteChildren {
-  AuthenticatedRoomsRoomIdTasksTaskIdRoute: typeof AuthenticatedRoomsRoomIdTasksTaskIdRoute;
+interface AuthenticatedHousesHouseIdRoomsRoomIdRouteChildren {
+  AuthenticatedHousesHouseIdRoomsRoomIdTasksTaskIdRoute: typeof AuthenticatedHousesHouseIdRoomsRoomIdTasksTaskIdRoute;
 }
 
-const AuthenticatedRoomsRoomIdRouteChildren: AuthenticatedRoomsRoomIdRouteChildren =
+const AuthenticatedHousesHouseIdRoomsRoomIdRouteChildren: AuthenticatedHousesHouseIdRoomsRoomIdRouteChildren =
   {
-    AuthenticatedRoomsRoomIdTasksTaskIdRoute:
-      AuthenticatedRoomsRoomIdTasksTaskIdRoute,
+    AuthenticatedHousesHouseIdRoomsRoomIdTasksTaskIdRoute:
+      AuthenticatedHousesHouseIdRoomsRoomIdTasksTaskIdRoute,
   };
 
-const AuthenticatedRoomsRoomIdRouteWithChildren =
-  AuthenticatedRoomsRoomIdRoute._addFileChildren(
-    AuthenticatedRoomsRoomIdRouteChildren,
+const AuthenticatedHousesHouseIdRoomsRoomIdRouteWithChildren =
+  AuthenticatedHousesHouseIdRoomsRoomIdRoute._addFileChildren(
+    AuthenticatedHousesHouseIdRoomsRoomIdRouteChildren,
   );
 
 interface AuthenticatedRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren;
   AuthenticatedHistoryRoute: typeof AuthenticatedHistoryRoute;
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute;
-  AuthenticatedRoomsRoomIdRoute: typeof AuthenticatedRoomsRoomIdRouteWithChildren;
-  AuthenticatedRoomsIndexRoute: typeof AuthenticatedRoomsIndexRoute;
+  AuthenticatedHousesIndexRoute: typeof AuthenticatedHousesIndexRoute;
+  AuthenticatedHousesHouseIdIndexRoute: typeof AuthenticatedHousesHouseIdIndexRoute;
+  AuthenticatedHousesHouseIdRoomsRoomIdRoute: typeof AuthenticatedHousesHouseIdRoomsRoomIdRouteWithChildren;
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
   AuthenticatedHistoryRoute: AuthenticatedHistoryRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
-  AuthenticatedRoomsRoomIdRoute: AuthenticatedRoomsRoomIdRouteWithChildren,
-  AuthenticatedRoomsIndexRoute: AuthenticatedRoomsIndexRoute,
+  AuthenticatedHousesIndexRoute: AuthenticatedHousesIndexRoute,
+  AuthenticatedHousesHouseIdIndexRoute: AuthenticatedHousesHouseIdIndexRoute,
+  AuthenticatedHousesHouseIdRoomsRoomIdRoute:
+    AuthenticatedHousesHouseIdRoomsRoomIdRouteWithChildren,
 };
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(

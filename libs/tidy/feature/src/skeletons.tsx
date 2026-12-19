@@ -1,20 +1,42 @@
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { Timeline, TimelineItem } from '@javel/shared-ui/components/timeline';
+import { cn } from '@javel/shared-utils';
 
 import { HistoryDaySkeleton } from './lib/history-page.tsx';
-import { RoomCardSkeleton } from './lib/room-card.tsx';
+import { COVER_CLASS } from './lib/house-cover.tsx';
+import { PlaceCardSkeleton } from './lib/place-card.tsx';
 import { TaskCardSkeleton } from './lib/task-card.tsx';
 
 const ITEMS = ['first', 'second', 'third', 'fourth'] as const;
 
-/** Placeholder of {@link RoomsPage} while it loads. */
-export function RoomsPageSkeleton() {
+/** Placeholder of {@link HousesPage} while it loads. */
+export function HousesPageSkeleton() {
   return (
     <div className="flex flex-col gap-6 pb-24" aria-busy="true">
       <Skeleton className="h-8 w-28" />
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {ITEMS.map((item) => (
-          <RoomCardSkeleton key={item} />
+          <PlaceCardSkeleton
+            key={item}
+            cover={<Skeleton className={cn('rounded-none', COVER_CLASS)} />}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Placeholder of {@link HousePage} while it loads. */
+export function HousePageSkeleton() {
+  return (
+    <div className="flex flex-col gap-6 pb-24" aria-busy="true">
+      <div className="flex h-9 items-center gap-3">
+        <Skeleton className="size-5" />
+        <Skeleton className="h-8 w-40" />
+      </div>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        {ITEMS.map((item) => (
+          <PlaceCardSkeleton key={item} />
         ))}
       </div>
     </div>
