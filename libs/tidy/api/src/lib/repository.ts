@@ -5,6 +5,7 @@ import type {
   CreateRoomBody,
   HistoryPage,
   HouseBody,
+  ImagePosition,
   RenameRoomBody,
   RoomType,
   RoomTypeInput,
@@ -13,6 +14,7 @@ import type {
   TidyHouse,
   TidyRoom,
   TidyTask,
+  UpdateHouseBody,
   UpdateTaskBody,
 } from '@javel/tidy-utils';
 
@@ -40,13 +42,13 @@ export type TidyRepository = {
 
   listHouses(ownerId: string): Promise<TidyHouse[]>;
   createHouse(ownerId: string, body: HouseBody): Promise<TidyHouse>;
-  renameHouse(ownerId: string, houseId: string, body: HouseBody): Promise<TidyHouse | null>;
+  updateHouse(ownerId: string, houseId: string, body: UpdateHouseBody): Promise<TidyHouse | null>;
   getHouseImage(ownerId: string, houseId: string): Promise<HouseImage | null>;
   /** Replaces the image, or takes it away; gives the one before, whose file can go. */
   setHouseImage(
     ownerId: string,
     houseId: string,
-    image: HouseImage | null,
+    image: (HouseImage & { position: ImagePosition }) | null,
   ): Promise<{ house: TidyHouse; previous: HouseImage | null } | null>;
   /**
    * Deletes the house with its rooms and their tasks; their history stays. Gives its image,

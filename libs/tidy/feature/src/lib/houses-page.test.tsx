@@ -5,7 +5,14 @@ import { userEvent } from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
-import { daysAgo, renderTidyAt, testHouse, testRoom, testTask } from '../testing.tsx';
+import {
+  daysAgo,
+  moveFrameDown,
+  renderTidyAt,
+  testHouse,
+  testRoom,
+  testTask,
+} from '../testing.tsx';
 
 const server = setupServer();
 
@@ -96,7 +103,10 @@ describe('HousesPage', () => {
   it('shows the image of the houses having one', async () => {
     server.use(
       ...createTidyMocks({
-        houses: [testHouse({ imageId: 'photo' }), testHouse({ id: 'cabin', name: 'Chalet' })],
+        houses: [
+          testHouse({ imageId: 'photo', imagePosition: { x: 50, y: 20 } }),
+          testHouse({ id: 'cabin', name: 'Chalet' }),
+        ],
       }).handlers,
     );
     renderTidyAt('/houses');
@@ -106,6 +116,9 @@ describe('HousesPage', () => {
     expect(images.map((image) => image.getAttribute('src'))).toEqual([
       '/api/tidy/houses/home/images/photo',
     ]);
+    expect(images[0]).toHaveStyle({ objectPosition: '50% 20%' });
+    // The others get an illustration of the same shape.
+    expect(screen.getAllByTestId('house-illustration')).toHaveLength(1);
   });
 
   it('sends the image chosen for a new house', async () => {
@@ -114,15 +127,16 @@ describe('HousesPage', () => {
     renderTidyAt('/houses');
     await typeNewHouse('Chalet');
     await userEvent.upload(screen.getByLabelText('Image (facultatif)'), photo);
-    expect(await screen.findByRole('img', { name: 'Aperçu de l’image' })).toHaveAttribute(
+    expect(await screen.findByRole('img', { name: 'Image entière' })).toHaveAttribute(
       'src',
       'blob:chosen',
     );
+    moveFrameDown();
     await userEvent.click(screen.getByRole('button', { name: 'Créer' }));
 
     await waitFor(async () => {
       expect(await tidy.listHouses('mock-user')).toMatchObject([
-        { name: 'Chalet', imageId: 'image-1' },
+        { name: 'Chalet', imageId: 'image-1', imagePosition: { x: 50, y: 55 } },
       ]);
     });
   });
@@ -147,7 +161,7 @@ describe('HousesPage', () => {
     renderTidyAt('/houses');
     await typeNewHouse('Chalet');
     await userEvent.upload(screen.getByLabelText('Image (facultatif)'), photo);
-    await screen.findByRole('img', { name: 'Aperçu de l’image' });
+    await screen.findByRole('img', { name: 'Image entière' });
     await userEvent.click(screen.getByRole('button', { name: 'Créer' }));
 
     expect(

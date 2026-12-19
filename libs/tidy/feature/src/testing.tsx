@@ -12,8 +12,8 @@ import {
   RouterProvider,
   type AppRouter,
 } from '@javel/tidy-router';
-import type { TidyHouse, TidyRoom, TidyTask } from '@javel/tidy-utils';
-import { render } from '@testing-library/react';
+import { CENTERED_IMAGE, type TidyHouse, type TidyRoom, type TidyTask } from '@javel/tidy-utils';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import fr from './i18n/fr.json';
 import { HistoryPage } from './lib/history-page.tsx';
@@ -84,6 +84,17 @@ export function renderTidyAt(path: string): AppRouter {
   return router;
 }
 
+/** Moves the frame over a tall image down a little, as with the keyboard. */
+export function moveFrameDown(): void {
+  const image = screen.getByRole('img', { name: fr.house.imagePreview });
+  // jsdom loads no image.
+  Object.defineProperties(image, { naturalWidth: { value: 600 }, naturalHeight: { value: 800 } });
+  fireEvent.load(image);
+  fireEvent.keyDown(screen.getByRole('slider', { name: fr.house.imageFrame }), {
+    key: 'ArrowDown',
+  });
+}
+
 const DAY = 24 * 60 * 60 * 1000;
 
 export const daysAgo = (days: number): string => new Date(Date.now() - days * DAY).toISOString();
@@ -102,6 +113,7 @@ export const testHouse = (overrides: Partial<TidyHouse> = {}): TidyHouse => ({
   id: 'home',
   name: 'Appartement',
   imageId: null,
+  imagePosition: CENTERED_IMAGE,
   ...overrides,
 });
 

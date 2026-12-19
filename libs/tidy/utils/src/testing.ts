@@ -1,6 +1,7 @@
 import type { ImageType } from '@javel/shared-utils';
 
 import {
+  CENTERED_IMAGE,
   HISTORY_PAGE_SIZE,
   type AddTasksBody,
   type Catalog,
@@ -16,6 +17,8 @@ import {
   type TidyHouse,
   type TidyRoom,
   type TidyTask,
+  type ImagePosition,
+  type UpdateHouseBody,
   type UpdateTaskBody,
 } from './lib/contract.ts';
 import { nameRoom, rename } from './lib/names.ts';
@@ -53,6 +56,7 @@ export const TEST_CATALOG: Catalog = {
 };
 
 type HouseImage = { id: string; contentType: ImageType };
+type PlacedImage = HouseImage & { position: ImagePosition };
 type StoredHouse = TidyHouse & { ownerId: string; imageType: ImageType };
 type StoredRoom = TidyRoom & { ownerId: string };
 type StoredEntry = HistoryEntry & { ownerId: string; taskId: string | null };
@@ -129,22 +133,24 @@ export function createInMemoryTidy({
         ownerId,
         name,
         imageId: null,
+        imagePosition: CENTERED_IMAGE,
         imageType: 'image/jpeg',
       };
       houses.push(house);
       return presentHouse(house);
     },
 
-    async renameHouse(
+    async updateHouse(
       ownerId: string,
       houseId: string,
-      { name }: HouseBody,
+      { name, imagePosition }: UpdateHouseBody,
     ): Promise<TidyHouse | null> {
       const house = findHouse(ownerId, houseId);
       if (house === undefined) {
         return null;
       }
       house.name = name;
+      house.imagePosition = imagePosition ?? house.imagePosition;
       history = history.map((entry) =>
         entry.house?.id === houseId ? { ...entry, house: { id: houseId, name } } : entry,
       );
@@ -159,7 +165,7 @@ export function createInMemoryTidy({
     async setHouseImage(
       ownerId: string,
       houseId: string,
-      image: HouseImage | null,
+      image: PlacedImage | null,
     ): Promise<{ house: TidyHouse; previous: HouseImage | null } | null> {
       const house = findHouse(ownerId, houseId);
       if (house === undefined) {
@@ -167,6 +173,7 @@ export function createInMemoryTidy({
       }
       const previous = imageOf(house);
       house.imageId = image?.id ?? null;
+      house.imagePosition = image?.position ?? CENTERED_IMAGE;
       house.imageType = image?.contentType ?? house.imageType;
       return { house: presentHouse(house), previous };
     },

@@ -217,7 +217,8 @@ verified, reaches the list, even if their account did not exist yet. No message 
 - **Images of the houses** are files in `UPLOADS_DIR`, as those of the portfolio, but private: the
   API gives them to the owner of the house alone. The browser shrinks them before sending them,
   which also removes where a photo was taken. Replacing an image or deleting its house deletes the
-  file.
+  file. The whole image is kept, with the part its owner chose to show (`imageX`, `imageY`: an
+  `object-position`); it has the same shape everywhere (`COVER_ASPECT_RATIO`).
 - **Cleanliness** (`libs/tidy/utils/src/lib/cleanliness.ts`): a task is full when just done and
   empty once its frequency has gone by, in real months and years. Above 50 % it shines, above
   20 % it is good enough, below it is time to clean. A room is the average of its tasks, and so is a

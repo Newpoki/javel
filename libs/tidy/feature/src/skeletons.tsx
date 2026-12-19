@@ -1,7 +1,9 @@
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { Timeline, TimelineItem } from '@javel/shared-ui/components/timeline';
+import { cn } from '@javel/shared-utils';
 
 import { HistoryDaySkeleton } from './lib/history-page.tsx';
+import { COVER_CLASS } from './lib/house-cover.tsx';
 import { PlaceCardSkeleton } from './lib/place-card.tsx';
 import { TaskCardSkeleton } from './lib/task-card.tsx';
 
@@ -14,7 +16,10 @@ export function HousesPageSkeleton() {
       <Skeleton className="h-8 w-28" />
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {ITEMS.map((item) => (
-          <PlaceCardSkeleton key={item} />
+          <PlaceCardSkeleton
+            key={item}
+            cover={<Skeleton className={cn('rounded-none', COVER_CLASS)} />}
+          />
         ))}
       </div>
     </div>

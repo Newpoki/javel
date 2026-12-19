@@ -10,11 +10,13 @@ import {
   historyPageSchema,
   historyQuerySchema,
   houseBodySchema,
+  houseImageQuerySchema,
   renameRoomBodySchema,
   tidyErrorSchema,
   tidyHouseSchema,
   tidyRoomSchema,
   tidyTaskSchema,
+  updateHouseBodySchema,
   updateTaskBodySchema,
 } from '@javel/tidy-utils';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -93,12 +95,12 @@ export async function userRoutes(
     {
       schema: {
         params: houseParamsSchema,
-        body: houseBodySchema,
+        body: updateHouseBodySchema,
         response: { 200: tidyHouseSchema, 404: tidyErrorSchema },
       },
     },
     async (request, reply) =>
-      (await repository.renameHouse(userOf(request), request.params.houseId, request.body)) ??
+      (await repository.updateHouse(userOf(request), request.params.houseId, request.body)) ??
       fail(reply, 404, 'HOUSE_NOT_FOUND'),
   );
 
@@ -123,6 +125,7 @@ export async function userRoutes(
       bodyLimit: IMAGE_MAX_SIZE,
       schema: {
         params: houseParamsSchema,
+        querystring: houseImageQuerySchema,
         response: { 200: tidyHouseSchema, 400: tidyErrorSchema, 404: tidyErrorSchema },
       },
     },
@@ -133,7 +136,10 @@ export async function userRoutes(
       }
       const image = { id: randomUUID(), contentType: received.contentType };
       await images.save(fileNameOf(image), received.content);
-      const saved = await repository.setHouseImage(userOf(request), request.params.houseId, image);
+      const saved = await repository.setHouseImage(userOf(request), request.params.houseId, {
+        ...image,
+        position: request.query,
+      });
       if (saved === null) {
         await forget(image);
         return fail(reply, 404, 'HOUSE_NOT_FOUND');

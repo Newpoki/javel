@@ -13,6 +13,7 @@ import {
   type CreateRoomBody,
   type HistoryPage,
   type HouseBody,
+  type ImagePosition,
   type RenameRoomBody,
   type RoomType,
   type RoomTypeInput,
@@ -21,6 +22,7 @@ import {
   type TidyHouse,
   type TidyRoom,
   type TidyTask,
+  type UpdateHouseBody,
   type UpdateTaskBody,
 } from '@javel/tidy-utils';
 import { z } from 'zod';
@@ -44,7 +46,7 @@ export async function createHouse(body: HouseBody): Promise<TidyHouse> {
   return tidyHouseSchema.parse(response.data);
 }
 
-export async function renameHouse(houseId: string, body: HouseBody): Promise<TidyHouse> {
+export async function updateHouse(houseId: string, body: UpdateHouseBody): Promise<TidyHouse> {
   const response = await httpClient.patch<unknown>(path('houses', houseId), body);
   return tidyHouseSchema.parse(response.data);
 }
@@ -53,13 +55,22 @@ export async function deleteHouse(houseId: string): Promise<void> {
   await httpClient.delete(path('houses', houseId));
 }
 
+/** An image to send, and the part of it to show. */
+export type NewHouseImage = { content: Blob; position: ImagePosition };
+
 /** Gives a house an image, sent as is, or takes it away. */
-export async function setHouseImage(houseId: string, image: Blob | null): Promise<TidyHouse> {
+export async function setHouseImage(
+  houseId: string,
+  image: NewHouseImage | null,
+): Promise<TidyHouse> {
   const url = path('houses', houseId, 'image');
   const response =
     image === null
       ? await httpClient.delete<unknown>(url)
-      : await httpClient.put<unknown>(url, image, { headers: { 'Content-Type': image.type } });
+      : await httpClient.put<unknown>(url, image.content, {
+          headers: { 'Content-Type': image.content.type },
+          params: image.position,
+        });
   return tidyHouseSchema.parse(response.data);
 }
 

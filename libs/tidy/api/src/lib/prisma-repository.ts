@@ -1,6 +1,7 @@
 import type { PrismaClient } from '@javel/shared-db';
 import { isImageType } from '@javel/shared-utils';
 import {
+  CENTERED_IMAGE,
   nameRoom,
   rename,
   type FrequencyUnit,
@@ -8,6 +9,8 @@ import {
   type RoomType,
   type TaskPreset,
   type TaskPresetInput,
+  type ImagePosition,
+  type TidyHouse,
   type TidyRoom,
   type TidyTask,
 } from '@javel/tidy-utils';
@@ -49,7 +52,21 @@ function toTask(
 
 const oldestFirst: { createdAt?: 'asc'; id?: 'asc' }[] = [{ createdAt: 'asc' }, { id: 'asc' }];
 
-const houseSelect = { id: true, name: true, imageId: true } as const;
+const houseSelect = { id: true, name: true, imageId: true, imageX: true, imageY: true } as const;
+
+function toHouse(house: {
+  id: string;
+  name: string;
+  imageId: string | null;
+  imageX: number;
+  imageY: number;
+}): TidyHouse {
+  const { id, name, imageId, imageX, imageY } = house;
+  return { id, name, imageId, imagePosition: { x: imageX, y: imageY } };
+}
+
+const toPosition = ({ x, y }: ImagePosition) => ({ imageX: x, imageY: y });
+
 const imageSelect = { imageId: true, imageType: true } as const;
 
 function toImage(house: { imageId: string | null; imageType: string | null }): HouseImage | null {
@@ -151,29 +168,32 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
     },
 
     async listHouses(ownerId) {
-      return prisma.tidyHouse.findMany({
+      const houses = await prisma.tidyHouse.findMany({
         where: { ownerId },
         select: houseSelect,
         orderBy: oldestFirst,
       });
+      return houses.map(toHouse);
     },
 
     async createHouse(ownerId, { name }) {
-      return prisma.tidyHouse.create({ data: { ownerId, name }, select: houseSelect });
+      return toHouse(
+        await prisma.tidyHouse.create({ data: { ownerId, name }, select: houseSelect }),
+      );
     },
 
-    async renameHouse(ownerId, houseId, { name }) {
+    async updateHouse(ownerId, houseId, { name, imagePosition }) {
       return prisma.$transaction(async (tx) => {
         const [house] = await tx.tidyHouse.updateManyAndReturn({
           where: { id: houseId, ownerId },
-          data: { name },
+          data: { name, ...(imagePosition !== undefined && toPosition(imagePosition)) },
           select: houseSelect,
         });
         if (house === undefined) {
           return null;
         }
         await tx.tidyCompletion.updateMany({ where: { houseId }, data: { houseName: name } });
-        return house;
+        return toHouse(house);
       });
     },
 
@@ -195,11 +215,17 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
           return null;
         }
         return {
-          house: await tx.tidyHouse.update({
-            where: { id: houseId },
-            data: { imageId: image?.id ?? null, imageType: image?.contentType ?? null },
-            select: houseSelect,
-          }),
+          house: toHouse(
+            await tx.tidyHouse.update({
+              where: { id: houseId },
+              data: {
+                imageId: image?.id ?? null,
+                imageType: image?.contentType ?? null,
+                ...toPosition(image?.position ?? CENTERED_IMAGE),
+              },
+              select: houseSelect,
+            }),
+          ),
           previous: toImage(house),
         };
       });

@@ -1,12 +1,12 @@
 import { isHttpError } from '@javel/shared-data';
 import type {
   AddTasksBody,
-  HouseBody,
   RoomTypeInput,
   TaskPresetInput,
   TidyHouse,
   TidyRoom,
   TidyTask,
+  UpdateHouseBody,
   UpdateTaskBody,
 } from '@javel/tidy-utils';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -21,12 +21,13 @@ import {
   deleteRoomType,
   deleteTask,
   deleteTaskPreset,
-  renameHouse,
   renameRoom,
   saveRoomType,
   saveTaskPreset,
   setHouseImage,
+  updateHouse,
   updateTask,
+  type NewHouseImage,
 } from './tidy-api.ts';
 import { tidyKeys } from './tidy-queries.ts';
 
@@ -102,11 +103,12 @@ export function useCreateHouse() {
   });
 }
 
-export function useRenameHouse() {
+/** Changes the name of a house, and the part of its image to show. */
+export function useUpdateHouse() {
   const { replace, refresh } = useHousesCache();
   return useMutation({
-    mutationFn: ({ houseId, ...body }: HouseBody & { houseId: string }) =>
-      renameHouse(houseId, body),
+    mutationFn: ({ houseId, ...body }: UpdateHouseBody & { houseId: string }) =>
+      updateHouse(houseId, body),
     onSuccess: async (house) => {
       replace(house);
       await refresh();
@@ -118,7 +120,7 @@ export function useRenameHouse() {
 export function useSetHouseImage() {
   const { replace } = useHousesCache();
   return useMutation({
-    mutationFn: ({ houseId, image }: { houseId: string; image: Blob | null }) =>
+    mutationFn: ({ houseId, image }: { houseId: string; image: NewHouseImage | null }) =>
       setHouseImage(houseId, image),
     onSuccess: replace,
   });

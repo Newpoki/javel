@@ -14,22 +14,20 @@ export type PlaceCardProps = {
   /** Everything to do there. */
   tasks: readonly TidyTask[];
   now: Date;
-  /** Address of the image at the top of the card. */
-  imageUrl?: string | undefined;
+  /** Shown at the top of the card. */
+  cover?: ReactNode;
   /** The name, leading to the place, with {@link PLACE_LINK_CLASS}. */
   children: ReactNode;
 };
 
 /** A house or a room in a list: how many tasks it has, and how clean it is. */
-export function PlaceCard({ name, tasks, now, imageUrl, children }: PlaceCardProps) {
+export function PlaceCard({ name, tasks, now, cover, children }: PlaceCardProps) {
   const { t } = useTranslation('tidy');
   const cleanliness = roomCleanliness(tasks, now);
 
   return (
     <Card className="relative gap-0 py-0 transition-colors hover:bg-muted/50 has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50">
-      {imageUrl !== undefined && (
-        <img src={imageUrl} alt="" loading="lazy" className="h-32 w-full object-cover" />
-      )}
+      {cover}
       <div className="flex min-h-18 items-center gap-4 px-4 py-3">
         <div className="min-w-0 flex-1">
           <CardTitle>
@@ -50,14 +48,17 @@ export function PlaceCard({ name, tasks, now, imageUrl, children }: PlaceCardPro
 }
 
 /** Placeholder of {@link PlaceCard}. */
-export function PlaceCardSkeleton() {
+export function PlaceCardSkeleton({ cover }: Pick<PlaceCardProps, 'cover'>) {
   return (
-    <Card className="min-h-18 flex-row items-center px-4 py-3">
-      <div className="flex flex-1 flex-col gap-1.5">
-        <Skeleton className="h-5 w-28" />
-        <Skeleton className="h-4 w-16" />
+    <Card className="gap-0 py-0">
+      {cover}
+      <div className="flex min-h-18 items-center gap-4 px-4 py-3">
+        <div className="flex flex-1 flex-col gap-1.5">
+          <Skeleton className="h-5 w-28" />
+          <Skeleton className="h-4 w-16" />
+        </div>
+        <CleanlinessMeterSkeleton />
       </div>
-      <CleanlinessMeterSkeleton />
     </Card>
   );
 }

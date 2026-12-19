@@ -261,10 +261,10 @@ const getImage = (user: string | null, { id, imageId }: TidyHouse) =>
 describe('the image of a house', () => {
   const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
-  const sendImage = (user: string | null, houseId: string, payload = PNG) =>
+  const sendImage = (user: string | null, houseId: string, payload = PNG, query = '') =>
     app.inject({
       method: 'PUT',
-      url: `/api/tidy/houses/${houseId}/image`,
+      url: `/api/tidy/houses/${houseId}/image${query}`,
       headers: { 'content-type': 'image/png', ...(user === null ? {} : { 'x-user': user }) },
       payload,
     });
@@ -306,6 +306,21 @@ describe('the image of a house', () => {
     const removed = await call('ada', 'DELETE', `/houses/${house.id}/image`);
     expect(removed.json()).toEqual({ ...house, imageId: null });
     expect(images.files.size).toBe(0);
+  });
+
+  it('shows the part its owner chose, the middle by default', async () => {
+    const house = await createIllustratedHouse();
+    const move = (x: number) =>
+      call('ada', 'PATCH', `/houses/${house.id}`, { name: 'Maison', imagePosition: { x, y: 10 } });
+
+    expect(house.imagePosition).toEqual({ x: 50, y: 50 });
+    expect((await move(101)).statusCode).toBe(400);
+    expect((await move(30)).json()).toMatchObject({ imagePosition: { x: 30, y: 10 } });
+    const renamed = await call('ada', 'PATCH', `/houses/${house.id}`, { name: 'Chalet' });
+    expect(renamed.json()).toMatchObject({ imagePosition: { x: 30, y: 10 } });
+
+    const replaced = await sendImage('ada', house.id, PNG, '?x=0&y=80');
+    expect(replaced.json()).toMatchObject({ imagePosition: { x: 0, y: 80 } });
   });
 
   it('goes with its house', async () => {

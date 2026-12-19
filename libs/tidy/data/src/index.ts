@@ -9,11 +9,11 @@ export {
   useDeleteRoomType,
   useDeleteTask,
   useDeleteTaskPreset,
-  useRenameHouse,
   useRenameRoom,
   useSaveRoomType,
   useSaveTaskPreset,
   useSetHouseImage,
+  useUpdateHouse,
   useUpdateTask,
   type CompleteTaskVariables,
 } from './lib/tidy-mutations.ts';

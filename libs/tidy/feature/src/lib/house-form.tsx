@@ -2,12 +2,14 @@ import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
 import { Field, FieldLabel } from '@javel/shared-ui/components/field';
 import { ImagePicker } from '@javel/shared-ui/components/image-picker';
+import { ImagePositioner } from '@javel/shared-ui/components/image-positioner';
 import { toast } from '@javel/shared-ui/components/sonner';
 import { shrinkImage } from '@javel/shared-ui/lib/shrink-image';
-import { useCreateHouse, useRenameHouse, useSetHouseImage } from '@javel/tidy-data';
-import { houseImagePath, tidyNameSchema, type TidyHouse } from '@javel/tidy-utils';
+import { useCreateHouse, useSetHouseImage, useUpdateHouse } from '@javel/tidy-data';
+import { CENTERED_IMAGE, houseImagePath, tidyNameSchema, type TidyHouse } from '@javel/tidy-utils';
 import { useEffect, useId, useState } from 'react';
 
+import { COVER_ASPECT_RATIO } from './house-cover.tsx';
 import { NameField } from './name-field.tsx';
 import { SheetForm } from './sheet.tsx';
 
@@ -28,12 +30,13 @@ export type HouseFormProps = {
 export function HouseForm({ house, onDone }: HouseFormProps) {
   const { t } = useTranslation('tidy');
   const createHouse = useCreateHouse();
-  const renameHouse = useRenameHouse();
+  const updateHouse = useUpdateHouse();
   const setHouseImage = useSetHouseImage();
   const imageFieldId = useId();
   const [name, setName] = useState(house?.name ?? '');
   /** Undefined until it changes, null once removed. */
   const [image, setImage] = useState<ChosenImage | null>();
+  const [position, setPosition] = useState(house?.imagePosition ?? CENTERED_IMAGE);
   const [isPreparing, setIsPreparing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const canSave = tidyNameSchema.safeParse(name).success && !isPreparing && !isSaving;
@@ -53,11 +56,14 @@ export function HouseForm({ house, onDone }: HouseFormProps) {
       ? undefined
       : houseImagePath(house.id, savedImageId);
 
+  const previewUrl = image === undefined ? savedUrl : image?.url;
+
   const chooseImage = async (file: File) => {
     setIsPreparing(true);
     try {
       const content = await shrinkImage(file, IMAGE_SIDE);
       setImage({ content, url: URL.createObjectURL(content) });
+      setPosition(CENTERED_IMAGE);
     } finally {
       setIsPreparing(false);
     }
@@ -68,7 +74,10 @@ export function HouseForm({ house, onDone }: HouseFormProps) {
       return;
     }
     try {
-      await setHouseImage.mutateAsync({ houseId, image: image?.content ?? null });
+      await setHouseImage.mutateAsync({
+        houseId,
+        image: image === null ? null : { content: image.content, position },
+      });
     } catch {
       // The house itself is saved: sending the form again would create another one.
       toast.error(t('house.imageFailed'));
@@ -84,7 +93,12 @@ export function HouseForm({ house, onDone }: HouseFormProps) {
     try {
       const saved = await (house === undefined
         ? createHouse.mutateAsync(body)
-        : renameHouse.mutateAsync({ houseId: house.id, ...body }));
+        : updateHouse.mutateAsync({
+            houseId: house.id,
+            ...body,
+            // A new image brings its own position.
+            ...(image === undefined && { imagePosition: position }),
+          }));
       await saveImage(saved.id);
     } catch {
       toast.error(t(house === undefined ? 'addHouse.failed' : 'house.editFailed'));
@@ -113,7 +127,24 @@ export function HouseForm({ house, onDone }: HouseFormProps) {
         <ImagePicker
           id={imageFieldId}
           label={t('house.image')}
-          previewUrl={image === undefined ? savedUrl : image?.url}
+          previewUrl={previewUrl}
+          preview={
+            previewUrl !== undefined && (
+              <>
+                <ImagePositioner
+                  url={previewUrl}
+                  alt={t('house.imagePreview')}
+                  aspectRatio={COVER_ASPECT_RATIO}
+                  position={position}
+                  onChange={setPosition}
+                  label={t('house.imageFrame')}
+                />
+                <p className="text-center text-sm text-muted-foreground">
+                  {t('house.imageFrameHint')}
+                </p>
+              </>
+            )
+          }
           onChoose={chooseImage}
           onRemove={() => {
             setImage(null);

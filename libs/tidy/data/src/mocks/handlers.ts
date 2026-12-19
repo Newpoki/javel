@@ -4,9 +4,11 @@ import {
   createRoomBodySchema,
   historyQuerySchema,
   houseBodySchema,
+  houseImageQuerySchema,
   renameRoomBodySchema,
   roomTypeInputSchema,
   taskPresetInputSchema,
+  updateHouseBodySchema,
   updateTaskBodySchema,
   type TidyErrorCode,
 } from '@javel/tidy-utils';
@@ -49,7 +51,11 @@ export function createTidyMocks(options: InMemoryTidyOptions = {}) {
     ),
     http.patch(`${api}/houses/:id`, async ({ params, request }) =>
       answer(
-        await tidy.renameHouse(USER, param(params['id']), await read(request, houseBodySchema)),
+        await tidy.updateHouse(
+          USER,
+          param(params['id']),
+          await read(request, updateHouseBodySchema),
+        ),
         'HOUSE_NOT_FOUND',
       ),
     ),
@@ -59,9 +65,13 @@ export function createTidyMocks(options: InMemoryTidyOptions = {}) {
         'HOUSE_NOT_FOUND',
       ),
     ),
-    http.put(`${api}/houses/:id/image`, async ({ params }) => {
-      const image = { id: `image-${String(++imageCount)}`, contentType: 'image/jpeg' } as const;
-      const saved = await tidy.setHouseImage(USER, param(params['id']), image);
+    http.put(`${api}/houses/:id/image`, async ({ params, request }) => {
+      const { searchParams } = new URL(request.url);
+      const saved = await tidy.setHouseImage(USER, param(params['id']), {
+        id: `image-${String(++imageCount)}`,
+        contentType: 'image/jpeg',
+        position: houseImageQuerySchema.parse(Object.fromEntries(searchParams)),
+      });
       return answer(saved?.house ?? null, 'HOUSE_NOT_FOUND');
     }),
     http.delete(`${api}/houses/:id/image`, async ({ params }) => {

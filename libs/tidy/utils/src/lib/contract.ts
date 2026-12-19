@@ -63,12 +63,20 @@ export const tidyTaskSchema = z.object({
 });
 export type TidyTask = z.infer<typeof tidyTaskSchema>;
 
+const percentSchema = z.number().int().min(0).max(100);
+/** The part of an image to show when it is cropped, as in the `object-position` of CSS. */
+export const imagePositionSchema = z.object({ x: percentSchema, y: percentSchema });
+export type ImagePosition = z.infer<typeof imagePositionSchema>;
+
+export const CENTERED_IMAGE: ImagePosition = { x: 50, y: 50 };
+
 /** A house of the user, holding rooms. Its name is the same in every language. */
 export const tidyHouseSchema = z.object({
   id: z.string(),
   name: z.string(),
   /** Changes with the image; null without one. */
   imageId: z.string().nullable(),
+  imagePosition: imagePositionSchema,
 });
 export type TidyHouse = z.infer<typeof tidyHouseSchema>;
 
@@ -79,6 +87,16 @@ export function houseImagePath(houseId: string, imageId: string): string {
 
 export const houseBodySchema = z.object({ name: tidyNameSchema });
 export type HouseBody = z.infer<typeof houseBodySchema>;
+
+export const updateHouseBodySchema = houseBodySchema.extend({
+  /** Of its current image; left as it is without it. */
+  imagePosition: imagePositionSchema.optional(),
+});
+export type UpdateHouseBody = z.infer<typeof updateHouseBodySchema>;
+
+const percentQuerySchema = z.coerce.number().pipe(percentSchema).default(50);
+/** The position of an image sent: its request carries nothing else than the file. */
+export const houseImageQuerySchema = z.object({ x: percentQuerySchema, y: percentQuerySchema });
 
 export const tidyRoomSchema = z.object({
   id: z.string(),

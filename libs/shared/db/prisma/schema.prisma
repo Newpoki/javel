@@ -271,6 +271,9 @@ model TidyHouse {
   /// Names the file of its image in UPLOADS_DIR, with the extension of `imageType`.
   imageId     String?
   imageType   String?
+  /// The part of the image to show when it is cropped, in percent.
+  imageX      Int              @default(50)
+  imageY      Int              @default(50)
   rooms       TidyRoom[]
   completions TidyCompletion[]
   createdAt   DateTime         @default(now())

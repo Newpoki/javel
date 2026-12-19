@@ -4,7 +4,14 @@ import { userEvent } from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
-import { daysAgo, renderTidyAt, testHouse, testRoom, testTask } from '../testing.tsx';
+import {
+  daysAgo,
+  moveFrameDown,
+  renderTidyAt,
+  testHouse,
+  testRoom,
+  testTask,
+} from '../testing.tsx';
 
 const server = setupServer();
 
@@ -244,6 +251,24 @@ describe('HousePage', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Chalet' })).toBeInTheDocument();
     expect(await tidy.listHouses('mock-user')).toMatchObject([{ name: 'Chalet' }]);
+  });
+
+  it('changes the part of the image to show', async () => {
+    const { handlers, tidy } = createTidyMocks({ houses: [testHouse({ imageId: 'photo' })] });
+    server.use(...handlers);
+    renderTidyAt('/houses/home');
+    await userEvent.click(await screen.findByRole('button', { name: 'Options de la maison' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifier' }));
+    await screen.findByRole('img', { name: 'Image entière' });
+    moveFrameDown();
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() => {
+      expect(document.querySelector('header img')).toHaveStyle({ objectPosition: '50% 55%' });
+    });
+    expect(await tidy.listHouses('mock-user')).toMatchObject([
+      { imageId: 'photo', imagePosition: { x: 50, y: 55 } },
+    ]);
   });
 
   it('removes the image of the house', async () => {
