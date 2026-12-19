@@ -3,11 +3,11 @@ import { Link } from '@javel/groceries-router';
 import { useTranslation } from '@javel/shared-i18n';
 import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
 import { FloatingActionButton } from '@javel/shared-ui/components/floating-action-button';
+import { InstallDrawer } from '@javel/shared-ui/components/install-drawer';
 import { useOnVisible } from '@javel/shared-ui/hooks/use-on-visible';
 import { PlusIcon, ShoppingBasketIcon } from 'lucide-react';
 
 import { GroceryListCard, GroceryListCardSkeleton } from './grocery-list-card.tsx';
-import { InstallDrawer } from './install-drawer.tsx';
 
 /** Placeholders shown at the end of the lists while the next page loads. */
 const NEXT_PAGE_PLACEHOLDERS = ['first', 'second'] as const;
@@ -57,7 +57,7 @@ export function GroceryListsPage() {
       )}
       <div ref={endOfList} aria-hidden />
 
-      <InstallDrawer />
+      <InstallDrawer app="groceries" name={t('appName')} />
       <FloatingActionButton asChild>
         <Link to="/new" aria-label={t('lists.create')}>
           <PlusIcon aria-hidden />

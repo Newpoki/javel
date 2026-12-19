@@ -16,5 +16,20 @@
     "search": "Search…",
     "empty": "No results",
     "selected": "Selected"
+  },
+  "install": {
+    "title": "Install {{name}}",
+    "description": "Add {{name}} to your home screen for a better experience.",
+    "install": "Install",
+    "later": "Later",
+    "alreadyInstalled": "I already have the app",
+    "tapLabel": "Tap <strong>“{{label}}”</strong>.",
+    "tapIconLabel": "Tap <icon/> <strong>“{{label}}”</strong>.",
+    "places": {
+      "addressBar": "Tap <icon/> in the address bar.",
+      "toolbar": "Tap <icon/> (share) in the toolbar.",
+      "browserMenu": "Tap <icon/> to open the browser’s menu."
+    },
+    "signInAgain": "Then open {{name}} from your home screen and sign in once again."
   }
 }

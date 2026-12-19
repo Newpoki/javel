@@ -1,4 +1,5 @@
 {
+  "appName": "Groceries",
   "lists": {
     "title": "Listes de courses",
     "create": "Créer une liste",
@@ -154,20 +155,5 @@
     "confirm": "Quitter",
     "left": "Vous avez quitté la liste",
     "failed": "Vous n’avez pas pu quitter la liste. Réessayez."
-  },
-  "install": {
-    "title": "Installez Groceries",
-    "description": "Ajoutez Groceries à votre écran d’accueil pour une meilleure expérience.",
-    "install": "Installer",
-    "later": "Plus tard",
-    "alreadyInstalled": "J’ai déjà l’application",
-    "tapLabel": "Touchez <strong>« {{label}} »</strong>.",
-    "tapIconLabel": "Touchez <icon/> <strong>« {{label}} »</strong>.",
-    "places": {
-      "addressBar": "Touchez <icon/> dans la barre d’adresse.",
-      "toolbar": "Touchez <icon/> (partage) dans la barre d’outils.",
-      "browserMenu": "Touchez <icon/> pour ouvrir le menu du navigateur."
-    },
-    "signInAgain": "Ouvrez ensuite Groceries depuis votre écran d’accueil et reconnectez-vous une fois."
   }
 }

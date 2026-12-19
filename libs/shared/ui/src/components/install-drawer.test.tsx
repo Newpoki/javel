@@ -1,11 +1,10 @@
-import { createGroceryMocks } from '@javel/groceries-data/mocks';
+import { renderWithI18n } from '@javel/shared-i18n/testing';
 import { act, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { setupServer } from 'msw/node';
 
 import fr from '../i18n/fr.json';
-import { renderGroceriesAt } from '../testing.tsx';
-import { canOfferInstall, captureInstallPrompt, findInstallMethod } from './install-app.ts';
+import { canOfferInstall, captureInstallPrompt, findInstallMethod } from '../lib/install-app.ts';
+import { InstallDrawer } from './install-drawer.tsx';
 
 const iPhone = (browser: string) =>
   `Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${browser}`;
@@ -14,33 +13,23 @@ const SAFARI = iPhone('Version/27.1 Mobile/15E148 Safari/604.1');
 const ANDROID_CHROME =
   'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36';
 
-const server = setupServer();
+const TITLE = 'Installez Tidy';
 
 beforeAll(() => {
-  server.listen({ onUnhandledFrame: 'error' });
-  captureInstallPrompt();
-});
-beforeEach(() => {
-  server.use(...createGroceryMocks().handlers);
+  captureInstallPrompt('tidy');
 });
 afterEach(() => {
   vi.restoreAllMocks();
   Reflect.deleteProperty(navigator, 'standalone');
   localStorage.clear();
-  server.resetHandlers();
-});
-afterAll(() => {
-  server.close();
 });
 
-async function openLists(userAgent: string, language = 'fr-FR') {
+function openPage(userAgent: string, language = 'fr-FR') {
   vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
   vi.spyOn(navigator, 'language', 'get').mockReturnValue(language);
-  await renderGroceriesAt('/');
-  // The drawer hides the page from assistive technologies.
-  await screen.findByRole('heading', { level: 1, name: fr.lists.title, hidden: true });
+  renderWithI18n(<InstallDrawer app="tidy" name="Tidy" />, { resources: { common: fr } });
 }
-const drawer = () => screen.queryByRole('dialog', { name: fr.install.title });
+const drawer = () => screen.queryByRole('dialog', { name: TITLE });
 
 /** What Chromium does when the application can be installed. */
 function offerPrompt(outcome: 'accepted' | 'dismissed') {
@@ -53,9 +42,9 @@ function offerPrompt(outcome: 'accepted' | 'dismissed') {
 
 describe('InstallDrawer', () => {
   it('explains how to install from Safari, naming buttons as the phone does', async () => {
-    await openLists(SAFARI, 'en-US');
+    openPage(SAFARI, 'en-US');
 
-    const steps = within(await screen.findByRole('dialog', { name: fr.install.title }))
+    const steps = within(await screen.findByRole('dialog', { name: TITLE }))
       .getAllByRole('listitem')
       .map((step) => step.textContent);
     expect(steps).toEqual([
@@ -68,7 +57,7 @@ describe('InstallDrawer', () => {
   });
 
   it('waits for two weeks once put off', async () => {
-    await openLists(SAFARI);
+    openPage(SAFARI);
 
     await userEvent.click(await screen.findByRole('button', { name: fr.install.later }));
 
@@ -76,21 +65,23 @@ describe('InstallDrawer', () => {
       expect(drawer()).not.toBeInTheDocument();
     });
     const day = 24 * 60 * 60 * 1000;
-    expect(canOfferInstall(Date.now() + 13 * day)).toBe(false);
-    expect(canOfferInstall(Date.now() + 15 * day)).toBe(true);
+    expect(canOfferInstall('tidy', Date.now() + 13 * day)).toBe(false);
+    expect(canOfferInstall('tidy', Date.now() + 15 * day)).toBe(true);
+    // Each application keeps its own answer.
+    expect(canOfferInstall('groceries')).toBe(true);
   });
 
   it('is never shown again to those who have the application', async () => {
-    await openLists(SAFARI);
+    openPage(SAFARI);
 
     await userEvent.click(await screen.findByRole('button', { name: fr.install.alreadyInstalled }));
 
-    expect(canOfferInstall(Number.MAX_SAFE_INTEGER)).toBe(false);
+    expect(canOfferInstall('tidy', Number.MAX_SAFE_INTEGER)).toBe(false);
   });
 
-  it('is not shown in the installed application, nor on computers', async () => {
+  it('is not shown in the installed application, nor on computers', () => {
     Object.defineProperty(navigator, 'standalone', { configurable: true, value: true });
-    await openLists(SAFARI);
+    openPage(SAFARI);
     expect(drawer()).not.toBeInTheDocument();
 
     expect(findInstallMethod('Mozilla/5.0 (Macintosh) Version/27.0 Safari/605.1.15', true)).toBe(
@@ -99,7 +90,7 @@ describe('InstallDrawer', () => {
   });
 
   it('opens the dialog of Android browsers, once they offer it', async () => {
-    await openLists(ANDROID_CHROME);
+    openPage(ANDROID_CHROME);
     expect(drawer()).not.toBeInTheDocument();
 
     const prompt = offerPrompt('accepted');
@@ -109,7 +100,7 @@ describe('InstallDrawer', () => {
     await vi.waitFor(() => {
       expect(drawer()).not.toBeInTheDocument();
     });
-    expect(canOfferInstall(Number.MAX_SAFE_INTEGER)).toBe(false);
+    expect(canOfferInstall('tidy', Number.MAX_SAFE_INTEGER)).toBe(false);
   });
 
   it('finds the steps of each browser', () => {
