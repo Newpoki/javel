@@ -4,6 +4,7 @@ import {
   createInMemoryImageStorage,
   createInMemoryPortfolioRepository,
 } from '@javel/portfolio-api';
+import { createInMemoryTidy } from '@javel/tidy-utils/testing';
 import { memoryAdapter } from 'better-auth/adapters/memory';
 
 import type { AppDependencies } from './app.ts';
@@ -36,5 +37,6 @@ export function createTestDependencies(): AppDependencies {
     groceryRepository: createInMemoryGroceryRepository(),
     portfolioRepository: createInMemoryPortfolioRepository(),
     portfolioImages: createInMemoryImageStorage(),
+    tidyRepository: createInMemoryTidy(),
   };
 }

@@ -3,6 +3,7 @@ import helmet from '@fastify/helmet';
 import { authRoutes, createAuthenticate, type Auth } from '@javel/auth-api';
 import { groceryRoutes, type GroceryRepository } from '@javel/groceries-api';
 import { portfolioRoutes, type ImageStorage, type PortfolioRepository } from '@javel/portfolio-api';
+import { tidyRoutes, type TidyRepository } from '@javel/tidy-api';
 import Fastify, { type FastifyInstance } from 'fastify';
 import {
   serializerCompiler,
@@ -19,6 +20,7 @@ export type AppDependencies = {
   groceryRepository: GroceryRepository;
   portfolioRepository: PortfolioRepository;
   portfolioImages: ImageStorage;
+  tidyRepository: TidyRepository;
 };
 
 /** Builds the API server without starting it, so tests can inject requests. */
@@ -28,6 +30,7 @@ export async function buildApp({
   groceryRepository,
   portfolioRepository,
   portfolioImages,
+  tidyRepository,
 }: AppDependencies): Promise<FastifyInstance> {
   const app = Fastify({
     // In production every request comes through the reverse proxy: trust its
@@ -54,6 +57,7 @@ export async function buildApp({
     images: portfolioImages,
     authenticate,
   });
+  await app.register(tidyRoutes, { repository: tidyRepository, authenticate });
 
   app.get(
     '/api/health',
