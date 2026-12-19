@@ -288,16 +288,18 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
 
     async updateHouse(user, houseId, { name, imagePosition }) {
       return prisma.$transaction(async (tx) => {
-        const [house] = await tx.tidyHouse.updateManyAndReturn({
+        const { count } = await tx.tidyHouse.updateMany({
           where: { id: houseId, ...ownedBy(user) },
           data: { name, ...(imagePosition !== undefined && toPosition(imagePosition)) },
-          select: houseSelect,
         });
-        if (house === undefined) {
+        if (count === 0) {
           return null;
         }
         await tx.tidyCompletion.updateMany({ where: { houseId }, data: { houseName: name } });
-        return toHouse(user, house);
+        return toHouse(
+          user,
+          await tx.tidyHouse.findUniqueOrThrow({ where: { id: houseId }, select: houseSelect }),
+        );
       });
     },
 
