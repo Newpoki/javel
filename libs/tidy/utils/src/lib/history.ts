@@ -1,0 +1,67 @@
+import type { HistoryEntry, LocalizedName } from './contract.ts';
+
+/** What was done in a room; a task done several times shows once. */
+export type HistoryRoom = {
+  key: string;
+  name: LocalizedName;
+  tasks: { key: string; name: LocalizedName; count: number }[];
+};
+
+/** What a person did in a day. */
+export type HistoryPerson = {
+  key: string;
+  person: HistoryEntry['doneBy'];
+  rooms: HistoryRoom[];
+};
+
+export type HistoryDay = {
+  /** The day where the user is, e.g. `2026-12-19`. */
+  day: string;
+  people: HistoryPerson[];
+};
+
+const pad = (value: number) => String(value).padStart(2, '0');
+
+/** The day of a moment in the time zone of the device, e.g. `2026-12-19`. */
+export function localDay(moment: Date): string {
+  return `${moment.getFullYear()}-${pad(moment.getMonth() + 1)}-${pad(moment.getDate())}`;
+}
+
+/** The item of `items` with this key, added when there is none. */
+function findOrAdd<T extends { key: string }>(items: T[], key: string, create: () => T): T {
+  const existing = items.find((item) => item.key === key);
+  if (existing !== undefined) {
+    return existing;
+  }
+  const created = create();
+  items.push(created);
+  return created;
+}
+
+/** Groups a history, latest first, by day, then by person, then by room. */
+export function groupHistory(entries: readonly HistoryEntry[]): HistoryDay[] {
+  const days: HistoryDay[] = [];
+  for (const { taskName, roomId, roomName, doneAt, doneBy } of entries) {
+    const day = localDay(new Date(doneAt));
+    let group = days.at(-1);
+    if (group?.day !== day) {
+      group = { day, people: [] };
+      days.push(group);
+    }
+    const personKey = doneBy?.id ?? '';
+    const person = findOrAdd(group.people, personKey, () => ({
+      key: personKey,
+      person: doneBy,
+      rooms: [],
+    }));
+    const roomKey = roomId ?? `${roomName.fr}/${roomName.en}`;
+    const room = findOrAdd(person.rooms, roomKey, () => ({
+      key: roomKey,
+      name: roomName,
+      tasks: [],
+    }));
+    const taskKey = `${taskName.fr}/${taskName.en}`;
+    findOrAdd(room.tasks, taskKey, () => ({ key: taskKey, name: taskName, count: 0 })).count += 1;
+  }
+  return days;
+}
