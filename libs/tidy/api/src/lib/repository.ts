@@ -1,4 +1,5 @@
 import type { ImageType } from '@javel/shared-utils';
+import type { ShareRefusal, Sharing, SharingUser } from '@javel/shared-utils/sharing';
 import type {
   AddTasksBody,
   Catalog,
@@ -34,19 +35,22 @@ export type RoomRejection = 'HOUSE_NOT_FOUND' | 'ROOM_TYPE_NOT_FOUND';
 export type RoomTypeRejection = 'ROOM_TYPE_NOT_FOUND' | 'ROOM_TYPE_IS_CUSTOM' | 'ROOM_TYPE_IN_USE';
 
 /**
- * Storage of Tidy. The methods taking an `ownerId` only reach what belongs to this user, and
- * answer `null` or `false` for anything else, as if it did not exist.
+ * Storage of Tidy. The methods taking a user only reach the houses they own and, for those
+ * marked "guests too", the houses shared with them; they answer `null` or `false` for anything
+ * else, as if it did not exist.
  */
 export type TidyRepository = {
   getCatalog(): Promise<Catalog>;
 
-  listHouses(ownerId: string): Promise<TidyHouse[]>;
-  createHouse(ownerId: string, body: HouseBody): Promise<TidyHouse>;
-  updateHouse(ownerId: string, houseId: string, body: UpdateHouseBody): Promise<TidyHouse | null>;
-  getHouseImage(ownerId: string, houseId: string): Promise<HouseImage | null>;
+  /** Guests too. */
+  listHouses(user: SharingUser): Promise<TidyHouse[]>;
+  createHouse(user: SharingUser, body: HouseBody): Promise<TidyHouse>;
+  updateHouse(user: SharingUser, houseId: string, body: UpdateHouseBody): Promise<TidyHouse | null>;
+  /** Guests too. */
+  getHouseImage(user: SharingUser, houseId: string): Promise<HouseImage | null>;
   /** Replaces the image, or takes it away; gives the one before, whose file can go. */
   setHouseImage(
-    ownerId: string,
+    user: SharingUser,
     houseId: string,
     image: (HouseImage & { position: ImagePosition }) | null,
   ): Promise<{ house: TidyHouse; previous: HouseImage | null } | null>;
@@ -54,32 +58,48 @@ export type TidyRepository = {
    * Deletes the house with its rooms and their tasks; their history stays. Gives its image,
    * whose file can go.
    */
-  deleteHouse(ownerId: string, houseId: string): Promise<{ image: HouseImage | null } | null>;
+  deleteHouse(user: SharingUser, houseId: string): Promise<{ image: HouseImage | null } | null>;
 
-  /** The rooms of every house. */
-  listRooms(ownerId: string): Promise<TidyRoom[]>;
-  createRoom(ownerId: string, body: CreateRoomBody): Promise<TidyRoom | RoomRejection>;
-  renameRoom(ownerId: string, roomId: string, body: RenameRoomBody): Promise<TidyRoom | null>;
+  /** Guests too. Who can access a house, as the user may know it. */
+  getHouseSharing(user: SharingUser, houseId: string): Promise<Sharing | null>;
+  /** Shares a house with `emails`, besides those it already is shared with. */
+  shareHouse(
+    user: SharingUser,
+    houseId: string,
+    emails: readonly string[],
+  ): Promise<Sharing | ShareRefusal | null>;
+  /** Stops sharing a house with a person; null when the share does not exist. */
+  removeHouseShare(user: SharingUser, houseId: string, shareId: string): Promise<Sharing | null>;
+  /** Takes the user out of a house shared with them; false when it is not. */
+  leaveHouse(user: SharingUser, houseId: string): Promise<boolean>;
+
+  /** Guests too. The rooms of every house. */
+  listRooms(user: SharingUser): Promise<TidyRoom[]>;
+  createRoom(user: SharingUser, body: CreateRoomBody): Promise<TidyRoom | RoomRejection>;
+  renameRoom(user: SharingUser, roomId: string, body: RenameRoomBody): Promise<TidyRoom | null>;
   /** Deletes the room and its tasks; their history stays. */
-  deleteRoom(ownerId: string, roomId: string): Promise<boolean>;
+  deleteRoom(user: SharingUser, roomId: string): Promise<boolean>;
 
   /** Adds tasks to a room, leaving out the presets it already has and unknown ones. */
-  addTasks(ownerId: string, roomId: string, body: AddTasksBody): Promise<TidyRoom | null>;
+  addTasks(user: SharingUser, roomId: string, body: AddTasksBody): Promise<TidyRoom | null>;
   /** Refuses the rooms of other houses. */
   updateTask(
-    ownerId: string,
+    user: SharingUser,
     taskId: string,
     body: UpdateTaskBody,
   ): Promise<TidyTask | 'ROOM_NOT_FOUND' | null>;
-  deleteTask(ownerId: string, taskId: string): Promise<boolean>;
+  deleteTask(user: SharingUser, taskId: string): Promise<boolean>;
   /**
-   * Makes `doneAt` the last cleaning of a task. It adds to the history, unless it is before the
-   * latest one recorded, which it corrects.
+   * Guests too. Makes `doneAt` the last cleaning of a task, done by the user. It adds to the history, unless it is before the
+   * latest one recorded, which it corrects: that one becomes the user's.
    */
-  completeTask(ownerId: string, taskId: string, doneAt: Date): Promise<TidyTask | null>;
+  completeTask(user: SharingUser, taskId: string, doneAt: Date): Promise<TidyTask | null>;
 
-  /** What was done in the houses of a user, latest first. */
-  getHistory(ownerId: string, options: HistoryOptions): Promise<HistoryPage>;
+  /**
+   * Guests too. What anybody did in the houses of a user, latest first; owners keep what was
+   * done in those they deleted.
+   */
+  getHistory(user: SharingUser, options: HistoryOptions): Promise<HistoryPage>;
 
   createRoomType(input: RoomTypeInput): Promise<RoomType>;
   updateRoomType(id: string, input: RoomTypeInput): Promise<RoomType | null>;

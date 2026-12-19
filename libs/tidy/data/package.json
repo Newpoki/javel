@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@javel/shared-data": "workspace:*",
+    "@javel/shared-utils": "workspace:*",
     "@javel/tidy-utils": "workspace:*",
     "@tanstack/react-query": "^5.108.7",
     "msw": "^3.0.11",

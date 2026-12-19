@@ -1,5 +1,5 @@
 import { shrinkImage } from '@javel/shared-ui/lib/shrink-image';
-import { createTidyMocks } from '@javel/tidy-data/mocks';
+import { createTidyMocks, mockUser } from '@javel/tidy-data/mocks';
 import { screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -82,7 +82,7 @@ describe('HousesPage', () => {
     });
     expect(await screen.findByRole('link', { name: 'Chalet' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/houses');
-    expect(await tidy.listHouses('mock-user')).toMatchObject([{ name: 'Chalet' }]);
+    expect(await tidy.listHouses(mockUser)).toMatchObject([{ name: 'Chalet' }]);
   });
 
   it('tells when the house could not be created', async () => {
@@ -135,7 +135,7 @@ describe('HousesPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Créer' }));
 
     await waitFor(async () => {
-      expect(await tidy.listHouses('mock-user')).toMatchObject([
+      expect(await tidy.listHouses(mockUser)).toMatchObject([
         { name: 'Chalet', imageId: 'image-1', imagePosition: { x: 50, y: 55 } },
       ]);
     });
@@ -168,6 +168,6 @@ describe('HousesPage', () => {
       await screen.findByText(/^La maison est enregistrée, mais pas son image/u),
     ).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: 'Chalet' })).toBeInTheDocument();
-    expect(await tidy.listHouses('mock-user')).toHaveLength(1);
+    expect(await tidy.listHouses(mockUser)).toHaveLength(1);
   });
 });

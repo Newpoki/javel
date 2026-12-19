@@ -1,4 +1,13 @@
 import type { ImageType } from '@javel/shared-utils';
+import {
+  presentSharing,
+  roleOf,
+  SHARE_MAX_MEMBERS,
+  type Person,
+  type ShareRefusal,
+  type Sharing,
+  type SharingUser,
+} from '@javel/shared-utils/sharing';
 
 import {
   CENTERED_IMAGE,
@@ -57,18 +66,35 @@ export const TEST_CATALOG: Catalog = {
 
 type HouseImage = { id: string; contentType: ImageType };
 type PlacedImage = HouseImage & { position: ImagePosition };
-type StoredHouse = TidyHouse & { ownerId: string; imageType: ImageType };
+type StoredHouse = Omit<TidyHouse, 'role' | 'shared'> & {
+  ownerId: string;
+  imageType: ImageType;
+  shares: { id: string; email: string }[];
+};
 type StoredRoom = TidyRoom & { ownerId: string };
 type StoredEntry = HistoryEntry & { ownerId: string; taskId: string | null };
 
+/** Who the houses are shared with, or who shares them. */
+export const TEST_GUEST = {
+  id: 'grace',
+  name: 'Grace Hopper',
+  email: 'grace@example.com',
+  image: null,
+};
+
 export type InMemoryTidyOptions = {
   catalog?: Catalog;
-  /** Houses of `owner` to start with. */
+  /**
+   * Houses to start with, as `owner` sees them: shared with them by {@link TEST_GUEST} when they
+   * are a guest, with her when they share it.
+   */
   houses?: TidyHouse[];
-  /** Rooms of `owner` to start with. */
+  /** Their rooms. */
   rooms?: TidyRoom[];
   history?: HistoryEntry[];
-  owner?: string;
+  owner?: SharingUser;
+  /** The users known to the application, with their verified email. */
+  people?: readonly (Person & { email: string })[];
   now?: () => Date;
 };
 
@@ -78,33 +104,62 @@ export function createInMemoryTidy({
   houses: initialHouses = [],
   rooms: initialRooms = [],
   history: initialHistory = [],
-  owner = 'mock-user',
+  owner = { id: 'mock-user', email: 'ada@example.com' },
+  people = [TEST_GUEST],
   now = () => new Date(),
 }: InMemoryTidyOptions = {}) {
   const catalog = structuredClone(initialCatalog);
-  let houses: StoredHouse[] = structuredClone(initialHouses).map((house) =>
-    Object.assign(house, { ownerId: owner, imageType: 'image/jpeg' as const }),
+  let houses: StoredHouse[] = structuredClone(initialHouses).map(({ role, shared, ...house }) =>
+    Object.assign(house, {
+      ownerId: role === 'owner' ? owner.id : TEST_GUEST.id,
+      imageType: 'image/jpeg' as const,
+      shares: shared
+        ? [
+            {
+              id: `share-${house.id}`,
+              email: role === 'owner' ? TEST_GUEST.email : (owner.email ?? ''),
+            },
+          ]
+        : [],
+    }),
   );
+  const ownerOf = (houseId: string | null | undefined) =>
+    houses.find(({ id }) => id === houseId)?.ownerId ?? owner.id;
   let rooms: StoredRoom[] = structuredClone(initialRooms).map((room) =>
-    Object.assign(room, { ownerId: owner }),
+    Object.assign(room, { ownerId: ownerOf(room.houseId) }),
   );
   let history: StoredEntry[] = structuredClone(initialHistory).map((entry) =>
-    Object.assign(entry, { ownerId: owner, taskId: null }),
+    Object.assign(entry, { ownerId: ownerOf(entry.house?.id), taskId: null }),
   );
   let sequence = 0;
   const nextId = (prefix: string) => `${prefix}-${String(++sequence)}`;
 
   const present = ({ ownerId: _owner, ...room }: StoredRoom): TidyRoom => structuredClone(room);
-  const presentHouse = ({ ownerId: _owner, imageType: _type, ...house }: StoredHouse): TidyHouse =>
-    structuredClone(house);
+  const presentHouse = (
+    user: SharingUser,
+    { ownerId, imageType: _type, shares, ...house }: StoredHouse,
+  ): TidyHouse =>
+    structuredClone({ ...house, role: roleOf(user, ownerId), shared: shares.length > 0 });
   const imageOf = ({ imageId, imageType }: StoredHouse): HouseImage | null =>
     imageId === null ? null : { id: imageId, contentType: imageType };
-  const findHouse = (ownerId: string, houseId: string) =>
-    houses.find((house) => house.id === houseId && house.ownerId === ownerId);
-  const findRoom = (ownerId: string, roomId: string) =>
-    rooms.find((room) => room.id === roomId && room.ownerId === ownerId);
-  const findTask = (ownerId: string, taskId: string) => {
-    for (const room of rooms.filter((candidate) => candidate.ownerId === ownerId)) {
+  const personOf = (id: string): Person => {
+    const person = people.find((candidate) => candidate.id === id);
+    return { id, name: person?.name ?? id, image: person?.image ?? null };
+  };
+  const canAccess = ({ id, email }: SharingUser, { ownerId, shares }: StoredHouse) =>
+    ownerId === id || shares.some((share) => share.email === email);
+  const accessibleHouses = (user: SharingUser) => houses.filter((house) => canAccess(user, house));
+  const accessibleRooms = (user: SharingUser) => {
+    const ids = new Set(accessibleHouses(user).map(({ id }) => id));
+    return rooms.filter((room) => room.ownerId === user.id || ids.has(room.houseId));
+  };
+  /** Of the user's own. */
+  const findHouse = (user: SharingUser, houseId: string) =>
+    houses.find((house) => house.id === houseId && house.ownerId === user.id);
+  const findRoom = (user: SharingUser, roomId: string) =>
+    rooms.find((room) => room.id === roomId && room.ownerId === user.id);
+  const findTask = (candidates: readonly StoredRoom[], taskId: string) => {
+    for (const room of candidates) {
       const task = room.tasks.find(({ id }) => id === taskId);
       if (task !== undefined) {
         return { room, task };
@@ -112,6 +167,15 @@ export function createInMemoryTidy({
     }
     return undefined;
   };
+  const findOwnTask = (user: SharingUser, taskId: string) =>
+    findTask(
+      rooms.filter((room) => room.ownerId === user.id),
+      taskId,
+    );
+  const sharingOf = (user: SharingUser, { ownerId, shares }: StoredHouse): Sharing => ({
+    owner: personOf(ownerId),
+    ...presentSharing({ user, ownerId, shares, people }),
+  });
 
   return {
     /** Every cleaning recorded, for tests to check. */
@@ -123,29 +187,30 @@ export function createInMemoryTidy({
       return structuredClone(catalog);
     },
 
-    async listHouses(ownerId: string): Promise<TidyHouse[]> {
-      return houses.filter((house) => house.ownerId === ownerId).map(presentHouse);
+    async listHouses(user: SharingUser): Promise<TidyHouse[]> {
+      return accessibleHouses(user).map((house) => presentHouse(user, house));
     },
 
-    async createHouse(ownerId: string, { name }: HouseBody): Promise<TidyHouse> {
+    async createHouse(user: SharingUser, { name }: HouseBody): Promise<TidyHouse> {
       const house: StoredHouse = {
         id: nextId('house'),
-        ownerId,
+        ownerId: user.id,
         name,
         imageId: null,
         imagePosition: CENTERED_IMAGE,
         imageType: 'image/jpeg',
+        shares: [],
       };
       houses.push(house);
-      return presentHouse(house);
+      return presentHouse(user, house);
     },
 
     async updateHouse(
-      ownerId: string,
+      user: SharingUser,
       houseId: string,
       { name, imagePosition }: UpdateHouseBody,
     ): Promise<TidyHouse | null> {
-      const house = findHouse(ownerId, houseId);
+      const house = findHouse(user, houseId);
       if (house === undefined) {
         return null;
       }
@@ -154,20 +219,20 @@ export function createInMemoryTidy({
       history = history.map((entry) =>
         entry.house?.id === houseId ? { ...entry, house: { id: houseId, name } } : entry,
       );
-      return presentHouse(house);
+      return presentHouse(user, house);
     },
 
-    async getHouseImage(ownerId: string, houseId: string): Promise<HouseImage | null> {
-      const house = findHouse(ownerId, houseId);
+    async getHouseImage(user: SharingUser, houseId: string): Promise<HouseImage | null> {
+      const house = accessibleHouses(user).find(({ id }) => id === houseId);
       return house === undefined ? null : imageOf(house);
     },
 
     async setHouseImage(
-      ownerId: string,
+      user: SharingUser,
       houseId: string,
       image: PlacedImage | null,
     ): Promise<{ house: TidyHouse; previous: HouseImage | null } | null> {
-      const house = findHouse(ownerId, houseId);
+      const house = findHouse(user, houseId);
       if (house === undefined) {
         return null;
       }
@@ -175,14 +240,14 @@ export function createInMemoryTidy({
       house.imageId = image?.id ?? null;
       house.imagePosition = image?.position ?? CENTERED_IMAGE;
       house.imageType = image?.contentType ?? house.imageType;
-      return { house: presentHouse(house), previous };
+      return { house: presentHouse(user, house), previous };
     },
 
     async deleteHouse(
-      ownerId: string,
+      user: SharingUser,
       houseId: string,
     ): Promise<{ image: HouseImage | null } | null> {
-      const house = findHouse(ownerId, houseId);
+      const house = findHouse(user, houseId);
       if (house === undefined) {
         return null;
       }
@@ -196,15 +261,64 @@ export function createInMemoryTidy({
       return { image: imageOf(house) };
     },
 
-    async listRooms(ownerId: string): Promise<TidyRoom[]> {
-      return rooms.filter((room) => room.ownerId === ownerId).map(present);
+    async getHouseSharing(user: SharingUser, houseId: string): Promise<Sharing | null> {
+      const house = accessibleHouses(user).find(({ id }) => id === houseId);
+      return house === undefined ? null : sharingOf(user, house);
+    },
+
+    async shareHouse(
+      user: SharingUser,
+      houseId: string,
+      emails: readonly string[],
+    ): Promise<Sharing | ShareRefusal | null> {
+      const house = findHouse(user, houseId);
+      if (house === undefined) {
+        return null;
+      }
+      if (user.email !== null && emails.includes(user.email)) {
+        return 'OWN_EMAIL';
+      }
+      const added = [...new Set(emails)].filter(
+        (email) => !house.shares.some((share) => share.email === email),
+      );
+      if (house.shares.length + added.length > SHARE_MAX_MEMBERS) {
+        return 'TOO_MANY_MEMBERS';
+      }
+      house.shares.push(...added.map((email) => ({ id: nextId('share'), email })));
+      return sharingOf(user, house);
+    },
+
+    async removeHouseShare(
+      user: SharingUser,
+      houseId: string,
+      shareId: string,
+    ): Promise<Sharing | null> {
+      const house = findHouse(user, houseId);
+      if (house === undefined || !house.shares.some(({ id }) => id === shareId)) {
+        return null;
+      }
+      house.shares = house.shares.filter(({ id }) => id !== shareId);
+      return sharingOf(user, house);
+    },
+
+    async leaveHouse({ email }: SharingUser, houseId: string): Promise<boolean> {
+      const house = houses.find(({ id }) => id === houseId);
+      if (house === undefined || !house.shares.some((share) => share.email === email)) {
+        return false;
+      }
+      house.shares = house.shares.filter((share) => share.email !== email);
+      return true;
+    },
+
+    async listRooms(user: SharingUser): Promise<TidyRoom[]> {
+      return accessibleRooms(user).map(present);
     },
 
     async createRoom(
-      ownerId: string,
+      user: SharingUser,
       body: CreateRoomBody,
     ): Promise<TidyRoom | 'HOUSE_NOT_FOUND' | 'ROOM_TYPE_NOT_FOUND'> {
-      if (findHouse(ownerId, body.houseId) === undefined) {
+      if (findHouse(user, body.houseId) === undefined) {
         return 'HOUSE_NOT_FOUND';
       }
       const type = catalog.roomTypes.find(({ id }) => id === body.roomTypeId);
@@ -213,7 +327,7 @@ export function createInMemoryTidy({
       }
       const room: StoredRoom = {
         id: nextId('room'),
-        ownerId,
+        ownerId: user.id,
         houseId: body.houseId,
         roomTypeId: type.id,
         name: nameRoom(type, body),
@@ -224,11 +338,11 @@ export function createInMemoryTidy({
     },
 
     async renameRoom(
-      ownerId: string,
+      user: SharingUser,
       roomId: string,
       body: RenameRoomBody,
     ): Promise<TidyRoom | null> {
-      const room = findRoom(ownerId, roomId);
+      const room = findRoom(user, roomId);
       if (room === undefined) {
         return null;
       }
@@ -240,8 +354,8 @@ export function createInMemoryTidy({
       return present(room);
     },
 
-    async deleteRoom(ownerId: string, roomId: string): Promise<boolean> {
-      if (findRoom(ownerId, roomId) === undefined) {
+    async deleteRoom(user: SharingUser, roomId: string): Promise<boolean> {
+      if (findRoom(user, roomId) === undefined) {
         return false;
       }
       rooms = rooms.filter(({ id }) => id !== roomId);
@@ -252,11 +366,11 @@ export function createInMemoryTidy({
     },
 
     async addTasks(
-      ownerId: string,
+      user: SharingUser,
       roomId: string,
       { tasks }: AddTasksBody,
     ): Promise<TidyRoom | null> {
-      const room = findRoom(ownerId, roomId);
+      const room = findRoom(user, roomId);
       if (room === undefined) {
         return null;
       }
@@ -287,12 +401,12 @@ export function createInMemoryTidy({
     },
 
     async updateTask(
-      ownerId: string,
+      user: SharingUser,
       taskId: string,
       { roomId, frequency, ...typed }: UpdateTaskBody,
     ): Promise<TidyTask | 'ROOM_NOT_FOUND' | null> {
-      const found = findTask(ownerId, taskId);
-      const destination = findRoom(ownerId, roomId);
+      const found = findOwnTask(user, taskId);
+      const destination = findRoom(user, roomId);
       if (found === undefined) {
         return null;
       }
@@ -311,8 +425,8 @@ export function createInMemoryTidy({
       return structuredClone(task);
     },
 
-    async deleteTask(ownerId: string, taskId: string): Promise<boolean> {
-      const found = findTask(ownerId, taskId);
+    async deleteTask(user: SharingUser, taskId: string): Promise<boolean> {
+      const found = findOwnTask(user, taskId);
       if (found === undefined) {
         return false;
       }
@@ -323,30 +437,31 @@ export function createInMemoryTidy({
       return true;
     },
 
-    async completeTask(ownerId: string, taskId: string, doneAt: Date): Promise<TidyTask | null> {
-      const found = findTask(ownerId, taskId);
+    async completeTask(user: SharingUser, taskId: string, doneAt: Date): Promise<TidyTask | null> {
+      const found = findTask(accessibleRooms(user), taskId);
       if (found === undefined) {
         return null;
       }
       const { room, task } = found;
-      const house = findHouse(ownerId, room.houseId);
+      const house = houses.find(({ id }) => id === room.houseId);
       const moment = doneAt.toISOString();
       const [latest] = history
         .filter((entry) => entry.taskId === taskId)
         .toSorted((a, b) => b.doneAt.localeCompare(a.doneAt));
       if (latest !== undefined && latest.doneAt > moment) {
         latest.doneAt = moment;
+        latest.doneBy = personOf(user.id);
       } else {
         history.push({
           id: nextId('completion'),
-          ownerId,
+          ownerId: room.ownerId,
           taskId,
           taskName: task.name,
           roomId: room.id,
           roomName: room.name,
           house: house === undefined ? null : { id: house.id, name: house.name },
           doneAt: moment,
-          doneBy: { id: ownerId, name: ownerId, image: null },
+          doneBy: personOf(user.id),
         });
       }
       task.lastDoneAt = moment;
@@ -354,11 +469,12 @@ export function createInMemoryTidy({
     },
 
     async getHistory(
-      ownerId: string,
+      user: SharingUser,
       { cursor, limit = HISTORY_PAGE_SIZE }: { cursor?: string | undefined; limit?: number } = {},
     ): Promise<HistoryPage> {
+      const ids = new Set<unknown>(accessibleHouses(user).map(({ id }) => id));
       const entries = history
-        .filter((entry) => entry.ownerId === ownerId)
+        .filter((entry) => entry.ownerId === user.id || ids.has(entry.house?.id))
         .toSorted((a, b) => b.doneAt.localeCompare(a.doneAt) || b.id.localeCompare(a.id));
       const start = cursor === undefined ? 0 : entries.findIndex(({ id }) => id === cursor) + 1;
       const items = entries.slice(start, start + limit);

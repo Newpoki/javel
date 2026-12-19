@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { acceptImages, readImage, type ImageStorage } from '@javel/shared-api';
 import { IMAGE_MAX_SIZE, IMAGE_TYPES } from '@javel/shared-utils';
+import { shareBodySchema, sharingSchema, type SharingUser } from '@javel/shared-utils/sharing';
 import {
   addTasksBodySchema,
   catalogSchema,
@@ -33,13 +34,14 @@ export type UserRoutesOptions = AdminRoutesOptions & { images: ImageStorage };
 const CLOCK_TOLERANCE = 5 * 60 * 1000;
 
 const houseParamsSchema = z.object({ houseId: z.string().min(1) });
+const shareParamsSchema = houseParamsSchema.extend({ shareId: z.string().min(1) });
 const imageParamsSchema = houseParamsSchema.extend({ imageId: z.string().min(1) });
 const roomParamsSchema = z.object({ roomId: z.string().min(1) });
 const taskParamsSchema = z.object({ taskId: z.string().min(1) });
 
 const fileNameOf = ({ id, contentType }: HouseImage) => `${id}.${IMAGE_TYPES[contentType]}`;
 
-/** Routes of the houses of the signed-in user, registered under `/api/tidy`. */
+/** Routes of the houses of the signed-in user, and of those shared with them, registered under `/api/tidy`. */
 export async function userRoutes(
   fastify: FastifyInstance,
   { repository, images, authenticate }: UserRoutesOptions,
@@ -47,16 +49,16 @@ export async function userRoutes(
   const app = fastify.withTypeProvider<ZodTypeProvider>();
 
   // Every route needs a signed-in user; handlers read it from here.
-  const users = new WeakMap<FastifyRequest, string>();
+  const users = new WeakMap<FastifyRequest, SharingUser>();
   app.addHook('onRequest', async (request, reply) => {
     const user = await authenticate(request);
     if (user === null) {
       return fail(reply, 401, 'AUTH_REQUIRED');
     }
-    users.set(request, user.id);
+    users.set(request, { id: user.id, email: user.email });
     return undefined;
   });
-  const userOf = (request: FastifyRequest): string => {
+  const userOf = (request: FastifyRequest): SharingUser => {
     const user = users.get(request);
     if (user === undefined) {
       throw new Error('The request went through without authentication.');
@@ -177,12 +179,74 @@ export async function userRoutes(
       if (image === null || content === null) {
         return fail(reply, 404, 'IMAGE_NOT_FOUND');
       }
-      // Never changes: a new image gets a new address. Only the browser of its owner keeps it.
+      // Never changes: a new image gets a new address. Only the browsers of those who see it keep it.
       return reply
         .header('Cache-Control', 'private, max-age=31536000, immutable')
         .type(image.contentType)
         .send(content);
     },
+  );
+
+  app.get(
+    '/houses/:houseId/sharing',
+    {
+      schema: {
+        params: houseParamsSchema,
+        response: { 200: sharingSchema, 404: tidyErrorSchema },
+      },
+    },
+    async (request, reply) =>
+      (await repository.getHouseSharing(userOf(request), request.params.houseId)) ??
+      fail(reply, 404, 'HOUSE_NOT_FOUND'),
+  );
+
+  app.post(
+    '/houses/:houseId/shares',
+    {
+      schema: {
+        params: houseParamsSchema,
+        body: shareBodySchema,
+        response: { 200: sharingSchema, 404: tidyErrorSchema, 409: tidyErrorSchema },
+      },
+    },
+    async (request, reply) => {
+      const sharing = await repository.shareHouse(
+        userOf(request),
+        request.params.houseId,
+        request.body.emails,
+      );
+      if (typeof sharing === 'string') {
+        return fail(reply, 409, sharing);
+      }
+      return sharing ?? fail(reply, 404, 'HOUSE_NOT_FOUND');
+    },
+  );
+
+  app.delete(
+    '/houses/:houseId/shares/:shareId',
+    {
+      schema: {
+        params: shareParamsSchema,
+        response: { 200: sharingSchema, 404: tidyErrorSchema },
+      },
+    },
+    async (request, reply) => {
+      const { houseId, shareId } = request.params;
+      return (
+        (await repository.removeHouseShare(userOf(request), houseId, shareId)) ??
+        fail(reply, 404, 'SHARE_NOT_FOUND')
+      );
+    },
+  );
+
+  // The user leaves a house shared with them.
+  app.delete(
+    '/houses/:houseId/membership',
+    { schema: { params: houseParamsSchema, response: { 204: z.null(), 404: tidyErrorSchema } } },
+    async (request, reply) =>
+      (await repository.leaveHouse(userOf(request), request.params.houseId))
+        ? reply.status(204).send(null)
+        : fail(reply, 404, 'HOUSE_NOT_FOUND'),
   );
 
   app.get('/rooms', { schema: { response: { 200: z.array(tidyRoomSchema) } } }, (request) =>

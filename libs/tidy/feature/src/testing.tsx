@@ -114,6 +114,8 @@ export const testHouse = (overrides: Partial<TidyHouse> = {}): TidyHouse => ({
   name: 'Appartement',
   imageId: null,
   imagePosition: CENTERED_IMAGE,
+  role: 'owner',
+  shared: false,
   ...overrides,
 });
 

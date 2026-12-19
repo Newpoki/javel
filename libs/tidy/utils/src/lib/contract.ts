@@ -1,3 +1,4 @@
+import { personSchema, shareAccessSchema } from '@javel/shared-utils/sharing';
 import { z } from 'zod';
 
 /** Contract of the Tidy API, shared by the server and the web application. */
@@ -70,8 +71,11 @@ export type ImagePosition = z.infer<typeof imagePositionSchema>;
 
 export const CENTERED_IMAGE: ImagePosition = { x: 50, y: 50 };
 
-/** A house of the user, holding rooms. Its name is the same in every language. */
-export const tidyHouseSchema = z.object({
+/**
+ * A house holding rooms, of the user or shared with them: guests see everything in it, and mark
+ * its tasks as done. Its name is the same in every language.
+ */
+export const tidyHouseSchema = shareAccessSchema.extend({
   id: z.string(),
   name: z.string(),
   /** Changes with the image; null without one. */
@@ -165,7 +169,7 @@ export const historyEntrySchema = z.object({
   house: z.object({ id: z.string().nullable(), name: z.string() }).nullable(),
   doneAt: z.iso.datetime(),
   /** Who did it; null once their account is deleted. */
-  doneBy: z.object({ id: z.string(), name: z.string(), image: z.string().nullable() }).nullable(),
+  doneBy: personSchema.nullable(),
 });
 export type HistoryEntry = z.infer<typeof historyEntrySchema>;
 
@@ -202,6 +206,9 @@ export const tidyErrorSchema = z.object({
     'FORBIDDEN',
     'INVALID_INPUT',
     'HOUSE_NOT_FOUND',
+    'OWN_EMAIL',
+    'TOO_MANY_MEMBERS',
+    'SHARE_NOT_FOUND',
     'IMAGE_NOT_FOUND',
     'INVALID_IMAGE',
     'ROOM_NOT_FOUND',

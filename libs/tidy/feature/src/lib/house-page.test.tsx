@@ -1,4 +1,4 @@
-import { createTidyMocks } from '@javel/tidy-data/mocks';
+import { createTidyMocks, mockUser } from '@javel/tidy-data/mocks';
 import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
@@ -111,7 +111,7 @@ describe('HousePage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Suivant' }));
 
     const drawer = await screen.findByRole('dialog', { name: 'Tâches de « Cuisine »' });
-    expect(await tidy.listRooms('mock-user')).toHaveLength(1);
+    expect(await tidy.listRooms(mockUser)).toHaveLength(1);
     expect(within(drawer).queryByRole('switch', { name: 'Laver la voiture' })).toBeNull();
 
     // Anywhere on the card, its label included.
@@ -130,7 +130,7 @@ describe('HousePage', () => {
       expect(screen.queryByRole('dialog')).toBeNull();
     });
     expect(await screen.findByText('1 tâche')).toBeInTheDocument();
-    const [room] = await tidy.listRooms('mock-user');
+    const [room] = await tidy.listRooms(mockUser);
     expect(room?.tasks).toMatchObject([
       { presetId: 'clean-oven', frequency: { every: 3, unit: 'WEEK' } },
     ]);
@@ -189,7 +189,7 @@ describe('HousePage', () => {
     await userEvent.click(finish);
 
     expect(await screen.findByText('2 tâches')).toBeInTheDocument();
-    const [room] = await tidy.listRooms('mock-user');
+    const [room] = await tidy.listRooms(mockUser);
     expect(room?.tasks).toMatchObject([
       { presetId: null, name: { fr: 'Détartrer la cafetière', en: 'Détartrer la cafetière' } },
       { presetId: null, frequency: { every: 1, unit: 'WEEK' } },
@@ -250,7 +250,7 @@ describe('HousePage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Chalet' })).toBeInTheDocument();
-    expect(await tidy.listHouses('mock-user')).toMatchObject([{ name: 'Chalet' }]);
+    expect(await tidy.listHouses(mockUser)).toMatchObject([{ name: 'Chalet' }]);
   });
 
   it('changes the part of the image to show', async () => {
@@ -266,7 +266,7 @@ describe('HousePage', () => {
     await waitFor(() => {
       expect(document.querySelector('header img')).toHaveStyle({ objectPosition: '50% 55%' });
     });
-    expect(await tidy.listHouses('mock-user')).toMatchObject([
+    expect(await tidy.listHouses(mockUser)).toMatchObject([
       { imageId: 'photo', imagePosition: { x: 50, y: 55 } },
     ]);
   });
@@ -283,15 +283,13 @@ describe('HousePage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Modifier' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Retirer l’image' }));
     // Nothing changes until saved.
-    expect(await tidy.listHouses('mock-user')).toMatchObject([{ imageId: 'photo' }]);
+    expect(await tidy.listHouses(mockUser)).toMatchObject([{ imageId: 'photo' }]);
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() => {
       expect(document.querySelector('header img')).toBeNull();
     });
-    expect(await tidy.listHouses('mock-user')).toMatchObject([
-      { name: 'Appartement', imageId: null },
-    ]);
+    expect(await tidy.listHouses(mockUser)).toMatchObject([{ name: 'Appartement', imageId: null }]);
   });
 
   it('deletes the house with its rooms once confirmed', async () => {
@@ -301,13 +299,13 @@ describe('HousePage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Options de la maison' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Supprimer la maison' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'Supprimer « Appartement » ?' });
-    expect(await tidy.listHouses('mock-user')).toHaveLength(1);
+    expect(await tidy.listHouses(mockUser)).toHaveLength(1);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer' }));
 
     expect(
       await screen.findByRole('heading', { name: 'Aucune maison pour l’instant' }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/houses');
-    expect(await tidy.listRooms('mock-user')).toEqual([]);
+    expect(await tidy.listRooms(mockUser)).toEqual([]);
   });
 });

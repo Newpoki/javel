@@ -1129,6 +1129,9 @@ importers:
       '@javel/shared-data':
         specifier: workspace:*
         version: link:../../shared/data
+      '@javel/shared-utils':
+        specifier: workspace:*
+        version: link:../../shared/utils
       '@javel/tidy-utils':
         specifier: workspace:*
         version: link:../utils

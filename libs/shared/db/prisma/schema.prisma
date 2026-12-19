@@ -262,7 +262,7 @@ model TidyTaskPreset {
   @@map("tidy_task_preset")
 }
 
-/// A house of the user who created it, holding rooms.
+/// A house holding rooms, accessible to its owner and to those it is shared with.
 model TidyHouse {
   id          String           @id @default(uuid(7))
   ownerId     String
@@ -276,11 +276,26 @@ model TidyHouse {
   imageY      Int              @default(50)
   rooms       TidyRoom[]
   completions TidyCompletion[]
+  shares      TidyHouseShare[]
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
 
   @@index([ownerId, createdAt])
   @@map("tidy_house")
+}
+
+/// Gives whoever signs in with `email` access to a house; the account may not exist yet.
+model TidyHouseShare {
+  id        String    @id @default(uuid(7))
+  houseId   String
+  house     TidyHouse @relation(fields: [houseId], references: [id], onDelete: Cascade)
+  /// In lower case, as Better Auth stores those of the users.
+  email     String
+  createdAt DateTime  @default(now())
+
+  @@unique([houseId, email])
+  @@index([email])
+  @@map("tidy_house_share")
 }
 
 /// A room of a user. Its names are copied from its type, then changed by the user only.
@@ -331,7 +346,7 @@ model TidyTask {
 /// A cleaning done: the history of a home, which outlives its tasks and rooms.
 model TidyCompletion {
   id         String     @id @default(uuid(7))
-  /// Whose home it is.
+  /// Whose home it is: the owner of the house.
   ownerId    String
   owner      User       @relation("TidyCompletionOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   /// Who did it; null once their account is deleted.
@@ -358,6 +373,6 @@ model TidyCompletion {
   @@index([doneById])
   @@index([taskId, doneAt])
   @@index([roomId])
-  @@index([houseId])
+  @@index([houseId, doneAt(sort: Desc), id(sort: Desc)])
   @@map("tidy_completion")
 }

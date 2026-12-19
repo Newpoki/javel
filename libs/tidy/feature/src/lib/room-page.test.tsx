@@ -1,6 +1,6 @@
 import { throwConfetti } from '@javel/shared-ui/lib/confetti';
 import { CELEBRATION_VIBRATION } from '@javel/shared-ui/lib/haptics';
-import { createTidyMocks } from '@javel/tidy-data/mocks';
+import { createTidyMocks, mockUser } from '@javel/tidy-data/mocks';
 import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -236,7 +236,7 @@ describe('RoomPage', () => {
     expect(
       await screen.findByRole('heading', { name: 'Aucune tâche dans cette pièce' }),
     ).toBeInTheDocument();
-    const rooms = await tidy.listRooms('mock-user');
+    const rooms = await tidy.listRooms(mockUser);
     expect(rooms[1]?.tasks).toMatchObject([
       { id: 'oven', name: { fr: 'Four à pain' }, frequency: { every: 4, unit: 'DAY' } },
     ]);
@@ -254,7 +254,7 @@ describe('RoomPage', () => {
       await screen.findByRole('heading', { name: 'Aucune tâche dans cette pièce' }),
     ).toBeInTheDocument();
     await waitFor(async () => {
-      const [kitchen] = await tidy.listRooms('mock-user');
+      const [kitchen] = await tidy.listRooms(mockUser);
       expect(kitchen?.tasks).toEqual([]);
     });
   });
@@ -296,6 +296,6 @@ describe('RoomPage', () => {
       expect(screen.getByRole('link', { name: 'Garage' })).toBeInTheDocument();
     });
     expect(router.state.location.pathname).toBe('/houses/home');
-    expect(await tidy.listRooms('mock-user')).toHaveLength(2);
+    expect(await tidy.listRooms(mockUser)).toHaveLength(2);
   });
 });
