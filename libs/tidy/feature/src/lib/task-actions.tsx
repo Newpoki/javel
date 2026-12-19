@@ -30,6 +30,8 @@ function deservesCelebration(task: TidyTask, doneAt: Date): boolean {
 export type TaskActionsProps = {
   task: TidyTask;
   roomId: string;
+  /** Whether the task can be edited, which guests cannot do. */
+  canEdit: boolean;
   /** Shows the task again. */
   onClose: () => void;
 };
@@ -38,7 +40,7 @@ export type TaskActionsProps = {
  * What can be done with a task, in place of its card: go back to it, mark it as done now (the
  * largest, being the most common), tell when it was done, or edit it.
  */
-export function TaskActions({ task, roomId, onClose }: TaskActionsProps) {
+export function TaskActions({ task, roomId, canEdit, onClose }: TaskActionsProps) {
   const { t } = useTranslation('tidy');
   const name = useLocalizedName()(task.name);
   const completeTask = useCompleteTask();
@@ -87,29 +89,32 @@ export function TaskActions({ task, roomId, onClose }: TaskActionsProps) {
       >
         <ClockIcon aria-hidden />
       </ActionButton>
-      <ActionButton
-        className="w-14 bg-pastel-yellow"
-        aria-label={t('task.edit')}
-        onClick={() => {
-          setEditing(true);
-        }}
-      >
-        <SettingsIcon aria-hidden />
-      </ActionButton>
-
       <CompletionDateDrawer
         task={task}
         open={choosingDate}
         onOpenChange={setChoosingDate}
         onSelect={complete}
       />
-      <EditTaskDrawer
-        task={task}
-        roomId={roomId}
-        open={editing}
-        onOpenChange={setEditing}
-        onDone={onClose}
-      />
+      {canEdit && (
+        <>
+          <ActionButton
+            className="w-14 bg-pastel-yellow"
+            aria-label={t('task.edit')}
+            onClick={() => {
+              setEditing(true);
+            }}
+          >
+            <SettingsIcon aria-hidden />
+          </ActionButton>
+          <EditTaskDrawer
+            task={task}
+            roomId={roomId}
+            open={editing}
+            onOpenChange={setEditing}
+            onDone={onClose}
+          />
+        </>
+      )}
     </div>
   );
 }

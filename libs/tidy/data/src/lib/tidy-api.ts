@@ -1,4 +1,5 @@
 import { httpClient } from '@javel/shared-data';
+import { sharingSchema, type Sharing } from '@javel/shared-utils/sharing';
 import {
   catalogSchema,
   historyPageSchema,
@@ -72,6 +73,29 @@ export async function setHouseImage(
           params: image.position,
         });
   return tidyHouseSchema.parse(response.data);
+}
+
+export async function fetchHouseSharing(houseId: string): Promise<Sharing> {
+  const response = await httpClient.get<unknown>(path('houses', houseId, 'sharing'));
+  return sharingSchema.parse(response.data);
+}
+
+/** Shares a house with one more person. */
+export async function shareHouse(houseId: string, email: string): Promise<Sharing> {
+  const response = await httpClient.post<unknown>(path('houses', houseId, 'shares'), {
+    emails: [email],
+  });
+  return sharingSchema.parse(response.data);
+}
+
+export async function removeHouseShare(houseId: string, shareId: string): Promise<Sharing> {
+  const response = await httpClient.delete<unknown>(path('houses', houseId, 'shares', shareId));
+  return sharingSchema.parse(response.data);
+}
+
+/** Takes the user out of a house shared with them. */
+export async function leaveHouse(houseId: string): Promise<void> {
+  await httpClient.delete(path('houses', houseId, 'membership'));
 }
 
 export async function fetchRooms(): Promise<TidyRoom[]> {

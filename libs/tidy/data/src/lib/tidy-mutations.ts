@@ -1,4 +1,5 @@
 import { isHttpError } from '@javel/shared-data';
+import type { Sharing } from '@javel/shared-utils/sharing';
 import type {
   AddTasksBody,
   RoomTypeInput,
@@ -21,10 +22,13 @@ import {
   deleteRoomType,
   deleteTask,
   deleteTaskPreset,
+  leaveHouse,
+  removeHouseShare,
   renameRoom,
   saveRoomType,
   saveTaskPreset,
   setHouseImage,
+  shareHouse,
   updateHouse,
   updateTask,
   type NewHouseImage,
@@ -127,11 +131,17 @@ export function useSetHouseImage() {
 }
 
 /** Deletes a house with its rooms and their tasks. */
-export function useDeleteHouse() {
+export const useDeleteHouse = () => useHouseRemoval(deleteHouse);
+
+/** Takes the user out of a house shared with them. */
+export const useLeaveHouse = () => useHouseRemoval(leaveHouse);
+
+/** A change taking a house, given its id, away from the user. */
+function useHouseRemoval(remove: (houseId: string) => Promise<void>) {
   const houses = useHousesCache();
   const rooms = useRoomsCache();
   return useMutation({
-    mutationFn: deleteHouse,
+    mutationFn: remove,
     onSuccess: async (_data, houseId) => {
       houses.update((all) => all.filter(({ id }) => id !== houseId));
       rooms.update((all) => all.filter((room) => room.houseId !== houseId));
@@ -139,6 +149,27 @@ export function useDeleteHouse() {
     },
   });
 }
+
+/** A change of who can access a house. */
+function useSharingMutation(houseId: string, change: (variable: string) => Promise<Sharing>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: change,
+    onSuccess: async (sharing) => {
+      queryClient.setQueryData(tidyKeys.sharing(houseId), sharing);
+      // They tell whether they are shared.
+      await queryClient.invalidateQueries({ queryKey: tidyKeys.houses(), exact: true });
+    },
+  });
+}
+
+/** Shares a house with one more person, given their email. */
+export const useShareHouse = (houseId: string) =>
+  useSharingMutation(houseId, (email) => shareHouse(houseId, email));
+
+/** Stops sharing a house with a person, given the id of their share. */
+export const useRemoveHouseShare = (houseId: string) =>
+  useSharingMutation(houseId, (shareId) => removeHouseShare(houseId, shareId));
 
 const withTasks = (room: TidyRoom, tasks: TidyTask[]): TidyRoom => ({ ...room, tasks });
 

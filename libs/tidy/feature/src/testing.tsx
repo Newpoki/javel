@@ -1,5 +1,6 @@
 import { sessionQueryOptions } from '@javel/auth-data';
 import { mockSession } from '@javel/auth-data/mocks';
+import authFr from '@javel/auth-feature/i18n/fr.json';
 import { createQueryClient, QueryClientProvider } from '@javel/shared-data';
 import { I18nProvider } from '@javel/shared-i18n';
 import { createTestI18n } from '@javel/shared-i18n/testing';
@@ -76,7 +77,7 @@ export function renderTidyAt(path: string): AppRouter {
 
   render(
     <QueryClientProvider client={queryClient}>
-      <I18nProvider i18n={createTestI18n({ tidy: fr, common: commonFr })}>
+      <I18nProvider i18n={createTestI18n({ auth: authFr, tidy: fr, common: commonFr })}>
         <RouterProvider router={router} />
       </I18nProvider>
     </QueryClientProvider>,

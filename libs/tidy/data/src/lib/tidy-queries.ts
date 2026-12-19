@@ -6,26 +6,36 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query';
 
-import { fetchCatalog, fetchHistoryPage, fetchHouses, fetchRooms } from './tidy-api.ts';
+import {
+  fetchCatalog,
+  fetchHistoryPage,
+  fetchHouses,
+  fetchHouseSharing,
+  fetchRooms,
+} from './tidy-api.ts';
 
 export const tidyKeys = {
   all: ['tidy'] as const,
   houses: () => [...tidyKeys.all, 'houses'] as const,
+  sharing: (houseId: string) => [...tidyKeys.houses(), houseId, 'sharing'] as const,
   rooms: () => [...tidyKeys.all, 'rooms'] as const,
   catalog: () => [...tidyKeys.all, 'catalog'] as const,
   history: () => [...tidyKeys.all, 'history'] as const,
 };
 
-/** The houses of the user, in the order they were added. */
+/** The houses of the user and those shared with them, in the order they were added. */
 export const housesQueryOptions = queryOptions({
   queryKey: tidyKeys.houses(),
   queryFn: fetchHouses,
+  // Without a shared house, nothing tells that somebody has just shared a first one.
+  refetchOnWindowFocus: 'always',
 });
 
-/** The rooms of every house of the user with their tasks, in the order they were added. */
+/** The rooms of every house with their tasks, in the order they were added. */
 export const roomsQueryOptions = queryOptions({
   queryKey: tidyKeys.rooms(),
   queryFn: fetchRooms,
+  refetchOnWindowFocus: 'always',
 });
 
 /** The kinds of rooms and the tasks to choose from. */
@@ -45,6 +55,15 @@ export const historyInfiniteQueryOptions = infiniteQueryOptions({
 /** The houses of the user, loaded beforehand by their route. */
 export function useHouses() {
   return useSuspenseQuery(housesQueryOptions).data;
+}
+
+/** Who can access a house, loaded once `enabled`; undefined meanwhile. */
+export function useHouseSharing(houseId: string, enabled = true) {
+  return useQuery({
+    queryKey: tidyKeys.sharing(houseId),
+    queryFn: () => fetchHouseSharing(houseId),
+    enabled,
+  }).data;
 }
 
 /** The rooms of every house, loaded beforehand by their route. */

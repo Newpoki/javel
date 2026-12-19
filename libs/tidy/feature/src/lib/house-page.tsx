@@ -14,7 +14,7 @@ import { useNow } from './use-now.ts';
 
 const route = getRouteApi('/_authenticated/houses/$houseId/');
 
-/** A house: its rooms and how clean they are; the floating button adds one. */
+/** A house: its rooms and how clean they are; the floating button of its owner adds one. */
 export function HousePage() {
   const { t } = useTranslation('tidy');
   const { houseId } = route.useParams();
@@ -26,6 +26,7 @@ export function HousePage() {
   if (house === undefined) {
     return <HouseNotFound />;
   }
+  const isOwner = house.role === 'owner';
 
   return (
     <div className="flex flex-col gap-6 pb-24">
@@ -38,7 +39,9 @@ export function HousePage() {
             <CardTitle>
               <h2>{t('rooms.empty.title')}</h2>
             </CardTitle>
-            <CardDescription>{t('rooms.empty.description')}</CardDescription>
+            <CardDescription>
+              {isOwner ? t('rooms.empty.description') : t('rooms.empty.guest')}
+            </CardDescription>
           </CardHeader>
         </Card>
       ) : (
@@ -51,15 +54,19 @@ export function HousePage() {
         </ul>
       )}
 
-      <FloatingActionButton
-        aria-label={t('rooms.add')}
-        onClick={() => {
-          setAdding(true);
-        }}
-      >
-        <PlusIcon aria-hidden />
-      </FloatingActionButton>
-      <AddRoomDrawer houseId={houseId} open={adding} onOpenChange={setAdding} />
+      {isOwner && (
+        <>
+          <FloatingActionButton
+            aria-label={t('rooms.add')}
+            onClick={() => {
+              setAdding(true);
+            }}
+          >
+            <PlusIcon aria-hidden />
+          </FloatingActionButton>
+          <AddRoomDrawer houseId={houseId} open={adding} onOpenChange={setAdding} />
+        </>
+      )}
     </div>
   );
 }

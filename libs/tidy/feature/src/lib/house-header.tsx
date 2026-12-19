@@ -7,15 +7,17 @@ import { ArrowLeftIcon } from 'lucide-react';
 
 import { COVER_CLASS, HouseImage } from './house-cover.tsx';
 import { HouseMenu } from './house-menu.tsx';
+import { ShareHouseButton } from './share-house-button.tsx';
 
 /** Buttons laid on the image, in both themes. */
 const ON_IMAGE_CLASS =
   'text-white hover:bg-white/20 hover:text-white dark:hover:bg-white/20 focus-visible:ring-white/70';
 
-/** The name of a house between the way back and its options, over its image if it has one. */
+/** The name of a house between the way back and its sharing and options, over its image if it has one. */
 export function HouseHeader({ house }: { house: TidyHouse }) {
   const { t } = useTranslation('tidy');
   const hasImage = house.imageId !== null;
+  const onImage = hasImage ? { className: ON_IMAGE_CLASS } : {};
 
   return (
     <header
@@ -56,7 +58,8 @@ export function HouseHeader({ house }: { house: TidyHouse }) {
       >
         {house.name}
       </h1>
-      <HouseMenu house={house} {...(hasImage && { className: ON_IMAGE_CLASS })} />
+      {house.role === 'owner' && <ShareHouseButton house={house} {...onImage} />}
+      <HouseMenu house={house} {...onImage} />
     </header>
   );
 }

@@ -36,13 +36,17 @@ export function RoomMenu({ room }: { room: TidyRoom }) {
       <OptionsMenu
         label={t('room.menu')}
         description={t('room.menuDescription')}
-        editLabel={t('room.rename')}
-        onEdit={() => {
-          setRenaming(true);
+        edit={{
+          label: t('room.rename'),
+          onSelect: () => {
+            setRenaming(true);
+          },
         }}
-        deleteLabel={t('room.delete')}
-        onDelete={() => {
-          setDeleting(true);
+        remove={{
+          label: t('room.delete'),
+          onSelect: () => {
+            setDeleting(true);
+          },
         }}
       />
       <Sheet open={renaming} onOpenChange={setRenaming}>

@@ -6,7 +6,8 @@
     "empty": {
       "title": "No houses yet",
       "description": "Add your first house with the + button, then its rooms."
-    }
+    },
+    "sharedWithYou": "Shared with you"
   },
   "addHouse": {
     "title": "New house",
@@ -36,14 +37,32 @@
     "deleteFailed": "The house could not be deleted. Please try again.",
     "notFound": {
       "title": "House not found",
-      "description": "This house does not exist, or no longer does."
-    }
+      "description": "This house does not exist, or you do not have access to it."
+    },
+    "menuGuestDescription": "See who uses the house, or leave it."
+  },
+  "shareHouse": {
+    "open": "Share the house",
+    "description": "Each person will find the house by signing in with this email, and can mark its tasks as done. No message is sent to them: remember to let them know.",
+    "tooMany": "A house can be shared with {{max}} people at most.",
+    "failed": "The house could not be shared with {{email}}. Please try again.",
+    "owner": "Owner of the house",
+    "removeDescription": "They will no longer have access to the house. What they did there stays in the history."
+  },
+  "leaveHouse": {
+    "open": "Leave the house",
+    "title": "Leave “{{name}}”?",
+    "description": "You will no longer have access to this house nor to its history, unless its owner shares it with you again.",
+    "confirm": "Leave",
+    "left": "You left the house",
+    "failed": "You could not leave the house. Please try again."
   },
   "rooms": {
     "add": "Add a room",
     "empty": {
       "title": "No rooms yet",
-      "description": "Add your first room with the + button, then choose what to clean in it."
+      "description": "Add your first room with the + button, then choose what to clean in it.",
+      "guest": "Its owner has not added any room yet."
     },
     "taskCount_one": "{{count}} task",
     "taskCount_other": "{{count}} tasks",
@@ -120,7 +139,8 @@
     "addTasks": "Add tasks",
     "empty": {
       "title": "No tasks in this room",
-      "description": "Add tasks with the + button to keep up with their state."
+      "description": "Add tasks with the + button to keep up with their state.",
+      "guest": "The owner of the house has not added any task yet."
     },
     "menu": "Room options",
     "menuDescription": "Rename or delete the room.",
@@ -134,7 +154,7 @@
     "deleteFailed": "The room could not be deleted. Please try again.",
     "notFound": {
       "title": "Room not found",
-      "description": "This room does not exist, or no longer does."
+      "description": "This room does not exist, or you do not have access to it."
     }
   },
   "task": {
