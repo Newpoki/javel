@@ -1,0 +1,40 @@
+{
+  "name": "@javel/tidy-router",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@javel/shared-data": "workspace:*",
+    "@javel/shared-router": "workspace:*",
+    "@javel/tidy-data": "workspace:*",
+    "@tanstack/react-router": "^1.171.0",
+    "react": "^19.3.1"
+  },
+  "nx": {
+    "name": "tidy-router",
+    "tags": [
+      "type:router",
+      "platform:web"
+    ],
+    "targets": {
+      "generate-routes": {
+        "command": "tsr generate",
+        "options": {
+          "cwd": "{projectRoot}"
+        },
+        "cache": true,
+        "inputs": [
+          "{projectRoot}/src/routes/**/*",
+          "{projectRoot}/tsr.config.json"
+        ],
+        "outputs": [
+          "{projectRoot}/src/route-tree.gen.ts"
+        ]
+      }
+    }
+  }
+}
