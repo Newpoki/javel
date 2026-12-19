@@ -104,6 +104,30 @@ describe('the home of a user', () => {
     expect(await historyOf()).toEqual([]);
   });
 
+  it('adds the tasks users name, in their room only', async () => {
+    const { id } = await createRoom();
+    const other = await createRoom();
+    const catalog = (await call('ada', 'GET', '/catalog')).json<object>();
+    const frequency = { every: 2, unit: 'MONTH' };
+    const add = (name: string) =>
+      call('ada', 'POST', `/rooms/${id}/tasks`, { tasks: [{ name, frequency }] });
+
+    const room = (await add('  Détartrer la cafetière ')).json<TidyRoom>();
+    const rejected = await Promise.all([add(' '), add('a'.repeat(41))]);
+
+    expect(room.tasks).toMatchObject([
+      {
+        presetId: null,
+        name: { fr: 'Détartrer la cafetière', en: 'Détartrer la cafetière' },
+        frequency,
+      },
+    ]);
+    expect(rejected.map(({ statusCode }) => statusCode)).toEqual([400, 400]);
+    const rooms = (await call('ada', 'GET', '/rooms')).json<TidyRoom[]>();
+    expect(rooms.find((candidate) => candidate.id === other.id)?.tasks).toEqual([]);
+    expect((await call('ada', 'GET', '/catalog')).json()).toEqual(catalog);
+  });
+
   it.each([0, 1.5, 1000])('refuses a frequency of %d days', async (every) => {
     const { id } = await createRoom();
 

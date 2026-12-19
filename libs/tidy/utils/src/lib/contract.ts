@@ -3,6 +3,8 @@ import { z } from 'zod';
 /** Contract of the Tidy API, shared by the server and the web application. */
 
 export const TIDY_NAME_MAX_LENGTH = 60;
+/** Shorter than the other names, to fit on the cards of a phone. */
+export const CUSTOM_TASK_NAME_MAX_LENGTH = 40;
 export const FREQUENCY_MAX = 999;
 export const HISTORY_PAGE_SIZE = 50;
 export const FREQUENCY_UNITS = ['HOUR', 'DAY', 'WEEK', 'MONTH', 'YEAR'] as const;
@@ -52,7 +54,7 @@ export type Catalog = z.infer<typeof catalogSchema>;
 
 export const tidyTaskSchema = z.object({
   id: z.string(),
-  /** The preset it was made from, unless it was deleted. */
+  /** The preset it was made from; null if it was deleted or if the user named the task. */
   presetId: z.string().nullable(),
   name: localizedNameSchema,
   frequency: frequencySchema,
@@ -78,10 +80,22 @@ export type CreateRoomBody = z.infer<typeof createRoomBodySchema>;
 export const renameRoomBodySchema = z.object(typedNameShape);
 export type RenameRoomBody = z.infer<typeof renameRoomBodySchema>;
 
-/** The presets to add to a room, each with its frequency. */
+/** A task its user names, called the same in every language: it only exists in its room. */
+export const customTaskSchema = z.object({
+  name: tidyNameSchema.max(CUSTOM_TASK_NAME_MAX_LENGTH),
+  frequency: frequencySchema,
+});
+export type CustomTask = z.infer<typeof customTaskSchema>;
+
+/** The tasks to add to a room, from presets or named by the user, each with its frequency. */
 export const addTasksBodySchema = z.object({
   tasks: z
-    .array(z.object({ presetId: z.string().min(1), frequency: frequencySchema }))
+    .array(
+      z.union([
+        z.object({ presetId: z.string().min(1), frequency: frequencySchema }),
+        customTaskSchema,
+      ]),
+    )
     .min(1)
     .max(500),
 });

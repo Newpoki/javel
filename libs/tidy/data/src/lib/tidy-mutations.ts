@@ -108,7 +108,7 @@ export function useDeleteRoom() {
   });
 }
 
-/** Adds tasks of the catalogue to a room. */
+/** Adds tasks to a room, from the catalogue or named by the user. */
 export function useAddTasks() {
   const { replace } = useRoomsCache();
   return useMutation({

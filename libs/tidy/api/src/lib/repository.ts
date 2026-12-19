@@ -36,7 +36,7 @@ export type TidyRepository = {
   /** Deletes the room and its tasks; their history stays. */
   deleteRoom(ownerId: string, roomId: string): Promise<boolean>;
 
-  /** Adds tasks to a room, leaving out those it already has and unknown presets. */
+  /** Adds tasks to a room, leaving out the presets it already has and unknown ones. */
   addTasks(ownerId: string, roomId: string, body: AddTasksBody): Promise<TidyRoom | null>;
   updateTask(
     ownerId: string,

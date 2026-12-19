@@ -186,6 +186,7 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
       const taken = new Set(room.tasks.map(({ presetId }) => presetId));
       const frequencies = new Map(
         tasks
+          .filter((task) => 'presetId' in task)
           .filter(({ presetId }) => !taken.has(presetId))
           .map(({ presetId, frequency }) => [presetId, frequency]),
       );
@@ -194,22 +195,31 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
         select: presetSelect,
         orderBy: [{ position: 'asc' }, { id: 'asc' }],
       });
-      const now = Date.now();
-      await prisma.tidyTask.createMany({
-        data: presets.map(({ id, nameFr, nameEn, ...suggested }, index) => {
+      const added = [
+        ...presets.map(({ id, nameFr, nameEn, ...suggested }) => {
           const { every, unit } = frequencies.get(id) ?? suggested;
-          return {
-            roomId,
-            presetId: id,
-            nameFr,
-            nameEn,
+          return { presetId: id, nameFr, nameEn, every, unit };
+        }),
+        ...tasks
+          .filter((task) => 'name' in task)
+          .map(({ name, frequency: { every, unit } }) => ({
+            presetId: null,
+            nameFr: name,
+            nameEn: name,
             every,
             unit,
+          })),
+      ];
+      const now = Date.now();
+      await prisma.tidyTask.createMany({
+        data: added.map((task, index) =>
+          Object.assign(task, {
+            roomId,
             lastDoneAt: new Date(now),
-            // A millisecond apart, to keep the order of the catalogue.
+            // A millisecond apart, to keep the order of the catalogue, then that of the user.
             createdAt: new Date(now + index),
-          };
-        }),
+          }),
+        ),
       });
       return findRoom(ownerId, roomId);
     },
