@@ -152,6 +152,24 @@ describe('sharing a house', () => {
     }
   });
 
+  it('lets the owner alone delete from the history, whoever did it', async () => {
+    await share('grace@example.com');
+    await complete('grace');
+    const [seen] = await historyOf('grace');
+    const path = `/history/${seen?.id ?? ''}`;
+
+    expect(seen?.canDelete).toBe(false);
+    expect((await call('grace', 'GET', `${path}/deletion`)).statusCode).toBe(404);
+    expect((await call('grace', 'DELETE', path)).statusCode).toBe(404);
+    expect(await historyOf('ada')).toMatchObject([{ canDelete: true }]);
+
+    const guest = await connect('grace');
+    expect((await call('ada', 'DELETE', path)).statusCode).toBe(204);
+    expect(await guest.received()).toEqual([{ houseId: house.id }]);
+    expect(await historyOf('grace')).toEqual([]);
+    expect((await call('grace', 'GET', '/rooms')).json()).toEqual([room]);
+  });
+
   it('names who corrected the date of a cleaning', async () => {
     await share('grace@example.com');
     await complete('ada');

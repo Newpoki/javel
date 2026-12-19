@@ -16,6 +16,7 @@ import {
   catalogSchema,
   completeTaskBodySchema,
   createRoomBodySchema,
+  historyDeletionSchema,
   historyPageSchema,
   historyQuerySchema,
   houseBodySchema,
@@ -46,6 +47,7 @@ const houseParamsSchema = z.object({ houseId: z.string().min(1) });
 const shareParamsSchema = houseParamsSchema.extend({ shareId: z.string().min(1) });
 const imageParamsSchema = houseParamsSchema.extend({ imageId: z.string().min(1) });
 const roomParamsSchema = z.object({ roomId: z.string().min(1) });
+const entryParamsSchema = z.object({ entryId: z.string().min(1) });
 const taskParamsSchema = z.object({ taskId: z.string().min(1) });
 
 const fileNameOf = ({ id, contentType }: HouseImage) => `${id}.${IMAGE_TYPES[contentType]}`;
@@ -453,5 +455,29 @@ export async function userRoutes(
       });
       return { items, nextCursor: next === null ? null : encodeCursor(next) };
     },
+  );
+
+  app.get(
+    '/history/:entryId/deletion',
+    {
+      schema: {
+        params: entryParamsSchema,
+        response: { 200: historyDeletionSchema, 404: tidyErrorSchema },
+      },
+    },
+    async (request, reply) =>
+      (await repository.getHistoryDeletion(userOf(request), request.params.entryId)) ??
+      fail(reply, 404, 'HISTORY_ENTRY_NOT_FOUND'),
+  );
+
+  app.delete(
+    '/history/:entryId',
+    { schema: { params: entryParamsSchema, response: { 204: z.null(), 404: tidyErrorSchema } } },
+    async (request, reply) =>
+      (await announcing(request.params, () =>
+        repository.deleteHistoryEntry(userOf(request), request.params.entryId),
+      ))
+        ? reply.status(204).send(null)
+        : fail(reply, 404, 'HISTORY_ENTRY_NOT_FOUND'),
   );
 }

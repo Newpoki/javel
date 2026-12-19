@@ -160,6 +160,18 @@ export function createTidyMocks(options: InMemoryTidyOptions = {}) {
       const nextCursor = next === null ? null : `${next.date.toISOString()}/${next.id}`;
       return HttpResponse.json({ items, nextCursor });
     }),
+    http.get(`${api}/history/:id/deletion`, async ({ params }) =>
+      answer(
+        await tidy.getHistoryDeletion(mockUser, param(params['id'])),
+        'HISTORY_ENTRY_NOT_FOUND',
+      ),
+    ),
+    http.delete(`${api}/history/:id`, async ({ params }) =>
+      answerDeleted(
+        await tidy.deleteHistoryEntry(mockUser, param(params['id'])),
+        'HISTORY_ENTRY_NOT_FOUND',
+      ),
+    ),
 
     http.post(`${api}/admin/room-types`, async ({ request }) =>
       HttpResponse.json(await tidy.createRoomType(await read(request, roomTypeInputSchema)), {

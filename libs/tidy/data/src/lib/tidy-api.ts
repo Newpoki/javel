@@ -2,6 +2,7 @@ import { httpClient } from '@javel/shared-data';
 import { sharingSchema, type Sharing } from '@javel/shared-utils/sharing';
 import {
   catalogSchema,
+  historyDeletionSchema,
   historyPageSchema,
   roomTypeSchema,
   taskPresetSchema,
@@ -12,6 +13,7 @@ import {
   type Catalog,
   type CompleteTaskBody,
   type CreateRoomBody,
+  type HistoryDeletion,
   type HistoryPage,
   type HouseBody,
   type ImagePosition,
@@ -141,6 +143,16 @@ export async function fetchHistoryPage(cursor?: string): Promise<HistoryPage> {
     params: cursor === undefined ? {} : { cursor },
   });
   return historyPageSchema.parse(response.data);
+}
+
+/** Tells what deleting an entry of the history would do to its task. */
+export async function fetchHistoryDeletion(entryId: string): Promise<HistoryDeletion> {
+  const response = await httpClient.get<unknown>(path('history', entryId, 'deletion'));
+  return historyDeletionSchema.parse(response.data);
+}
+
+export async function deleteHistoryEntry(entryId: string): Promise<void> {
+  await httpClient.delete(path('history', entryId));
 }
 
 /** Creates a kind of room, or changes the one named by `id`. */

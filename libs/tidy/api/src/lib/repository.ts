@@ -5,6 +5,7 @@ import type {
   AddTasksBody,
   Catalog,
   CreateRoomBody,
+  HistoryDeletion,
   HistoryEntry,
   HouseBody,
   ImagePosition,
@@ -36,7 +37,11 @@ export type HistorySlice = {
 export type HouseImage = { id: string; contentType: ImageType };
 
 /** A house, or something in it. */
-export type Place = { houseId: string } | { roomId: string } | { taskId: string };
+export type Place =
+  | { houseId: string }
+  | { roomId: string }
+  | { taskId: string }
+  | { entryId: string };
 
 /** Who can access a house. */
 export type HouseAudience = Audience & { houseId: string };
@@ -115,6 +120,10 @@ export type TidyRepository = {
    * done in those they deleted.
    */
   getHistory(user: SharingUser, options: HistoryOptions): Promise<HistorySlice>;
+  /** What deleting an entry of the history would do to its task. */
+  getHistoryDeletion(user: SharingUser, entryId: string): Promise<HistoryDeletion | null>;
+  /** Deletes an entry of the history, putting its task back as it was before. */
+  deleteHistoryEntry(user: SharingUser, entryId: string): Promise<boolean>;
 
   createRoomType(input: RoomTypeInput): Promise<RoomType>;
   updateRoomType(id: string, input: RoomTypeInput): Promise<RoomType | null>;

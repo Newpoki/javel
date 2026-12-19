@@ -127,6 +127,7 @@ describe('useHistory', () => {
       // All at once: their ids alone tell them apart.
       doneAt: LAST,
       doneBy: null,
+      canDelete: true,
     }));
     server.use(...createTidyMocks({ history }).handlers);
     const queryClient = createQueryClient();

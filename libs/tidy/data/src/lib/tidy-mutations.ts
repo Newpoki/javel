@@ -2,6 +2,7 @@ import { isHttpError } from '@javel/shared-data';
 import type { Sharing } from '@javel/shared-utils/sharing';
 import type {
   AddTasksBody,
+  HistoryPage,
   RoomTypeInput,
   TaskPresetInput,
   TidyHouse,
@@ -10,13 +11,14 @@ import type {
   UpdateHouseBody,
   UpdateTaskBody,
 } from '@javel/tidy-utils';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 
 import {
   addTasks,
   completeTask,
   createHouse,
   createRoom,
+  deleteHistoryEntry,
   deleteHouse,
   deleteRoom,
   deleteRoomType,
@@ -277,6 +279,30 @@ export function useCompleteTask() {
       context?.undo();
     },
     onSettled: refresh,
+  });
+}
+
+/** Deletes an entry of the history; its task goes back to what it was before. */
+export function useDeleteHistoryEntry() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: deleteHistoryEntry,
+    onSuccess: (_data, entryId) => {
+      queryClient.setQueryData<InfiniteData<HistoryPage>>(tidyKeys.history(), (history) =>
+        history === undefined
+          ? history
+          : {
+              ...history,
+              pages: history.pages.map((page) => ({
+                ...page,
+                items: page.items.filter(({ id }) => id !== entryId),
+              })),
+            },
+      );
+      // Without waiting: the entry is gone already.
+      void queryClient.invalidateQueries({ queryKey: tidyKeys.history() });
+      void queryClient.invalidateQueries({ queryKey: tidyKeys.rooms() });
+    },
   });
 }
 

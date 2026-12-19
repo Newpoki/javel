@@ -22,7 +22,7 @@ import {
   type TidyTask,
 } from '@javel/tidy-utils';
 
-import type { HouseImage, TidyRepository } from './repository.ts';
+import type { HouseImage, Place, TidyRepository } from './repository.ts';
 
 /** Houses a user can access: their own and those shared with their email. */
 function accessibleBy({ id, email }: SharingUser) {
@@ -178,6 +178,45 @@ const presetData = ({ name, frequency, roomTypeIds }: TaskPresetInput) => ({
   data: { ...toNames(name), ...frequency },
   roomTypes: roomTypeIds.map((id) => ({ id })),
 });
+
+/** The house of a place, whoever it belongs to. */
+function houseOf(place: Place) {
+  if ('houseId' in place) {
+    return { id: place.houseId };
+  }
+  if ('entryId' in place) {
+    return { completions: { some: { id: place.entryId } } };
+  }
+  const room = 'roomId' in place ? { id: place.roomId } : { tasks: { some: { id: place.taskId } } };
+  return { rooms: { some: room } };
+}
+
+type HistoryReader = Pick<PrismaClient, 'tidyCompletion'>;
+
+/** What deleting an entry of the history of `user` does to its task, which comes with it. */
+async function planDeletion(prisma: HistoryReader, user: SharingUser, entryId: string) {
+  const entry = await prisma.tidyCompletion.findFirst({
+    where: { id: entryId, ...ownedBy(user) },
+    select: { taskId: true, task: { select: { createdAt: true } } },
+  });
+  if (entry === null) {
+    return null;
+  }
+  const { taskId, task } = entry;
+  if (taskId === null || task === null) {
+    return { taskId: null, lastDoneAt: null };
+  }
+  const [latest, previous] = await prisma.tidyCompletion.findMany({
+    where: { taskId },
+    orderBy: [{ doneAt: 'desc' }, { id: 'desc' }],
+    take: 2,
+    select: { id: true, doneAt: true },
+  });
+  return {
+    taskId,
+    lastDoneAt: latest?.id === entryId ? (previous?.doneAt ?? task.createdAt) : null,
+  };
+}
 
 /** The data of Tidy stored in PostgreSQL through Prisma. */
 export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository {
@@ -359,17 +398,7 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
 
     async getAudience(place) {
       const house = await prisma.tidyHouse.findFirst({
-        where:
-          'houseId' in place
-            ? { id: place.houseId }
-            : {
-                rooms: {
-                  some:
-                    'roomId' in place
-                      ? { id: place.roomId }
-                      : { tasks: { some: { id: place.taskId } } },
-                },
-              },
+        where: houseOf(place),
         select: { id: true, ownerId: true, shares: { select: { email: true } } },
       });
       return house === null
@@ -616,10 +645,39 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
           house: entry.houseName === null ? null : { id: entry.houseId, name: entry.houseName },
           doneAt: entry.doneAt.toISOString(),
           doneBy: entry.doneBy,
+          canDelete: entry.ownerId === user.id,
         })),
         next:
           entries.length > limit && last !== undefined ? { date: last.doneAt, id: last.id } : null,
       };
+    },
+
+    async getHistoryDeletion(user, entryId) {
+      const plan = await planDeletion(prisma, user, entryId);
+      if (plan === null) {
+        return null;
+      }
+      if (plan.taskId === null) {
+        return { task: 'GONE' };
+      }
+      return plan.lastDoneAt === null
+        ? { task: 'UNCHANGED' }
+        : { task: 'REVERTED', lastDoneAt: plan.lastDoneAt.toISOString() };
+    },
+
+    async deleteHistoryEntry(user, entryId) {
+      return prisma.$transaction(async (tx) => {
+        const plan = await planDeletion(tx, user, entryId);
+        if (plan === null) {
+          return false;
+        }
+        const { taskId, lastDoneAt } = plan;
+        await tx.tidyCompletion.delete({ where: { id: entryId } });
+        if (taskId !== null && lastDoneAt !== null) {
+          await tx.tidyTask.update({ where: { id: taskId }, data: { lastDoneAt } });
+        }
+        return true;
+      });
     },
 
     async createRoomType({ name }) {

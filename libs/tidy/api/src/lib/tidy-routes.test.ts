@@ -436,6 +436,83 @@ describe('the history', () => {
   });
 });
 
+const lastDoneAt = async () => {
+  const [room] = (await call('ada', 'GET', '/rooms')).json<TidyRoom[]>();
+  return room?.tasks[0]?.lastDoneAt;
+};
+const preview = async (entryId = '') =>
+  (await call('ada', 'GET', `/history/${entryId}/deletion`)).json<unknown>();
+const remove = (entryId = '', user = 'ada') => call(user, 'DELETE', `/history/${entryId}`);
+
+describe('deleting from the history', () => {
+  it('puts the task back to when it was done before, then to when it was added', async () => {
+    const { task } = await createTask();
+    const before = ago(48);
+    // Done before it was added to the application.
+    await complete(task.id, before);
+    await complete(task.id);
+    const [latest, first] = await historyOf();
+
+    expect(latest?.canDelete).toBe(true);
+    expect(await preview(latest?.id)).toEqual({ task: 'REVERTED', lastDoneAt: before });
+    expect((await remove(latest?.id)).statusCode).toBe(204);
+    expect(await lastDoneAt()).toBe(before);
+
+    expect(await preview(first?.id)).toEqual({ task: 'REVERTED', lastDoneAt: task.lastDoneAt });
+    await remove(first?.id);
+    expect(await lastDoneAt()).toBe(task.lastDoneAt);
+    expect(await historyOf()).toEqual([]);
+  });
+
+  it('leaves a task done again since as it is', async () => {
+    const { task } = await createTask();
+    await complete(task.id, ago(48));
+    const done = (await complete(task.id)).json<TidyTask>();
+    const [, first] = await historyOf();
+
+    expect(await preview(first?.id)).toEqual({ task: 'UNCHANGED' });
+    await remove(first?.id);
+
+    expect(await lastDoneAt()).toBe(done.lastDoneAt);
+    expect(await historyOf()).toHaveLength(1);
+  });
+
+  it('deletes what was done in places that are gone', async () => {
+    const { room, task } = await createTask();
+    await complete(task.id);
+    await call('ada', 'DELETE', `/houses/${room.houseId}`);
+    const [entry] = await historyOf();
+
+    expect(await preview(entry?.id)).toEqual({ task: 'GONE' });
+    expect((await remove(entry?.id)).statusCode).toBe(204);
+    expect(await historyOf()).toEqual([]);
+  });
+
+  it('is refused to anybody else', async () => {
+    const { task } = await createTask();
+    await complete(task.id);
+    const [entry] = await historyOf();
+
+    expect((await remove(entry?.id, 'grace')).json()).toEqual({ code: 'HISTORY_ENTRY_NOT_FOUND' });
+    expect((await call('grace', 'GET', `/history/${entry?.id ?? ''}/deletion`)).statusCode).toBe(
+      404,
+    );
+    expect(await historyOf()).toHaveLength(1);
+  });
+
+  it('does not stop the next page from loading', async () => {
+    const { task } = await createTask();
+    await complete(task.id, ago(48));
+    await complete(task.id);
+    const page = (await call('ada', 'GET', '/history?limit=1')).json<HistoryPage>();
+
+    await remove(page.items[0]?.id);
+    const next = await call('ada', 'GET', `/history?cursor=${String(page.nextCursor)}`);
+
+    expect(next.json<HistoryPage>().items).toHaveLength(1);
+  });
+});
+
 describe('the catalogue', () => {
   const preset = {
     name: { fr: 'Dégivrer', en: 'Defrost' },

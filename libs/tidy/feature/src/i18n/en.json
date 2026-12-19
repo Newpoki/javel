@@ -197,6 +197,17 @@
     },
     "deletedAccount": "Deleted account",
     "times": "× {{count}}",
-    "deletedHouse": "Deleted"
+    "deletedHouse": "Deleted",
+    "delete": {
+      "open": "Delete “{{task}}” from the history",
+      "title": "Delete this entry from the history?",
+      "loading": "Checking the state of the task…",
+      "unknown": "The state of the task could not be checked. Close this window and try again.",
+      "reverted": "“{{task}}” ({{room}}) will be removed from the history, and the task will go back to not having been done since {{date}}.",
+      "unchanged": "“{{task}}” ({{room}}) will be removed from the history. The task was done again since: its current state does not change.",
+      "gone": "“{{task}}” ({{room}}) will be removed from the history. The task no longer exists: nothing else changes.",
+      "dateTime": "{{day}} at {{time}}",
+      "failed": "The entry could not be deleted. Please try again."
+    }
   }
 }

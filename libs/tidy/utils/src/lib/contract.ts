@@ -170,8 +170,21 @@ export const historyEntrySchema = z.object({
   doneAt: z.iso.datetime(),
   /** Who did it; null once their account is deleted. */
   doneBy: personSchema.nullable(),
+  /** Whether the user can delete it, the house being theirs. */
+  canDelete: z.boolean(),
 });
 export type HistoryEntry = z.infer<typeof historyEntrySchema>;
+
+/** What deleting an entry of the history does to its task. */
+export const historyDeletionSchema = z.discriminatedUnion('task', [
+  /** It goes back to when it was last done before or, if it never was, to when it was added. */
+  z.object({ task: z.literal('REVERTED'), lastDoneAt: z.iso.datetime() }),
+  /** It stays as it is, having been done again since. */
+  z.object({ task: z.literal('UNCHANGED') }),
+  /** There is no task anymore. */
+  z.object({ task: z.literal('GONE') }),
+]);
+export type HistoryDeletion = z.infer<typeof historyDeletionSchema>;
 
 export const historyQuerySchema = z.object({
   /** That of the previous page, given with it. */
@@ -218,6 +231,7 @@ export const tidyErrorSchema = z.object({
     'INVALID_IMAGE',
     'ROOM_NOT_FOUND',
     'TASK_NOT_FOUND',
+    'HISTORY_ENTRY_NOT_FOUND',
     'DATE_IN_FUTURE',
     'ROOM_TYPE_NOT_FOUND',
     'ROOM_TYPE_IS_CUSTOM',

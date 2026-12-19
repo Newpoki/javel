@@ -12,6 +12,7 @@ import { useEffect } from 'react';
 
 import {
   fetchCatalog,
+  fetchHistoryDeletion,
   fetchHistoryPage,
   fetchHouses,
   fetchHouseSharing,
@@ -25,6 +26,7 @@ export const tidyKeys = {
   rooms: () => [...tidyKeys.all, 'rooms'] as const,
   catalog: () => [...tidyKeys.all, 'catalog'] as const,
   history: () => [...tidyKeys.all, 'history'] as const,
+  deletion: (entryId: string) => [...tidyKeys.all, 'deletion', entryId] as const,
 };
 
 /** The houses of the user and those shared with them, in the order they were added. */
@@ -106,4 +108,14 @@ export function useHistory() {
     [queryClient],
   );
   return useSuspenseInfiniteQuery(historyInfiniteQueryOptions);
+}
+
+/** What deleting an entry of the history would do to its task, as it is now. */
+export function useHistoryDeletion(entryId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: tidyKeys.deletion(entryId),
+    queryFn: () => fetchHistoryDeletion(entryId),
+    enabled,
+    gcTime: 0,
+  });
 }

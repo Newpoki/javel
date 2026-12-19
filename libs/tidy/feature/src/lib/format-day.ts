@@ -8,6 +8,14 @@ export function formatDay(day: Date, locale: string, now = new Date()): string {
   }).format(day);
 }
 
+/** The time of a moment, e.g. "09:05". */
+export function formatTime(moment: Date, locale: string): string {
+  return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(moment);
+}
+
 /** A day in short, e.g. "4 Dec". */
 export function formatShortDay(day: Date, locale: string): string {
   return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {

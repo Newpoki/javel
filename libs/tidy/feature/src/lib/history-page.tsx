@@ -11,6 +11,7 @@ import { Link } from '@javel/tidy-router';
 import { groupHistory, type HistoryPerson } from '@javel/tidy-utils';
 import { CheckIcon, HistoryIcon } from 'lucide-react';
 
+import { DeleteEntryButton } from './delete-entry-button.tsx';
 import { formatDay } from './format-day.ts';
 import { useLocalizedName } from './use-localized-name.ts';
 
@@ -118,6 +119,7 @@ function PersonCard({ person, rooms }: Omit<HistoryPerson, 'key'>) {
                       {t('history.times', { count: task.count })}
                     </span>
                   )}
+                  {task.latest.canDelete && <DeleteEntryButton entry={task.latest} />}
                 </li>
               ))}
             </ul>

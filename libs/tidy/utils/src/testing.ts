@@ -16,6 +16,7 @@ import {
   type AddTasksBody,
   type Catalog,
   type CreateRoomBody,
+  type HistoryDeletion,
   type HistoryEntry,
   type HouseBody,
   type RenameRoomBody,
@@ -74,7 +75,7 @@ type StoredHouse = Omit<TidyHouse, 'role' | 'shared'> & {
   shares: { id: string; email: string }[];
 };
 type StoredRoom = TidyRoom & { ownerId: string };
-type StoredEntry = HistoryEntry & { ownerId: string; taskId: string | null };
+type StoredEntry = Omit<HistoryEntry, 'canDelete'> & { ownerId: string; taskId: string | null };
 
 /** Who the houses are shared with, or who shares them. */
 export const TEST_GUEST = {
@@ -93,7 +94,8 @@ export type InMemoryTidyOptions = {
   houses?: TidyHouse[];
   /** Their rooms. */
   rooms?: TidyRoom[];
-  history?: HistoryEntry[];
+  /** What was done there; `taskId` names the task, when it still exists. */
+  history?: (HistoryEntry & { taskId?: string })[];
   owner?: SharingUser;
   /** The users known to the application, with their verified email. */
   people?: readonly (Person & { email: string })[];
@@ -130,8 +132,13 @@ export function createInMemoryTidy({
   let rooms: StoredRoom[] = structuredClone(initialRooms).map((room) =>
     Object.assign(room, { ownerId: ownerOf(room.houseId) }),
   );
-  let history: StoredEntry[] = structuredClone(initialHistory).map((entry) =>
-    Object.assign(entry, { ownerId: ownerOf(entry.house?.id), taskId: null }),
+  let history: StoredEntry[] = structuredClone(initialHistory).map(
+    ({ canDelete: _canDelete, taskId = null, ...entry }) =>
+      Object.assign(entry, { ownerId: ownerOf(entry.house?.id), taskId }),
+  );
+  /** When the tasks were added. */
+  const addedAt = new Map(
+    rooms.flatMap(({ tasks }) => tasks.map((task) => [task.id, task.lastDoneAt] as const)),
   );
   let sequence = 0;
   const nextId = (prefix: string) => `${prefix}-${String(++sequence)}`;
@@ -178,6 +185,27 @@ export function createInMemoryTidy({
     owner: personOf(ownerId),
     ...presentSharing({ user, ownerId, shares, people }),
   });
+
+  /** What is recorded of a task, the latest first. */
+  const historyOf = (taskId: string) =>
+    history
+      .filter((entry) => entry.taskId === taskId)
+      .toSorted((a, b) => b.doneAt.localeCompare(a.doneAt) || b.id.localeCompare(a.id));
+  const planDeletion = (user: SharingUser, entryId: string): HistoryDeletion | null => {
+    const entry = history.find(({ id, ownerId }) => id === entryId && ownerId === user.id);
+    if (entry === undefined) {
+      return null;
+    }
+    const { taskId } = entry;
+    if (taskId === null) {
+      return { task: 'GONE' };
+    }
+    const [latest, previous] = historyOf(taskId);
+    const before = previous?.doneAt ?? addedAt.get(taskId);
+    return latest?.id !== entryId || before === undefined
+      ? { task: 'UNCHANGED' }
+      : { task: 'REVERTED', lastDoneAt: before };
+  };
 
   return {
     /** Every cleaning recorded, for tests to check. */
@@ -257,7 +285,7 @@ export function createInMemoryTidy({
       rooms = rooms.filter((room) => room.houseId !== houseId);
       history = history.map((entry) =>
         entry.house?.id === houseId
-          ? { ...entry, roomId: null, house: { id: null, name: house.name } }
+          ? { ...entry, taskId: null, roomId: null, house: { id: null, name: house.name } }
           : entry,
       );
       return { image: imageOf(house) };
@@ -313,13 +341,21 @@ export function createInMemoryTidy({
     },
 
     async getAudience(
-      place: { houseId: string } | { roomId: string } | { taskId: string },
+      place: { houseId: string } | { roomId: string } | { taskId: string } | { entryId: string },
     ): Promise<(Audience & { houseId: string }) | null> {
       const isPlace = (room: StoredRoom) =>
         'roomId' in place
           ? room.id === place.roomId
           : 'taskId' in place && room.tasks.some(({ id }) => id === place.taskId);
-      const houseId = 'houseId' in place ? place.houseId : rooms.find(isPlace)?.houseId;
+      const houseOf = () => {
+        if ('houseId' in place) {
+          return place.houseId;
+        }
+        return 'entryId' in place
+          ? history.find(({ id }) => id === place.entryId)?.house?.id
+          : rooms.find(isPlace)?.houseId;
+      };
+      const houseId = houseOf();
       const house = houses.find(({ id }) => id === houseId);
       return house === undefined
         ? null
@@ -380,7 +416,7 @@ export function createInMemoryTidy({
       }
       rooms = rooms.filter(({ id }) => id !== roomId);
       history = history.map((entry) =>
-        entry.roomId === roomId ? { ...entry, roomId: null } : entry,
+        entry.roomId === roomId ? { ...entry, taskId: null, roomId: null } : entry,
       );
       return true;
     },
@@ -415,6 +451,11 @@ export function createInMemoryTidy({
             frequency,
             lastDoneAt: now().toISOString(),
           });
+        }
+      }
+      for (const task of room.tasks) {
+        if (!addedAt.has(task.id)) {
+          addedAt.set(task.id, task.lastDoneAt);
         }
       }
       return present(room);
@@ -465,9 +506,7 @@ export function createInMemoryTidy({
       const { room, task } = found;
       const house = houses.find(({ id }) => id === room.houseId);
       const moment = doneAt.toISOString();
-      const [latest] = history
-        .filter((entry) => entry.taskId === taskId)
-        .toSorted((a, b) => b.doneAt.localeCompare(a.doneAt));
+      const [latest] = historyOf(taskId);
       if (latest !== undefined && latest.doneAt > moment) {
         latest.doneAt = moment;
         latest.doneBy = personOf(user.id);
@@ -505,12 +544,32 @@ export function createInMemoryTidy({
       const items = entries.slice(0, limit);
       const last = items.at(-1);
       return {
-        items: items.map(({ ownerId: _owner, taskId: _task, ...entry }) => entry),
+        items: items.map(({ ownerId, taskId: _task, ...entry }) =>
+          Object.assign(entry, { canDelete: ownerId === user.id }),
+        ),
         next:
           entries.length > limit && last !== undefined
             ? { date: new Date(last.doneAt), id: last.id }
             : null,
       };
+    },
+
+    async getHistoryDeletion(user: SharingUser, entryId: string): Promise<HistoryDeletion | null> {
+      return planDeletion(user, entryId);
+    },
+
+    async deleteHistoryEntry(user: SharingUser, entryId: string): Promise<boolean> {
+      const plan = planDeletion(user, entryId);
+      if (plan === null) {
+        return false;
+      }
+      const taskId = history.find(({ id }) => id === entryId)?.taskId;
+      const task = rooms.flatMap(({ tasks }) => tasks).find(({ id }) => id === taskId);
+      if (plan.task === 'REVERTED' && task !== undefined) {
+        task.lastDoneAt = plan.lastDoneAt;
+      }
+      history = history.filter(({ id }) => id !== entryId);
+      return true;
     },
 
     async createRoomType({ name }: RoomTypeInput): Promise<RoomType> {

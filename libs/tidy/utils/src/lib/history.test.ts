@@ -21,6 +21,7 @@ const entry = (
   house,
   doneAt: doneAt.toISOString(),
   doneBy,
+  canDelete: true,
 });
 
 /** Something done in the kitchen of a deleted house. */
@@ -64,6 +65,13 @@ describe('groupHistory', () => {
       ],
       ['2026-12-13', [['ada', [['Office', ['Desk 1']]]]]],
     ]);
+  });
+
+  it('gives the last time of what was done twice', () => {
+    const last = entry(new Date(2026, 11, 19, 12), 'Office', 'Dust');
+    const [day] = groupHistory([last, entry(new Date(2026, 11, 19, 9), 'Office', 'Dust')]);
+
+    expect(day?.people[0]?.rooms[0]?.tasks).toMatchObject([{ count: 2, latest: last }]);
   });
 
   it('splits the days at midnight where the user is', () => {

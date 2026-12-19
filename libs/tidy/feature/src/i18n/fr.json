@@ -197,6 +197,17 @@
     },
     "deletedAccount": "Compte supprimé",
     "times": "× {{count}}",
-    "deletedHouse": "Supprimée"
+    "deletedHouse": "Supprimée",
+    "delete": {
+      "open": "Supprimer « {{task}} » de l’historique",
+      "title": "Supprimer cette ligne de l’historique ?",
+      "loading": "Vérification de l’état de la tâche…",
+      "unknown": "L’état de la tâche n’a pas pu être vérifié. Fermez cette fenêtre et réessayez.",
+      "reverted": "« {{task}} » ({{room}}) sera retirée de l’historique, et la tâche redeviendra non faite depuis le {{date}}.",
+      "unchanged": "« {{task}} » ({{room}}) sera retirée de l’historique. La tâche a été faite de nouveau depuis : son état actuel ne change pas.",
+      "gone": "« {{task}} » ({{room}}) sera retirée de l’historique. La tâche n’existe plus : rien d’autre ne change.",
+      "dateTime": "{{day}} à {{time}}",
+      "failed": "La ligne n’a pas pu être supprimée. Réessayez."
+    }
   }
 }
