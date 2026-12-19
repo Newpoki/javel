@@ -1,5 +1,4 @@
 import {
-  isImageType,
   richTextSchema,
   type Experience,
   type ExperienceInput,
@@ -8,6 +7,7 @@ import {
   type RichTextDocument,
 } from '@javel/portfolio-utils';
 import type { PrismaClient } from '@javel/shared-db';
+import { isImageType } from '@javel/shared-utils';
 
 import type { PortfolioRepository, SavedProject, StoredImage } from './repository.ts';
 

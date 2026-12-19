@@ -13,6 +13,9 @@
       "path": "./libs/shared/utils"
     },
     {
+      "path": "./libs/shared/api"
+    },
+    {
       "path": "./libs/shared/ui"
     },
     {

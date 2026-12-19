@@ -30,13 +30,8 @@
     }
   },
   "image": {
-    "drop": "Déposez une image ici, ou cliquez pour en choisir une",
-    "replace": "Déposez une autre image ici, ou cliquez pour la remplacer",
     "hint": "PNG, JPEG ou WebP, 5 Mo au maximum.",
     "uploading": "Envoi en cours…",
-    "preview": "Aperçu de l’image",
-    "invalidType": "Choisissez une image PNG, JPEG ou WebP.",
-    "tooBig": "Cette image dépasse 5 Mo.",
     "failed": "L’envoi a échoué. Réessayez."
   },
   "projects": {

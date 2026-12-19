@@ -9,6 +9,7 @@
     "@javel/auth-api": "workspace:*",
     "@javel/groceries-api": "workspace:*",
     "@javel/portfolio-api": "workspace:*",
+    "@javel/shared-api": "workspace:*",
     "@javel/shared-db": "workspace:*",
     "@javel/tidy-api": "workspace:*",
     "@javel/tidy-utils": "workspace:*",

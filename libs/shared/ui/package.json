@@ -16,6 +16,7 @@
   "dependencies": {
     "@javel/shared-i18n": "workspace:*",
     "@javel/shared-preferences": "workspace:*",
+    "@javel/shared-utils": "workspace:*",
     "canvas-confetti": "^1.9.4",
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",

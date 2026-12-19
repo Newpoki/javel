@@ -31,5 +31,13 @@
       "browserMenu": "Tap <icon/> to open the browser’s menu."
     },
     "signInAgain": "Then open {{name}} from your home screen and sign in once again."
+  },
+  "imagePicker": {
+    "drop": "Drop an image here, or click to choose one",
+    "replace": "Drop another image here, or click to replace it",
+    "preview": "Preview of the image",
+    "invalidType": "Choose a PNG, JPEG or WebP image.",
+    "tooBig": "This image is larger than {{max}} MB.",
+    "remove": "Remove the image"
   }
 }

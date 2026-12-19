@@ -4,20 +4,18 @@ import type { Authenticate } from '@javel/auth-api';
 import {
   experienceInputSchema,
   experienceSchema,
-  IMAGE_MAX_SIZE,
-  IMAGE_TYPES,
   portfolioErrorSchema,
   projectInputSchema,
   projectSchema,
   uploadedImageSchema,
 } from '@javel/portfolio-utils';
+import { acceptImages, readImage, type ImageStorage } from '@javel/shared-api';
+import { IMAGE_MAX_SIZE, IMAGE_TYPES } from '@javel/shared-utils';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
 import { fail } from './errors.ts';
-import type { ImageStorage } from './image-storage.ts';
-import { detectImageType } from './image-type.ts';
 import type {
   PortfolioRepository,
   ProjectRejection,
@@ -194,14 +192,7 @@ export async function adminRoutes(
         : fail(reply, 404, 'EXPERIENCE_NOT_FOUND'),
   );
 
-  // An image is the body of its request, as is.
-  app.addContentTypeParser(
-    Object.keys(IMAGE_TYPES),
-    { parseAs: 'buffer', bodyLimit: IMAGE_MAX_SIZE },
-    (_request, body, done) => {
-      done(null, body);
-    },
-  );
+  acceptImages(app);
 
   app.post(
     '/images',
@@ -210,11 +201,11 @@ export async function adminRoutes(
       schema: { response: { 201: uploadedImageSchema, 400: portfolioErrorSchema } },
     },
     async (request, reply) => {
-      const content = request.body;
-      const contentType = Buffer.isBuffer(content) ? detectImageType(content) : null;
-      if (!Buffer.isBuffer(content) || contentType === null) {
+      const image = readImage(request.body);
+      if (image === null) {
         return fail(reply, 400, 'INVALID_IMAGE');
       }
+      const { content, contentType } = image;
       // Images uploaded for a form that was never saved.
       await cleanUp({ createdBefore: new Date(Date.now() - ONE_DAY) });
 

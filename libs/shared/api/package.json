@@ -1,0 +1,21 @@
+{
+  "name": "@javel/shared-api",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@javel/shared-utils": "workspace:*",
+    "fastify": "^5.12.10"
+  },
+  "nx": {
+    "name": "shared-api",
+    "tags": [
+      "type:api",
+      "platform:node"
+    ]
+  }
+}

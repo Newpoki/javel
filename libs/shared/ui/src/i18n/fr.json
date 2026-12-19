@@ -31,5 +31,13 @@
       "browserMenu": "Touchez <icon/> pour ouvrir le menu du navigateur."
     },
     "signInAgain": "Ouvrez ensuite {{name}} depuis votre écran d’accueil et reconnectez-vous une fois."
+  },
+  "imagePicker": {
+    "drop": "Déposez une image ici, ou cliquez pour en choisir une",
+    "replace": "Déposez une autre image ici, ou cliquez pour la remplacer",
+    "preview": "Aperçu de l’image",
+    "invalidType": "Choisissez une image PNG, JPEG ou WebP.",
+    "tooBig": "Cette image dépasse {{max}} Mo.",
+    "remove": "Retirer l’image"
   }
 }

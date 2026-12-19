@@ -1,4 +1,5 @@
 import { testProject } from '@javel/portfolio-utils/testing';
+import commonFr from '@javel/shared-ui/i18n/fr.json';
 import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { setupServer } from 'msw/node';
@@ -85,7 +86,7 @@ describe('NewProjectPage', () => {
       screen.getByLabelText(fields.image),
       new File(['pixels'], 'loom.webp', { type: 'image/webp' }),
     );
-    expect(await screen.findByRole('img', { name: fr.image.preview })).toHaveAttribute(
+    expect(await screen.findByRole('img', { name: commonFr.imagePicker.preview })).toHaveAttribute(
       'src',
       '/api/portfolio/images/image-mock-1',
     );
@@ -114,7 +115,7 @@ describe('NewProjectPage', () => {
       { applyAccept: false },
     );
 
-    expect(await screen.findByText(fr.image.invalidType)).toBeInTheDocument();
+    expect(await screen.findByText(commonFr.imagePicker.invalidType)).toBeInTheDocument();
     expect(adminCalls).toEqual([]);
   });
 });
@@ -164,7 +165,7 @@ describe('the address of a project', () => {
       screen.getByLabelText(fields.image),
       new File(['pixels'], 'engine.png', { type: 'image/png' }),
     );
-    await screen.findByRole('img', { name: fr.image.preview });
+    await screen.findByRole('img', { name: commonFr.imagePicker.preview });
     await save();
 
     expect(await screen.findByText(fr.form.errors.slugTaken)).toBeInTheDocument();

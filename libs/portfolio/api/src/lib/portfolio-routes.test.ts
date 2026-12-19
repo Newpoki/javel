@@ -1,9 +1,10 @@
 import type { Authenticate } from '@javel/auth-api';
-import { IMAGE_MAX_SIZE, type Project } from '@javel/portfolio-utils';
+import type { Project } from '@javel/portfolio-utils';
 import { richText, testExperience, testProject } from '@javel/portfolio-utils/testing';
+import { createInMemoryImageStorage } from '@javel/shared-api';
+import { IMAGE_MAX_SIZE } from '@javel/shared-utils';
 import Fastify, { type FastifyInstance, type InjectOptions } from 'fastify';
 
-import { createInMemoryImageStorage } from './image-storage.ts';
 import { createInMemoryPortfolioRepository } from './in-memory-repository.ts';
 import { portfolioRoutes } from './portfolio-routes.ts';
 import type { PortfolioRepository } from './repository.ts';
