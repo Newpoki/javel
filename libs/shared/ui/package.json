@@ -16,6 +16,7 @@
   "dependencies": {
     "@javel/shared-i18n": "workspace:*",
     "@javel/shared-preferences": "workspace:*",
+    "canvas-confetti": "^1.9.4",
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",
     "cn": "^0.5.2",
@@ -26,6 +27,9 @@
     "react-dom": "^19.3.1",
     "sonner": "^2.0.8",
     "vaul": "^1.1.2"
+  },
+  "devDependencies": {
+    "@types/canvas-confetti": "^1.9.0"
   },
   "nx": {
     "name": "shared-ui",

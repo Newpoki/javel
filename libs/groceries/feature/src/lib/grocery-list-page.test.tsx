@@ -5,9 +5,9 @@ import {
 } from '@javel/groceries-data/mocks';
 import type { GroceryProduct } from '@javel/groceries-utils';
 import commonFr from '@javel/shared-ui/i18n/fr.json';
+import { throwConfetti } from '@javel/shared-ui/lib/confetti';
 import { screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { create as createConfetti } from 'canvas-confetti';
 import { delay, http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
@@ -21,7 +21,7 @@ beforeAll(() => {
   server.listen({ onUnhandledFrame: 'error' });
 });
 afterEach(() => {
-  vi.mocked(createConfetti).mockClear();
+  vi.mocked(throwConfetti).mockClear();
   vi.unstubAllGlobals();
   server.resetHandlers();
 });
@@ -75,7 +75,7 @@ describe('GroceryListPage', () => {
   it('congratulates once every product is in the cart', async () => {
     await openList([product('Milk'), product('Bread', { checked: true })]);
     expect(screen.queryByRole('heading', { name: fr.list.done.title })).not.toBeInTheDocument();
-    expect(createConfetti).not.toHaveBeenCalled();
+    expect(throwConfetti).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Milk' }));
 
@@ -86,7 +86,7 @@ describe('GroceryListPage', () => {
     expect(showChecked(2)).toBeInTheDocument();
     // Thrown right after the message is shown.
     await vi.waitFor(() => {
-      expect(createConfetti).toHaveBeenCalledOnce();
+      expect(throwConfetti).toHaveBeenCalledOnce();
     });
   });
 
@@ -94,7 +94,7 @@ describe('GroceryListPage', () => {
     await openList([product('Milk', { checked: true })]);
 
     expect(screen.getByRole('heading', { level: 2, name: fr.list.done.title })).toBeInTheDocument();
-    expect(createConfetti).not.toHaveBeenCalled();
+    expect(throwConfetti).not.toHaveBeenCalled();
   });
 
   it('lists the products to buy, unchecked, without the history', async () => {

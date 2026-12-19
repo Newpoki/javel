@@ -1,35 +1,14 @@
 import { useTranslation } from '@javel/shared-i18n';
-import { create as createConfetti } from 'canvas-confetti';
+import { throwConfetti } from '@javel/shared-ui/lib/confetti';
+import { CELEBRATION_VIBRATION, vibrate } from '@javel/shared-ui/lib/haptics';
 import { PartyPopperIcon } from 'lucide-react';
 import * as m from 'motion/react-m';
 import { useEffect, useRef } from 'react';
-
-import { CELEBRATION_VIBRATION, vibrate } from './haptics.ts';
 
 export type ListDoneProps = {
   /** Whether the list was finished just now, which deserves more than a message. */
   celebrate: boolean;
 };
-
-/** Throws confetti out of an element, over the whole page; returns how to clear them. */
-function throwConfetti(source: HTMLElement): () => void {
-  const { left, top, width, height } = source.getBoundingClientRect();
-  const origin = {
-    x: (left + width / 2) / window.innerWidth,
-    y: (top + height / 2) / window.innerHeight,
-  };
-  const fire = createConfetti(undefined, {
-    resize: true,
-    useWorker: false,
-    disableForReducedMotion: true,
-  });
-  // A dense burst upwards, then a lighter and wider one.
-  void fire({ origin, particleCount: 70, spread: 70, startVelocity: 38, scalar: 0.9 });
-  void fire({ origin, particleCount: 40, spread: 130, startVelocity: 26, scalar: 0.7 });
-  return () => {
-    fire.reset();
-  };
-}
 
 /**
  * Tells that every product of the list is in the cart. When the last one just got there, the
