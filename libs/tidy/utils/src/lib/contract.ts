@@ -63,8 +63,16 @@ export const tidyTaskSchema = z.object({
 });
 export type TidyTask = z.infer<typeof tidyTaskSchema>;
 
+/** A house of the user, holding rooms. Its name is the same in every language. */
+export const tidyHouseSchema = z.object({ id: z.string(), name: z.string() });
+export type TidyHouse = z.infer<typeof tidyHouseSchema>;
+
+export const houseBodySchema = z.object({ name: tidyNameSchema });
+export type HouseBody = z.infer<typeof houseBodySchema>;
+
 export const tidyRoomSchema = z.object({
   id: z.string(),
+  houseId: z.string(),
   roomTypeId: z.string().nullable(),
   name: localizedNameSchema,
   tasks: z.array(tidyTaskSchema),
@@ -74,7 +82,11 @@ export type TidyRoom = z.infer<typeof tidyRoomSchema>;
 /** A name typed by a user, in the language they were using. */
 const typedNameShape = { name: tidyNameSchema, locale: z.enum(TIDY_LOCALES) };
 
-export const createRoomBodySchema = z.object({ ...typedNameShape, roomTypeId: z.string().min(1) });
+export const createRoomBodySchema = z.object({
+  ...typedNameShape,
+  houseId: z.string().min(1),
+  roomTypeId: z.string().min(1),
+});
 export type CreateRoomBody = z.infer<typeof createRoomBodySchema>;
 
 export const renameRoomBodySchema = z.object(typedNameShape);
@@ -104,6 +116,7 @@ export type AddTasksBody = z.infer<typeof addTasksBodySchema>;
 /** Everything that can be changed in a task, sent as a whole. */
 export const updateTaskBodySchema = z.object({
   ...typedNameShape,
+  /** A room of the same house. */
   roomId: z.string().min(1),
   frequency: frequencySchema,
 });
@@ -158,6 +171,7 @@ export const tidyErrorSchema = z.object({
     'AUTH_REQUIRED',
     'FORBIDDEN',
     'INVALID_INPUT',
+    'HOUSE_NOT_FOUND',
     'ROOM_NOT_FOUND',
     'TASK_NOT_FOUND',
     'DATE_IN_FUTURE',

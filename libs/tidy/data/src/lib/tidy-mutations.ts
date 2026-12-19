@@ -1,8 +1,10 @@
 import { isHttpError } from '@javel/shared-data';
 import type {
   AddTasksBody,
+  HouseBody,
   RoomTypeInput,
   TaskPresetInput,
+  TidyHouse,
   TidyRoom,
   TidyTask,
   UpdateTaskBody,
@@ -12,11 +14,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   addTasks,
   completeTask,
+  createHouse,
   createRoom,
+  deleteHouse,
   deleteRoom,
   deleteRoomType,
   deleteTask,
   deleteTaskPreset,
+  renameHouse,
   renameRoom,
   saveRoomType,
   saveTaskPreset,
@@ -58,6 +63,68 @@ function useRoomsCache() {
       };
     },
   };
+}
+
+/** Changes of the houses kept on this device. */
+function useHousesCache() {
+  const queryClient = useQueryClient();
+  const queryKey = tidyKeys.houses();
+  const update = (change: (houses: TidyHouse[]) => TidyHouse[]) => {
+    queryClient.setQueryData<TidyHouse[]>(queryKey, (houses) =>
+      houses === undefined ? houses : change(houses),
+    );
+  };
+
+  return {
+    update,
+    replace: (house: TidyHouse) => {
+      update((houses) => houses.map((other) => (other.id === house.id ? house : other)));
+    },
+    /** Loads the houses again, and the history, which shows their names. */
+    refresh: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey }),
+        queryClient.invalidateQueries({ queryKey: tidyKeys.history() }),
+      ]);
+    },
+  };
+}
+
+/** Creates a house, without rooms at first. */
+export function useCreateHouse() {
+  const { update } = useHousesCache();
+  return useMutation({
+    mutationFn: createHouse,
+    onSuccess: (house) => {
+      update((houses) => [...houses, house]);
+    },
+  });
+}
+
+export function useRenameHouse() {
+  const { replace, refresh } = useHousesCache();
+  return useMutation({
+    mutationFn: ({ houseId, ...body }: HouseBody & { houseId: string }) =>
+      renameHouse(houseId, body),
+    onSuccess: async (house) => {
+      replace(house);
+      await refresh();
+    },
+  });
+}
+
+/** Deletes a house with its rooms and their tasks. */
+export function useDeleteHouse() {
+  const houses = useHousesCache();
+  const rooms = useRoomsCache();
+  return useMutation({
+    mutationFn: deleteHouse,
+    onSuccess: async (_data, houseId) => {
+      houses.update((all) => all.filter(({ id }) => id !== houseId));
+      rooms.update((all) => all.filter((room) => room.houseId !== houseId));
+      await houses.refresh();
+    },
+  });
 }
 
 const withTasks = (room: TidyRoom, tasks: TidyTask[]): TidyRoom => ({ ...room, tasks });

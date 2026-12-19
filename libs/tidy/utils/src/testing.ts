@@ -5,11 +5,13 @@ import {
   type CreateRoomBody,
   type HistoryEntry,
   type HistoryPage,
+  type HouseBody,
   type RenameRoomBody,
   type RoomType,
   type RoomTypeInput,
   type TaskPreset,
   type TaskPresetInput,
+  type TidyHouse,
   type TidyRoom,
   type TidyTask,
   type UpdateTaskBody,
@@ -48,11 +50,14 @@ export const TEST_CATALOG: Catalog = {
   ],
 };
 
+type StoredHouse = TidyHouse & { ownerId: string };
 type StoredRoom = TidyRoom & { ownerId: string };
 type StoredEntry = HistoryEntry & { ownerId: string; taskId: string | null };
 
 export type InMemoryTidyOptions = {
   catalog?: Catalog;
+  /** Houses of `owner` to start with. */
+  houses?: TidyHouse[];
   /** Rooms of `owner` to start with. */
   rooms?: TidyRoom[];
   history?: HistoryEntry[];
@@ -63,12 +68,16 @@ export type InMemoryTidyOptions = {
 /** The data of Tidy kept in memory: behind the API's tests and the mocks of the web application. */
 export function createInMemoryTidy({
   catalog: initialCatalog = TEST_CATALOG,
+  houses: initialHouses = [],
   rooms: initialRooms = [],
   history: initialHistory = [],
   owner = 'mock-user',
   now = () => new Date(),
 }: InMemoryTidyOptions = {}) {
   const catalog = structuredClone(initialCatalog);
+  let houses: StoredHouse[] = structuredClone(initialHouses).map((house) =>
+    Object.assign(house, { ownerId: owner }),
+  );
   let rooms: StoredRoom[] = structuredClone(initialRooms).map((room) =>
     Object.assign(room, { ownerId: owner }),
   );
@@ -78,8 +87,11 @@ export function createInMemoryTidy({
   let sequence = 0;
   const nextId = (prefix: string) => `${prefix}-${String(++sequence)}`;
 
-  const present = ({ id, roomTypeId, name, tasks }: StoredRoom): TidyRoom =>
-    structuredClone({ id, roomTypeId, name, tasks });
+  const present = ({ ownerId: _owner, ...room }: StoredRoom): TidyRoom => structuredClone(room);
+  const presentHouse = ({ ownerId: _owner, ...house }: StoredHouse): TidyHouse =>
+    structuredClone(house);
+  const findHouse = (ownerId: string, houseId: string) =>
+    houses.find((house) => house.id === houseId && house.ownerId === ownerId);
   const findRoom = (ownerId: string, roomId: string) =>
     rooms.find((room) => room.id === roomId && room.ownerId === ownerId);
   const findTask = (ownerId: string, taskId: string) => {
@@ -102,18 +114,59 @@ export function createInMemoryTidy({
       return structuredClone(catalog);
     },
 
+    async listHouses(ownerId: string): Promise<TidyHouse[]> {
+      return houses.filter((house) => house.ownerId === ownerId).map(presentHouse);
+    },
+
+    async createHouse(ownerId: string, { name }: HouseBody): Promise<TidyHouse> {
+      const house: StoredHouse = { id: nextId('house'), ownerId, name };
+      houses.push(house);
+      return presentHouse(house);
+    },
+
+    async renameHouse(
+      ownerId: string,
+      houseId: string,
+      { name }: HouseBody,
+    ): Promise<TidyHouse | null> {
+      const house = findHouse(ownerId, houseId);
+      return house === undefined ? null : presentHouse(Object.assign(house, { name }));
+    },
+
+    async deleteHouse(ownerId: string, houseId: string): Promise<boolean> {
+      if (findHouse(ownerId, houseId) === undefined) {
+        return false;
+      }
+      const deleted = new Set(
+        rooms.filter((room) => room.houseId === houseId).map((room) => room.id),
+      );
+      houses = houses.filter(({ id }) => id !== houseId);
+      rooms = rooms.filter(({ id }) => !deleted.has(id));
+      history = history.map((entry) =>
+        entry.roomId !== null && deleted.has(entry.roomId) ? { ...entry, roomId: null } : entry,
+      );
+      return true;
+    },
+
     async listRooms(ownerId: string): Promise<TidyRoom[]> {
       return rooms.filter((room) => room.ownerId === ownerId).map(present);
     },
 
-    async createRoom(ownerId: string, body: CreateRoomBody): Promise<TidyRoom | null> {
+    async createRoom(
+      ownerId: string,
+      body: CreateRoomBody,
+    ): Promise<TidyRoom | 'HOUSE_NOT_FOUND' | 'ROOM_TYPE_NOT_FOUND'> {
+      if (findHouse(ownerId, body.houseId) === undefined) {
+        return 'HOUSE_NOT_FOUND';
+      }
       const type = catalog.roomTypes.find(({ id }) => id === body.roomTypeId);
       if (type === undefined) {
-        return null;
+        return 'ROOM_TYPE_NOT_FOUND';
       }
       const room: StoredRoom = {
         id: nextId('room'),
         ownerId,
+        houseId: body.houseId,
         roomTypeId: type.id,
         name: nameRoom(type, body),
         tasks: [],
@@ -195,10 +248,10 @@ export function createInMemoryTidy({
       if (found === undefined) {
         return null;
       }
-      if (destination === undefined) {
+      const { room, task } = found;
+      if (destination === undefined || destination.houseId !== room.houseId) {
         return 'ROOM_NOT_FOUND';
       }
-      const { room, task } = found;
       Object.assign(task, { name: rename(task.name, typed), frequency });
       if (room !== destination) {
         room.tasks = room.tasks.filter(({ id }) => id !== taskId);

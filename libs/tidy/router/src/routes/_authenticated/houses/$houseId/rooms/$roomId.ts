@@ -2,10 +2,10 @@ import { roomsQueryOptions } from '@javel/tidy-data';
 import { createFileRoute, notFound } from '@tanstack/react-router';
 
 /** A room and its tasks; the route below opens the actions of one of them, on the same page. */
-export const Route = createFileRoute('/_authenticated/rooms/$roomId')({
+export const Route = createFileRoute('/_authenticated/houses/$houseId/rooms/$roomId')({
   loader: async ({ context, params }) => {
     const rooms = await context.queryClient.ensureQueryData(roomsQueryOptions);
-    if (!rooms.some(({ id }) => id === params.roomId)) {
+    if (!rooms.some(({ id, houseId }) => id === params.roomId && houseId === params.houseId)) {
       throw notFound();
     }
   },

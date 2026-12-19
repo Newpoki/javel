@@ -1,19 +1,14 @@
 import { useLocale, useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
 import { ConfirmDeleteDialog } from '@javel/shared-ui/components/confirm-delete-dialog';
-import {
-  ResponsiveDialogDescription,
-  ResponsiveDialogHeader,
-  ResponsiveDialogTitle,
-} from '@javel/shared-ui/components/responsive-dialog';
 import { toast } from '@javel/shared-ui/components/sonner';
 import { useDeleteRoom, useRenameRoom } from '@javel/tidy-data';
 import { useNavigate } from '@javel/tidy-router';
 import { tidyNameSchema, type TidyRoom } from '@javel/tidy-utils';
-import { EllipsisVerticalIcon, PencilIcon, Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
 
 import { NameField } from './name-field.tsx';
+import { OptionsMenu } from './options-menu.tsx';
 import { Sheet, SheetForm } from './sheet.tsx';
 import { useLocalizedName } from './use-localized-name.ts';
 
@@ -23,20 +18,13 @@ export function RoomMenu({ room }: { room: TidyRoom }) {
   const name = useLocalizedName()(room.name);
   const navigate = useNavigate();
   const deleteRoom = useDeleteRoom();
-  const [open, setOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [deleting, setDeleting] = useState(false);
-
-  /** Closes the menu, then opens the chosen option. */
-  const choose = (option: (open: boolean) => void) => () => {
-    setOpen(false);
-    option(true);
-  };
 
   const confirmDeletion = async () => {
     try {
       // First, for the page not to look for a room that is gone.
-      await navigate({ to: '/rooms' });
+      await navigate({ to: '/houses/$houseId', params: { houseId: room.houseId } });
       await deleteRoom.mutateAsync(room.id);
     } catch {
       toast.error(t('room.deleteFailed'));
@@ -45,45 +33,18 @@ export function RoomMenu({ room }: { room: TidyRoom }) {
 
   return (
     <>
-      <Button
-        variant="ghost"
-        size="icon-lg"
-        className="-mr-2 shrink-0"
-        aria-label={t('room.menu')}
-        onClick={() => {
-          setOpen(true);
+      <OptionsMenu
+        label={t('room.menu')}
+        description={t('room.menuDescription')}
+        editLabel={t('room.rename')}
+        onEdit={() => {
+          setRenaming(true);
         }}
-      >
-        <EllipsisVerticalIcon aria-hidden />
-      </Button>
-
-      <Sheet open={open} onOpenChange={setOpen}>
-        <ResponsiveDialogHeader className="sr-only">
-          <ResponsiveDialogTitle>{t('room.menu')}</ResponsiveDialogTitle>
-          <ResponsiveDialogDescription>{t('room.menuDescription')}</ResponsiveDialogDescription>
-        </ResponsiveDialogHeader>
-        <div className="flex flex-col p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-          <Button
-            variant="ghost"
-            size="lg"
-            className="w-full justify-start"
-            onClick={choose(setRenaming)}
-          >
-            <PencilIcon aria-hidden />
-            {t('room.rename')}
-          </Button>
-          <Button
-            variant="ghost"
-            size="lg"
-            className="w-full justify-start text-destructive hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20"
-            onClick={choose(setDeleting)}
-          >
-            <Trash2Icon aria-hidden />
-            {t('room.delete')}
-          </Button>
-        </div>
-      </Sheet>
-
+        deleteLabel={t('room.delete')}
+        onDelete={() => {
+          setDeleting(true);
+        }}
+      />
       <Sheet open={renaming} onOpenChange={setRenaming}>
         <RenameForm
           room={room}

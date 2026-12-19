@@ -25,6 +25,7 @@ const LAST = '2026-12-01T10:00:00.000Z';
 const rooms: TidyRoom[] = [
   {
     id: 'kitchen-1',
+    houseId: 'home',
     roomTypeId: 'kitchen',
     name: { fr: 'Cuisine', en: 'Kitchen' },
     tasks: [
@@ -37,7 +38,13 @@ const rooms: TidyRoom[] = [
       },
     ],
   },
-  { id: 'garage-1', roomTypeId: 'garage', name: { fr: 'Garage', en: 'Garage' }, tasks: [] },
+  {
+    id: 'garage-1',
+    houseId: 'home',
+    roomTypeId: 'garage',
+    name: { fr: 'Garage', en: 'Garage' },
+    tasks: [],
+  },
 ];
 
 async function setup() {

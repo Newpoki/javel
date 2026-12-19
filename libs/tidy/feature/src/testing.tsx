@@ -12,18 +12,21 @@ import {
   RouterProvider,
   type AppRouter,
 } from '@javel/tidy-router';
-import type { TidyRoom, TidyTask } from '@javel/tidy-utils';
+import type { TidyHouse, TidyRoom, TidyTask } from '@javel/tidy-utils';
 import { render } from '@testing-library/react';
 
 import fr from './i18n/fr.json';
 import { HistoryPage } from './lib/history-page.tsx';
+import { HouseNotFound } from './lib/house-not-found.tsx';
+import { HousePage } from './lib/house-page.tsx';
+import { HousesPage } from './lib/houses-page.tsx';
 import { RoomNotFound } from './lib/room-not-found.tsx';
 import { RoomPage, TaskRoute } from './lib/room-page.tsx';
-import { RoomsPage } from './lib/rooms-page.tsx';
 import {
   HistoryPageSkeleton,
+  HousePageSkeleton,
+  HousesPageSkeleton,
   RoomPageSkeleton,
-  RoomsPageSkeleton,
   TaskRouteSkeleton,
 } from './skeletons.tsx';
 
@@ -48,16 +51,21 @@ export function renderTidyAt(path: string): AppRouter {
     { history: createMemoryHistory({ initialEntries: [path] }) },
   );
   router.routesById.__root__.update({ component: TestRoot });
-  router.routesById['/_authenticated/rooms/'].update({
-    component: RoomsPage,
-    pendingComponent: RoomsPageSkeleton,
+  router.routesById['/_authenticated/houses/'].update({
+    component: HousesPage,
+    pendingComponent: HousesPageSkeleton,
   });
-  router.routesById['/_authenticated/rooms/$roomId'].update({
+  router.routesById['/_authenticated/houses/$houseId/'].update({
+    component: HousePage,
+    pendingComponent: HousePageSkeleton,
+    notFoundComponent: HouseNotFound,
+  });
+  router.routesById['/_authenticated/houses/$houseId/rooms/$roomId'].update({
     component: RoomPage,
     pendingComponent: RoomPageSkeleton,
     notFoundComponent: RoomNotFound,
   });
-  router.routesById['/_authenticated/rooms/$roomId/tasks/$taskId'].update({
+  router.routesById['/_authenticated/houses/$houseId/rooms/$roomId/tasks/$taskId'].update({
     component: TaskRoute,
     pendingComponent: TaskRouteSkeleton,
   });
@@ -90,8 +98,15 @@ export const testTask = (overrides: Partial<TidyTask> = {}): TidyTask => ({
   ...overrides,
 });
 
+export const testHouse = (overrides: Partial<TidyHouse> = {}): TidyHouse => ({
+  id: 'home',
+  name: 'Appartement',
+  ...overrides,
+});
+
 export const testRoom = (overrides: Partial<TidyRoom> = {}): TidyRoom => ({
   id: 'kitchen-1',
+  houseId: 'home',
   roomTypeId: 'kitchen',
   name: { fr: 'Cuisine', en: 'Kitchen' },
   tasks: [],

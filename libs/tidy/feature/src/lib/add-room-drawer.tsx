@@ -16,18 +16,20 @@ import { Sheet, SheetForm } from './sheet.tsx';
 import { useLocalizedName } from './use-localized-name.ts';
 
 export type AddRoomDrawerProps = {
+  houseId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
 
 /**
- * Adds a room in two steps: which one and its name, which creates it, then its tasks. Closing
+ * Adds a room to a house in two steps: which one and its name, which creates it, then its tasks. Closing
  * the drawer at the second step keeps the room, without tasks.
  */
-export function AddRoomDrawer({ open, onOpenChange }: AddRoomDrawerProps) {
+export function AddRoomDrawer({ houseId, open, onOpenChange }: AddRoomDrawerProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <AddRoomSteps
+        houseId={houseId}
         onDone={() => {
           onOpenChange(false);
         }}
@@ -36,17 +38,23 @@ export function AddRoomDrawer({ open, onOpenChange }: AddRoomDrawerProps) {
   );
 }
 
-function AddRoomSteps({ onDone }: { onDone: () => void }) {
+function AddRoomSteps({ houseId, onDone }: { houseId: string; onDone: () => void }) {
   const [room, setRoom] = useState<TidyRoom>();
 
   return room === undefined ? (
-    <RoomForm onCreated={setRoom} />
+    <RoomForm houseId={houseId} onCreated={setRoom} />
   ) : (
     <AddTasksForm room={room} onDone={onDone} />
   );
 }
 
-function RoomForm({ onCreated }: { onCreated: (room: TidyRoom) => void }) {
+function RoomForm({
+  houseId,
+  onCreated,
+}: {
+  houseId: string;
+  onCreated: (room: TidyRoom) => void;
+}) {
   const { t } = useTranslation('tidy');
   const { locale } = useLocale();
   const nameOf = useLocalizedName();
@@ -69,7 +77,7 @@ function RoomForm({ onCreated }: { onCreated: (room: TidyRoom) => void }) {
       return;
     }
     try {
-      onCreated(await createRoom.mutateAsync({ roomTypeId, name: name.trim(), locale }));
+      onCreated(await createRoom.mutateAsync({ houseId, roomTypeId, name: name.trim(), locale }));
     } catch {
       toast.error(t('addRoom.failed'));
     }

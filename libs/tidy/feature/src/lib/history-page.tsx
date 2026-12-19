@@ -44,7 +44,7 @@ export function HistoryPage() {
             <CardDescription>{t('history.empty.description')}</CardDescription>
           </CardHeader>
           <Button variant="outline" asChild>
-            <Link to="/rooms">{t('history.empty.link')}</Link>
+            <Link to="/houses">{t('history.empty.link')}</Link>
           </Button>
         </Card>
       ) : (

@@ -12,7 +12,7 @@ import { userRoutes } from './user-routes.ts';
 export type TidyRoutesOptions = AdminRoutesOptions;
 
 /**
- * Fastify plugin serving Tidy under `/api/tidy`: the home of the signed-in user, and the
+ * Fastify plugin serving Tidy under `/api/tidy`: the houses of the signed-in user, and the
  * catalogue, which administrators alone change.
  */
 export async function tidyRoutes(

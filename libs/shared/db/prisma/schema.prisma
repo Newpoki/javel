@@ -23,6 +23,7 @@ model User {
   accounts             Account[]
   groceryLists         GroceryList[]
   groceryProductsAdded GroceryProduct[]
+  tidyHouses           TidyHouse[]
   tidyRooms            TidyRoom[]
   tidyHistory          TidyCompletion[] @relation("TidyCompletionOwner")
   tidyCompletions      TidyCompletion[] @relation("TidyCompletionAuthor")
@@ -261,11 +262,32 @@ model TidyTaskPreset {
   @@map("tidy_task_preset")
 }
 
+/// A house of the user who created it, holding rooms.
+model TidyHouse {
+  id          String           @id @default(uuid(7))
+  ownerId     String
+  owner       User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name        String
+  /// Names the file of its image in UPLOADS_DIR, with the extension of `imageType`.
+  imageId     String?
+  imageType   String?
+  rooms       TidyRoom[]
+  completions TidyCompletion[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([ownerId, createdAt])
+  @@map("tidy_house")
+}
+
 /// A room of a user. Its names are copied from its type, then changed by the user only.
 model TidyRoom {
   id          String           @id @default(uuid(7))
   ownerId     String
+  /// That of its house.
   owner       User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  houseId     String
+  house       TidyHouse        @relation(fields: [houseId], references: [id], onDelete: Cascade)
   roomTypeId  String?
   roomType    TidyRoomType?    @relation(fields: [roomTypeId], references: [id], onDelete: SetNull)
   nameFr      String
@@ -276,6 +298,7 @@ model TidyRoom {
   updatedAt   DateTime         @updatedAt
 
   @@index([ownerId, createdAt])
+  @@index([houseId])
   @@index([roomTypeId])
   @@map("tidy_room")
 }
@@ -304,29 +327,34 @@ model TidyTask {
 
 /// A cleaning done: the history of a home, which outlives its tasks and rooms.
 model TidyCompletion {
-  id         String    @id @default(uuid(7))
+  id         String     @id @default(uuid(7))
   /// Whose home it is.
   ownerId    String
-  owner      User      @relation("TidyCompletionOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  owner      User       @relation("TidyCompletionOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   /// Who did it; null once their account is deleted.
   doneById   String?
-  doneBy     User?     @relation("TidyCompletionAuthor", fields: [doneById], references: [id], onDelete: SetNull)
+  doneBy     User?      @relation("TidyCompletionAuthor", fields: [doneById], references: [id], onDelete: SetNull)
   taskId     String?
-  task       TidyTask? @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  task       TidyTask?  @relation(fields: [taskId], references: [id], onDelete: SetNull)
   /// The room the task was in at that time.
   roomId     String?
-  room       TidyRoom? @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  room       TidyRoom?  @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  /// The house of that room; null with a name once it is deleted.
+  houseId    String?
+  house      TidyHouse? @relation(fields: [houseId], references: [id], onDelete: SetNull)
+  houseName  String?
   /// The names follow those of the task and of the room as long as these exist.
   taskNameFr String
   taskNameEn String
   roomNameFr String
   roomNameEn String
   doneAt     DateTime
-  createdAt  DateTime  @default(now())
+  createdAt  DateTime   @default(now())
 
   @@index([ownerId, doneAt(sort: Desc), id(sort: Desc)])
   @@index([doneById])
   @@index([taskId, doneAt])
   @@index([roomId])
+  @@index([houseId])
   @@map("tidy_completion")
 }

@@ -5,8 +5,10 @@ import {
   createRoomBodySchema,
   historyPageSchema,
   historyQuerySchema,
+  houseBodySchema,
   renameRoomBodySchema,
   tidyErrorSchema,
+  tidyHouseSchema,
   tidyRoomSchema,
   tidyTaskSchema,
   updateTaskBodySchema,
@@ -21,10 +23,11 @@ import { fail } from './errors.ts';
 /** How far ahead the clock of a device may be. */
 const CLOCK_TOLERANCE = 5 * 60 * 1000;
 
+const houseParamsSchema = z.object({ houseId: z.string().min(1) });
 const roomParamsSchema = z.object({ roomId: z.string().min(1) });
 const taskParamsSchema = z.object({ taskId: z.string().min(1) });
 
-/** Routes of the home of the signed-in user, registered under `/api/tidy`. */
+/** Routes of the houses of the signed-in user, registered under `/api/tidy`. */
 export async function userRoutes(
   fastify: FastifyInstance,
   { repository, authenticate }: AdminRoutesOptions,
@@ -53,6 +56,40 @@ export async function userRoutes(
     repository.getCatalog(),
   );
 
+  app.get('/houses', { schema: { response: { 200: z.array(tidyHouseSchema) } } }, (request) =>
+    repository.listHouses(userOf(request)),
+  );
+
+  app.post(
+    '/houses',
+    { schema: { body: houseBodySchema, response: { 201: tidyHouseSchema } } },
+    async (request, reply) =>
+      reply.status(201).send(await repository.createHouse(userOf(request), request.body)),
+  );
+
+  app.patch(
+    '/houses/:houseId',
+    {
+      schema: {
+        params: houseParamsSchema,
+        body: houseBodySchema,
+        response: { 200: tidyHouseSchema, 404: tidyErrorSchema },
+      },
+    },
+    async (request, reply) =>
+      (await repository.renameHouse(userOf(request), request.params.houseId, request.body)) ??
+      fail(reply, 404, 'HOUSE_NOT_FOUND'),
+  );
+
+  app.delete(
+    '/houses/:houseId',
+    { schema: { params: houseParamsSchema, response: { 204: z.null(), 404: tidyErrorSchema } } },
+    async (request, reply) =>
+      (await repository.deleteHouse(userOf(request), request.params.houseId))
+        ? reply.status(204).send(null)
+        : fail(reply, 404, 'HOUSE_NOT_FOUND'),
+  );
+
   app.get('/rooms', { schema: { response: { 200: z.array(tidyRoomSchema) } } }, (request) =>
     repository.listRooms(userOf(request)),
   );
@@ -62,12 +99,15 @@ export async function userRoutes(
     {
       schema: {
         body: createRoomBodySchema,
-        response: { 201: tidyRoomSchema, 400: tidyErrorSchema },
+        response: { 201: tidyRoomSchema, 400: tidyErrorSchema, 404: tidyErrorSchema },
       },
     },
     async (request, reply) => {
       const room = await repository.createRoom(userOf(request), request.body);
-      return room === null ? fail(reply, 400, 'ROOM_TYPE_NOT_FOUND') : reply.status(201).send(room);
+      if (typeof room === 'string') {
+        return fail(reply, room === 'HOUSE_NOT_FOUND' ? 404 : 400, room);
+      }
+      return reply.status(201).send(room);
     },
   );
 

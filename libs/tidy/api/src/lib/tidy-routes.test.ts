@@ -1,5 +1,5 @@
 import type { Authenticate } from '@javel/auth-api';
-import type { Catalog, HistoryPage, TidyRoom, TidyTask } from '@javel/tidy-utils';
+import type { Catalog, HistoryPage, TidyHouse, TidyRoom, TidyTask } from '@javel/tidy-utils';
 import { createInMemoryTidy } from '@javel/tidy-utils/testing';
 import Fastify, { type FastifyInstance } from 'fastify';
 
@@ -36,8 +36,21 @@ const call = (user: string | null, method: Method, path: string, payload?: objec
     ...(payload === undefined ? {} : { payload }),
   });
 
-async function createRoom(user = 'ada', roomTypeId = 'kitchen', name = 'Cuisine') {
-  const response = await call(user, 'POST', '/rooms', { roomTypeId, name, locale: 'fr' });
+const housesOf = async (user = 'ada') => (await call(user, 'GET', '/houses')).json<TidyHouse[]>();
+
+const createHouse = async (user = 'ada', name = 'Appartement') =>
+  (await call(user, 'POST', '/houses', { name })).json<TidyHouse>();
+
+/** In the first house of the user, created if needed, unless told otherwise. */
+async function createRoom(
+  user = 'ada',
+  roomTypeId = 'kitchen',
+  name = 'Cuisine',
+  house?: TidyHouse,
+) {
+  const { id: houseId } = house ?? (await housesOf(user))[0] ?? (await createHouse(user));
+  const body = { houseId, roomTypeId, name, locale: 'fr' };
+  const response = await call(user, 'POST', '/rooms', body);
   expect(response.statusCode).toBe(201);
   return response.json<TidyRoom>();
 }
@@ -62,22 +75,28 @@ const complete = (taskId: string, doneAt?: string) =>
   call('ada', 'POST', `/tasks/${taskId}/completions`, { doneAt });
 
 describe('the home of a user', () => {
-  it.each(['/catalog', '/rooms', '/history'])('requires to be signed in (%s)', async (path) => {
-    const response = await call(null, 'GET', path);
+  it.each(['/catalog', '/houses', '/rooms', '/history'])(
+    'requires to be signed in (%s)',
+    async (path) => {
+      const response = await call(null, 'GET', path);
 
-    expect(response.statusCode).toBe(401);
-    expect(response.json()).toEqual({ code: 'AUTH_REQUIRED' });
-  });
+      expect(response.statusCode).toBe(401);
+      expect(response.json()).toEqual({ code: 'AUTH_REQUIRED' });
+    },
+  );
 
   it('creates rooms, whose names stay translated until changed', async () => {
     const kitchen = await createRoom();
     const renamed = await createRoom('ada', 'kitchen', '  Petite cuisine ');
+    const { houseId } = kitchen;
     const invalid = await call('ada', 'POST', '/rooms', {
+      houseId,
       roomTypeId: 'kitchen',
       name: ' ',
       locale: 'fr',
     });
     const unknown = await call('ada', 'POST', '/rooms', {
+      houseId,
       roomTypeId: 'attic',
       name: 'Attic',
       locale: 'en',
@@ -159,6 +178,57 @@ describe('the home of a user', () => {
     expect(refused.map(({ statusCode }) => statusCode)).toEqual(refused.map(() => 404));
     expect((await call('ada', 'GET', '/rooms')).json()).toEqual([room]);
     expect(await historyOf('grace')).toEqual([]);
+  });
+
+  it('creates, renames and deletes houses, each with its rooms', async () => {
+    const home = await createHouse();
+    const cabin = await createHouse('ada', ' Chalet ');
+    const invalid = await call('ada', 'POST', '/houses', { name: ' ' });
+    const kitchen = await createRoom('ada', 'kitchen', 'Cuisine', home);
+    await createRoom('ada', 'garage', 'Garage', cabin);
+
+    const renamed = await call('ada', 'PATCH', `/houses/${home.id}`, { name: 'Maison' });
+    const deleted = await call('ada', 'DELETE', `/houses/${cabin.id}`);
+
+    expect(cabin.name).toBe('Chalet');
+    expect(invalid.statusCode).toBe(400);
+    expect(deleted.statusCode).toBe(204);
+    expect(await housesOf()).toEqual([renamed.json()]);
+    expect(renamed.json()).toEqual({ ...home, name: 'Maison' });
+    expect((await call('ada', 'GET', '/rooms')).json()).toEqual([kitchen]);
+  });
+
+  it('keeps the houses of the users apart', async () => {
+    const home = await createHouse();
+    const room = { houseId: home.id, roomTypeId: 'kitchen', name: 'Cuisine', locale: 'fr' };
+
+    const refused = await Promise.all([
+      call('grace', 'PATCH', `/houses/${home.id}`, { name: 'Mine' }),
+      call('grace', 'DELETE', `/houses/${home.id}`),
+      call('grace', 'POST', '/rooms', room),
+    ]);
+
+    expect(refused.map((response) => response.json<unknown>())).toEqual(
+      refused.map(() => ({ code: 'HOUSE_NOT_FOUND' })),
+    );
+    expect(await housesOf()).toEqual([home]);
+    expect(await housesOf('grace')).toEqual([]);
+  });
+
+  it('keeps a task in its house', async () => {
+    const { task } = await createTask();
+    const cabin = await createHouse('ada', 'Chalet');
+    const garage = await createRoom('ada', 'garage', 'Garage', cabin);
+
+    const response = await call('ada', 'PUT', `/tasks/${task.id}`, {
+      name: 'Four',
+      locale: 'fr',
+      roomId: garage.id,
+      frequency: task.frequency,
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({ code: 'ROOM_NOT_FOUND' });
   });
 
   it('renames a task, changes its frequency and moves it', async () => {

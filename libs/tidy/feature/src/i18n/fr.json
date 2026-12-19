@@ -1,7 +1,38 @@
 {
   "appName": "Tidy",
+  "houses": {
+    "title": "Maisons",
+    "add": "Ajouter une maison",
+    "empty": {
+      "title": "Aucune maison pour l’instant",
+      "description": "Ajoutez votre première maison avec le bouton +, puis ses pièces."
+    }
+  },
+  "addHouse": {
+    "title": "Nouvelle maison",
+    "description": "Donnez un nom à la maison.",
+    "save": "Créer",
+    "failed": "La maison n’a pas pu être créée. Réessayez."
+  },
+  "house": {
+    "back": "Retour aux maisons",
+    "name": "Nom",
+    "menu": "Options de la maison",
+    "menuDescription": "Modifier ou supprimer la maison.",
+    "edit": "Modifier",
+    "editTitle": "Modifier la maison",
+    "editFailed": "La maison n’a pas pu être modifiée. Réessayez.",
+    "save": "Enregistrer",
+    "delete": "Supprimer la maison",
+    "deleteTitle": "Supprimer « {{name}} » ?",
+    "deleteDescription": "La maison, ses pièces et toutes leurs tâches seront supprimées. L’historique est conservé.",
+    "deleteFailed": "La maison n’a pas pu être supprimée. Réessayez.",
+    "notFound": {
+      "title": "Maison introuvable",
+      "description": "Cette maison n’existe pas, ou plus."
+    }
+  },
   "rooms": {
-    "title": "Pièces",
     "add": "Ajouter une pièce",
     "empty": {
       "title": "Aucune pièce pour l’instant",
@@ -78,7 +109,7 @@
     "tooLong": "{{max}} caractères au maximum."
   },
   "room": {
-    "back": "Retour aux pièces",
+    "back": "Retour à la maison",
     "addTasks": "Ajouter des tâches",
     "empty": {
       "title": "Aucune tâche dans cette pièce",
@@ -135,7 +166,7 @@
     "empty": {
       "title": "Rien pour l’instant",
       "description": "Les tâches que vous marquez comme faites apparaîtront ici.",
-      "link": "Voir les pièces"
+      "link": "Voir les maisons"
     },
     "deletedAccount": "Compte supprimé",
     "times": "× {{count}}"

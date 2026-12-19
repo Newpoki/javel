@@ -47,12 +47,12 @@ describe('Tidy application', () => {
     expect(screen.getByRole('button', { name: 'Se connecter avec Google' })).toBeInTheDocument();
   });
 
-  it('shows their rooms to signed-in users, with a link to the other applications', async () => {
+  it('shows their houses to signed-in users, with a link to the other applications', async () => {
     signIn();
 
     await renderAppAt('/');
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Pièces' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Maisons' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Ada Lovelace/u }));
     expect(
       within(screen.getByRole('dialog')).getByRole('link', { name: 'Toutes les applications' }),
@@ -64,7 +64,7 @@ describe('Tidy application', () => {
 
     await renderAppAt('/login');
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Pièces' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Maisons' })).toBeInTheDocument();
   });
 
   it('opens the settings to visitors', async () => {

@@ -48,8 +48,11 @@ function toTask(
 
 const oldestFirst: { createdAt?: 'asc'; id?: 'asc' }[] = [{ createdAt: 'asc' }, { id: 'asc' }];
 
+const houseSelect = { id: true, name: true } as const;
+
 const roomSelect = {
   id: true,
+  houseId: true,
   roomTypeId: true,
   nameFr: true,
   nameEn: true,
@@ -57,10 +60,16 @@ const roomSelect = {
 } as const;
 
 function toRoom(
-  room: Names & { id: string; roomTypeId: string | null; tasks: Parameters<typeof toTask>[0][] },
+  room: Names & {
+    id: string;
+    houseId: string;
+    roomTypeId: string | null;
+    tasks: Parameters<typeof toTask>[0][];
+  },
 ): TidyRoom {
   return {
     id: room.id,
+    houseId: room.houseId,
     roomTypeId: room.roomTypeId,
     name: toName(room),
     tasks: room.tasks.map(toTask),
@@ -128,6 +137,39 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
       return { roomTypes: roomTypes.map(toRoomType), taskPresets: taskPresets.map(toPreset) };
     },
 
+    async listHouses(ownerId) {
+      return prisma.tidyHouse.findMany({
+        where: { ownerId },
+        select: houseSelect,
+        orderBy: oldestFirst,
+      });
+    },
+
+    async createHouse(ownerId, { name }) {
+      return prisma.tidyHouse.create({ data: { ownerId, name }, select: houseSelect });
+    },
+
+    async renameHouse(ownerId, houseId, { name }) {
+      return prisma.$transaction(async (tx) => {
+        const [house] = await tx.tidyHouse.updateManyAndReturn({
+          where: { id: houseId, ownerId },
+          data: { name },
+          select: houseSelect,
+        });
+        if (house === undefined) {
+          return null;
+        }
+        await tx.tidyCompletion.updateMany({ where: { houseId }, data: { houseName: name } });
+        return house;
+      });
+    },
+
+    async deleteHouse(ownerId, houseId) {
+      // Rooms and tasks go with the house (cascade), while the history forgets their ids only.
+      const { count } = await prisma.tidyHouse.deleteMany({ where: { id: houseId, ownerId } });
+      return count > 0;
+    },
+
     async listRooms(ownerId) {
       const rooms = await prisma.tidyRoom.findMany({
         where: { ownerId },
@@ -138,15 +180,24 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
     },
 
     async createRoom(ownerId, body) {
+      const { houseId } = body;
+      if ((await prisma.tidyHouse.count({ where: { id: houseId, ownerId } })) === 0) {
+        return 'HOUSE_NOT_FOUND';
+      }
       const type = await prisma.tidyRoomType.findUnique({
         where: { id: body.roomTypeId },
         select: roomTypeSelect,
       });
       if (type === null) {
-        return null;
+        return 'ROOM_TYPE_NOT_FOUND';
       }
       const room = await prisma.tidyRoom.create({
-        data: { ownerId, roomTypeId: type.id, ...toNames(nameRoom(toRoomType(type), body)) },
+        data: {
+          ownerId,
+          houseId,
+          roomTypeId: type.id,
+          ...toNames(nameRoom(toRoomType(type), body)),
+        },
         select: roomSelect,
       });
       return toRoom(room);
@@ -228,13 +279,13 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
       return prisma.$transaction(async (tx) => {
         const task = await tx.tidyTask.findFirst({
           where: { id: taskId, room: { ownerId } },
-          select: taskSelect,
+          select: { ...taskSelect, room: { select: { houseId: true } } },
         });
         if (task === null) {
           return null;
         }
         const room = await tx.tidyRoom.findFirst({
-          where: { id: roomId, ownerId },
+          where: { id: roomId, ownerId, houseId: task.room.houseId },
           select: { id: true },
         });
         if (room === null) {
@@ -266,7 +317,17 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
       return prisma.$transaction(async (tx) => {
         const task = await tx.tidyTask.findFirst({
           where: { id: taskId, room: { ownerId } },
-          select: { ...taskSelect, room: { select: { id: true, nameFr: true, nameEn: true } } },
+          select: {
+            ...taskSelect,
+            room: {
+              select: {
+                id: true,
+                nameFr: true,
+                nameEn: true,
+                house: { select: { id: true, name: true } },
+              },
+            },
+          },
         });
         if (task === null) {
           return null;
@@ -290,6 +351,8 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
               roomId: task.room.id,
               roomNameFr: task.room.nameFr,
               roomNameEn: task.room.nameEn,
+              houseId: task.room.house.id,
+              houseName: task.room.house.name,
               doneAt,
             },
           });

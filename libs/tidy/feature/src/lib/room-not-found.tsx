@@ -7,11 +7,14 @@ import {
   CardHeader,
   CardTitle,
 } from '@javel/shared-ui/components/card';
-import { Link } from '@javel/tidy-router';
+import { getRouteApi, Link } from '@javel/tidy-router';
+
+const route = getRouteApi('/_authenticated/houses/$houseId/rooms/$roomId');
 
 /** Shown for a room that does not exist or belongs to someone else. */
 export function RoomNotFound() {
   const { t } = useTranslation('tidy');
+  const { houseId } = route.useParams();
 
   return (
     <Card className="mx-auto max-w-md">
@@ -23,7 +26,9 @@ export function RoomNotFound() {
       </CardHeader>
       <CardContent>
         <Button variant="outline" asChild>
-          <Link to="/rooms">{t('room.back')}</Link>
+          <Link to="/houses/$houseId" params={{ houseId }}>
+            {t('room.back')}
+          </Link>
         </Button>
       </CardContent>
     </Card>

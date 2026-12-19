@@ -24,7 +24,7 @@ export type EditTaskDrawerProps = {
 };
 
 /**
- * Changes a task of a room: its name, its room and its frequency, saved at once by the button
+ * Changes a task of a room: its name, its room (in the same house) and its frequency, saved at once by the button
  * at the top. Its last button deletes the task. The catalogue it comes from stays as it is.
  */
 export function EditTaskDrawer({ task, roomId, open, onOpenChange, onDone }: EditTaskDrawerProps) {
@@ -43,7 +43,9 @@ function TaskForm({
   const { t } = useTranslation('tidy');
   const { locale } = useLocale();
   const nameOf = useLocalizedName();
-  const rooms = useRooms();
+  const allRooms = useRooms();
+  const house = allRooms.find(({ id }) => id === currentRoomId)?.houseId;
+  const rooms = allRooms.filter(({ houseId }) => houseId === house);
   const updateTask = useUpdateTask(task.id);
   const deleteTask = useDeleteTask();
   const roomFieldId = useId();

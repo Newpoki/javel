@@ -4,6 +4,7 @@ import {
   historyPageSchema,
   roomTypeSchema,
   taskPresetSchema,
+  tidyHouseSchema,
   tidyRoomSchema,
   tidyTaskSchema,
   type AddTasksBody,
@@ -11,11 +12,13 @@ import {
   type CompleteTaskBody,
   type CreateRoomBody,
   type HistoryPage,
+  type HouseBody,
   type RenameRoomBody,
   type RoomType,
   type RoomTypeInput,
   type TaskPreset,
   type TaskPresetInput,
+  type TidyHouse,
   type TidyRoom,
   type TidyTask,
   type UpdateTaskBody,
@@ -29,6 +32,25 @@ const path = (...segments: string[]) => `/tidy/${segments.map(encodeURIComponent
 export async function fetchCatalog(): Promise<Catalog> {
   const response = await httpClient.get<unknown>(path('catalog'));
   return catalogSchema.parse(response.data);
+}
+
+export async function fetchHouses(): Promise<TidyHouse[]> {
+  const response = await httpClient.get<unknown>(path('houses'));
+  return z.array(tidyHouseSchema).parse(response.data);
+}
+
+export async function createHouse(body: HouseBody): Promise<TidyHouse> {
+  const response = await httpClient.post<unknown>(path('houses'), body);
+  return tidyHouseSchema.parse(response.data);
+}
+
+export async function renameHouse(houseId: string, body: HouseBody): Promise<TidyHouse> {
+  const response = await httpClient.patch<unknown>(path('houses', houseId), body);
+  return tidyHouseSchema.parse(response.data);
+}
+
+export async function deleteHouse(houseId: string): Promise<void> {
+  await httpClient.delete(path('houses', houseId));
 }
 
 export async function fetchRooms(): Promise<TidyRoom[]> {

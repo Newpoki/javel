@@ -12,8 +12,9 @@ import {
 import { AdminListSkeleton } from '@javel/tidy-admin-feature/skeletons';
 import {
   HistoryPageSkeleton,
+  HousePageSkeleton,
+  HousesPageSkeleton,
   RoomPageSkeleton,
-  RoomsPageSkeleton,
   TaskRouteSkeleton,
 } from '@javel/tidy-feature/skeletons';
 import {
@@ -87,16 +88,21 @@ function createPages(loadNamespace: LoadNamespace): Record<PageId, PageView> {
       ),
       pendingComponent: SettingsPageSkeleton,
     },
-    '/_authenticated/rooms/': {
-      component: lazyRouteComponent(tidyFeature, 'RoomsPage'),
-      pendingComponent: RoomsPageSkeleton,
+    '/_authenticated/houses/': {
+      component: lazyRouteComponent(tidyFeature, 'HousesPage'),
+      pendingComponent: HousesPageSkeleton,
     },
-    '/_authenticated/rooms/$roomId': {
+    '/_authenticated/houses/$houseId/': {
+      component: lazyRouteComponent(tidyFeature, 'HousePage'),
+      pendingComponent: HousePageSkeleton,
+      notFoundComponent: lazyRouteComponent(tidyFeature, 'HouseNotFound'),
+    },
+    '/_authenticated/houses/$houseId/rooms/$roomId': {
       component: lazyRouteComponent(tidyFeature, 'RoomPage'),
       pendingComponent: RoomPageSkeleton,
       notFoundComponent: lazyRouteComponent(tidyFeature, 'RoomNotFound'),
     },
-    '/_authenticated/rooms/$roomId/tasks/$taskId': {
+    '/_authenticated/houses/$houseId/rooms/$roomId/tasks/$taskId': {
       component: lazyRouteComponent(tidyFeature, 'TaskRoute'),
       pendingComponent: TaskRouteSkeleton,
     },

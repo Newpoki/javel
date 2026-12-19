@@ -1,7 +1,38 @@
 {
   "appName": "Tidy",
+  "houses": {
+    "title": "Houses",
+    "add": "Add a house",
+    "empty": {
+      "title": "No houses yet",
+      "description": "Add your first house with the + button, then its rooms."
+    }
+  },
+  "addHouse": {
+    "title": "New house",
+    "description": "Give the house a name.",
+    "save": "Create",
+    "failed": "The house could not be created. Please try again."
+  },
+  "house": {
+    "back": "Back to the houses",
+    "name": "Name",
+    "menu": "House options",
+    "menuDescription": "Edit or delete the house.",
+    "edit": "Edit",
+    "editTitle": "Edit the house",
+    "editFailed": "The house could not be changed. Please try again.",
+    "save": "Save",
+    "delete": "Delete the house",
+    "deleteTitle": "Delete “{{name}}”?",
+    "deleteDescription": "The house, its rooms and all their tasks will be deleted. The history is kept.",
+    "deleteFailed": "The house could not be deleted. Please try again.",
+    "notFound": {
+      "title": "House not found",
+      "description": "This house does not exist, or no longer does."
+    }
+  },
   "rooms": {
-    "title": "Rooms",
     "add": "Add a room",
     "empty": {
       "title": "No rooms yet",
@@ -78,7 +109,7 @@
     "tooLong": "{{max}} characters at most."
   },
   "room": {
-    "back": "Back to the rooms",
+    "back": "Back to the house",
     "addTasks": "Add tasks",
     "empty": {
       "title": "No tasks in this room",
@@ -135,7 +166,7 @@
     "empty": {
       "title": "Nothing yet",
       "description": "The tasks you mark as done will show here.",
-      "link": "See the rooms"
+      "link": "See the houses"
     },
     "deletedAccount": "Deleted account",
     "times": "× {{count}}"

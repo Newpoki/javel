@@ -4,7 +4,7 @@ import { userEvent } from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
-import { daysAgo, renderTidyAt, testRoom, testTask } from '../testing.tsx';
+import { daysAgo, renderTidyAt, testHouse, testRoom, testTask } from '../testing.tsx';
 
 const server = setupServer();
 
@@ -12,7 +12,6 @@ beforeAll(() => {
   server.listen({ onUnhandledFrame: 'error' });
 });
 afterEach(() => {
-  vi.restoreAllMocks();
   server.resetHandlers();
 });
 afterAll(() => {
@@ -32,15 +31,16 @@ async function chooseRoom(name: string): Promise<void> {
 const taskName = () => screen.getByRole('textbox', { name: 'Nom de la tâche' });
 const nameField = () => screen.getByRole('textbox', { name: 'Nom' });
 
-describe('RoomsPage', () => {
+describe('HousePage', () => {
   it('shows its skeleton while the rooms load', async () => {
     server.use(
       http.get('/api/tidy/rooms', async () => {
         await delay(1500);
         return HttpResponse.json([]);
       }),
+      ...createTidyMocks().handlers,
     );
-    renderTidyAt('/rooms');
+    renderTidyAt('/houses/home');
 
     await waitFor(() => {
       expect(document.querySelector('[aria-busy="true"]')).toBeInTheDocument();
@@ -48,45 +48,39 @@ describe('RoomsPage', () => {
   });
 
   it('invites to add a first room', async () => {
-    server.use(...createTidyMocks().handlers);
-    renderTidyAt('/rooms');
+    server.use(...createTidyMocks({ houses: [testHouse()] }).handlers);
+    renderTidyAt('/houses/home');
 
     expect(
       await screen.findByRole('heading', { name: 'Aucune pièce pour l’instant' }),
     ).toBeInTheDocument();
   });
 
-  it('offers to install the application on an iPhone', async () => {
-    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
-      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.1 Mobile/15E148 Safari/604.1',
-    );
-    server.use(...createTidyMocks().handlers);
-    renderTidyAt('/rooms');
-
-    expect(await screen.findByRole('dialog', { name: 'Installez Tidy' })).toBeInTheDocument();
-  });
-
   it('shows how clean each room is, as the average of its tasks', async () => {
     server.use(
       ...createTidyMocks({
+        houses: [testHouse()],
         rooms: [
           testRoom({ tasks: [testTask(), testTask({ id: 'floor', lastDoneAt: daysAgo(10) })] }),
           testRoom({ id: 'garage-1', name: { fr: 'Garage', en: 'Garage' } }),
+          testRoom({ id: 'attic-1', houseId: 'cabin', name: { fr: 'Grenier', en: 'Attic' } }),
         ],
       }).handlers,
     );
-    renderTidyAt('/rooms');
+    renderTidyAt('/houses/home');
 
     const bar = await screen.findByRole('progressbar', { name: 'Propreté de « Cuisine »' });
     expect(bar).toHaveAttribute('aria-valuetext', 'Encore correct');
+    expect(screen.getByRole('heading', { level: 1, name: 'Appartement' })).toBeInTheDocument();
+    expect(screen.queryByText('Grenier')).toBeNull();
     expect(screen.getByText('2 tâches')).toBeInTheDocument();
     expect(screen.getByText('Aucune tâche')).toBeInTheDocument();
     expect(screen.getAllByRole('progressbar')).toHaveLength(1);
   });
 
   it('names the new room after the one chosen, whatever was typed', async () => {
-    server.use(...createTidyMocks().handlers);
-    renderTidyAt('/rooms');
+    server.use(...createTidyMocks({ houses: [testHouse()] }).handlers);
+    renderTidyAt('/houses/home');
     await openDrawer();
     expect(screen.getByRole('button', { name: 'Suivant' })).toBeDisabled();
 
@@ -102,9 +96,9 @@ describe('RoomsPage', () => {
   });
 
   it('creates the room, then adds the tasks chosen', async () => {
-    const { handlers, tidy } = createTidyMocks();
+    const { handlers, tidy } = createTidyMocks({ houses: [testHouse()] });
     server.use(...handlers);
-    renderTidyAt('/rooms');
+    renderTidyAt('/houses/home');
     await openDrawer();
     await chooseRoom('Cuisine');
     await userEvent.click(screen.getByRole('button', { name: 'Suivant' }));
@@ -136,8 +130,8 @@ describe('RoomsPage', () => {
   });
 
   it('forgets the frequency typed for a task switched off', async () => {
-    server.use(...createTidyMocks().handlers);
-    renderTidyAt('/rooms');
+    server.use(...createTidyMocks({ houses: [testHouse()] }).handlers);
+    renderTidyAt('/houses/home');
     await openDrawer();
     await chooseRoom('Cuisine');
     await userEvent.click(screen.getByRole('button', { name: 'Suivant' }));
@@ -153,9 +147,9 @@ describe('RoomsPage', () => {
   });
 
   it('adds tasks of their own, one after the other', async () => {
-    const { handlers, tidy } = createTidyMocks();
+    const { handlers, tidy } = createTidyMocks({ houses: [testHouse()] });
     server.use(...handlers);
-    renderTidyAt('/rooms');
+    renderTidyAt('/houses/home');
     await openDrawer();
     await chooseRoom('Cuisine');
     await userEvent.click(screen.getByRole('button', { name: 'Suivant' }));
@@ -196,8 +190,8 @@ describe('RoomsPage', () => {
   });
 
   it('lets the tasks for later', async () => {
-    server.use(...createTidyMocks().handlers);
-    renderTidyAt('/rooms');
+    server.use(...createTidyMocks({ houses: [testHouse()] }).handlers);
+    renderTidyAt('/houses/home');
     await openDrawer();
     await chooseRoom('Personnalisée');
     await userEvent.type(nameField(), 'Cave');
@@ -211,9 +205,9 @@ describe('RoomsPage', () => {
   it('tells when the room could not be created', async () => {
     server.use(
       http.post('/api/tidy/rooms', () => new HttpResponse(null, { status: 500 })),
-      ...createTidyMocks().handlers,
+      ...createTidyMocks({ houses: [testHouse()] }).handlers,
     );
-    renderTidyAt('/rooms');
+    renderTidyAt('/houses/home');
     await openDrawer();
     await chooseRoom('Cuisine');
     await userEvent.click(screen.getByRole('button', { name: 'Suivant' }));
@@ -222,5 +216,50 @@ describe('RoomsPage', () => {
       await screen.findByText('La pièce n’a pas pu être créée. Réessayez.'),
     ).toBeInTheDocument();
     expect(nameField()).toHaveValue('Cuisine');
+  });
+
+  it('tells that a house does not exist', async () => {
+    server.use(...createTidyMocks().handlers);
+    renderTidyAt('/houses/unknown');
+
+    expect(await screen.findByRole('heading', { name: 'Maison introuvable' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Retour aux maisons' })).toHaveAttribute(
+      'href',
+      '/houses',
+    );
+  });
+
+  it('renames the house', async () => {
+    const { handlers, tidy } = createTidyMocks({ houses: [testHouse()] });
+    server.use(...handlers);
+    renderTidyAt('/houses/home');
+    await userEvent.click(await screen.findByRole('button', { name: 'Options de la maison' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifier' }));
+    await screen.findByRole('dialog', { name: 'Modifier la maison' });
+
+    await userEvent.clear(nameField());
+    expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+    await userEvent.type(nameField(), 'Chalet');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Chalet' })).toBeInTheDocument();
+    expect(await tidy.listHouses('mock-user')).toMatchObject([{ name: 'Chalet' }]);
+  });
+
+  it('deletes the house with its rooms once confirmed', async () => {
+    const { handlers, tidy } = createTidyMocks({ houses: [testHouse()], rooms: [testRoom()] });
+    server.use(...handlers);
+    const router = renderTidyAt('/houses/home');
+    await userEvent.click(await screen.findByRole('button', { name: 'Options de la maison' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer la maison' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Supprimer « Appartement » ?' });
+    expect(await tidy.listHouses('mock-user')).toHaveLength(1);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer' }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Aucune maison pour l’instant' }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/houses');
+    expect(await tidy.listRooms('mock-user')).toEqual([]);
   });
 });

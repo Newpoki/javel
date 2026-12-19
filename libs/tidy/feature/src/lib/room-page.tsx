@@ -16,7 +16,7 @@ import { TaskCard } from './task-card.tsx';
 import { useLocalizedName } from './use-localized-name.ts';
 import { useNow } from './use-now.ts';
 
-const route = getRouteApi('/_authenticated/rooms/$roomId');
+const route = getRouteApi('/_authenticated/houses/$houseId/rooms/$roomId');
 
 /** The task whose actions are open, named by the address. */
 function useOpenTaskId(): string | undefined {
@@ -31,8 +31,10 @@ function useOpenTaskId(): string | undefined {
 export function RoomPage() {
   const { t } = useTranslation('tidy');
   const nameOf = useLocalizedName();
-  const { roomId } = route.useParams();
-  const room = useRooms().find(({ id }) => id === roomId);
+  const { houseId, roomId } = route.useParams();
+  const room = useRooms().find(
+    (candidate) => candidate.id === roomId && candidate.houseId === houseId,
+  );
   const openTaskId = useOpenTaskId();
   const navigate = useNavigate();
   const { history } = useRouter();
@@ -47,8 +49,8 @@ export function RoomPage() {
 
   const openTask = (taskId: string) => {
     void navigate({
-      to: '/rooms/$roomId/tasks/$taskId',
-      params: { roomId, taskId },
+      to: '/houses/$houseId/rooms/$roomId/tasks/$taskId',
+      params: { houseId, roomId, taskId },
       replace: openTaskId !== undefined,
       resetScroll: false,
     });
@@ -60,8 +62,8 @@ export function RoomPage() {
       history.back();
     } else {
       void navigate({
-        to: '/rooms/$roomId',
-        params: { roomId },
+        to: '/houses/$houseId/rooms/$roomId',
+        params: { houseId, roomId },
         replace: true,
         resetScroll: false,
       });
@@ -72,7 +74,7 @@ export function RoomPage() {
     <div className="flex flex-col gap-6 pb-24">
       <div className="flex items-start gap-1">
         <Button variant="ghost" size="icon-lg" className="-ml-2 shrink-0" asChild>
-          <Link to="/rooms" aria-label={t('room.back')}>
+          <Link to="/houses/$houseId" params={{ houseId }} aria-label={t('room.back')}>
             <ArrowLeftIcon aria-hidden />
           </Link>
         </Button>

@@ -6,16 +6,23 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query';
 
-import { fetchCatalog, fetchHistoryPage, fetchRooms } from './tidy-api.ts';
+import { fetchCatalog, fetchHistoryPage, fetchHouses, fetchRooms } from './tidy-api.ts';
 
 export const tidyKeys = {
   all: ['tidy'] as const,
+  houses: () => [...tidyKeys.all, 'houses'] as const,
   rooms: () => [...tidyKeys.all, 'rooms'] as const,
   catalog: () => [...tidyKeys.all, 'catalog'] as const,
   history: () => [...tidyKeys.all, 'history'] as const,
 };
 
-/** The rooms of the user with their tasks, in the order they were added. */
+/** The houses of the user, in the order they were added. */
+export const housesQueryOptions = queryOptions({
+  queryKey: tidyKeys.houses(),
+  queryFn: fetchHouses,
+});
+
+/** The rooms of every house of the user with their tasks, in the order they were added. */
 export const roomsQueryOptions = queryOptions({
   queryKey: tidyKeys.rooms(),
   queryFn: fetchRooms,
@@ -27,7 +34,7 @@ export const catalogQueryOptions = queryOptions({
   queryFn: fetchCatalog,
 });
 
-/** What was done in the home of the user, latest first, one page at a time. */
+/** What was done in the houses of the user, latest first, one page at a time. */
 export const historyInfiniteQueryOptions = infiniteQueryOptions({
   queryKey: tidyKeys.history(),
   queryFn: ({ pageParam }) => fetchHistoryPage(pageParam),
@@ -35,7 +42,12 @@ export const historyInfiniteQueryOptions = infiniteQueryOptions({
   getNextPageParam: (page) => page.nextCursor ?? undefined,
 });
 
-/** The rooms of the user, loaded beforehand by their route. */
+/** The houses of the user, loaded beforehand by their route. */
+export function useHouses() {
+  return useSuspenseQuery(housesQueryOptions).data;
+}
+
+/** The rooms of every house, loaded beforehand by their route. */
 export function useRooms() {
   return useSuspenseQuery(roomsQueryOptions).data;
 }

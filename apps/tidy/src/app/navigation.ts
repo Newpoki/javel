@@ -9,7 +9,7 @@ function useNavItems(session: Session): readonly NavItem[] {
     return [];
   }
   const pages: NavItem[] = [
-    { to: '/rooms', label: t('tidy.rooms') },
+    { to: '/houses', label: t('tidy.houses') },
     { to: '/history', label: t('tidy.history') },
   ];
   return session.user.isAdmin ? [...pages, { to: '/admin', label: t('tidy.admin') }] : pages;

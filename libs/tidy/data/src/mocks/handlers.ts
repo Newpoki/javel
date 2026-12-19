@@ -3,6 +3,7 @@ import {
   completeTaskBodySchema,
   createRoomBodySchema,
   historyQuerySchema,
+  houseBodySchema,
   renameRoomBodySchema,
   roomTypeInputSchema,
   taskPresetInputSchema,
@@ -15,8 +16,8 @@ import type { z } from 'zod';
 
 const fail = (status: number, code: TidyErrorCode) => HttpResponse.json({ code }, { status });
 
-const answer = (result: JsonBodyType | null, missing: TidyErrorCode, status = 200) =>
-  result === null ? fail(404, missing) : HttpResponse.json(result, { status });
+const answer = (result: JsonBodyType | null, missing: TidyErrorCode) =>
+  result === null ? fail(404, missing) : HttpResponse.json(result);
 
 const answerDeleted = (deleted: boolean, missing: TidyErrorCode) =>
   deleted ? new HttpResponse(null, { status: 204 }) : fail(404, missing);
@@ -26,11 +27,11 @@ const read = async <T extends z.ZodType>(request: Request, schema: T): Promise<z
 
 const param = (value: string | readonly string[] | undefined) => String(value);
 
-/** The user whose home is mocked, as in the mocked session. */
+/** The user whose houses are mocked, as in the mocked session. */
 const USER = 'mock-user';
 
 /**
- * Mocks of the Tidy API, for tests only (MSW `setupServer`), over a home kept in memory:
+ * Mocks of the Tidy API, for tests only (MSW `setupServer`), over houses kept in memory:
  * `tidy` gives tests what was saved.
  */
 export function createTidyMocks(options: InMemoryTidyOptions = {}) {
@@ -39,14 +40,28 @@ export function createTidyMocks(options: InMemoryTidyOptions = {}) {
 
   const handlers = [
     http.get(`${api}/catalog`, async () => HttpResponse.json(await tidy.getCatalog())),
-    http.get(`${api}/rooms`, async () => HttpResponse.json(await tidy.listRooms(USER))),
-    http.post(`${api}/rooms`, async ({ request }) =>
+    http.get(`${api}/houses`, async () => HttpResponse.json(await tidy.listHouses(USER))),
+    http.post(`${api}/houses`, async ({ request }) =>
+      HttpResponse.json(await tidy.createHouse(USER, await read(request, houseBodySchema)), {
+        status: 201,
+      }),
+    ),
+    http.patch(`${api}/houses/:id`, async ({ params, request }) =>
       answer(
-        await tidy.createRoom(USER, await read(request, createRoomBodySchema)),
-        'ROOM_TYPE_NOT_FOUND',
-        201,
+        await tidy.renameHouse(USER, param(params['id']), await read(request, houseBodySchema)),
+        'HOUSE_NOT_FOUND',
       ),
     ),
+    http.delete(`${api}/houses/:id`, async ({ params }) =>
+      answerDeleted(await tidy.deleteHouse(USER, param(params['id'])), 'HOUSE_NOT_FOUND'),
+    ),
+    http.get(`${api}/rooms`, async () => HttpResponse.json(await tidy.listRooms(USER))),
+    http.post(`${api}/rooms`, async ({ request }) => {
+      const room = await tidy.createRoom(USER, await read(request, createRoomBodySchema));
+      return typeof room === 'string'
+        ? fail(room === 'HOUSE_NOT_FOUND' ? 404 : 400, room)
+        : HttpResponse.json(room, { status: 201 });
+    }),
     http.patch(`${api}/rooms/:id`, async ({ params, request }) =>
       answer(
         await tidy.renameRoom(USER, param(params['id']), await read(request, renameRoomBodySchema)),
