@@ -76,7 +76,7 @@ export function SheetForm({
         {children}
       </div>
       {footer !== undefined && (
-        <div className="flex justify-end px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] standalone:pb-[max(1.75rem,env(safe-area-inset-bottom))]">
+        <div className="flex justify-end px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {footer}
         </div>
       )}
