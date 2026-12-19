@@ -36,6 +36,11 @@ async function chooseRoom(name: string): Promise<void> {
 }
 
 const taskName = () => screen.getByRole('textbox', { name: 'Nom de la tâche' });
+/** At once: typing long names key by key made the test too slow for the CI. */
+async function fillTaskName(name: string): Promise<void> {
+  await userEvent.clear(taskName());
+  await userEvent.paste(name);
+}
 const nameField = () => screen.getByRole('textbox', { name: 'Nom' });
 
 describe('HousePage', () => {
@@ -168,10 +173,9 @@ describe('HousePage', () => {
     await userEvent.click(custom);
     expect(screen.getByRole('button', { name: 'Ajouter' })).toBeDisabled();
     expect(finish).toBeDisabled();
-    await userEvent.type(taskName(), `Détartrer ${'a'.repeat(50)}`);
+    await fillTaskName(`Détartrer ${'a'.repeat(50)}`);
     expect(taskName()).toHaveValue(`Détartrer ${'a'.repeat(30)}`);
-    await userEvent.clear(taskName());
-    await userEvent.type(taskName(), 'Détartrer la cafetière');
+    await fillTaskName('Détartrer la cafetière');
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
 
     // It joins the others, chosen, and the card is ready for another one.
@@ -179,13 +183,14 @@ describe('HousePage', () => {
     expect(custom).not.toBeChecked();
     await userEvent.click(custom);
     expect(taskName()).toHaveValue('');
-    await userEvent.type(taskName(), 'Aiguiser les couteaux{Enter}');
+    await fillTaskName('Aiguiser les couteaux');
+    await userEvent.keyboard('{Enter}');
     expect(screen.getByRole('switch', { name: 'Aiguiser les couteaux' })).toBeChecked();
     await userEvent.click(screen.getByRole('switch', { name: 'Aiguiser les couteaux' }));
 
     // Typed, but not added yet: finishing must not lose it.
     await userEvent.click(custom);
-    await userEvent.type(taskName(), 'Trier les épices');
+    await fillTaskName('Trier les épices');
     await userEvent.click(finish);
 
     expect(await screen.findByText('2 tâches')).toBeInTheDocument();
