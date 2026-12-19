@@ -53,6 +53,16 @@ export async function deleteHouse(houseId: string): Promise<void> {
   await httpClient.delete(path('houses', houseId));
 }
 
+/** Gives a house an image, sent as is, or takes it away. */
+export async function setHouseImage(houseId: string, image: Blob | null): Promise<TidyHouse> {
+  const url = path('houses', houseId, 'image');
+  const response =
+    image === null
+      ? await httpClient.delete<unknown>(url)
+      : await httpClient.put<unknown>(url, image, { headers: { 'Content-Type': image.type } });
+  return tidyHouseSchema.parse(response.data);
+}
+
 export async function fetchRooms(): Promise<TidyRoom[]> {
   const response = await httpClient.get<unknown>(path('rooms'));
   return z.array(tidyRoomSchema).parse(response.data);

@@ -25,3 +25,9 @@ Object.defineProperty(CSSStyleDeclaration.prototype, 'mozTransform', {
 
 // jsdom has no canvas to draw confetti on.
 vi.mock('@javel/shared-ui/lib/confetti', () => ({ throwConfetti: vi.fn(() => vi.fn()) }));
+
+// Nor can it decode images, or give them an address.
+vi.mock('@javel/shared-ui/lib/shrink-image', () => ({
+  shrinkImage: vi.fn(async () => new Blob(['small'], { type: 'image/jpeg' })),
+}));
+Object.assign(URL, { createObjectURL: () => 'blob:chosen', revokeObjectURL: () => undefined });

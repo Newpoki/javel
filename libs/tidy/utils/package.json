@@ -15,6 +15,7 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
+    "@javel/shared-utils": "workspace:*",
     "zod": "^4.6.7"
   },
   "nx": {

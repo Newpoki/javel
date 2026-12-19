@@ -59,7 +59,7 @@ export async function buildApp({
     images,
     authenticate,
   });
-  await app.register(tidyRoutes, { repository: tidyRepository, authenticate });
+  await app.register(tidyRoutes, { repository: tidyRepository, images, authenticate });
 
   app.get(
     '/api/health',

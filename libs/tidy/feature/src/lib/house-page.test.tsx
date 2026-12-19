@@ -246,6 +246,29 @@ describe('HousePage', () => {
     expect(await tidy.listHouses('mock-user')).toMatchObject([{ name: 'Chalet' }]);
   });
 
+  it('removes the image of the house', async () => {
+    const { handlers, tidy } = createTidyMocks({ houses: [testHouse({ imageId: 'photo' })] });
+    server.use(...handlers);
+    renderTidyAt('/houses/home');
+    await userEvent.click(await screen.findByRole('button', { name: 'Options de la maison' }));
+    expect(document.querySelector('header img')).toHaveAttribute(
+      'src',
+      '/api/tidy/houses/home/images/photo',
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifier' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Retirer l’image' }));
+    // Nothing changes until saved.
+    expect(await tidy.listHouses('mock-user')).toMatchObject([{ imageId: 'photo' }]);
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() => {
+      expect(document.querySelector('header img')).toBeNull();
+    });
+    expect(await tidy.listHouses('mock-user')).toMatchObject([
+      { name: 'Appartement', imageId: null },
+    ]);
+  });
+
   it('deletes the house with its rooms once confirmed', async () => {
     const { handlers, tidy } = createTidyMocks({ houses: [testHouse()], rooms: [testRoom()] });
     server.use(...handlers);

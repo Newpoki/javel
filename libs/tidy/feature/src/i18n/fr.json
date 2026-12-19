@@ -10,13 +10,17 @@
   },
   "addHouse": {
     "title": "Nouvelle maison",
-    "description": "Donnez un nom à la maison.",
+    "description": "Donnez un nom à la maison, et une image si vous le souhaitez.",
     "save": "Créer",
     "failed": "La maison n’a pas pu être créée. Réessayez."
   },
   "house": {
     "back": "Retour aux maisons",
     "name": "Nom",
+    "image": "Image (facultatif)",
+    "imagePreparing": "Préparation de l’image…",
+    "imageUnreadable": "Cette image n’a pas pu être lue. Essayez-en une autre.",
+    "imageFailed": "La maison est enregistrée, mais pas son image. Réessayez depuis « Modifier ».",
     "menu": "Options de la maison",
     "menuDescription": "Modifier ou supprimer la maison.",
     "edit": "Modifier",

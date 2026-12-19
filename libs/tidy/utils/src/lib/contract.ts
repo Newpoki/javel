@@ -64,8 +64,18 @@ export const tidyTaskSchema = z.object({
 export type TidyTask = z.infer<typeof tidyTaskSchema>;
 
 /** A house of the user, holding rooms. Its name is the same in every language. */
-export const tidyHouseSchema = z.object({ id: z.string(), name: z.string() });
+export const tidyHouseSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  /** Changes with the image; null without one. */
+  imageId: z.string().nullable(),
+});
 export type TidyHouse = z.infer<typeof tidyHouseSchema>;
+
+/** Address of the image of a house, on the same origin as the page. */
+export function houseImagePath(houseId: string, imageId: string): string {
+  return `/api/tidy/houses/${encodeURIComponent(houseId)}/images/${encodeURIComponent(imageId)}`;
+}
 
 export const houseBodySchema = z.object({ name: tidyNameSchema });
 export type HouseBody = z.infer<typeof houseBodySchema>;
@@ -172,6 +182,8 @@ export const tidyErrorSchema = z.object({
     'FORBIDDEN',
     'INVALID_INPUT',
     'HOUSE_NOT_FOUND',
+    'IMAGE_NOT_FOUND',
+    'INVALID_IMAGE',
     'ROOM_NOT_FOUND',
     'TASK_NOT_FOUND',
     'DATE_IN_FUTURE',

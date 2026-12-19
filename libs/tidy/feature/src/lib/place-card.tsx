@@ -14,17 +14,22 @@ export type PlaceCardProps = {
   /** Everything to do there. */
   tasks: readonly TidyTask[];
   now: Date;
+  /** Address of the image at the top of the card. */
+  imageUrl?: string | undefined;
   /** The name, leading to the place, with {@link PLACE_LINK_CLASS}. */
   children: ReactNode;
 };
 
 /** A house or a room in a list: how many tasks it has, and how clean it is. */
-export function PlaceCard({ name, tasks, now, children }: PlaceCardProps) {
+export function PlaceCard({ name, tasks, now, imageUrl, children }: PlaceCardProps) {
   const { t } = useTranslation('tidy');
   const cleanliness = roomCleanliness(tasks, now);
 
   return (
     <Card className="relative gap-0 py-0 transition-colors hover:bg-muted/50 has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50">
+      {imageUrl !== undefined && (
+        <img src={imageUrl} alt="" loading="lazy" className="h-32 w-full object-cover" />
+      )}
       <div className="flex min-h-18 items-center gap-4 px-4 py-3">
         <div className="min-w-0 flex-1">
           <CardTitle>

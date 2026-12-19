@@ -37,6 +37,7 @@ const USER = 'mock-user';
 export function createTidyMocks(options: InMemoryTidyOptions = {}) {
   const tidy = createInMemoryTidy({ ...options, owner: USER });
   const api = '/api/tidy';
+  let imageCount = 0;
 
   const handlers = [
     http.get(`${api}/catalog`, async () => HttpResponse.json(await tidy.getCatalog())),
@@ -53,8 +54,20 @@ export function createTidyMocks(options: InMemoryTidyOptions = {}) {
       ),
     ),
     http.delete(`${api}/houses/:id`, async ({ params }) =>
-      answerDeleted(await tidy.deleteHouse(USER, param(params['id'])), 'HOUSE_NOT_FOUND'),
+      answerDeleted(
+        (await tidy.deleteHouse(USER, param(params['id']))) !== null,
+        'HOUSE_NOT_FOUND',
+      ),
     ),
+    http.put(`${api}/houses/:id/image`, async ({ params }) => {
+      const image = { id: `image-${String(++imageCount)}`, contentType: 'image/jpeg' } as const;
+      const saved = await tidy.setHouseImage(USER, param(params['id']), image);
+      return answer(saved?.house ?? null, 'HOUSE_NOT_FOUND');
+    }),
+    http.delete(`${api}/houses/:id/image`, async ({ params }) => {
+      const saved = await tidy.setHouseImage(USER, param(params['id']), null);
+      return answer(saved?.house ?? null, 'HOUSE_NOT_FOUND');
+    }),
     http.get(`${api}/rooms`, async () => HttpResponse.json(await tidy.listRooms(USER))),
     http.post(`${api}/rooms`, async ({ request }) => {
       const room = await tidy.createRoom(USER, await read(request, createRoomBodySchema));

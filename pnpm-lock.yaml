@@ -1081,9 +1081,15 @@ importers:
       '@javel/auth-api':
         specifier: workspace:*
         version: link:../../auth/api
+      '@javel/shared-api':
+        specifier: workspace:*
+        version: link:../../shared/api
       '@javel/shared-db':
         specifier: workspace:*
         version: link:../../shared/db
+      '@javel/shared-utils':
+        specifier: workspace:*
+        version: link:../../shared/utils
       '@javel/tidy-utils':
         specifier: workspace:*
         version: link:../utils
@@ -1174,6 +1180,9 @@ importers:
 
   libs/tidy/utils:
     dependencies:
+      '@javel/shared-utils':
+        specifier: workspace:*
+        version: link:../../shared/utils
       zod:
         specifier: ^4.6.7
         version: 4.6.7

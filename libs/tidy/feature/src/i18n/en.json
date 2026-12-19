@@ -10,13 +10,17 @@
   },
   "addHouse": {
     "title": "New house",
-    "description": "Give the house a name.",
+    "description": "Give the house a name, and an image if you like.",
     "save": "Create",
     "failed": "The house could not be created. Please try again."
   },
   "house": {
     "back": "Back to the houses",
     "name": "Name",
+    "image": "Image (optional)",
+    "imagePreparing": "Preparing the image…",
+    "imageUnreadable": "This image could not be read. Please try another one.",
+    "imageFailed": "The house is saved, but not its image. Please try again from “Edit”.",
     "menu": "House options",
     "menuDescription": "Edit or delete the house.",
     "edit": "Edit",

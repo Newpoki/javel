@@ -101,6 +101,7 @@ export const testTask = (overrides: Partial<TidyTask> = {}): TidyTask => ({
 export const testHouse = (overrides: Partial<TidyHouse> = {}): TidyHouse => ({
   id: 'home',
   name: 'Appartement',
+  imageId: null,
   ...overrides,
 });
 

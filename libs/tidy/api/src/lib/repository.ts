@@ -1,3 +1,4 @@
+import type { ImageType } from '@javel/shared-utils';
 import type {
   AddTasksBody,
   Catalog,
@@ -21,6 +22,9 @@ export type HistoryOptions = {
   limit: number;
 };
 
+/** The image of a house; its file is in the storage of images. */
+export type HouseImage = { id: string; contentType: ImageType };
+
 /** Why a room was not created. */
 export type RoomRejection = 'HOUSE_NOT_FOUND' | 'ROOM_TYPE_NOT_FOUND';
 
@@ -37,8 +41,18 @@ export type TidyRepository = {
   listHouses(ownerId: string): Promise<TidyHouse[]>;
   createHouse(ownerId: string, body: HouseBody): Promise<TidyHouse>;
   renameHouse(ownerId: string, houseId: string, body: HouseBody): Promise<TidyHouse | null>;
-  /** Deletes the house with its rooms and their tasks; their history stays. */
-  deleteHouse(ownerId: string, houseId: string): Promise<boolean>;
+  getHouseImage(ownerId: string, houseId: string): Promise<HouseImage | null>;
+  /** Replaces the image, or takes it away; gives the one before, whose file can go. */
+  setHouseImage(
+    ownerId: string,
+    houseId: string,
+    image: HouseImage | null,
+  ): Promise<{ house: TidyHouse; previous: HouseImage | null } | null>;
+  /**
+   * Deletes the house with its rooms and their tasks; their history stays. Gives its image,
+   * whose file can go.
+   */
+  deleteHouse(ownerId: string, houseId: string): Promise<{ image: HouseImage | null } | null>;
 
   /** The rooms of every house. */
   listRooms(ownerId: string): Promise<TidyRoom[]>;

@@ -25,6 +25,7 @@ import {
   renameRoom,
   saveRoomType,
   saveTaskPreset,
+  setHouseImage,
   updateTask,
 } from './tidy-api.ts';
 import { tidyKeys } from './tidy-queries.ts';
@@ -110,6 +111,16 @@ export function useRenameHouse() {
       replace(house);
       await refresh();
     },
+  });
+}
+
+/** Gives a house an image, or takes it away. */
+export function useSetHouseImage() {
+  const { replace } = useHousesCache();
+  return useMutation({
+    mutationFn: ({ houseId, image }: { houseId: string; image: Blob | null }) =>
+      setHouseImage(houseId, image),
+    onSuccess: replace,
   });
 }
 

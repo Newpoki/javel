@@ -1,3 +1,7 @@
+import { randomUUID } from 'node:crypto';
+
+import { acceptImages, readImage, type ImageStorage } from '@javel/shared-api';
+import { IMAGE_MAX_SIZE, IMAGE_TYPES } from '@javel/shared-utils';
 import {
   addTasksBodySchema,
   catalogSchema,
@@ -19,18 +23,24 @@ import { z } from 'zod';
 
 import type { AdminRoutesOptions } from './admin-routes.ts';
 import { fail } from './errors.ts';
+import type { HouseImage } from './repository.ts';
+
+export type UserRoutesOptions = AdminRoutesOptions & { images: ImageStorage };
 
 /** How far ahead the clock of a device may be. */
 const CLOCK_TOLERANCE = 5 * 60 * 1000;
 
 const houseParamsSchema = z.object({ houseId: z.string().min(1) });
+const imageParamsSchema = houseParamsSchema.extend({ imageId: z.string().min(1) });
 const roomParamsSchema = z.object({ roomId: z.string().min(1) });
 const taskParamsSchema = z.object({ taskId: z.string().min(1) });
+
+const fileNameOf = ({ id, contentType }: HouseImage) => `${id}.${IMAGE_TYPES[contentType]}`;
 
 /** Routes of the houses of the signed-in user, registered under `/api/tidy`. */
 export async function userRoutes(
   fastify: FastifyInstance,
-  { repository, authenticate }: AdminRoutesOptions,
+  { repository, images, authenticate }: UserRoutesOptions,
 ): Promise<void> {
   const app = fastify.withTypeProvider<ZodTypeProvider>();
 
@@ -50,6 +60,17 @@ export async function userRoutes(
       throw new Error('The request went through without authentication.');
     }
     return user;
+  };
+
+  /** Removes an image no longer used. The request succeeded: a file left behind only gets logged. */
+  const forget = async (image: HouseImage | null) => {
+    try {
+      if (image !== null) {
+        await images.remove(fileNameOf(image));
+      }
+    } catch (error) {
+      app.log.error(error, 'Could not remove the image of a house');
+    }
   };
 
   app.get('/catalog', { schema: { response: { 200: catalogSchema } } }, () =>
@@ -84,10 +105,78 @@ export async function userRoutes(
   app.delete(
     '/houses/:houseId',
     { schema: { params: houseParamsSchema, response: { 204: z.null(), 404: tidyErrorSchema } } },
-    async (request, reply) =>
-      (await repository.deleteHouse(userOf(request), request.params.houseId))
-        ? reply.status(204).send(null)
-        : fail(reply, 404, 'HOUSE_NOT_FOUND'),
+    async (request, reply) => {
+      const deleted = await repository.deleteHouse(userOf(request), request.params.houseId);
+      if (deleted === null) {
+        return fail(reply, 404, 'HOUSE_NOT_FOUND');
+      }
+      await forget(deleted.image);
+      return reply.status(204).send(null);
+    },
+  );
+
+  acceptImages(app);
+
+  app.put(
+    '/houses/:houseId/image',
+    {
+      bodyLimit: IMAGE_MAX_SIZE,
+      schema: {
+        params: houseParamsSchema,
+        response: { 200: tidyHouseSchema, 400: tidyErrorSchema, 404: tidyErrorSchema },
+      },
+    },
+    async (request, reply) => {
+      const received = readImage(request.body);
+      if (received === null) {
+        return fail(reply, 400, 'INVALID_IMAGE');
+      }
+      const image = { id: randomUUID(), contentType: received.contentType };
+      await images.save(fileNameOf(image), received.content);
+      const saved = await repository.setHouseImage(userOf(request), request.params.houseId, image);
+      if (saved === null) {
+        await forget(image);
+        return fail(reply, 404, 'HOUSE_NOT_FOUND');
+      }
+      await forget(saved.previous);
+      return saved.house;
+    },
+  );
+
+  app.delete(
+    '/houses/:houseId/image',
+    {
+      schema: {
+        params: houseParamsSchema,
+        response: { 200: tidyHouseSchema, 404: tidyErrorSchema },
+      },
+    },
+    async (request, reply) => {
+      const saved = await repository.setHouseImage(userOf(request), request.params.houseId, null);
+      if (saved === null) {
+        return fail(reply, 404, 'HOUSE_NOT_FOUND');
+      }
+      await forget(saved.previous);
+      return saved.house;
+    },
+  );
+
+  app.get(
+    '/houses/:houseId/images/:imageId',
+    { schema: { params: imageParamsSchema } },
+    async (request, reply) => {
+      const { houseId, imageId } = request.params;
+      const image = await repository.getHouseImage(userOf(request), houseId);
+      const content = image?.id === imageId ? await images.read(fileNameOf(image)) : null;
+      if (image === null || content === null) {
+        return fail(reply, 404, 'IMAGE_NOT_FOUND');
+      }
+      // Never changes: a new image gets a new address. Only the browser of its owner keeps it.
+      return reply
+        .header('Cache-Control', 'private, max-age=31536000, immutable')
+        .type(image.contentType)
+        .send(content);
+    },
   );
 
   app.get('/rooms', { schema: { response: { 200: z.array(tidyRoomSchema) } } }, (request) =>

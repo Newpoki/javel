@@ -1,4 +1,5 @@
 import type { PrismaClient } from '@javel/shared-db';
+import { isImageType } from '@javel/shared-utils';
 import {
   nameRoom,
   rename,
@@ -11,7 +12,7 @@ import {
   type TidyTask,
 } from '@javel/tidy-utils';
 
-import type { TidyRepository } from './repository.ts';
+import type { HouseImage, TidyRepository } from './repository.ts';
 
 type Names = { nameFr: string; nameEn: string };
 
@@ -48,7 +49,19 @@ function toTask(
 
 const oldestFirst: { createdAt?: 'asc'; id?: 'asc' }[] = [{ createdAt: 'asc' }, { id: 'asc' }];
 
-const houseSelect = { id: true, name: true } as const;
+const houseSelect = { id: true, name: true, imageId: true } as const;
+const imageSelect = { imageId: true, imageType: true } as const;
+
+function toImage(house: { imageId: string | null; imageType: string | null }): HouseImage | null {
+  const { imageId, imageType } = house;
+  if (imageId === null) {
+    return null;
+  }
+  if (imageType === null || !isImageType(imageType)) {
+    throw new Error(`Unexpected type of image ${imageId}: ${String(imageType)}`);
+  }
+  return { id: imageId, contentType: imageType };
+}
 
 const roomSelect = {
   id: true,
@@ -164,10 +177,47 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
       });
     },
 
+    async getHouseImage(ownerId, houseId) {
+      const house = await prisma.tidyHouse.findFirst({
+        where: { id: houseId, ownerId },
+        select: imageSelect,
+      });
+      return house === null ? null : toImage(house);
+    },
+
+    async setHouseImage(ownerId, houseId, image) {
+      return prisma.$transaction(async (tx) => {
+        const house = await tx.tidyHouse.findFirst({
+          where: { id: houseId, ownerId },
+          select: imageSelect,
+        });
+        if (house === null) {
+          return null;
+        }
+        return {
+          house: await tx.tidyHouse.update({
+            where: { id: houseId },
+            data: { imageId: image?.id ?? null, imageType: image?.contentType ?? null },
+            select: houseSelect,
+          }),
+          previous: toImage(house),
+        };
+      });
+    },
+
     async deleteHouse(ownerId, houseId) {
-      // Rooms and tasks go with the house (cascade), while the history forgets their ids only.
-      const { count } = await prisma.tidyHouse.deleteMany({ where: { id: houseId, ownerId } });
-      return count > 0;
+      return prisma.$transaction(async (tx) => {
+        const house = await tx.tidyHouse.findFirst({
+          where: { id: houseId, ownerId },
+          select: imageSelect,
+        });
+        if (house === null) {
+          return null;
+        }
+        // Rooms and tasks go with the house (cascade), while the history forgets their ids only.
+        await tx.tidyHouse.delete({ where: { id: houseId } });
+        return { image: toImage(house) };
+      });
     },
 
     async listRooms(ownerId) {

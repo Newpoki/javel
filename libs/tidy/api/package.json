@@ -9,7 +9,9 @@
   },
   "dependencies": {
     "@javel/auth-api": "workspace:*",
+    "@javel/shared-api": "workspace:*",
     "@javel/shared-db": "workspace:*",
+    "@javel/shared-utils": "workspace:*",
     "@javel/tidy-utils": "workspace:*",
     "fastify": "^5.12.10",
     "fastify-type-provider-zod": "^7.0.0",

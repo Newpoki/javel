@@ -1,3 +1,5 @@
+import type { ImageType } from '@javel/shared-utils';
+
 import {
   HISTORY_PAGE_SIZE,
   type AddTasksBody,
@@ -50,7 +52,8 @@ export const TEST_CATALOG: Catalog = {
   ],
 };
 
-type StoredHouse = TidyHouse & { ownerId: string };
+type HouseImage = { id: string; contentType: ImageType };
+type StoredHouse = TidyHouse & { ownerId: string; imageType: ImageType };
 type StoredRoom = TidyRoom & { ownerId: string };
 type StoredEntry = HistoryEntry & { ownerId: string; taskId: string | null };
 
@@ -76,7 +79,7 @@ export function createInMemoryTidy({
 }: InMemoryTidyOptions = {}) {
   const catalog = structuredClone(initialCatalog);
   let houses: StoredHouse[] = structuredClone(initialHouses).map((house) =>
-    Object.assign(house, { ownerId: owner }),
+    Object.assign(house, { ownerId: owner, imageType: 'image/jpeg' as const }),
   );
   let rooms: StoredRoom[] = structuredClone(initialRooms).map((room) =>
     Object.assign(room, { ownerId: owner }),
@@ -88,8 +91,10 @@ export function createInMemoryTidy({
   const nextId = (prefix: string) => `${prefix}-${String(++sequence)}`;
 
   const present = ({ ownerId: _owner, ...room }: StoredRoom): TidyRoom => structuredClone(room);
-  const presentHouse = ({ ownerId: _owner, ...house }: StoredHouse): TidyHouse =>
+  const presentHouse = ({ ownerId: _owner, imageType: _type, ...house }: StoredHouse): TidyHouse =>
     structuredClone(house);
+  const imageOf = ({ imageId, imageType }: StoredHouse): HouseImage | null =>
+    imageId === null ? null : { id: imageId, contentType: imageType };
   const findHouse = (ownerId: string, houseId: string) =>
     houses.find((house) => house.id === houseId && house.ownerId === ownerId);
   const findRoom = (ownerId: string, roomId: string) =>
@@ -119,7 +124,13 @@ export function createInMemoryTidy({
     },
 
     async createHouse(ownerId: string, { name }: HouseBody): Promise<TidyHouse> {
-      const house: StoredHouse = { id: nextId('house'), ownerId, name };
+      const house: StoredHouse = {
+        id: nextId('house'),
+        ownerId,
+        name,
+        imageId: null,
+        imageType: 'image/jpeg',
+      };
       houses.push(house);
       return presentHouse(house);
     },
@@ -133,9 +144,33 @@ export function createInMemoryTidy({
       return house === undefined ? null : presentHouse(Object.assign(house, { name }));
     },
 
-    async deleteHouse(ownerId: string, houseId: string): Promise<boolean> {
-      if (findHouse(ownerId, houseId) === undefined) {
-        return false;
+    async getHouseImage(ownerId: string, houseId: string): Promise<HouseImage | null> {
+      const house = findHouse(ownerId, houseId);
+      return house === undefined ? null : imageOf(house);
+    },
+
+    async setHouseImage(
+      ownerId: string,
+      houseId: string,
+      image: HouseImage | null,
+    ): Promise<{ house: TidyHouse; previous: HouseImage | null } | null> {
+      const house = findHouse(ownerId, houseId);
+      if (house === undefined) {
+        return null;
+      }
+      const previous = imageOf(house);
+      house.imageId = image?.id ?? null;
+      house.imageType = image?.contentType ?? house.imageType;
+      return { house: presentHouse(house), previous };
+    },
+
+    async deleteHouse(
+      ownerId: string,
+      houseId: string,
+    ): Promise<{ image: HouseImage | null } | null> {
+      const house = findHouse(ownerId, houseId);
+      if (house === undefined) {
+        return null;
       }
       const deleted = new Set(
         rooms.filter((room) => room.houseId === houseId).map((room) => room.id),
@@ -145,7 +180,7 @@ export function createInMemoryTidy({
       history = history.map((entry) =>
         entry.roomId !== null && deleted.has(entry.roomId) ? { ...entry, roomId: null } : entry,
       );
-      return true;
+      return { image: imageOf(house) };
     },
 
     async listRooms(ownerId: string): Promise<TidyRoom[]> {

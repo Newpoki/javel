@@ -1,4 +1,6 @@
 import type { Authenticate } from '@javel/auth-api';
+import { createInMemoryImageStorage } from '@javel/shared-api';
+import { IMAGE_MAX_SIZE } from '@javel/shared-utils';
 import type { Catalog, HistoryPage, TidyHouse, TidyRoom, TidyTask } from '@javel/tidy-utils';
 import { createInMemoryTidy } from '@javel/tidy-utils/testing';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -17,10 +19,12 @@ const HOUR = 60 * 60 * 1000;
 const ago = (hours: number) => new Date(Date.now() - hours * HOUR).toISOString();
 
 let app: FastifyInstance;
+let images: ReturnType<typeof createInMemoryImageStorage>;
 
 beforeEach(async () => {
   app = Fastify();
-  await app.register(tidyRoutes, { repository: createInMemoryTidy(), authenticate });
+  images = createInMemoryImageStorage();
+  await app.register(tidyRoutes, { repository: createInMemoryTidy(), images, authenticate });
 });
 afterEach(async () => {
   await app.close();
@@ -248,6 +252,79 @@ describe('the home of a user', () => {
     });
     const rooms = (await call('ada', 'GET', '/rooms')).json<TidyRoom[]>();
     expect(rooms.map(({ tasks }) => tasks.length)).toEqual([0, 1]);
+  });
+});
+
+const getImage = (user: string | null, { id, imageId }: TidyHouse) =>
+  call(user, 'GET', `/houses/${id}/images/${String(imageId)}`);
+
+describe('the image of a house', () => {
+  const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+  const sendImage = (user: string | null, houseId: string, payload = PNG) =>
+    app.inject({
+      method: 'PUT',
+      url: `/api/tidy/houses/${houseId}/image`,
+      headers: { 'content-type': 'image/png', ...(user === null ? {} : { 'x-user': user }) },
+      payload,
+    });
+
+  async function createIllustratedHouse() {
+    const { id } = await createHouse();
+    return (await sendImage('ada', id)).json<TidyHouse>();
+  }
+
+  it('is given to the owner of the house only', async () => {
+    const house = await createIllustratedHouse();
+
+    const image = await getImage('ada', house);
+    const others = await Promise.all([getImage('grace', house), getImage(null, house)]);
+
+    expect(image.rawPayload).toEqual(PNG);
+    expect(image.headers['content-type']).toBe('image/png');
+    expect(image.headers['cache-control']).toContain('private');
+    expect(others.map(({ statusCode }) => statusCode)).toEqual([404, 401]);
+    expect(await housesOf()).toEqual([house]);
+  });
+
+  it('is changed and removed by the owner only, without leaving any file', async () => {
+    const house = await createIllustratedHouse();
+
+    const refused = await Promise.all([
+      sendImage('grace', house.id),
+      call('grace', 'DELETE', `/houses/${house.id}/image`),
+      sendImage(null, house.id),
+    ]);
+    expect(refused.map(({ statusCode }) => statusCode)).toEqual([404, 404, 401]);
+    expect([...images.files.keys()]).toEqual([`${String(house.imageId)}.png`]);
+
+    const replaced = (await sendImage('ada', house.id)).json<TidyHouse>();
+    expect(replaced.imageId).not.toBe(house.imageId);
+    expect([...images.files.keys()]).toEqual([`${String(replaced.imageId)}.png`]);
+    expect((await getImage('ada', house)).statusCode).toBe(404);
+
+    const removed = await call('ada', 'DELETE', `/houses/${house.id}/image`);
+    expect(removed.json()).toEqual({ ...house, imageId: null });
+    expect(images.files.size).toBe(0);
+  });
+
+  it('goes with its house', async () => {
+    const house = await createIllustratedHouse();
+
+    await call('ada', 'DELETE', `/houses/${house.id}`);
+
+    expect(images.files.size).toBe(0);
+  });
+
+  it('is refused when it is not an image, or too large', async () => {
+    const { id } = await createHouse();
+
+    const text = await sendImage('ada', id, Buffer.from('not an image'));
+    const large = await sendImage('ada', id, Buffer.concat([PNG, Buffer.alloc(IMAGE_MAX_SIZE)]));
+
+    expect(text.json()).toEqual({ code: 'INVALID_IMAGE' });
+    expect(large.statusCode).toBe(413);
+    expect(images.files.size).toBe(0);
   });
 });
 

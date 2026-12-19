@@ -13,6 +13,7 @@ export {
   useRenameRoom,
   useSaveRoomType,
   useSaveTaskPreset,
+  useSetHouseImage,
   useUpdateTask,
   type CompleteTaskVariables,
 } from './lib/tidy-mutations.ts';
