@@ -1,10 +1,14 @@
+import type { HistoryPage } from '@javel/tidy-utils';
 import {
   infiniteQueryOptions,
   queryOptions,
   useQuery,
+  useQueryClient,
   useSuspenseInfiniteQuery,
   useSuspenseQuery,
+  type InfiniteData,
 } from '@tanstack/react-query';
+import { useEffect } from 'react';
 
 import {
   fetchCatalog,
@@ -81,7 +85,25 @@ export function useCatalog() {
   return useSuspenseQuery(catalogQueryOptions).data;
 }
 
-/** The history, loaded page after page (the route loader fetched the first one). */
+/**
+ * The history, loaded page after page (the route loader fetched the first one). Only the first
+ * one is kept afterwards: any change loads again, one by one, all the pages there are.
+ */
 export function useHistory() {
+  const queryClient = useQueryClient();
+  useEffect(
+    () => () => {
+      queryClient.setQueryData<InfiniteData<HistoryPage, string | undefined>>(
+        tidyKeys.history(),
+        (history) =>
+          history === undefined
+            ? history
+            : { pages: history.pages.slice(0, 1), pageParams: history.pageParams.slice(0, 1) },
+        // It is as old as it was.
+        { updatedAt: queryClient.getQueryState(tidyKeys.history())?.dataUpdatedAt ?? 0 },
+      );
+    },
+    [queryClient],
+  );
   return useSuspenseInfiniteQuery(historyInfiniteQueryOptions);
 }

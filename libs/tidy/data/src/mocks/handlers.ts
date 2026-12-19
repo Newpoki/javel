@@ -149,14 +149,17 @@ export function createTidyMocks(options: InMemoryTidyOptions = {}) {
         'TASK_NOT_FOUND',
       );
     }),
-    http.get(`${api}/history`, async ({ request }) =>
-      HttpResponse.json(
-        await tidy.getHistory(
-          mockUser,
-          historyQuerySchema.parse(Object.fromEntries(new URL(request.url).searchParams)),
-        ),
-      ),
-    ),
+    http.get(`${api}/history`, async ({ request }) => {
+      const { searchParams } = new URL(request.url);
+      const { cursor, limit } = historyQuerySchema.parse(Object.fromEntries(searchParams));
+      const [date = '', id = ''] = cursor?.split('/') ?? [];
+      const { items, next } = await tidy.getHistory(mockUser, {
+        cursor: cursor === undefined ? undefined : { date: new Date(date), id },
+        limit,
+      });
+      const nextCursor = next === null ? null : `${next.date.toISOString()}/${next.id}`;
+      return HttpResponse.json({ items, nextCursor });
+    }),
 
     http.post(`${api}/admin/room-types`, async ({ request }) =>
       HttpResponse.json(await tidy.createRoomType(await read(request, roomTypeInputSchema)), {

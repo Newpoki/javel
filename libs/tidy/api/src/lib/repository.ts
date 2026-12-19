@@ -1,10 +1,11 @@
+import type { PageCursor } from '@javel/shared-api';
 import type { ImageType } from '@javel/shared-utils';
 import type { Audience, ShareRefusal, Sharing, SharingUser } from '@javel/shared-utils/sharing';
 import type {
   AddTasksBody,
   Catalog,
   CreateRoomBody,
-  HistoryPage,
+  HistoryEntry,
   HouseBody,
   ImagePosition,
   RenameRoomBody,
@@ -20,9 +21,15 @@ import type {
 } from '@javel/tidy-utils';
 
 export type HistoryOptions = {
-  /** The last entry of the previous page. */
-  cursor?: string | undefined;
+  /** The entry, by when it was done, after which the page starts; it may be gone. */
+  cursor?: PageCursor | undefined;
   limit: number;
+};
+
+export type HistorySlice = {
+  items: HistoryEntry[];
+  /** Where the next page starts; null on the last one. */
+  next: PageCursor | null;
 };
 
 /** The image of a house; its file is in the storage of images. */
@@ -107,7 +114,7 @@ export type TidyRepository = {
    * Guests too. What anybody did in the houses of a user, latest first; owners keep what was
    * done in those they deleted.
    */
-  getHistory(user: SharingUser, options: HistoryOptions): Promise<HistoryPage>;
+  getHistory(user: SharingUser, options: HistoryOptions): Promise<HistorySlice>;
 
   createRoomType(input: RoomTypeInput): Promise<RoomType>;
   updateRoomType(id: string, input: RoomTypeInput): Promise<RoomType | null>;

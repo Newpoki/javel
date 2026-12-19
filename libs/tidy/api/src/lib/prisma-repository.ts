@@ -587,17 +587,26 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
         where: { ...accessibleBy(user), ownerId: { not: user.id } },
         select: { id: true },
       });
-      const where = {
-        OR: [{ ownerId: user.id }, { houseId: { in: shared.map(({ id }) => id) } }],
-      };
       const entries = await prisma.tidyCompletion.findMany({
-        where,
+        where: {
+          AND: [
+            { OR: [{ ownerId: user.id }, { houseId: { in: shared.map(({ id }) => id) } }] },
+            cursor === undefined
+              ? {}
+              : {
+                  OR: [
+                    { doneAt: { lt: cursor.date } },
+                    { doneAt: cursor.date, id: { lt: cursor.id } },
+                  ],
+                },
+          ],
+        },
         orderBy: [{ doneAt: 'desc' }, { id: 'desc' }],
-        ...(cursor === undefined ? {} : { cursor: { id: cursor, ...where }, skip: 1 }),
         take: limit + 1,
         include: { doneBy: { select: personSelect } },
       });
       const items = entries.slice(0, limit);
+      const last = items.at(-1);
       return {
         items: items.map((entry) => ({
           id: entry.id,
@@ -608,7 +617,8 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
           doneAt: entry.doneAt.toISOString(),
           doneBy: entry.doneBy,
         })),
-        nextCursor: entries.length > limit ? (items.at(-1)?.id ?? null) : null,
+        next:
+          entries.length > limit && last !== undefined ? { date: last.doneAt, id: last.id } : null,
       };
     },
 

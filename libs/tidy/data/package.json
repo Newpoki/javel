@@ -14,6 +14,7 @@
     "@javel/tidy-utils": "workspace:*",
     "@tanstack/react-query": "^5.108.7",
     "msw": "^3.0.11",
+    "react": "^19.3.1",
     "zod": "^4.6.7"
   },
   "nx": {

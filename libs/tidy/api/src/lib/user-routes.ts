@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto';
 import {
   acceptImages,
   createLiveEvents,
+  decodeCursor,
+  encodeCursor,
   EVENT_STREAM_HEADERS,
   readImage,
   type ImageStorage,
@@ -433,7 +435,23 @@ export async function userRoutes(
 
   app.get(
     '/history',
-    { schema: { querystring: historyQuerySchema, response: { 200: historyPageSchema } } },
-    (request) => repository.getHistory(userOf(request), request.query),
+    {
+      schema: {
+        querystring: historyQuerySchema,
+        response: { 200: historyPageSchema, 400: tidyErrorSchema },
+      },
+    },
+    async (request, reply) => {
+      const { cursor, limit } = request.query;
+      const decoded = cursor === undefined ? undefined : decodeCursor(cursor);
+      if (decoded === null) {
+        return fail(reply, 400, 'INVALID_CURSOR');
+      }
+      const { items, next } = await repository.getHistory(userOf(request), {
+        cursor: decoded,
+        limit,
+      });
+      return { items, nextCursor: next === null ? null : encodeCursor(next) };
+    },
   );
 }

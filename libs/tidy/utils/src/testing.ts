@@ -17,7 +17,6 @@ import {
   type Catalog,
   type CreateRoomBody,
   type HistoryEntry,
-  type HistoryPage,
   type HouseBody,
   type RenameRoomBody,
   type RoomType,
@@ -65,6 +64,8 @@ export const TEST_CATALOG: Catalog = {
   ],
 };
 
+/** Where a page of the history starts: after this entry, which may be gone. */
+type Cursor = { date: Date; id: string };
 type HouseImage = { id: string; contentType: ImageType };
 type PlacedImage = HouseImage & { position: ImagePosition };
 type StoredHouse = Omit<TidyHouse, 'role' | 'shared'> & {
@@ -489,17 +490,26 @@ export function createInMemoryTidy({
 
     async getHistory(
       user: SharingUser,
-      { cursor, limit = HISTORY_PAGE_SIZE }: { cursor?: string | undefined; limit?: number } = {},
-    ): Promise<HistoryPage> {
+      { cursor, limit = HISTORY_PAGE_SIZE }: { cursor?: Cursor | undefined; limit?: number } = {},
+    ): Promise<{ items: HistoryEntry[]; next: Cursor | null }> {
       const ids = new Set<unknown>(accessibleHouses(user).map(({ id }) => id));
       const entries = history
         .filter((entry) => entry.ownerId === user.id || ids.has(entry.house?.id))
-        .toSorted((a, b) => b.doneAt.localeCompare(a.doneAt) || b.id.localeCompare(a.id));
-      const start = cursor === undefined ? 0 : entries.findIndex(({ id }) => id === cursor) + 1;
-      const items = entries.slice(start, start + limit);
+        .toSorted((a, b) => b.doneAt.localeCompare(a.doneAt) || b.id.localeCompare(a.id))
+        .filter(
+          ({ doneAt, id }) =>
+            cursor === undefined ||
+            doneAt < cursor.date.toISOString() ||
+            (doneAt === cursor.date.toISOString() && id < cursor.id),
+        );
+      const items = entries.slice(0, limit);
+      const last = items.at(-1);
       return {
         items: items.map(({ ownerId: _owner, taskId: _task, ...entry }) => entry),
-        nextCursor: entries.length > start + limit ? (items.at(-1)?.id ?? null) : null,
+        next:
+          entries.length > limit && last !== undefined
+            ? { date: new Date(last.doneAt), id: last.id }
+            : null,
       };
     },
 

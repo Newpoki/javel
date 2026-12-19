@@ -364,6 +364,32 @@ describe('the history', () => {
     expect(second.nextCursor).toBeNull();
   });
 
+  it('loses nothing between two pages, even of what was done at the same time', async () => {
+    const { room } = await createTask();
+    const frequency = { every: 1, unit: 'DAY' };
+    const { tasks } = (
+      await call('ada', 'POST', `/rooms/${room.id}/tasks`, {
+        tasks: ['Sol', 'Vitres'].map((name) => ({ name, frequency })),
+      })
+    ).json<TidyRoom>();
+    const doneAt = ago(1);
+    await Promise.all(tasks.map(({ id }) => complete(id, doneAt)));
+
+    const names: string[] = [];
+    let cursor: string | null = '';
+    while (cursor !== null) {
+      const query: string = cursor === '' ? '' : `&cursor=${cursor}`;
+      const page = (await call('ada', 'GET', `/history?limit=1${query}`)).json<HistoryPage>();
+      names.push(...page.items.map(({ taskName }) => taskName.fr));
+      cursor = page.nextCursor;
+    }
+
+    expect(names.toSorted()).toEqual(['Nettoyer le four', 'Sol', 'Vitres']);
+    expect((await call('ada', 'GET', '/history?cursor=nope')).json()).toEqual({
+      code: 'INVALID_CURSOR',
+    });
+  });
+
   it('corrects the latest cleaning with an earlier date', async () => {
     const { task } = await createTask();
     await complete(task.id);

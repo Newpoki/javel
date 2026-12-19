@@ -7,7 +7,7 @@ export const TIDY_NAME_MAX_LENGTH = 60;
 /** Shorter than the other names, to fit on the cards of a phone. */
 export const CUSTOM_TASK_NAME_MAX_LENGTH = 40;
 export const FREQUENCY_MAX = 999;
-export const HISTORY_PAGE_SIZE = 50;
+export const HISTORY_PAGE_SIZE = 100;
 export const FREQUENCY_UNITS = ['HOUR', 'DAY', 'WEEK', 'MONTH', 'YEAR'] as const;
 export const TIDY_LOCALES = ['fr', 'en'] as const;
 
@@ -174,7 +174,7 @@ export const historyEntrySchema = z.object({
 export type HistoryEntry = z.infer<typeof historyEntrySchema>;
 
 export const historyQuerySchema = z.object({
-  /** The last entry of the previous page. */
+  /** That of the previous page, given with it. */
   cursor: z.string().min(1).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(HISTORY_PAGE_SIZE),
 });
@@ -209,6 +209,7 @@ export const tidyErrorSchema = z.object({
     'AUTH_REQUIRED',
     'FORBIDDEN',
     'INVALID_INPUT',
+    'INVALID_CURSOR',
     'HOUSE_NOT_FOUND',
     'OWN_EMAIL',
     'TOO_MANY_MEMBERS',

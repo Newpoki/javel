@@ -56,9 +56,13 @@ export function HistoryPage() {
               <h2 className="font-medium first-letter:uppercase">
                 <time dateTime={day}>{formatDay(new Date(`${day}T00:00`), locale)}</time>
               </h2>
-              {people.map((person) => (
-                <PersonCard key={person.key} person={person.person} rooms={person.rooms} />
-              ))}
+              {/* Not drawn far from the screen, the history being long. The room around the cards
+                  is for their shadow, cut otherwise. */}
+              <div className="-m-2 flex flex-col gap-3 p-2 [contain-intrinsic-size:auto_10rem] [content-visibility:auto]">
+                {people.map((person) => (
+                  <PersonCard key={person.key} person={person.person} rooms={person.rooms} />
+                ))}
+              </div>
             </TimelineItem>
           ))}
           {isFetchingNextPage && (
