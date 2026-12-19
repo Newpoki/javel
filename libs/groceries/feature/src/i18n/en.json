@@ -66,8 +66,6 @@
   "delete": {
     "title": "Delete “{{name}}”?",
     "description": "The list and all its products will be permanently deleted.",
-    "cancel": "Cancel",
-    "confirm": "Delete",
     "deleted": "List deleted",
     "failed": "The list could not be deleted. Please try again."
   },

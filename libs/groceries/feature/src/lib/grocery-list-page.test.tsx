@@ -4,6 +4,7 @@ import {
   mockGroceryProduct,
 } from '@javel/groceries-data/mocks';
 import type { GroceryProduct } from '@javel/groceries-utils';
+import commonFr from '@javel/shared-ui/i18n/fr.json';
 import { screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { create as createConfetti } from 'canvas-confetti';
@@ -283,7 +284,9 @@ describe('GroceryListPage', () => {
 
       await userEvent.click(within(await openMenu()).getByRole('button', { name: fr.menu.delete }));
       const dialog = await screen.findByRole('alertdialog', { name: 'Supprimer « Weekend » ?' });
-      await userEvent.click(within(dialog).getByRole('button', { name: fr.delete.confirm }));
+      await userEvent.click(
+        within(dialog).getByRole('button', { name: commonFr.confirmDelete.confirm }),
+      );
 
       expect(
         await screen.findByRole('heading', { level: 1, name: fr.lists.title }),

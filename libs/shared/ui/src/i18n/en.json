@@ -7,5 +7,9 @@
   },
   "dialog": {
     "close": "Close"
+  },
+  "confirmDelete": {
+    "cancel": "Cancel",
+    "confirm": "Delete"
   }
 }

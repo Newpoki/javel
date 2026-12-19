@@ -12,10 +12,10 @@ import {
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
 } from '@javel/shared-ui/components/responsive-dialog';
+import { TALL_DRAWER_CLASS } from '@javel/shared-ui/lib/tall-drawer';
 import { useId, useRef, useState, type RefObject } from 'react';
 
 import { ListMembers } from './list-members.tsx';
-import { TALL_DRAWER_CLASS } from './tall-drawer.ts';
 
 export type ShareListDrawerProps = {
   list: { id: string };

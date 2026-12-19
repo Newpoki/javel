@@ -5,6 +5,7 @@ import {
 } from '@javel/groceries-data/mocks';
 import type { GroceryProduct } from '@javel/groceries-utils';
 import { toast } from '@javel/shared-ui/components/sonner';
+import commonFr from '@javel/shared-ui/i18n/fr.json';
 import { screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -151,12 +152,16 @@ describe('EditProductDrawer', () => {
     const { mocks, drawer } = await openMilk();
 
     await userEvent.click(
-      within(await askDeletion(drawer)).getByRole('button', { name: fr.delete.cancel }),
+      within(await askDeletion(drawer)).getByRole('button', {
+        name: commonFr.confirmDelete.cancel,
+      }),
     );
     expect(mocks.lists[0]?.products).toHaveLength(2);
 
     await userEvent.click(
-      within(await askDeletion(drawer)).getByRole('button', { name: fr.delete.confirm }),
+      within(await askDeletion(drawer)).getByRole('button', {
+        name: commonFr.confirmDelete.confirm,
+      }),
     );
 
     await vi.waitFor(() => {
@@ -177,7 +182,9 @@ describe('EditProductDrawer', () => {
     );
 
     await userEvent.click(
-      within(await askDeletion(drawer)).getByRole('button', { name: fr.delete.confirm }),
+      within(await askDeletion(drawer)).getByRole('button', {
+        name: commonFr.confirmDelete.confirm,
+      }),
     );
 
     expect(await screen.findByText(fr.product.deleteFailed)).toBeInTheDocument();

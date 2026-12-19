@@ -16,6 +16,7 @@ import {
 } from '@javel/groceries-utils';
 import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
+import { ConfirmDeleteDialog } from '@javel/shared-ui/components/confirm-delete-dialog';
 import { Field, FieldError, FieldLabel } from '@javel/shared-ui/components/field';
 import { Input } from '@javel/shared-ui/components/input';
 import {
@@ -27,13 +28,12 @@ import {
 } from '@javel/shared-ui/components/responsive-dialog';
 import { toast } from '@javel/shared-ui/components/sonner';
 import { Textarea } from '@javel/shared-ui/components/textarea';
+import { TALL_DRAWER_CLASS } from '@javel/shared-ui/lib/tall-drawer';
 import { useForm } from '@tanstack/react-form';
 import { Trash2Icon } from 'lucide-react';
 import { useId, useState } from 'react';
 
-import { ConfirmDeleteDialog } from './confirm-delete-dialog.tsx';
 import { formatDecimal, parseDecimal, sanitizeDecimal } from './decimal-input.ts';
-import { TALL_DRAWER_CLASS } from './tall-drawer.ts';
 import { UnitPresets } from './unit-presets.tsx';
 
 export type EditProductDrawerProps = {

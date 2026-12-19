@@ -3,6 +3,7 @@ import {
   mockGroceryList,
   mockGroceryProduct,
 } from '@javel/groceries-data/mocks';
+import commonFr from '@javel/shared-ui/i18n/fr.json';
 import { act, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
@@ -170,7 +171,9 @@ describe('GroceryListsPage', () => {
       within(await openCardMenu('List 1')).getByRole('button', { name: fr.lists.menu.delete }),
     );
     const dialog = await screen.findByRole('alertdialog', { name: 'Supprimer « List 1 » ?' });
-    await userEvent.click(within(dialog).getByRole('button', { name: fr.delete.cancel }));
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: commonFr.confirmDelete.cancel }),
+    );
 
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(mocks.lists).toHaveLength(2);
@@ -180,7 +183,7 @@ describe('GroceryListsPage', () => {
     );
     await userEvent.click(
       within(await screen.findByRole('alertdialog')).getByRole('button', {
-        name: fr.delete.confirm,
+        name: commonFr.confirmDelete.confirm,
       }),
     );
 
@@ -204,13 +207,15 @@ describe('GroceryListsPage', () => {
     );
     await userEvent.click(
       within(await screen.findByRole('alertdialog')).getByRole('button', {
-        name: fr.delete.confirm,
+        name: commonFr.confirmDelete.confirm,
       }),
     );
 
     expect(await screen.findByText(fr.delete.failed)).toBeInTheDocument();
     const dialog = screen.getByRole('alertdialog');
-    await userEvent.click(within(dialog).getByRole('button', { name: fr.delete.cancel }));
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: commonFr.confirmDelete.cancel }),
+    );
     expect(screen.getByRole('link', { name: /List 1/u })).toBeInTheDocument();
   });
 });

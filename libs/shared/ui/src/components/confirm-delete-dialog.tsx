@@ -1,4 +1,5 @@
 import { useTranslation } from '@javel/shared-i18n';
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -8,7 +9,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@javel/shared-ui/components/alert-dialog';
+} from './alert-dialog.tsx';
 
 export type ConfirmDeleteDialogProps = {
   title: string;
@@ -23,7 +24,7 @@ export type ConfirmDeleteDialogProps = {
   onConfirm: () => void;
 };
 
-/** Asks to confirm a deletion: of a list, of a product or of an access. */
+/** Asks to confirm a deletion. */
 export function ConfirmDeleteDialog({
   title,
   description,
@@ -33,7 +34,7 @@ export function ConfirmDeleteDialog({
   pending = false,
   onConfirm,
 }: ConfirmDeleteDialogProps) {
-  const { t } = useTranslation('groceries');
+  const { t } = useTranslation('common');
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -43,7 +44,7 @@ export function ConfirmDeleteDialog({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>{t('delete.cancel')}</AlertDialogCancel>
+          <AlertDialogCancel disabled={pending}>{t('confirmDelete.cancel')}</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
             disabled={pending}
@@ -52,7 +53,7 @@ export function ConfirmDeleteDialog({
               onConfirm();
             }}
           >
-            {confirmLabel ?? t('delete.confirm')}
+            {confirmLabel ?? t('confirmDelete.confirm')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
