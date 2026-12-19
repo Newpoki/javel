@@ -2,7 +2,7 @@ import { useTranslation } from '@javel/shared-i18n';
 import { IMAGE_TYPES, isImageType } from '@javel/shared-utils';
 import { cn } from 'cn';
 import { ImageUpIcon, Trash2Icon } from 'lucide-react';
-import { useState, type ComponentProps } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 
 import { Button } from './button.tsx';
 
@@ -17,6 +17,8 @@ export type ImagePickerProps = Pick<
   label: string;
   /** Address of the chosen image; undefined while there is none. */
   previewUrl: string | undefined;
+  /** Shows the chosen image above, in place of its plain preview. */
+  preview?: ReactNode;
   /** Takes the image dropped or chosen; a rejection shows `failedText`. */
   onChoose: (file: File) => Promise<void>;
   /** Adds a button removing the image. */
@@ -32,6 +34,7 @@ export type ImagePickerProps = Pick<
 export function ImagePicker({
   label,
   previewUrl,
+  preview,
   onChoose,
   onRemove,
   maxSize = Number.POSITIVE_INFINITY,
@@ -68,6 +71,7 @@ export function ImagePicker({
 
   return (
     <>
+      {previewUrl !== undefined && preview}
       <label
         className={cn(
           'flex cursor-pointer flex-col items-center gap-3 rounded-lg border border-dashed border-input p-4 text-center text-sm text-muted-foreground transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 hover:bg-muted/50',
@@ -88,9 +92,8 @@ export function ImagePicker({
           void choose(event.dataTransfer.files[0]);
         }}
       >
-        {previewUrl === undefined ? (
-          <ImageUpIcon className="size-8" aria-hidden />
-        ) : (
+        {previewUrl === undefined && <ImageUpIcon className="size-8" aria-hidden />}
+        {previewUrl !== undefined && preview === undefined && (
           <img
             src={previewUrl}
             alt={t('imagePicker.preview')}
