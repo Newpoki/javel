@@ -31,11 +31,11 @@ export function TaskCard({ task, now, onOpen }: TaskCardProps) {
     >
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <CardTitle>
-          <h2 className="break-words">
+          <h2>
             {/* The button covers the whole card. */}
             <button
               type="button"
-              className="cursor-pointer text-left outline-none after:absolute after:inset-0"
+              className="line-clamp-2 cursor-pointer text-left break-words outline-none after:absolute after:inset-0"
               onClick={onOpen}
             >
               {name}

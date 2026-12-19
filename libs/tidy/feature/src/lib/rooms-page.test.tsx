@@ -29,6 +29,7 @@ async function chooseRoom(name: string): Promise<void> {
   await userEvent.click(await screen.findByRole('option', { name }));
 }
 
+const taskName = () => screen.getByRole('textbox', { name: 'Nom de la tâche' });
 const nameField = () => screen.getByRole('textbox', { name: 'Nom' });
 
 describe('RoomsPage', () => {
@@ -149,6 +150,49 @@ describe('RoomsPage', () => {
     expect(screen.queryByRole('textbox', { name: 'Nombre' })).toBeNull();
     await userEvent.click(task);
     expect(screen.getByRole('textbox', { name: 'Nombre' })).toHaveValue('1');
+  });
+
+  it('adds tasks of their own, one after the other', async () => {
+    const { handlers, tidy } = createTidyMocks();
+    server.use(...handlers);
+    renderTidyAt('/rooms');
+    await openDrawer();
+    await chooseRoom('Cuisine');
+    await userEvent.click(screen.getByRole('button', { name: 'Suivant' }));
+
+    const custom = await screen.findByRole('switch', { name: 'Personnalisée' });
+    expect(screen.getAllByRole('switch')[0]).toBe(custom);
+    const finish = screen.getByRole('button', { name: 'Terminer' });
+
+    await userEvent.click(custom);
+    expect(screen.getByRole('button', { name: 'Ajouter' })).toBeDisabled();
+    expect(finish).toBeDisabled();
+    await userEvent.type(taskName(), `Détartrer ${'a'.repeat(50)}`);
+    expect(taskName()).toHaveValue(`Détartrer ${'a'.repeat(30)}`);
+    await userEvent.clear(taskName());
+    await userEvent.type(taskName(), 'Détartrer la cafetière');
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+
+    // It joins the others, chosen, and the card is ready for another one.
+    expect(screen.getByRole('switch', { name: 'Détartrer la cafetière' })).toBeChecked();
+    expect(custom).not.toBeChecked();
+    await userEvent.click(custom);
+    expect(taskName()).toHaveValue('');
+    await userEvent.type(taskName(), 'Aiguiser les couteaux{Enter}');
+    expect(screen.getByRole('switch', { name: 'Aiguiser les couteaux' })).toBeChecked();
+    await userEvent.click(screen.getByRole('switch', { name: 'Aiguiser les couteaux' }));
+
+    // Typed, but not added yet: finishing must not lose it.
+    await userEvent.click(custom);
+    await userEvent.type(taskName(), 'Trier les épices');
+    await userEvent.click(finish);
+
+    expect(await screen.findByText('2 tâches')).toBeInTheDocument();
+    const [room] = await tidy.listRooms('mock-user');
+    expect(room?.tasks).toMatchObject([
+      { presetId: null, name: { fr: 'Détartrer la cafetière', en: 'Détartrer la cafetière' } },
+      { presetId: null, frequency: { every: 1, unit: 'WEEK' } },
+    ]);
   });
 
   it('lets the tasks for later', async () => {
