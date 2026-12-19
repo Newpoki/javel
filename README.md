@@ -360,9 +360,9 @@ Each web app has its own subdomain, development port and `WEB_ORIGIN_<APP>` vari
 In the code, copy the closest SPA (`apps/accountant`, `libs/accountant/{feature,router}`),
 rename it, then update every place that lists the apps (`git grep -i <an existing app>`):
 
-- `libs/shared/navigation`: `APP_IDS`, `DEV_PORTS`, `CONFIGURED_URLS`, `APP_ICONS`,
+- `libs/shared/navigation`: `APP_IDS`, `DEV_PORTS`, `CONFIGURED_URLS`,
   `vite-env.d.ts`, and the app's name and description in `src/i18n/{fr,en}.json`; the hub's
-  `apps-page.test.tsx`.
+  `app-icon.tsx` and `apps-page.test.tsx`.
 - `apps/api/src/env.ts` (`WEB_ORIGIN_<APP>` with its dev port, in `webOrigins`) and its test.
 - `.env.example`, `deploy/.env.example`, `nx.json` (env inputs of `sharedGlobals`), the `dev`
   script of the root `package.json`, the references of `tsconfig.json`.

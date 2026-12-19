@@ -1,12 +1,3 @@
-import type { LucideIcon } from 'lucide-react';
-import {
-  BriefcaseIcon,
-  LayoutGridIcon,
-  ShoppingBasketIcon,
-  CalculatorIcon,
-  SparklesIcon,
-} from 'lucide-react';
-
 /** The applications, each served from its own (sub)domain. */
 export const APP_IDS = ['hub', 'groceries', 'portfolio', 'accountant', 'tidy'] as const;
 
@@ -37,12 +28,3 @@ export function appUrl(id: AppId): string {
     ? `http://localhost:${String(DEV_PORTS[id])}`
     : configured;
 }
-
-/** Icon of each application, shared by the navigation and the hub. */
-export const APP_ICONS: Record<AppId, LucideIcon> = {
-  hub: LayoutGridIcon,
-  groceries: ShoppingBasketIcon,
-  portfolio: BriefcaseIcon,
-  accountant: CalculatorIcon,
-  tidy: SparklesIcon,
-};

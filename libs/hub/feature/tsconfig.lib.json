@@ -10,10 +10,13 @@
   "exclude": ["src/test-setup.ts", "src/**/*.test.ts", "src/**/*.test.tsx"],
   "references": [
     {
-      "path": "../../shared/navigation/tsconfig.lib.json"
+      "path": "../../shared/utils/tsconfig.lib.json"
     },
     {
       "path": "../../shared/ui/tsconfig.lib.json"
+    },
+    {
+      "path": "../../shared/navigation/tsconfig.lib.json"
     },
     {
       "path": "../../shared/i18n/tsconfig.lib.json"

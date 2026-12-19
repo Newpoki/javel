@@ -22,6 +22,18 @@ describe('AppsPage', () => {
     expect(screen.getByText(navigationFr.apps.groceries.description)).toBeInTheDocument();
   });
 
+  it('shows the image of the applications that have one', () => {
+    const { container } = renderWithI18n(<AppsPage />, {
+      resources: { hub: fr, navigation: navigationFr },
+    });
+
+    const images = [...container.querySelectorAll('img')].map((image) => image.src);
+    expect(images).toEqual([
+      expect.stringContaining('groceries.png'),
+      expect.stringContaining('tidy.png'),
+    ]);
+  });
+
   it('shows its title in English', () => {
     renderWithI18n(<AppsPage />, {
       resources: { hub: en, navigation: navigationEn },

@@ -1,9 +1,11 @@
 import { useTranslation } from '@javel/shared-i18n';
-import { APP_ICONS, APP_IDS, appUrl, useAppText, type AppId } from '@javel/shared-navigation';
+import { APP_IDS, appUrl, useAppText } from '@javel/shared-navigation';
 import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
 
+import { AppIcon, type HubAppId } from './app-icon.tsx';
+
 /** The applications the hub leads to: every one but the hub itself. */
-export const HUB_APPS = APP_IDS.filter((id): id is Exclude<AppId, 'hub'> => id !== 'hub');
+export const HUB_APPS = APP_IDS.filter((id): id is HubAppId => id !== 'hub');
 
 /** The applications, as cards opening each of them on its own (sub)domain. */
 export function AppsPage() {
@@ -27,14 +29,13 @@ export function AppsPage() {
 }
 
 /** An application: its icon, name and description, the whole card linking to it. */
-function AppCard({ id }: { id: AppId }) {
+function AppCard({ id }: { id: HubAppId }) {
   const { name, description } = useAppText(id);
-  const Icon = APP_ICONS[id];
 
   return (
     <Card className="relative h-full transition-colors hover:bg-muted/50 has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50">
       <CardHeader className="grid-cols-[auto_1fr] gap-x-3">
-        <Icon className="row-span-2 size-8 text-primary" aria-hidden />
+        <AppIcon id={id} className="row-span-2" />
         <CardTitle>
           <h2>
             {/* The link covers the whole card. */}
