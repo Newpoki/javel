@@ -1,0 +1,137 @@
+{
+  "rooms": {
+    "title": "Rooms",
+    "add": "Add a room",
+    "empty": {
+      "title": "No rooms yet",
+      "description": "Add your first room with the + button, then choose what to clean in it."
+    },
+    "taskCount_one": "{{count}} task",
+    "taskCount_other": "{{count}} tasks",
+    "noTasks": "No tasks"
+  },
+  "cleanliness": {
+    "room": "Cleanliness of “{{name}}”",
+    "task": "State of “{{name}}”",
+    "shiny": "It’s shiny clean!",
+    "fair": "Good enough",
+    "dirty": "Get down to work!"
+  },
+  "addRoom": {
+    "title": "New room",
+    "description": "Choose a room and give it a name.",
+    "type": "Room",
+    "typePlaceholder": "Choose a room",
+    "name": "Name",
+    "next": "Next",
+    "failed": "The room could not be created. Please try again."
+  },
+  "addTasks": {
+    "title": "Tasks of “{{name}}”",
+    "description": "Choose the tasks to keep up with. You can add others later.",
+    "none": "Every suggested task is already in this room.",
+    "done": "Finish",
+    "failed": "The tasks could not be added. Please try again."
+  },
+  "catalog": {
+    "failed": "The choices could not be loaded.",
+    "retry": "Try again"
+  },
+  "frequency": {
+    "label": "Frequency",
+    "every": {
+      "HOUR": "Every",
+      "DAY": "Every",
+      "WEEK": "Every",
+      "MONTH": "Every",
+      "YEAR": "Every"
+    },
+    "number": "Number",
+    "unit": "Unit",
+    "units": {
+      "HOUR": "hours",
+      "DAY": "days",
+      "WEEK": "weeks",
+      "MONTH": "months",
+      "YEAR": "years"
+    },
+    "invalid": "Enter a number between 1 and {{max}}.",
+    "HOUR_one": "Every hour",
+    "HOUR_other": "Every {{count}} hours",
+    "DAY_one": "Every day",
+    "DAY_other": "Every {{count}} days",
+    "WEEK_one": "Every week",
+    "WEEK_other": "Every {{count}} weeks",
+    "MONTH_one": "Every month",
+    "MONTH_other": "Every {{count}} months",
+    "YEAR_one": "Every year",
+    "YEAR_other": "Every {{count}} years"
+  },
+  "name": {
+    "required": "Enter a name.",
+    "tooLong": "{{max}} characters at most."
+  },
+  "room": {
+    "back": "Back to the rooms",
+    "addTasks": "Add tasks",
+    "empty": {
+      "title": "No tasks in this room",
+      "description": "Add tasks with the + button to keep up with their state."
+    },
+    "menu": "Room options",
+    "menuDescription": "Rename or delete the room.",
+    "rename": "Rename",
+    "renameTitle": "Rename the room",
+    "renameFailed": "The room could not be renamed. Please try again.",
+    "save": "Save",
+    "delete": "Delete the room",
+    "deleteTitle": "Delete “{{name}}”?",
+    "deleteDescription": "The room and all its tasks will be deleted. The history is kept.",
+    "deleteFailed": "The room could not be deleted. Please try again.",
+    "notFound": {
+      "title": "Room not found",
+      "description": "This room does not exist, or no longer does."
+    }
+  },
+  "task": {
+    "lastDone": "Last cleanup: {{date}}",
+    "actions": "Actions for “{{name}}”",
+    "back": "Back to the task",
+    "done": "Done",
+    "pickDate": "Choose the date of the cleanup",
+    "edit": "Edit the task",
+    "saveFailed": "The cleanup could not be saved. Please try again."
+  },
+  "date": {
+    "title": "When did you do “{{name}}”?",
+    "description": "Choose the day of the last cleanup.",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "twoDaysAgo": "2 days ago",
+    "other": "Other date",
+    "select": "Select"
+  },
+  "editTask": {
+    "title": "Edit the task",
+    "description": "Name, room and frequency of the task.",
+    "save": "Save",
+    "name": "Name",
+    "room": "Room",
+    "failed": "The task could not be saved. Please try again.",
+    "delete": "Delete the task",
+    "deleteTitle": "Delete “{{name}}”?",
+    "deleteDescription": "The task will be removed from the room. The history is kept.",
+    "deleteFailed": "The task could not be deleted. Please try again."
+  },
+  "history": {
+    "title": "History",
+    "description": "Who did what, and when.",
+    "empty": {
+      "title": "Nothing yet",
+      "description": "The tasks you mark as done will show here.",
+      "link": "See the rooms"
+    },
+    "deletedAccount": "Deleted account",
+    "times": "× {{count}}"
+  }
+}
