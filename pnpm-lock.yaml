@@ -961,6 +961,42 @@ importers:
         specifier: ^0.5.2
         version: 0.5.2
 
+  libs/tidy/admin-feature:
+    dependencies:
+      '@javel/auth-data':
+        specifier: workspace:*
+        version: link:../../auth/data
+      '@javel/shared-data':
+        specifier: workspace:*
+        version: link:../../shared/data
+      '@javel/shared-i18n':
+        specifier: workspace:*
+        version: link:../../shared/i18n
+      '@javel/shared-ui':
+        specifier: workspace:*
+        version: link:../../shared/ui
+      '@javel/tidy-data':
+        specifier: workspace:*
+        version: link:../data
+      '@javel/tidy-feature':
+        specifier: workspace:*
+        version: link:../feature
+      '@javel/tidy-router':
+        specifier: workspace:*
+        version: link:../router
+      '@javel/tidy-utils':
+        specifier: workspace:*
+        version: link:../utils
+      lucide-react:
+        specifier: ^1.93.0
+        version: 1.93.0(@types/react@19.3.4)(react@19.3.1)
+      msw:
+        specifier: ^3.0.11
+        version: 3.0.11(@types/node@24.19.5)(supports-color@8.1.1)(typescript@6.0.3)(vite@8.4.4(@types/node@24.19.5)(esbuild@0.27.7)(jiti@2.4.2)(yaml@2.9.0))
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+
   libs/tidy/api:
     dependencies:
       '@javel/auth-api':

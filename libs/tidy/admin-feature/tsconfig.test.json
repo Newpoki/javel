@@ -1,0 +1,15 @@
+{
+  "extends": "../../../tsconfig.base.web.json",
+  "compilerOptions": {
+    "outDir": "./out-tsc/vitest",
+    "types": ["vitest/globals", "vite/client", "node", "@testing-library/jest-dom/vitest"]
+  },
+  "include": [
+    "vitest.config.ts",
+    "src/test-setup.ts",
+    "src/testing.tsx",
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx"
+  ],
+  "references": [{ "path": "./tsconfig.lib.json" }]
+}

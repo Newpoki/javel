@@ -6,8 +6,10 @@ export {
   type FrequencyFieldsProps,
 } from './lib/frequency-fields.tsx';
 export { HistoryPage } from './lib/history-page.tsx';
+export { NameField, type NameFieldProps } from './lib/name-field.tsx';
 export { RoomNotFound } from './lib/room-not-found.tsx';
 export { RoomPage, TaskRoute } from './lib/room-page.tsx';
 export { RoomsPage } from './lib/rooms-page.tsx';
 export { Sheet, SheetForm, type SheetFormProps, type SheetProps } from './lib/sheet.tsx';
+export { useFrequencyText } from './lib/use-frequency-text.ts';
 export { useLocalizedName } from './lib/use-localized-name.ts';

@@ -5,6 +5,7 @@ import { taskCleanliness, type TidyTask } from '@javel/tidy-utils';
 
 import { CleanlinessMeter, CleanlinessMeterSkeleton } from './cleanliness-meter.tsx';
 import { formatDay } from './format-day.ts';
+import { useFrequencyText } from './use-frequency-text.ts';
 import { useLocalizedName } from './use-localized-name.ts';
 
 /** Height shared by a task and its actions, which take its place. */
@@ -22,7 +23,7 @@ export function TaskCard({ task, now, onOpen }: TaskCardProps) {
   const { t } = useTranslation('tidy');
   const { locale } = useLocale();
   const name = useLocalizedName()(task.name);
-  const { every, unit } = task.frequency;
+  const frequencyText = useFrequencyText();
 
   return (
     <Card
@@ -44,7 +45,7 @@ export function TaskCard({ task, now, onOpen }: TaskCardProps) {
         <p className="text-xs font-medium text-highlight">
           {t('task.lastDone', { date: formatDay(new Date(task.lastDoneAt), locale, now) })}
         </p>
-        <p className="text-xs text-muted-foreground">{t(`frequency.${unit}`, { count: every })}</p>
+        <p className="text-xs text-muted-foreground">{frequencyText(task.frequency)}</p>
       </div>
       <CleanlinessMeter
         cleanliness={taskCleanliness(task, now)}
