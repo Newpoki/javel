@@ -6,7 +6,6 @@ import { screen } from '@testing-library/react';
 
 import en from '../i18n/en.json';
 import fr from '../i18n/fr.json';
-import { AdminForbidden } from './admin-forbidden.tsx';
 import { AdminPage } from './admin-page.tsx';
 
 describe('AdminPage', () => {
@@ -31,21 +30,5 @@ describe('AdminPage', () => {
       'href',
       path,
     );
-  });
-});
-
-describe('AdminForbidden', () => {
-  it('tells the page is reserved and leads back home', async () => {
-    const router = createTestRouter({
-      context: { queryClient: createQueryClient() },
-      root: AdminForbidden,
-    });
-
-    renderWithI18n(<RouterProvider router={router} />, { resources: { portfolioAdmin: fr } });
-
-    expect(
-      await screen.findByRole('heading', { level: 1, name: fr.forbidden.title }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: fr.forbidden.back })).toHaveAttribute('href', '/');
   });
 });

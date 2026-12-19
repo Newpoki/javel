@@ -1,6 +1,5 @@
-import { AdminForbidden } from '@javel/portfolio-admin-feature';
 import { AdminPageSkeleton } from '@javel/portfolio-admin-feature/skeletons';
-import { PageError } from '@javel/shared-navigation';
+import { AdminForbidden, PageError } from '@javel/shared-navigation';
 import { ForbiddenError, requireAdmin } from '@javel/shared-router';
 import { createFileRoute, Outlet, type ErrorComponentProps } from '@tanstack/react-router';
 

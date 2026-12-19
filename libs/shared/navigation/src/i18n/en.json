@@ -41,5 +41,10 @@
     "title": "Page not found",
     "description": "This address matches no page.",
     "back": "Back to the home page"
+  },
+  "forbidden": {
+    "title": "Access denied",
+    "description": "This page is reserved for the administrator.",
+    "back": "Back to the home page"
   }
 }

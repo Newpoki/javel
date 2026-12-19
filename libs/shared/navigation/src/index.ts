@@ -1,3 +1,4 @@
+export { AdminForbidden } from './lib/admin-forbidden.tsx';
 export { AppHeader } from './lib/app-header.tsx';
 export { APP_ICONS, APP_IDS, appUrl, type AppId } from './lib/apps.ts';
 export { AuthenticatedLayout } from './lib/authenticated-layout.tsx';

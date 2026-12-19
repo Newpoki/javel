@@ -99,10 +99,5 @@
       "contentFr": "Description (français)",
       "contentEn": "Description (anglais)"
     }
-  },
-  "forbidden": {
-    "title": "Accès refusé",
-    "description": "Cette page est réservée au propriétaire du portfolio.",
-    "back": "Retour à l’accueil"
   }
 }

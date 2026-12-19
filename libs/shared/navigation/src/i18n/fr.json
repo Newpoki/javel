@@ -41,5 +41,10 @@
     "title": "Page introuvable",
     "description": "Cette adresse ne correspond à aucune page.",
     "back": "Retour à l’accueil"
+  },
+  "forbidden": {
+    "title": "Accès refusé",
+    "description": "Cette page est réservée à l’administrateur.",
+    "back": "Retour à l’accueil"
   }
 }
