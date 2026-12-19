@@ -5,4 +5,3 @@
  * Backed by shadcn's `cn` package, the same helper the shadcn/ui components use.
  */
 export { cn } from './lib/cn.ts';
-export { IMAGE_MAX_SIZE, IMAGE_TYPES, isImageType, type ImageType } from './lib/images.ts';

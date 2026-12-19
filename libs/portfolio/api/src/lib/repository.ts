@@ -1,5 +1,5 @@
 import type { Experience, ExperienceInput, Project, ProjectInput } from '@javel/portfolio-utils';
-import type { ImageType } from '@javel/shared-utils';
+import type { ImageType } from '@javel/shared-utils/images';
 
 /** What is known of an uploaded image; its file is in the {@link ImageStorage}. */
 export type StoredImage = {

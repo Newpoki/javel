@@ -1,5 +1,5 @@
 import { useTranslation } from '@javel/shared-i18n';
-import { IMAGE_TYPES, isImageType } from '@javel/shared-utils';
+import { IMAGE_TYPES, isImageType } from '@javel/shared-utils/images';
 import { cn } from 'cn';
 import { ImageUpIcon, Trash2Icon } from 'lucide-react';
 import { useState, type ComponentProps, type ReactNode } from 'react';

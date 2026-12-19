@@ -1,6 +1,6 @@
 import type { Authenticate } from '@javel/auth-api';
 import { createInMemoryImageStorage } from '@javel/shared-api';
-import { IMAGE_MAX_SIZE } from '@javel/shared-utils';
+import { IMAGE_MAX_SIZE } from '@javel/shared-utils/images';
 import type { Catalog, HistoryPage, TidyHouse, TidyRoom, TidyTask } from '@javel/tidy-utils';
 import { createInMemoryTidy } from '@javel/tidy-utils/testing';
 import Fastify, { type FastifyInstance } from 'fastify';

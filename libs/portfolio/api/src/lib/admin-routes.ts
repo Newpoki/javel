@@ -10,7 +10,7 @@ import {
   uploadedImageSchema,
 } from '@javel/portfolio-utils';
 import { acceptImages, readImage, type ImageStorage } from '@javel/shared-api';
-import { IMAGE_MAX_SIZE, IMAGE_TYPES } from '@javel/shared-utils';
+import { IMAGE_MAX_SIZE, IMAGE_TYPES } from '@javel/shared-utils/images';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';

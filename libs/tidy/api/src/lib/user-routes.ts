@@ -9,7 +9,7 @@ import {
   readImage,
   type ImageStorage,
 } from '@javel/shared-api';
-import { IMAGE_MAX_SIZE, IMAGE_TYPES } from '@javel/shared-utils';
+import { IMAGE_MAX_SIZE, IMAGE_TYPES } from '@javel/shared-utils/images';
 import { shareBodySchema, sharingSchema, type SharingUser } from '@javel/shared-utils/sharing';
 import {
   addTasksBodySchema,
