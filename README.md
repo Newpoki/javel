@@ -89,7 +89,8 @@ libs/
   shared/router/             Router setup, session guards, TanStack Router API for shared libs
   shared/i18n/               i18next setup, useLocale(), test helpers
   shared/data/               Axios client, TanStack Query client
-  shared/utils/              Framework-free helpers (cn)
+  shared/api/                Helpers of the API routes: storage and checks of the uploaded images
+  shared/utils/              Framework-free helpers (cn, accepted images)
   shared/db/                 Prisma schema, migrations and client
   hub|groceries|accountant|tidy/router/   Route tree of each SPA (typed links in its libraries)
   auth/feature/              Login page, user menu, sign-out button
@@ -105,13 +106,13 @@ libs/
   portfolio/data/            Project and experience queries and mutations, MSW mocks
   portfolio/utils/           Localized paths, SEO tags (head, JSON-LD, sitemap, robots), API
                              contract (zod schemas, rich text)
-  portfolio/api/             Project, experience and image routes, Prisma repository, image storage
+  portfolio/api/             Project, experience and image routes, Prisma repository
   accountant/feature/        Accountant page (only its title for now)
-  tidy/feature/              Rooms, their tasks and the history of the cleaning app
+  tidy/feature/              Houses, their rooms and tasks, and the history of the cleaning app
   tidy/admin-feature/        Admin panel: the rooms and tasks offered to everyone
-  tidy/data/                 Room, history and catalogue queries and mutations, MSW mocks
+  tidy/data/                 House, room, history and catalogue queries and mutations, MSW mocks
   tidy/utils/                API contract, how clean tasks and rooms are, grouping of the history
-  tidy/api/                  Room, task, history and catalogue routes, Prisma repository
+  tidy/api/                  House, room, task, history and catalogue routes, Prisma repository
   settings/feature/          Settings page: language and theme
 ```
 
@@ -209,18 +210,25 @@ verified, reaches the list, even if their account did not exist yet. No message 
 - Connections live in the memory of the API: running several instances would need a relay between
   them, e.g. PostgreSQL's `LISTEN`/`NOTIFY`.
 
-### Tidy: rooms and their tasks
+### Tidy: houses, rooms and their tasks
 
+- **Houses** (`TidyHouse`) hold the rooms, and only their creator sees them. A task moves between
+  the rooms of its house only.
+- **Images of the houses** are files in `UPLOADS_DIR`, as those of the portfolio, but private: the
+  API gives them to the owner of the house alone. The browser shrinks them before sending them,
+  which also removes where a photo was taken. Replacing an image or deleting its house deletes the
+  file.
 - **Cleanliness** (`libs/tidy/utils/src/lib/cleanliness.ts`): a task is full when just done and
   empty once its frequency has gone by, in real months and years. Above 50 % it shines, above
-  20 % it is good enough, below it is time to clean. A room is the average of its tasks. Nothing is
+  20 % it is good enough, below it is time to clean. A room is the average of its tasks, and so is a
+  house, all its rooms together. Nothing is
   stored but the last cleaning.
 - **Catalogue**: the rooms and tasks offered (`TidyRoomType`, `TidyTaskPreset`) come from a
   migration, then the administrator edits them at `/admin`. A task may belong to several rooms, and
   always to one at least. Users get copies: editing the catalogue never changes their rooms.
 - **Names** are copied in every language, so that they follow the one of the user until renamed.
 - **History** (`TidyCompletion`): one entry per cleaning, with the names at that time: it outlives
-  the tasks and rooms. Adding a task fills its bar without writing any entry. Telling an earlier
+  the tasks, rooms and houses. Adding a task fills its bar without writing any entry. Telling an earlier
   date corrects the latest entry, a later one adds an entry.
 
 ### Loading states
