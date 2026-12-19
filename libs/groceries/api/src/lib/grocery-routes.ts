@@ -13,9 +13,11 @@ import {
   saveGroceryProductsBodySchema,
   setAllProductsCheckedBodySchema,
   setProductCheckedBodySchema,
-  shareGroceryListBodySchema,
   updateGroceryProductBodySchema,
+  type GroceryListEvent,
 } from '@javel/groceries-utils';
+import { createLiveEvents, decodeCursor, EVENT_STREAM_HEADERS } from '@javel/shared-api';
+import { shareBodySchema, type Audience } from '@javel/shared-utils/sharing';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
   serializerCompiler,
@@ -24,9 +26,7 @@ import {
 } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
-import { decodeCursor } from './cursor.ts';
-import { createGroceryEvents } from './grocery-events.ts';
-import type { GroceryListAudience, GroceryRepository, GroceryUser } from './repository.ts';
+import type { GroceryRepository, GroceryUser } from './repository.ts';
 
 export type GroceryRoutesOptions = {
   repository: GroceryRepository;
@@ -78,7 +78,7 @@ export async function groceryRoutes(
     return user;
   };
 
-  const events = createGroceryEvents();
+  const events = createLiveEvents<GroceryListEvent>();
   app.addHook('preClose', async () => {
     events.close();
   });
@@ -89,7 +89,7 @@ export async function groceryRoutes(
   const announce = async (
     request: FastifyRequest,
     groceryListId: string,
-    before?: GroceryListAudience | null,
+    before?: Audience | null,
   ) => {
     try {
       const audience = before ?? (await repository.getAudience(groceryListId));
@@ -106,14 +106,7 @@ export async function groceryRoutes(
     '/api/grocery-lists/events',
     // A HEAD request would open a stream nobody reads.
     { exposeHeadRoute: false },
-    (request, reply) =>
-      reply
-        .header('content-type', 'text/event-stream')
-        // Proxies must neither keep nor compress the events, which would delay them.
-        .header('cache-control', 'no-cache, no-transform')
-        // Once the stream ends, the connection must not keep the server from stopping.
-        .header('connection', 'close')
-        .send(events.connect(userOf(request))),
+    (request, reply) => reply.headers(EVENT_STREAM_HEADERS).send(events.connect(userOf(request))),
   );
 
   app.get(
@@ -336,7 +329,7 @@ export async function groceryRoutes(
     {
       schema: {
         params: groceryListParamsSchema,
-        body: shareGroceryListBodySchema,
+        body: shareBodySchema,
         response: {
           200: groceryListDetailSchema,
           401: errorSchema,

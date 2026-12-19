@@ -1,5 +1,4 @@
 import {
-  GROCERY_LIST_MAX_MEMBERS,
   NO_PRODUCT_DETAILS,
   productLabelKey,
   type GroceryListDetail,
@@ -7,10 +6,10 @@ import {
   type GroceryProduct,
   type GroceryProductDetails,
 } from '@javel/groceries-utils';
+import { encodeCursor } from '@javel/shared-api';
+import { presentSharing, roleOf, SHARE_MAX_MEMBERS } from '@javel/shared-utils/sharing';
 
-import { encodeCursor } from './cursor.ts';
 import { planProductSave } from './plan-product-save.ts';
-import { presentSharing, roleOf } from './present-sharing.ts';
 import type { GroceryRepository, GroceryUser } from './repository.ts';
 
 type StoredList = {
@@ -93,8 +92,8 @@ export function createInMemoryGroceryRepository({
         .filter(
           (list) =>
             cursor === undefined ||
-            list.createdAt < cursor.createdAt ||
-            (list.createdAt.getTime() === cursor.createdAt.getTime() && list.id < cursor.id),
+            list.createdAt < cursor.date ||
+            (list.createdAt.getTime() === cursor.date.getTime() && list.id < cursor.id),
         );
       const page = visible.slice(0, limit);
       const last = page.at(-1);
@@ -112,7 +111,10 @@ export function createInMemoryGroceryRepository({
             shared: list.shares.length > 0,
           };
         }),
-        nextCursor: visible.length > limit && last !== undefined ? encodeCursor(last) : null,
+        nextCursor:
+          visible.length > limit && last !== undefined
+            ? encodeCursor({ date: last.createdAt, id: last.id })
+            : null,
       };
     },
 
@@ -262,7 +264,7 @@ export function createInMemoryGroceryRepository({
       const added = [...new Set(emails)].filter(
         (email) => !list.shares.some((share) => share.email === email),
       );
-      if (list.shares.length + added.length > GROCERY_LIST_MAX_MEMBERS) {
+      if (list.shares.length + added.length > SHARE_MAX_MEMBERS) {
         return 'TOO_MANY_MEMBERS';
       }
       list.shares.push(...added.map((email) => ({ id: nextId('share'), email })));

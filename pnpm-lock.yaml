@@ -533,9 +533,15 @@ importers:
       '@javel/groceries-utils':
         specifier: workspace:*
         version: link:../utils
+      '@javel/shared-api':
+        specifier: workspace:*
+        version: link:../../shared/api
       '@javel/shared-db':
         specifier: workspace:*
         version: link:../../shared/db
+      '@javel/shared-utils':
+        specifier: workspace:*
+        version: link:../../shared/utils
       fastify:
         specifier: ^5.12.10
         version: 5.12.10
@@ -554,6 +560,9 @@ importers:
       '@javel/shared-data':
         specifier: workspace:*
         version: link:../../shared/data
+      '@javel/shared-utils':
+        specifier: workspace:*
+        version: link:../../shared/utils
       '@tanstack/react-query':
         specifier: ^5.108.7
         version: 5.108.7(@types/react@19.3.4)(react@19.3.1)
@@ -629,6 +638,9 @@ importers:
 
   libs/groceries/utils:
     dependencies:
+      '@javel/shared-utils':
+        specifier: workspace:*
+        version: link:../../shared/utils
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -887,6 +899,9 @@ importers:
       fastify:
         specifier: ^5.12.10
         version: 5.12.10
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
 
   libs/shared/data:
     dependencies:
@@ -896,6 +911,9 @@ importers:
       axios:
         specifier: ^1.22.0
         version: 1.22.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
 
   libs/shared/db:
     dependencies:
@@ -1039,6 +1057,9 @@ importers:
       cn:
         specifier: ^0.5.2
         version: 0.5.2
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
 
   libs/tidy/admin-feature:
     dependencies:

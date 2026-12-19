@@ -6,32 +6,15 @@ import type {
   GroceryProductSelection,
   UpdateGroceryProductBody,
 } from '@javel/groceries-utils';
+import type { PageCursor } from '@javel/shared-api';
+import type { Audience, ShareRefusal, SharingUser } from '@javel/shared-utils/sharing';
 
 /** The signed-in user, as far as the lists need to know. */
-export type GroceryUser = {
-  id: string;
-  /** In lower case; null when unverified, which gives access to no shared list. */
-  email: string | null;
-};
-
-/** Everyone who can access a list. */
-export type GroceryListAudience = {
-  ownerId: string;
-  /** Emails the list is shared with, signed up or not. */
-  emails: string[];
-};
-
-/** Why a list was not shared. */
-export type ShareRefusal = 'OWN_EMAIL' | 'TOO_MANY_MEMBERS';
-
-/** Where a page of grocery lists starts: after the list created at `createdAt` with `id`. */
-export type GroceryListCursor = {
-  createdAt: Date;
-  id: string;
-};
+export type GroceryUser = SharingUser;
 
 export type ListGroceryListsOptions = {
-  cursor?: GroceryListCursor | undefined;
+  /** The list, by its creation date, after which the page starts. */
+  cursor?: PageCursor | undefined;
   limit: number;
 };
 
@@ -103,5 +86,5 @@ export type GroceryRepository = {
   /** Takes the user out of a list shared with them; false when it is not. */
   leaveGroceryList(user: GroceryUser, groceryListId: string): Promise<boolean>;
   /** Who can access a list, whoever asks; null when it does not exist. */
-  getAudience(groceryListId: string): Promise<GroceryListAudience | null>;
+  getAudience(groceryListId: string): Promise<Audience | null>;
 };

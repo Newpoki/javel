@@ -5,11 +5,13 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./mocks": "./src/mocks/event-source.ts",
     "./package.json": "./package.json"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.7",
-    "axios": "^1.22.0"
+    "axios": "^1.22.0",
+    "react": "^19.3.1"
   },
   "nx": {
     "name": "shared-data",

@@ -1,29 +1,36 @@
 import { PassThrough, type Readable } from 'node:stream';
 
-import type { GroceryListEvent } from '@javel/groceries-utils';
-
-import type { GroceryListAudience, GroceryUser } from './repository.ts';
+import type { Audience, SharingUser } from '@javel/shared-utils/sharing';
 
 /** Keeps the proxies from closing a connection nothing happens on. */
 const HEARTBEAT_INTERVAL = 25_000;
 /** Connections end after a while: the browser opens another, its session being checked again. */
 const CONNECTION_LIFETIME = 60 * 60 * 1000;
 
-export type GroceryEvents = {
-  /** Opens a stream of server-sent events about the lists of a user, until it is destroyed. */
-  connect: (user: GroceryUser) => Readable;
-  /** Tells the connected people of a shared list about it; does nothing when it is not shared. */
-  publish: (audience: GroceryListAudience, event: GroceryListEvent) => void;
+/** What a response streaming events needs, for them to go through without delay. */
+export const EVENT_STREAM_HEADERS = {
+  'content-type': 'text/event-stream',
+  // Proxies must neither keep nor compress the events, which would delay them.
+  'cache-control': 'no-cache, no-transform',
+  // Once the stream ends, the connection must not keep the server from stopping.
+  connection: 'close',
+} as const;
+
+export type LiveEvents<Event> = {
+  /** Opens a stream of server-sent events about what a user shares, until it is destroyed. */
+  connect: (user: SharingUser) => Readable;
+  /** Tells the connected people sharing something; does nothing when it is not shared. */
+  publish: (audience: Audience, event: Event) => void;
   /** Ends every stream, for the server to stop. */
   close: () => void;
 };
 
 /**
- * Live updates of the shared lists, as server-sent events. Connections are kept in memory:
+ * Live updates of what users share, as server-sent events. Connections are kept in memory:
  * several API servers would need a relay between them.
  */
-export function createGroceryEvents(): GroceryEvents {
-  const connections = new Map<PassThrough, GroceryUser>();
+export function createLiveEvents<Event>(): LiveEvents<Event> {
+  const connections = new Map<PassThrough, SharingUser>();
 
   return {
     connect(user) {

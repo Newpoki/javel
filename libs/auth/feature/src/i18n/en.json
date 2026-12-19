@@ -6,5 +6,24 @@
     "redirecting": "Redirecting to Google…",
     "error": "Sign-in failed. Please try again."
   },
-  "signOut": "Sign out"
+  "signOut": "Sign out",
+  "share": {
+    "emailLabel": "Email",
+    "emailPlaceholder": "name@example.com",
+    "add": "Add",
+    "errors": {
+      "invalid": "Enter a valid email.",
+      "own": "This is your own email.",
+      "taken": "This email has already been added."
+    }
+  },
+  "members": {
+    "title": "People",
+    "you": "You",
+    "pending": "Waiting for their first sign-in",
+    "remove": "Remove {{name}}",
+    "removeTitle": "Remove {{name}}?",
+    "removeConfirm": "Remove",
+    "removeFailed": "This person could not be removed. Please try again."
+  }
 }

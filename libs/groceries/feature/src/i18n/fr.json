@@ -127,27 +127,12 @@
     "open": "Partager la liste",
     "title": "Partager la liste",
     "description": "Chaque personne retrouvera la liste en se connectant avec cet email. Aucun message ne lui est envoyé : pensez à la prévenir.",
-    "emailLabel": "Email",
-    "emailPlaceholder": "prenom@exemple.fr",
-    "add": "Ajouter",
     "failed": "La liste n’a pas pu être partagée avec {{email}}. Réessayez.",
-    "errors": {
-      "invalid": "Saisissez un email valide.",
-      "own": "C’est votre propre email.",
-      "taken": "Cet email est déjà dans le partage.",
-      "tooMany": "Une liste se partage avec {{max}} personnes au plus."
-    }
+    "tooMany": "Une liste se partage avec {{max}} personnes au plus."
   },
   "members": {
-    "title": "Participants",
     "owner": "Créateur de la liste",
-    "you": "Vous",
-    "pending": "En attente de sa première connexion",
-    "remove": "Retirer {{name}}",
-    "removeTitle": "Retirer {{name}} ?",
-    "removeDescription": "Cette personne n’aura plus accès à la liste. Les produits qu’elle a ajoutés y restent.",
-    "removeConfirm": "Retirer",
-    "removeFailed": "Cette personne n’a pas pu être retirée. Réessayez."
+    "removeDescription": "Cette personne n’aura plus accès à la liste. Les produits qu’elle a ajoutés y restent."
   },
   "leave": {
     "title": "Quitter « {{name}} » ?",
