@@ -30,6 +30,7 @@ describe('AppsPage', () => {
     const images = [...container.querySelectorAll('img')].map((image) => image.src);
     expect(images).toEqual([
       expect.stringContaining('groceries.png'),
+      expect.stringContaining('portfolio.png'),
       expect.stringContaining('tidy.png'),
     ]);
   });
