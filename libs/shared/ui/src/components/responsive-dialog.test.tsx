@@ -72,6 +72,27 @@ describe('ResponsiveDialog', () => {
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
   });
 
+  it('gives a drawer its own height back once the keyboard closes', async () => {
+    const viewport = Object.assign(new EventTarget(), { height: window.innerHeight });
+    vi.stubGlobal('visualViewport', viewport);
+    const resizeTo = (height: number) => {
+      viewport.height = height;
+      viewport.dispatchEvent(new Event('resize'));
+    };
+    const { dialog } = renderDialog();
+    screen.getByRole('textbox', { name: 'Name' }).focus();
+
+    resizeTo(window.innerHeight - 300);
+    await new Promise(requestAnimationFrame);
+    expect(dialog.style.height).not.toBe('');
+
+    resizeTo(window.innerHeight);
+    expect(dialog.style.height).not.toBe('');
+    await vi.waitFor(() => {
+      expect(dialog.style.height).toBe('');
+    });
+  });
+
   it('focuses its initial field at once in a dialog', async () => {
     stubDesktop();
     renderDialog();
