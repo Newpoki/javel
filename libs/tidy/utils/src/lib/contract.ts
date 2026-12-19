@@ -186,6 +186,10 @@ export const historyPageSchema = z.object({
 });
 export type HistoryPage = z.infer<typeof historyPageSchema>;
 
+/** Tells the people of a shared house that it changed, or that they may have lost access to it. */
+export const tidyEventSchema = z.object({ houseId: z.string() });
+export type TidyEvent = z.infer<typeof tidyEventSchema>;
+
 /** What the administrator fills in. */
 const nameInputSchema = z.object({ fr: tidyNameSchema, en: tidyNameSchema });
 

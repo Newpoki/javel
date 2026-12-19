@@ -3,6 +3,7 @@ import {
   presentSharing,
   roleOf,
   SHARE_MAX_MEMBERS,
+  type Audience,
   type Person,
   type ShareRefusal,
   type Sharing,
@@ -308,6 +309,24 @@ export function createInMemoryTidy({
       }
       house.shares = house.shares.filter((share) => share.email !== email);
       return true;
+    },
+
+    async getAudience(
+      place: { houseId: string } | { roomId: string } | { taskId: string },
+    ): Promise<(Audience & { houseId: string }) | null> {
+      const isPlace = (room: StoredRoom) =>
+        'roomId' in place
+          ? room.id === place.roomId
+          : 'taskId' in place && room.tasks.some(({ id }) => id === place.taskId);
+      const houseId = 'houseId' in place ? place.houseId : rooms.find(isPlace)?.houseId;
+      const house = houses.find(({ id }) => id === houseId);
+      return house === undefined
+        ? null
+        : {
+            houseId: house.id,
+            ownerId: house.ownerId,
+            emails: house.shares.map(({ email }) => email),
+          };
     },
 
     async listRooms(user: SharingUser): Promise<TidyRoom[]> {

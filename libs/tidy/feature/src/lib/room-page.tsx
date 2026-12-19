@@ -2,7 +2,7 @@ import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
 import { FloatingActionButton } from '@javel/shared-ui/components/floating-action-button';
-import { useHouses, useRooms } from '@javel/tidy-data';
+import { useHouses, useRooms, useTidyEvents } from '@javel/tidy-data';
 import { getRouteApi, Link, useNavigate, useRouter, useRouterState } from '@javel/tidy-router';
 import { ArrowLeftIcon, PlusIcon, SparklesIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -37,6 +37,7 @@ export function RoomPage() {
     (candidate) => candidate.id === roomId && candidate.houseId === houseId,
   );
   const isOwner = useHouses().some(({ id, role }) => id === houseId && role === 'owner');
+  useTidyEvents();
   const openTaskId = useOpenTaskId();
   const navigate = useNavigate();
   const { history } = useRouter();

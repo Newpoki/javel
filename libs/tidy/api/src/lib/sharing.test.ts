@@ -234,3 +234,98 @@ describe('sharing a house', () => {
     expect(await historyOf('ada')).toMatchObject([{ doneBy: grace, house: { id: null } }]);
   });
 });
+
+/** Connects a user; `received` empties what they were told since the last call. */
+async function connect(user: string) {
+  const response = await app.inject({
+    method: 'GET',
+    url: '/api/tidy/events',
+    headers: { 'x-user': user },
+    payloadAsStream: true,
+  });
+  let text = '';
+  response.stream().on('data', (chunk: Buffer) => {
+    text += chunk.toString();
+  });
+  const received = async () => {
+    // Lets what was just written reach the stream.
+    await new Promise((resolve) => {
+      setTimeout(resolve, 5);
+    });
+    const events = text
+      .split('\n\n')
+      .filter((event) => event.startsWith('data: '))
+      .map((event): unknown => JSON.parse(event.slice('data: '.length)));
+    text = '';
+    return events;
+  };
+  return { response, received };
+}
+
+describe('live updates', () => {
+  it('is for signed-in users', async () => {
+    const response = await app.inject({ method: 'GET', url: '/api/tidy/events' });
+
+    expect(response.statusCode).toBe(401);
+  });
+
+  it('tells the people of a shared house, and nobody else, about every change', async () => {
+    const [owner, guest, stranger, unverified] = await Promise.all(
+      ['ada', 'grace', 'alan', 'unverified'].map(connect),
+    );
+    const named = { name: 'Four', locale: 'fr' };
+    const frequency = { every: 1, unit: 'DAY' };
+    const changes = [
+      () => share('grace@example.com', 'unverified@example.com'),
+      () => complete('grace'),
+      () => complete('ada'),
+      () => call('ada', 'PATCH', `/houses/${house.id}`, { name: 'Chalet' }),
+      () => sendImage('ada'),
+      () => call('ada', 'DELETE', `/houses/${house.id}/image`),
+      () => call('ada', 'POST', '/rooms', { ...named, houseId: house.id, roomTypeId: 'garage' }),
+      () => call('ada', 'PATCH', `/rooms/${room.id}`, named),
+      () => call('ada', 'POST', `/rooms/${room.id}/tasks`, { tasks: [{ name: 'Sol', frequency }] }),
+      () => call('ada', 'PUT', `/tasks/${task.id}`, { ...named, roomId: room.id, frequency }),
+      () => call('ada', 'DELETE', `/tasks/${task.id}`),
+      () => call('ada', 'DELETE', `/rooms/${room.id}`),
+      () => call('ada', 'DELETE', `/houses/${house.id}`),
+    ];
+
+    expect(owner?.response.headers['content-type']).toBe('text/event-stream');
+    for (const change of changes) {
+      expect((await change()).statusCode).toBeLessThan(300);
+      expect(await owner?.received()).toEqual([{ houseId: house.id }]);
+      expect(await guest?.received()).toEqual([{ houseId: house.id }]);
+    }
+    expect(await stranger?.received()).toEqual([]);
+    expect(await unverified?.received()).toEqual([]);
+  });
+
+  it('says nothing about a house that is not shared, nor about refused changes', async () => {
+    const owner = await connect('ada');
+    await complete('ada');
+    expect(await owner.received()).toEqual([]);
+
+    await share('grace@example.com');
+    await owner.received();
+    await call('grace', 'PATCH', `/houses/${house.id}`, { name: 'Mine' });
+    await share('ada@example.com');
+    expect(await owner.received()).toEqual([]);
+  });
+
+  it('tells those who lose access once, then nothing more', async () => {
+    const { members } = (await share('grace@example.com', 'alan@example.com')).json<Sharing>();
+    const [owner, guest, other] = await Promise.all(['ada', 'grace', 'alan'].map(connect));
+
+    await call('ada', 'DELETE', `/houses/${house.id}/shares/${members[0]?.id ?? ''}`);
+    expect(await guest?.received()).toHaveLength(1);
+    await complete('ada');
+    expect(await guest?.received()).toEqual([]);
+
+    await owner?.received();
+    await other?.received();
+    await call('alan', 'DELETE', `/houses/${house.id}/membership`);
+    expect(await owner?.received()).toHaveLength(1);
+    expect(await other?.received()).toHaveLength(1);
+  });
+});

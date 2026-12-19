@@ -1,6 +1,7 @@
 import authFr from '@javel/auth-feature/i18n/fr.json';
+import { MockEventSource } from '@javel/shared-data/mocks';
 import { createTidyMocks, mockUser } from '@javel/tidy-data/mocks';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
@@ -152,5 +153,71 @@ describe('a house shared with the user', () => {
     await waitFor(() => {
       expect(tidy.history).toMatchObject([{ doneBy: { name: 'Ada Lovelace' } }]);
     });
+  });
+});
+
+describe('live updates', () => {
+  const grace = { id: 'grace', email: 'grace@example.com' };
+
+  it('connects only when a house is shared', async () => {
+    mock();
+    renderTidyAt('/houses');
+
+    await screen.findByRole('link', { name: own.name });
+    expect(MockEventSource.connections.size).toBe(0);
+  });
+
+  it.each(['/houses', '/houses/home', '/houses/home/rooms/kitchen-1'])(
+    'shows what others clean (%s)',
+    async (path) => {
+      const tidy = mock(shared);
+      renderTidyAt(path);
+      const bar = await screen.findByRole('progressbar');
+      expect(bar).toHaveAttribute('aria-valuetext', fr.cleanliness.dirty);
+      expect([...MockEventSource.connections].map(({ url }) => url)).toEqual(['/api/tidy/events']);
+
+      await tidy.completeTask(grace, 'oven', new Date());
+      act(() => {
+        MockEventSource.send({ houseId: 'home' });
+      });
+
+      await waitFor(() => {
+        expect(screen.getByRole('progressbar')).toHaveAttribute(
+          'aria-valuetext',
+          fr.cleanliness.shiny,
+        );
+      });
+    },
+  );
+
+  it('adds what others do to the history', async () => {
+    const tidy = mock(received);
+    renderTidyAt('/history');
+    await screen.findByRole('heading', { name: fr.history.empty.title });
+    await waitFor(() => {
+      expect(MockEventSource.connections.size).toBe(1);
+    });
+
+    await tidy.completeTask(grace, 'oven', new Date());
+    act(() => {
+      MockEventSource.send({ houseId: 'home' });
+    });
+
+    expect(await screen.findByText('Grace')).toBeInTheDocument();
+  });
+
+  it('closes a house the user lost access to', async () => {
+    const tidy = mock(received);
+    renderTidyAt('/houses/home');
+    await screen.findByRole('heading', { level: 1, name: received.name });
+
+    await tidy.leaveHouse(mockUser, 'home');
+    act(() => {
+      MockEventSource.send({ houseId: 'home' });
+    });
+
+    expect(
+      await screen.findByRole('heading', { name: fr.house.notFound.title }),
+    ).toBeInTheDocument();
   });
 });

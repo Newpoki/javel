@@ -1,7 +1,7 @@
 import { useTranslation } from '@javel/shared-i18n';
 import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
 import { FloatingActionButton } from '@javel/shared-ui/components/floating-action-button';
-import { useHouses, useRooms } from '@javel/tidy-data';
+import { useHouses, useRooms, useTidyEvents } from '@javel/tidy-data';
 import { getRouteApi } from '@javel/tidy-router';
 import { DoorOpenIcon, PlusIcon } from 'lucide-react';
 import { useState } from 'react';
@@ -20,6 +20,7 @@ export function HousePage() {
   const { houseId } = route.useParams();
   const house = useHouses().find(({ id }) => id === houseId);
   const rooms = useRooms().filter((room) => room.houseId === houseId);
+  useTidyEvents();
   const now = useNow();
   const [adding, setAdding] = useState(false);
 

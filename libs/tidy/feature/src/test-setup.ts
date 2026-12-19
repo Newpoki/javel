@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom/vitest';
+import { MockEventSource } from '@javel/shared-data/mocks';
 import { installComboboxStubs } from '@javel/shared-ui/testing';
 
 installComboboxStubs();
@@ -22,6 +23,9 @@ Object.defineProperty(CSSStyleDeclaration.prototype, 'mozTransform', {
   configurable: true,
   get: () => 'none',
 });
+
+// jsdom cannot receive server-sent events.
+vi.stubGlobal('EventSource', MockEventSource);
 
 // jsdom has no canvas to draw confetti on.
 vi.mock('@javel/shared-ui/lib/confetti', () => ({ throwConfetti: vi.fn(() => vi.fn()) }));

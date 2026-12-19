@@ -33,3 +33,4 @@ export {
   useHouseSharing,
   useRooms,
 } from './lib/tidy-queries.ts';
+export { useTidyEvents } from './lib/use-tidy-events.ts';

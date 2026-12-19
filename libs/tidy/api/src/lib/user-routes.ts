@@ -1,6 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
-import { acceptImages, readImage, type ImageStorage } from '@javel/shared-api';
+import {
+  acceptImages,
+  createLiveEvents,
+  EVENT_STREAM_HEADERS,
+  readImage,
+  type ImageStorage,
+} from '@javel/shared-api';
 import { IMAGE_MAX_SIZE, IMAGE_TYPES } from '@javel/shared-utils';
 import { shareBodySchema, sharingSchema, type SharingUser } from '@javel/shared-utils/sharing';
 import {
@@ -19,6 +25,7 @@ import {
   tidyTaskSchema,
   updateHouseBodySchema,
   updateTaskBodySchema,
+  type TidyEvent,
 } from '@javel/tidy-utils';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
@@ -26,7 +33,7 @@ import { z } from 'zod';
 
 import type { AdminRoutesOptions } from './admin-routes.ts';
 import { fail } from './errors.ts';
-import type { HouseImage } from './repository.ts';
+import type { HouseImage, Place } from './repository.ts';
 
 export type UserRoutesOptions = AdminRoutesOptions & { images: ImageStorage };
 
@@ -77,6 +84,44 @@ export async function userRoutes(
     }
   };
 
+  const events = createLiveEvents<TidyEvent>();
+  app.addHook('preClose', async () => {
+    events.close();
+  });
+  /** A problem telling the others about a change must not make it look refused: it gets logged. */
+  const audienceOf = async (place: Place) => {
+    try {
+      return await repository.getAudience(place);
+    } catch (error) {
+      app.log.error(error, 'Could not find who to tell about a change');
+      return null;
+    }
+  };
+  const announce = (audience: Awaited<ReturnType<typeof audienceOf>>) => {
+    if (audience !== null) {
+      events.publish(audience, { houseId: audience.houseId });
+    }
+  };
+  /**
+   * Makes a change in the house of `place`, then tells those who could access it before, unless
+   * the change was refused: `null`, `false` or the reason why.
+   */
+  const announcing = async <T>(place: Place, change: () => Promise<T>): Promise<T> => {
+    const audience = await audienceOf(place);
+    const result = await change();
+    if (result !== null && result !== false && typeof result !== 'string') {
+      announce(audience);
+    }
+    return result;
+  };
+
+  app.get(
+    '/events',
+    // A HEAD request would open a stream nobody reads.
+    { exposeHeadRoute: false },
+    (request, reply) => reply.headers(EVENT_STREAM_HEADERS).send(events.connect(userOf(request))),
+  );
+
   app.get('/catalog', { schema: { response: { 200: catalogSchema } } }, () =>
     repository.getCatalog(),
   );
@@ -102,15 +147,18 @@ export async function userRoutes(
       },
     },
     async (request, reply) =>
-      (await repository.updateHouse(userOf(request), request.params.houseId, request.body)) ??
-      fail(reply, 404, 'HOUSE_NOT_FOUND'),
+      (await announcing(request.params, () =>
+        repository.updateHouse(userOf(request), request.params.houseId, request.body),
+      )) ?? fail(reply, 404, 'HOUSE_NOT_FOUND'),
   );
 
   app.delete(
     '/houses/:houseId',
     { schema: { params: houseParamsSchema, response: { 204: z.null(), 404: tidyErrorSchema } } },
     async (request, reply) => {
-      const deleted = await repository.deleteHouse(userOf(request), request.params.houseId);
+      const deleted = await announcing(request.params, () =>
+        repository.deleteHouse(userOf(request), request.params.houseId),
+      );
       if (deleted === null) {
         return fail(reply, 404, 'HOUSE_NOT_FOUND');
       }
@@ -138,10 +186,12 @@ export async function userRoutes(
       }
       const image = { id: randomUUID(), contentType: received.contentType };
       await images.save(fileNameOf(image), received.content);
-      const saved = await repository.setHouseImage(userOf(request), request.params.houseId, {
-        ...image,
-        position: request.query,
-      });
+      const saved = await announcing(request.params, () =>
+        repository.setHouseImage(userOf(request), request.params.houseId, {
+          ...image,
+          position: request.query,
+        }),
+      );
       if (saved === null) {
         await forget(image);
         return fail(reply, 404, 'HOUSE_NOT_FOUND');
@@ -160,7 +210,9 @@ export async function userRoutes(
       },
     },
     async (request, reply) => {
-      const saved = await repository.setHouseImage(userOf(request), request.params.houseId, null);
+      const saved = await announcing(request.params, () =>
+        repository.setHouseImage(userOf(request), request.params.houseId, null),
+      );
       if (saved === null) {
         return fail(reply, 404, 'HOUSE_NOT_FOUND');
       }
@@ -218,7 +270,12 @@ export async function userRoutes(
       if (typeof sharing === 'string') {
         return fail(reply, 409, sharing);
       }
-      return sharing ?? fail(reply, 404, 'HOUSE_NOT_FOUND');
+      if (sharing === null) {
+        return fail(reply, 404, 'HOUSE_NOT_FOUND');
+      }
+      // With those who have just been given access.
+      announce(await audienceOf(request.params));
+      return sharing;
     },
   );
 
@@ -233,8 +290,9 @@ export async function userRoutes(
     async (request, reply) => {
       const { houseId, shareId } = request.params;
       return (
-        (await repository.removeHouseShare(userOf(request), houseId, shareId)) ??
-        fail(reply, 404, 'SHARE_NOT_FOUND')
+        (await announcing(request.params, () =>
+          repository.removeHouseShare(userOf(request), houseId, shareId),
+        )) ?? fail(reply, 404, 'SHARE_NOT_FOUND')
       );
     },
   );
@@ -244,7 +302,9 @@ export async function userRoutes(
     '/houses/:houseId/membership',
     { schema: { params: houseParamsSchema, response: { 204: z.null(), 404: tidyErrorSchema } } },
     async (request, reply) =>
-      (await repository.leaveHouse(userOf(request), request.params.houseId))
+      (await announcing(request.params, () =>
+        repository.leaveHouse(userOf(request), request.params.houseId),
+      ))
         ? reply.status(204).send(null)
         : fail(reply, 404, 'HOUSE_NOT_FOUND'),
   );
@@ -262,7 +322,9 @@ export async function userRoutes(
       },
     },
     async (request, reply) => {
-      const room = await repository.createRoom(userOf(request), request.body);
+      const room = await announcing(request.body, () =>
+        repository.createRoom(userOf(request), request.body),
+      );
       if (typeof room === 'string') {
         return fail(reply, room === 'HOUSE_NOT_FOUND' ? 404 : 400, room);
       }
@@ -280,15 +342,18 @@ export async function userRoutes(
       },
     },
     async (request, reply) =>
-      (await repository.renameRoom(userOf(request), request.params.roomId, request.body)) ??
-      fail(reply, 404, 'ROOM_NOT_FOUND'),
+      (await announcing(request.params, () =>
+        repository.renameRoom(userOf(request), request.params.roomId, request.body),
+      )) ?? fail(reply, 404, 'ROOM_NOT_FOUND'),
   );
 
   app.delete(
     '/rooms/:roomId',
     { schema: { params: roomParamsSchema, response: { 204: z.null(), 404: tidyErrorSchema } } },
     async (request, reply) =>
-      (await repository.deleteRoom(userOf(request), request.params.roomId))
+      (await announcing(request.params, () =>
+        repository.deleteRoom(userOf(request), request.params.roomId),
+      ))
         ? reply.status(204).send(null)
         : fail(reply, 404, 'ROOM_NOT_FOUND'),
   );
@@ -303,8 +368,9 @@ export async function userRoutes(
       },
     },
     async (request, reply) =>
-      (await repository.addTasks(userOf(request), request.params.roomId, request.body)) ??
-      fail(reply, 404, 'ROOM_NOT_FOUND'),
+      (await announcing(request.params, () =>
+        repository.addTasks(userOf(request), request.params.roomId, request.body),
+      )) ?? fail(reply, 404, 'ROOM_NOT_FOUND'),
   );
 
   app.put(
@@ -317,10 +383,8 @@ export async function userRoutes(
       },
     },
     async (request, reply) => {
-      const task = await repository.updateTask(
-        userOf(request),
-        request.params.taskId,
-        request.body,
+      const task = await announcing(request.params, () =>
+        repository.updateTask(userOf(request), request.params.taskId, request.body),
       );
       if (task === null || task === 'ROOM_NOT_FOUND') {
         return fail(reply, 404, task ?? 'TASK_NOT_FOUND');
@@ -333,7 +397,9 @@ export async function userRoutes(
     '/tasks/:taskId',
     { schema: { params: taskParamsSchema, response: { 204: z.null(), 404: tidyErrorSchema } } },
     async (request, reply) =>
-      (await repository.deleteTask(userOf(request), request.params.taskId))
+      (await announcing(request.params, () =>
+        repository.deleteTask(userOf(request), request.params.taskId),
+      ))
         ? reply.status(204).send(null)
         : fail(reply, 404, 'TASK_NOT_FOUND'),
   );
@@ -354,10 +420,12 @@ export async function userRoutes(
       if (moment > now + CLOCK_TOLERANCE) {
         return fail(reply, 400, 'DATE_IN_FUTURE');
       }
-      const task = await repository.completeTask(
-        userOf(request),
-        request.params.taskId,
-        new Date(Math.min(moment, now)),
+      const task = await announcing(request.params, () =>
+        repository.completeTask(
+          userOf(request),
+          request.params.taskId,
+          new Date(Math.min(moment, now)),
+        ),
       );
       return task ?? fail(reply, 404, 'TASK_NOT_FOUND');
     },

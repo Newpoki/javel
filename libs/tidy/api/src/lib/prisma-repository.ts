@@ -357,6 +357,30 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
       return count > 0;
     },
 
+    async getAudience(place) {
+      const house = await prisma.tidyHouse.findFirst({
+        where:
+          'houseId' in place
+            ? { id: place.houseId }
+            : {
+                rooms: {
+                  some:
+                    'roomId' in place
+                      ? { id: place.roomId }
+                      : { tasks: { some: { id: place.taskId } } },
+                },
+              },
+        select: { id: true, ownerId: true, shares: { select: { email: true } } },
+      });
+      return house === null
+        ? null
+        : {
+            houseId: house.id,
+            ownerId: house.ownerId,
+            emails: house.shares.map(({ email }) => email),
+          };
+    },
+
     async listRooms(user) {
       const rooms = await prisma.tidyRoom.findMany({
         where: { house: accessibleBy(user) },

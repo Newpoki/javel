@@ -1,5 +1,5 @@
 import type { ImageType } from '@javel/shared-utils';
-import type { ShareRefusal, Sharing, SharingUser } from '@javel/shared-utils/sharing';
+import type { Audience, ShareRefusal, Sharing, SharingUser } from '@javel/shared-utils/sharing';
 import type {
   AddTasksBody,
   Catalog,
@@ -27,6 +27,12 @@ export type HistoryOptions = {
 
 /** The image of a house; its file is in the storage of images. */
 export type HouseImage = { id: string; contentType: ImageType };
+
+/** A house, or something in it. */
+export type Place = { houseId: string } | { roomId: string } | { taskId: string };
+
+/** Who can access a house. */
+export type HouseAudience = Audience & { houseId: string };
 
 /** Why a room was not created. */
 export type RoomRejection = 'HOUSE_NOT_FOUND' | 'ROOM_TYPE_NOT_FOUND';
@@ -72,6 +78,8 @@ export type TidyRepository = {
   removeHouseShare(user: SharingUser, houseId: string, shareId: string): Promise<Sharing | null>;
   /** Takes the user out of a house shared with them; false when it is not. */
   leaveHouse(user: SharingUser, houseId: string): Promise<boolean>;
+  /** Who can access the house of `place`, whoever asks; null when it does not exist. */
+  getAudience(place: Place): Promise<HouseAudience | null>;
 
   /** Guests too. The rooms of every house. */
   listRooms(user: SharingUser): Promise<TidyRoom[]>;

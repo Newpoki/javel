@@ -6,7 +6,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/c
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { Timeline, TimelineItem } from '@javel/shared-ui/components/timeline';
 import { useOnVisible } from '@javel/shared-ui/hooks/use-on-visible';
-import { useHistory } from '@javel/tidy-data';
+import { useHistory, useTidyEvents } from '@javel/tidy-data';
 import { Link } from '@javel/tidy-router';
 import { groupHistory, type HistoryPerson } from '@javel/tidy-utils';
 import { CheckIcon, HistoryIcon } from 'lucide-react';
@@ -18,6 +18,7 @@ import { useLocalizedName } from './use-localized-name.ts';
 export function HistoryPage() {
   const { t } = useTranslation('tidy');
   const { locale } = useLocale();
+  useTidyEvents();
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage } = useHistory();
   // Grouped all together: a day may go over two pages.
   const days = groupHistory(data.pages.flatMap((page) => page.items));
