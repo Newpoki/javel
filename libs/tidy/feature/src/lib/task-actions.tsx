@@ -1,10 +1,10 @@
 import { useTranslation } from '@javel/shared-i18n';
 import { toast } from '@javel/shared-ui/components/sonner';
 import { throwConfetti } from '@javel/shared-ui/lib/confetti';
-import { CELEBRATION_VIBRATION, vibrate } from '@javel/shared-ui/lib/haptics';
+import { CELEBRATION_VIBRATION, TAP_VIBRATION, vibrate } from '@javel/shared-ui/lib/haptics';
 import { cn } from '@javel/shared-utils';
 import { useCompleteTask } from '@javel/tidy-data';
-import type { TidyTask } from '@javel/tidy-utils';
+import { localDay, taskCleanliness, type TidyTask } from '@javel/tidy-utils';
 import { ChevronLeftIcon, ClockIcon, SettingsIcon } from 'lucide-react';
 import { useRef, useState, type ComponentProps } from 'react';
 
@@ -12,6 +12,20 @@ import { CompletionDateDrawer } from './completion-date-drawer.tsx';
 import { EditTaskDrawer } from './edit-task-drawer.tsx';
 import { TASK_HEIGHT_CLASS } from './task-card.tsx';
 import { useLocalizedName } from './use-localized-name.ts';
+
+/**
+ * Whether doing a task at `doneAt` deserves a celebration: it was done today, or its bar turns
+ * green. Correcting a date in the past otherwise does not.
+ */
+function deservesCelebration(task: TidyTask, doneAt: Date): boolean {
+  const now = new Date();
+  const isGreen = (lastDoneAt: string) =>
+    taskCleanliness({ ...task, lastDoneAt }, now).state === 'shiny';
+  return (
+    localDay(doneAt) === localDay(now) ||
+    (isGreen(doneAt.toISOString()) && !isGreen(task.lastDoneAt))
+  );
+}
 
 export type TaskActionsProps = {
   task: TidyTask;
@@ -33,8 +47,9 @@ export function TaskActions({ task, roomId, onClose }: TaskActionsProps) {
   const [editing, setEditing] = useState(false);
 
   const complete = (doneAt?: Date) => {
-    vibrate(CELEBRATION_VIBRATION);
-    if (actions.current !== null) {
+    const celebrate = deservesCelebration(task, doneAt ?? new Date());
+    vibrate(celebrate ? CELEBRATION_VIBRATION : TAP_VIBRATION);
+    if (celebrate && actions.current !== null) {
       throwConfetti(actions.current);
     }
     completeTask

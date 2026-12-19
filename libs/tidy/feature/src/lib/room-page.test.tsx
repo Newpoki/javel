@@ -115,6 +115,33 @@ describe('RoomPage', () => {
     });
   });
 
+  it.each([
+    { day: 'Aujourd’hui', every: 10, last: 1, celebrated: true, when: 'done today' },
+    { day: 'Avant-hier', every: 10, last: 9, celebrated: true, when: 'turning green' },
+    { day: 'Avant-hier', every: 3, last: 9, celebrated: false, when: 'not turning green' },
+    { day: 'Avant-hier', every: 10, last: 0, celebrated: false, when: 'already green' },
+  ])('celebrates a date only when it should: $when', async ({ day, every, last, celebrated }) => {
+    const { handlers, tidy } = createTidyMocks({
+      rooms: [
+        testRoom({
+          tasks: [testTask({ frequency: { every, unit: 'DAY' }, lastDoneAt: daysAgo(last) })],
+        }),
+      ],
+    });
+    server.use(...handlers);
+    renderTidyAt('/rooms/kitchen-1');
+    await userEvent.click(
+      within(await openActions()).getByRole('button', { name: 'Choisir la date du nettoyage' }),
+    );
+    await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${day}`, 'u') }));
+    await userEvent.click(screen.getByRole('button', { name: 'Valider' }));
+
+    await waitFor(() => {
+      expect(tidy.history).toHaveLength(1);
+    });
+    expect(throwConfetti).toHaveBeenCalledTimes(celebrated ? 1 : 0);
+  });
+
   it('gives its state back to a task that could not be marked as done', async () => {
     const { handlers } = createTidyMocks({
       rooms: [testRoom({ tasks: [testTask({ lastDoneAt: daysAgo(9) })] })],
