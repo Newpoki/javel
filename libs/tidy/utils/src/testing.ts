@@ -159,9 +159,20 @@ export function createInMemoryTidy({
       if (room === undefined) {
         return null;
       }
-      for (const { presetId, frequency } of tasks) {
+      for (const task of tasks) {
+        if (!('presetId' in task)) {
+          room.tasks.push({
+            id: nextId('task'),
+            presetId: null,
+            name: { fr: task.name, en: task.name },
+            frequency: task.frequency,
+            lastDoneAt: now().toISOString(),
+          });
+          continue;
+        }
+        const { presetId, frequency } = task;
         const preset = catalog.taskPresets.find(({ id }) => id === presetId);
-        if (preset !== undefined && !room.tasks.some((task) => task.presetId === presetId)) {
+        if (preset !== undefined && !room.tasks.some((added) => added.presetId === presetId)) {
           room.tasks.push({
             id: nextId('task'),
             presetId,

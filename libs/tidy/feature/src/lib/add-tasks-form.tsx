@@ -9,7 +9,7 @@ import { useState } from 'react';
 
 import { CatalogError } from './catalog-error.tsx';
 import { SheetForm } from './sheet.tsx';
-import { readSelection, TaskPicker, type TaskSelection } from './task-picker.tsx';
+import { EMPTY_SELECTION, readSelection, TaskPicker } from './task-picker.tsx';
 import { useLocalizedName } from './use-localized-name.ts';
 
 const PLACEHOLDERS = ['first', 'second', 'third', 'fourth', 'fifth'] as const;
@@ -20,13 +20,16 @@ export type AddTasksFormProps = {
   onDone: () => void;
 };
 
-/** Chooses tasks to add to a room, among those of the catalogue it does not have yet. */
+/**
+ * Chooses tasks to add to a room, among those of the catalogue it does not have yet and those the
+ * user names.
+ */
 export function AddTasksForm({ room, onDone }: AddTasksFormProps) {
   const { t } = useTranslation('tidy');
   const nameOf = useLocalizedName();
   const catalog = useCatalogOnDemand(true);
   const addTasks = useAddTasks();
-  const [selection, setSelection] = useState<TaskSelection>({});
+  const [selection, setSelection] = useState(EMPTY_SELECTION);
   // As of the opening: the tasks just added stay in view while the drawer closes.
   const [taken] = useState(() => new Set(room.tasks.map(({ presetId }) => presetId)));
   const tasks = readSelection(selection);
@@ -90,10 +93,10 @@ export function AddTasksForm({ room, onDone }: AddTasksFormProps) {
           ))}
         </ul>
       )}
-      {presets?.length === 0 && <p>{t('addTasks.none')}</p>}
-      {presets !== undefined && presets.length > 0 && (
+      {presets !== undefined && (
         <TaskPicker presets={presets} selection={selection} onChange={setSelection} />
       )}
+      {presets?.length === 0 && <p>{t('addTasks.none')}</p>}
     </SheetForm>
   );
 }

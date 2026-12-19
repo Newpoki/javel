@@ -34,6 +34,11 @@
     "done": "Finish",
     "failed": "The tasks could not be added. Please try again."
   },
+  "customTask": {
+    "label": "Custom",
+    "name": "Name of the task",
+    "add": "Add"
+  },
   "catalog": {
     "failed": "The choices could not be loaded.",
     "retry": "Try again"

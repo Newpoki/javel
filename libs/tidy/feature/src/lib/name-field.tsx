@@ -8,10 +8,12 @@ export type NameFieldProps = {
   label: string;
   value: string;
   onChange: (name: string) => void;
+  /** Stops the typing there. */
+  maxLength?: number;
 };
 
 /** The name of a room or of a task; what is wrong with it shows once the user touched it. */
-export function NameField({ label, value, onChange }: NameFieldProps) {
+export function NameField({ label, value, onChange, maxLength }: NameFieldProps) {
   const { t } = useTranslation('tidy');
   const id = useId();
   const [touched, setTouched] = useState(false);
@@ -24,6 +26,7 @@ export function NameField({ label, value, onChange }: NameFieldProps) {
         id={id}
         className="h-10"
         autoComplete="off"
+        maxLength={maxLength}
         value={value}
         aria-invalid={invalid}
         aria-describedby={invalid ? `${id}-error` : undefined}
