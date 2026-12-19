@@ -1,4 +1,4 @@
-/** Installation of the application on the home screen of a phone. */
+/** Installation of an application on the home screen of a phone. */
 
 /** The event by which Chromium browsers let a page open their own installation dialog. */
 export type InstallPromptEvent = Event & {
@@ -31,7 +31,7 @@ function setPromptEvent(event: InstallPromptEvent | undefined): void {
  * Keeps the browser's offer to install the application, for the page to make it later. To call
  * as the application starts: the browser makes it once, maybe before any page is loaded.
  */
-export function captureInstallPrompt(): void {
+export function captureInstallPrompt(app: string): void {
   window.addEventListener('beforeinstallprompt', (event) => {
     // Otherwise some browsers show their own banner.
     event.preventDefault();
@@ -40,7 +40,7 @@ export function captureInstallPrompt(): void {
   });
   window.addEventListener('appinstalled', () => {
     setPromptEvent(undefined);
-    neverOfferInstall();
+    neverOfferInstall(app);
   });
 }
 
@@ -110,22 +110,23 @@ export function findInstallMethod(
   return Number(version) === 26 ? 'safari-more-menu' : 'safari-toolbar';
 }
 
-const STORAGE_KEY = 'javel.groceries.install';
+/** Where the answer of the user is kept, for an application such as `groceries`. */
+const storageKey = (app: string) => `javel.${app}.install`;
 const NEVER = 'never';
 const SNOOZE_DURATION = 14 * 24 * 60 * 60 * 1000;
 
 /** Offers the installation again in two weeks only. */
-export function snoozeInstall(now = Date.now()): void {
-  localStorage.setItem(STORAGE_KEY, String(now + SNOOZE_DURATION));
+export function snoozeInstall(app: string, now = Date.now()): void {
+  localStorage.setItem(storageKey(app), String(now + SNOOZE_DURATION));
 }
 
 /** Stops offering the installation in this browser: the application is installed. */
-export function neverOfferInstall(): void {
-  localStorage.setItem(STORAGE_KEY, NEVER);
+export function neverOfferInstall(app: string): void {
+  localStorage.setItem(storageKey(app), NEVER);
 }
 
 /** Whether the user neither has the application nor put its installation off lately. */
-export function canOfferInstall(now = Date.now()): boolean {
-  const stored = localStorage.getItem(STORAGE_KEY);
+export function canOfferInstall(app: string, now = Date.now()): boolean {
+  const stored = localStorage.getItem(storageKey(app));
   return !isInstalledApp() && stored !== NEVER && (stored === null || Number(stored) <= now);
 }

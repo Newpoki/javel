@@ -12,6 +12,7 @@ beforeAll(() => {
   server.listen({ onUnhandledFrame: 'error' });
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   server.resetHandlers();
 });
 afterAll(() => {
@@ -52,6 +53,16 @@ describe('RoomsPage', () => {
     expect(
       await screen.findByRole('heading', { name: 'Aucune pièce pour l’instant' }),
     ).toBeInTheDocument();
+  });
+
+  it('offers to install the application on an iPhone', async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.1 Mobile/15E148 Safari/604.1',
+    );
+    server.use(...createTidyMocks().handlers);
+    renderTidyAt('/rooms');
+
+    expect(await screen.findByRole('dialog', { name: 'Installez Tidy' })).toBeInTheDocument();
   });
 
   it('shows how clean each room is, as the average of its tasks', async () => {

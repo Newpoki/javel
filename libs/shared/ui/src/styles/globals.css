@@ -5,6 +5,8 @@
 @source '../../../..';
 
 @custom-variant dark (&:is(.dark *));
+/* Opened from the home screen, without the bars of the browser. */
+@custom-variant standalone (@media (display-mode: standalone));
 
 @theme inline {
   --color-background: var(--background);

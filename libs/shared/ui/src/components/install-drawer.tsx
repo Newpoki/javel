@@ -1,13 +1,4 @@
 import { Trans, useTranslation } from '@javel/shared-i18n';
-import { Button } from '@javel/shared-ui/components/button';
-import {
-  ResponsiveDialog,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogHeader,
-  ResponsiveDialogTitle,
-} from '@javel/shared-ui/components/responsive-dialog';
-import { FITTED_DRAWER_CLASS } from '@javel/shared-ui/lib/tall-drawer';
 import {
   EllipsisIcon,
   EllipsisVerticalIcon,
@@ -27,7 +18,16 @@ import {
   snoozeInstall,
   subscribeToInstallPrompt,
   type InstallMethod,
-} from './install-app.ts';
+} from '../lib/install-app.ts';
+import { FITTED_DRAWER_CLASS } from '../lib/tall-drawer.ts';
+import { Button } from './button.tsx';
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from './responsive-dialog.tsx';
 
 /**
  * Names of the buttons to tap, as the phone shows them: in its own language, whatever that of
@@ -78,15 +78,23 @@ function installSteps(method: Exclude<InstallMethod, 'prompt'>): Step[] {
   return steps[method];
 }
 
+export type InstallDrawerProps = {
+  /** Identifies the application, as given to `captureInstallPrompt`. */
+  app: string;
+  /** Name of the application, as its manifest gives it to the home screen. */
+  name: string;
+};
+
 /**
  * Offers, on phones, to put the application on the home screen, unless it is there or the user
  * put it off lately: with the browser's own dialog where there is one, else with the steps to
- * follow. Closing the drawer in any way puts the installation off.
+ * follow. Closing the drawer in any way puts the installation off. The application serves its
+ * icon as `/favicon-192.png`.
  */
-export function InstallDrawer() {
-  const { t } = useTranslation('groceries');
+export function InstallDrawer({ app, name }: InstallDrawerProps) {
+  const { t } = useTranslation('common');
   const promptAvailable = useSyncExternalStore(subscribeToInstallPrompt, hasInstallPrompt);
-  const [offered] = useState(() => canOfferInstall());
+  const [offered] = useState(() => canOfferInstall(app));
   const [closed, setClosed] = useState(false);
   const [installing, setInstalling] = useState(false);
   const method = findInstallMethod(navigator.userAgent, promptAvailable);
@@ -96,11 +104,11 @@ export function InstallDrawer() {
   }
 
   const later = () => {
-    snoozeInstall();
+    snoozeInstall(app);
     setClosed(true);
   };
   const installed = () => {
-    neverOfferInstall();
+    neverOfferInstall(app);
     setClosed(true);
   };
   const install = async () => {
@@ -135,11 +143,11 @@ export function InstallDrawer() {
                 className="size-12 shrink-0 rounded-[22%] ring-1 ring-foreground/15"
               />
               <ResponsiveDialogTitle className="text-xl font-semibold">
-                {t('install.title')}
+                {t('install.title', { name })}
               </ResponsiveDialogTitle>
             </div>
             <ResponsiveDialogDescription className="text-base">
-              {t('install.description')}
+              {t('install.description', { name })}
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
 
@@ -155,7 +163,7 @@ export function InstallDrawer() {
               {t('install.install')}
             </Button>
           ) : (
-            <InstallSteps method={method} />
+            <InstallSteps method={method} name={name} />
           )}
 
           <div className="flex flex-col gap-1">
@@ -180,8 +188,14 @@ export function InstallDrawer() {
   );
 }
 
-function InstallSteps({ method }: { method: Exclude<InstallMethod, 'prompt'> }) {
-  const { t } = useTranslation('groceries');
+function InstallSteps({
+  method,
+  name,
+}: {
+  method: Exclude<InstallMethod, 'prompt'>;
+  name: string;
+}) {
+  const { t } = useTranslation('common');
 
   return (
     <div className="flex flex-col gap-4">
@@ -200,13 +214,13 @@ function InstallSteps({ method }: { method: Exclude<InstallMethod, 'prompt'> }) 
           </li>
         ))}
       </ol>
-      <p className="text-sm text-muted-foreground">{t('install.signInAgain')}</p>
+      <p className="text-sm text-muted-foreground">{t('install.signInAgain', { name })}</p>
     </div>
   );
 }
 
 function StepText({ icon: Icon, label, place }: Step) {
-  const { t } = useTranslation('groceries');
+  const { t } = useTranslation('common');
   const icon =
     Icon === undefined ? (
       <span />
