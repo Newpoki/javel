@@ -88,12 +88,12 @@ libs/
   shared/navigation/         Header, mobile menu, layouts, error pages, list of the apps
   shared/router/             Router setup, session guards, TanStack Router API for shared libs
   shared/i18n/               i18next setup, useLocale(), test helpers
-  shared/data/               Axios client, TanStack Query client
-  shared/api/                Helpers of the API routes: storage and checks of the uploaded images
-  shared/utils/              Framework-free helpers (cn, accepted images)
+  shared/data/               Axios client, TanStack Query client, live updates
+  shared/api/                Helpers of the API routes: uploaded images, live events, page cursors
+  shared/utils/              Framework-free helpers (cn, accepted images, sharing rules)
   shared/db/                 Prisma schema, migrations and client
   hub|groceries|accountant|tidy/router/   Route tree of each SPA (typed links in its libraries)
-  auth/feature/              Login page, user menu, sign-out button
+  auth/feature/              Login page, user menu, sign-out button, sharing drawer
   auth/data/                 Session queries, sign-in/out mutations, MSW mocks
   auth/api/                  Better Auth configuration, Fastify routes, request authentication
   hub/feature/               The cards leading to each app
@@ -195,27 +195,31 @@ Images are files in `UPLOADS_DIR` (`uploads/` locally, a Docker volume in produc
 database holds their name, type and size. Replacing an image or deleting its project deletes the
 file; images uploaded but never saved go after a day, at the next upload.
 
-### Shared grocery lists
+### Shared grocery lists and houses
 
-The owner of a list shares it with emails (`GroceryListShare`): whoever signs in with one of them,
-verified, reaches the list, even if their account did not exist yet. No message is sent.
+The owner of a grocery list or of a house shares it with emails (`GroceryListShare`,
+`TidyHouseShare`): whoever signs in with one of them, verified, reaches it, even if their account
+did not exist yet. No message is sent.
 
-- **Rights**: guests see the list, add products, check and uncheck them, and can leave. Everything
-  else is for the owner. In `libs/groceries/api/src/lib/prisma-repository.ts`, `accessibleBy` and
+- **Rights**: guests can leave. Besides, those of a list see it, add products, check and uncheck
+  them; those of a house see everything in it, history included, and mark its tasks as done.
+  Everything else is for the owner. In the `prisma-repository.ts` of both APIs, `accessibleBy` and
   `ownedBy` hold these rules: every query goes through one of them, and a refusal is a 404.
-- **Privacy**: only the owner is told the emails and who has not signed in yet.
-- **Live updates**: the pages showing a shared list open `GET /api/grocery-lists/events`
-  (server-sent events), which names the list that changed; the page then loads it again. Lists
-  that are not shared open no connection. A route changing a list must call `announce`.
-- Connections live in the memory of the API: running several instances would need a relay between
-  them, e.g. PostgreSQL's `LISTEN`/`NOTIFY`.
+- **Privacy**: only the owner is told the emails and who has not signed in yet
+  (`presentSharing`).
+- **Live updates**: the pages showing something shared open `GET /api/grocery-lists/events` or
+  `GET /api/tidy/events` (server-sent events), which name what changed; the page then loads it
+  again. Nothing shared, no connection. A route changing a list must call `announce`, one changing
+  a house `announcing`.
+- Connections live in the memory of the API (`createLiveEvents`): running several instances would
+  need a relay between them, e.g. PostgreSQL's `LISTEN`/`NOTIFY`.
 
 ### Tidy: houses, rooms and their tasks
 
-- **Houses** (`TidyHouse`) hold the rooms, and only their creator sees them. A task moves between
-  the rooms of its house only.
+- **Houses** (`TidyHouse`) hold the rooms, and are seen by their owner and their guests (see above). A
+  task moves between the rooms of its house only.
 - **Images of the houses** are files in `UPLOADS_DIR`, as those of the portfolio, but private: the
-  API gives them to the owner of the house alone. The browser shrinks them before sending them,
+  API gives them to those who can access the house alone. The browser shrinks them before sending them,
   which also removes where a photo was taken. Replacing an image or deleting its house deletes the
   file. The whole image is kept, with the part its owner chose to show (`imageX`, `imageY`: an
   `object-position`); it has the same shape everywhere (`COVER_ASPECT_RATIO`).
@@ -230,7 +234,10 @@ verified, reaches the list, even if their account did not exist yet. No message 
 - **Names** are copied in every language, so that they follow the one of the user until renamed.
 - **History** (`TidyCompletion`): one entry per cleaning, with the names at that time: it outlives
   the tasks, rooms and houses. Adding a task fills its bar without writing any entry. Telling an earlier
-  date corrects the latest entry, a later one adds an entry.
+  date corrects the latest entry, which takes the name of whoever does it; a later one adds an entry.
+  It loads a hundred entries at a time, by date. Only the owner of a house deletes its entries:
+  when it is the latest of a task, the task goes back to the entry before or, without any, to when
+  it was added. A date that was corrected is not kept.
 
 ### Loading states
 
