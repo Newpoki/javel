@@ -1,8 +1,14 @@
 import type { LucideIcon } from 'lucide-react';
-import { BriefcaseIcon, LayoutGridIcon, ShoppingBasketIcon, CalculatorIcon } from 'lucide-react';
+import {
+  BriefcaseIcon,
+  LayoutGridIcon,
+  ShoppingBasketIcon,
+  CalculatorIcon,
+  SparklesIcon,
+} from 'lucide-react';
 
 /** The applications, each served from its own (sub)domain. */
-export const APP_IDS = ['hub', 'groceries', 'portfolio', 'accountant'] as const;
+export const APP_IDS = ['hub', 'groceries', 'portfolio', 'accountant', 'tidy'] as const;
 
 export type AppId = (typeof APP_IDS)[number];
 
@@ -12,6 +18,7 @@ const DEV_PORTS: Record<AppId, number> = {
   groceries: 4201,
   portfolio: 4202,
   accountant: 4203,
+  tidy: 4204,
 };
 
 /** Origins configured in the root .env (`WEB_ORIGIN_*`), shared with the API; see `.env.example`. */
@@ -20,6 +27,7 @@ const CONFIGURED_URLS: Record<AppId, string | undefined> = {
   groceries: import.meta.env.WEB_ORIGIN_GROCERIES,
   portfolio: import.meta.env.WEB_ORIGIN_PORTFOLIO,
   accountant: import.meta.env.WEB_ORIGIN_ACCOUNTANT,
+  tidy: import.meta.env.WEB_ORIGIN_TIDY,
 };
 
 /** Public URL of an application, e.g. `https://groceries.example.com`. */
@@ -36,4 +44,5 @@ export const APP_ICONS: Record<AppId, LucideIcon> = {
   groceries: ShoppingBasketIcon,
   portfolio: BriefcaseIcon,
   accountant: CalculatorIcon,
+  tidy: SparklesIcon,
 };

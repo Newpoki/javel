@@ -23,6 +23,10 @@
     "accountant": {
       "name": "Accountant",
       "description": "Keeping track of my accounts and expenses."
+    },
+    "tidy": {
+      "name": "Tidy",
+      "description": "The rooms of the house and what to clean in them."
     }
   },
   "pageError": {
@@ -35,6 +39,11 @@
     "experiences": "Experience",
     "about": "About",
     "references": "References",
+    "admin": "Admin"
+  },
+  "tidy": {
+    "rooms": "Rooms",
+    "history": "History",
     "admin": "Admin"
   },
   "pageNotFound": {

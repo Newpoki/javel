@@ -23,6 +23,10 @@
     "accountant": {
       "name": "Comptabilité",
       "description": "Le suivi de mes comptes et de mes dépenses."
+    },
+    "tidy": {
+      "name": "Ménage",
+      "description": "Les pièces de la maison et ce qu’il y a à y nettoyer."
     }
   },
   "pageError": {
@@ -35,6 +39,11 @@
     "experiences": "Expériences",
     "about": "À propos",
     "references": "Références",
+    "admin": "Administration"
+  },
+  "tidy": {
+    "rooms": "Pièces",
+    "history": "Historique",
     "admin": "Administration"
   },
   "pageNotFound": {

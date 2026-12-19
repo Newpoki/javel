@@ -31,3 +31,7 @@ portfolio.jasonsavelli.fr {
 accountant.jasonsavelli.fr {
 	import app accountant:80
 }
+
+tidy.jasonsavelli.fr {
+	import app tidy:80
+}

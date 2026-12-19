@@ -17,6 +17,7 @@ describe('AppsPage', () => {
       ['Courses', 'http://localhost:4201'],
       ['Portfolio', 'http://localhost:4202'],
       ['Comptabilité', 'http://localhost:4203'],
+      ['Ménage', 'http://localhost:4204'],
     ]);
     expect(screen.getByText(navigationFr.apps.groceries.description)).toBeInTheDocument();
   });

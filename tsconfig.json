@@ -4,6 +4,12 @@
   "files": [],
   "references": [
     {
+      "path": "./libs/tidy/utils"
+    },
+    {
+      "path": "./libs/tidy/api"
+    },
+    {
       "path": "./libs/shared/utils"
     },
     {
@@ -76,6 +82,9 @@
       "path": "./apps/accountant"
     },
     {
+      "path": "./apps/tidy"
+    },
+    {
       "path": "./libs/portfolio/utils"
     },
     {
@@ -107,6 +116,18 @@
     },
     {
       "path": "./libs/shared/preferences"
+    },
+    {
+      "path": "./libs/tidy/feature"
+    },
+    {
+      "path": "./libs/tidy/router"
+    },
+    {
+      "path": "./libs/tidy/data"
+    },
+    {
+      "path": "./libs/tidy/admin-feature"
     }
   ],
   "compilerOptions": {}
