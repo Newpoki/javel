@@ -34,6 +34,44 @@ function DrawerOverlay({
   );
 }
 
+/** Height hidden from the page above which a phone's keyboard is open, as vaul sees it. */
+const KEYBOARD_MIN_HEIGHT = 60;
+
+/**
+ * The bar at the top of a drawer. It also gives the drawer its own height back once the
+ * keyboard closes: vaul then freezes the height it had before, even if its content changed.
+ */
+function DrawerHandle() {
+  const handle = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    const viewport = window.visualViewport;
+    let frame = 0;
+    const releaseHeight = () => {
+      cancelAnimationFrame(frame);
+      // On the next frame: vaul sets the height on this same event.
+      frame = requestAnimationFrame(() => {
+        const visibleHeight = viewport?.height ?? window.innerHeight;
+        if (window.innerHeight - visibleHeight <= KEYBOARD_MIN_HEIGHT) {
+          handle.current?.parentElement?.style.removeProperty('height');
+        }
+      });
+    };
+    viewport?.addEventListener('resize', releaseHeight);
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport?.removeEventListener('resize', releaseHeight);
+    };
+  }, []);
+
+  return (
+    <div
+      ref={handle}
+      className="mx-auto mt-4 hidden h-1 w-[100px] shrink-0 rounded-full bg-muted group-data-[vaul-drawer-direction=bottom]/drawer-content:block"
+    />
+  );
+}
+
 function DrawerContent({
   className,
   children,
@@ -50,7 +88,7 @@ function DrawerContent({
         )}
         {...props}
       >
-        <div className="mx-auto mt-4 hidden h-1 w-[100px] shrink-0 rounded-full bg-muted group-data-[vaul-drawer-direction=bottom]/drawer-content:block" />
+        <DrawerHandle />
         {children}
       </DrawerPrimitive.Content>
     </DrawerPortal>
