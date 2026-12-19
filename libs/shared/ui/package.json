@@ -9,6 +9,7 @@
     "./lib/*": "./src/lib/*.ts",
     "./i18n": "./src/i18n/index.ts",
     "./i18n/*.json": "./src/i18n/*.json",
+    "./testing": "./src/testing.ts",
     "./styles.css": "./src/styles/globals.css",
     "./package.json": "./package.json"
   },
@@ -16,10 +17,12 @@
     "@javel/shared-i18n": "workspace:*",
     "@javel/shared-preferences": "workspace:*",
     "class-variance-authority": "^0.7.1",
+    "cmdk": "^1.1.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.93.0",
     "radix-ui": "^1.8.4",
     "react": "^19.3.1",
+    "react-day-picker": "^10.0.3",
     "react-dom": "^19.3.1",
     "sonner": "^2.0.8",
     "vaul": "^1.1.2"

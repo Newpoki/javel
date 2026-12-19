@@ -11,5 +11,10 @@
   "confirmDelete": {
     "cancel": "Cancel",
     "confirm": "Delete"
+  },
+  "combobox": {
+    "search": "Search…",
+    "empty": "No results",
+    "selected": "Selected"
   }
 }
