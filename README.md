@@ -4,13 +4,14 @@ Javel is a set of web applications, each served from its own subdomain and shari
 one design system and one navigation. It is an [Nx](https://nx.dev) monorepo: thin apps under
 `apps/` and almost all code in small, focused libraries under `libs/`.
 
-| App          | Development             | Production                   | Access                         | Rendering            |
-| ------------ | ----------------------- | ---------------------------- | ------------------------------ | -------------------- |
-| `hub`        | <http://localhost:4200> | `jasonsavelli.fr`            | public                         | Vite SPA             |
-| `groceries`  | <http://localhost:4201> | `groceries.jasonsavelli.fr`  | signed in                      | Vite SPA             |
-| `portfolio`  | <http://localhost:4202> | `portfolio.jasonsavelli.fr`  | public, `/admin` for the owner | TanStack Start (SSR) |
-| `accountant` | <http://localhost:4203> | `accountant.jasonsavelli.fr` | signed in                      | Vite SPA             |
-| `api`        | <http://localhost:3000> | behind every app's `/api`    | per route                      | Fastify              |
+| App          | Development             | Production                   | Access                            | Rendering            |
+| ------------ | ----------------------- | ---------------------------- | --------------------------------- | -------------------- |
+| `hub`        | <http://localhost:4200> | `jasonsavelli.fr`            | public                            | Vite SPA             |
+| `groceries`  | <http://localhost:4201> | `groceries.jasonsavelli.fr`  | signed in                         | Vite SPA             |
+| `portfolio`  | <http://localhost:4202> | `portfolio.jasonsavelli.fr`  | public, `/admin` for the owner    | TanStack Start (SSR) |
+| `accountant` | <http://localhost:4203> | `accountant.jasonsavelli.fr` | signed in                         | Vite SPA             |
+| `tidy`       | <http://localhost:4204> | `tidy.jasonsavelli.fr`       | signed in, `/admin` for the owner | Vite SPA             |
+| `api`        | <http://localhost:3000> | behind every app's `/api`    | per route                         | Fastify              |
 
 The hub lists the other applications; the portfolio is the public site recruiters and search
 engines see, its pages rendered on the server in French and English.
@@ -78,7 +79,8 @@ Use `pnpm nx affected -t lint typecheck test` to only check what a change touche
 
 ```
 apps/
-  hub/ groceries/ accountant/ Thin SPAs: wire router, query client and i18n, map routes to pages
+  hub/ groceries/ accountant/ tidy/  Thin SPAs: wire router, query client and i18n, map
+                             routes to pages
   portfolio/                 TanStack Start app: its routes, server rendering, sitemap, robots
   api/                       Thin Fastify server: environment, plugins, routes
 libs/
@@ -89,7 +91,7 @@ libs/
   shared/data/               Axios client, TanStack Query client
   shared/utils/              Framework-free helpers (cn)
   shared/db/                 Prisma schema, migrations and client
-  hub|groceries|accountant/router/   Route tree of each SPA (typed links in its libraries)
+  hub|groceries|accountant|tidy/router/   Route tree of each SPA (typed links in its libraries)
   auth/feature/              Login page, user menu, sign-out button
   auth/data/                 Session queries, sign-in/out mutations, MSW mocks
   auth/api/                  Better Auth configuration, Fastify routes, request authentication
@@ -105,6 +107,11 @@ libs/
                              contract (zod schemas, rich text)
   portfolio/api/             Project, experience and image routes, Prisma repository, image storage
   accountant/feature/        Accountant page (only its title for now)
+  tidy/feature/              Rooms, their tasks and the history of the cleaning app
+  tidy/admin-feature/        Admin panel: the rooms and tasks offered to everyone
+  tidy/data/                 Room, history and catalogue queries and mutations, MSW mocks
+  tidy/utils/                API contract, how clean tasks and rooms are, grouping of the history
+  tidy/api/                  Room, task, history and catalogue routes, Prisma repository
   settings/feature/          Settings page: language and theme
 ```
 
@@ -202,6 +209,20 @@ verified, reaches the list, even if their account did not exist yet. No message 
 - Connections live in the memory of the API: running several instances would need a relay between
   them, e.g. PostgreSQL's `LISTEN`/`NOTIFY`.
 
+### Tidy: rooms and their tasks
+
+- **Cleanliness** (`libs/tidy/utils/src/lib/cleanliness.ts`): a task is full when just done and
+  empty once its frequency has gone by, in real months and years. Above 50 % it shines, above
+  20 % it is good enough, below it is time to clean. A room is the average of its tasks. Nothing is
+  stored but the last cleaning.
+- **Catalogue**: the rooms and tasks offered (`TidyRoomType`, `TidyTaskPreset`) come from a
+  migration, then the administrator edits them at `/admin`. A task may belong to several rooms, and
+  always to one at least. Users get copies: editing the catalogue never changes their rooms.
+- **Names** are copied in every language, so that they follow the one of the user until renamed.
+- **History** (`TidyCompletion`): one entry per cleaning, with the names at that time: it outlives
+  the tasks and rooms. Adding a task fills its bar without writing any entry. Telling an earlier
+  date corrects the latest entry, a later one adds an entry.
+
 ### Loading states
 
 Content never loads behind a spinner or a "Loading…" text: it shows a **skeleton** reproducing
@@ -253,6 +274,7 @@ own subdomain. GitHub Actions checks every push, and deploys what a push to `mai
 | `jasonsavelli.fr`            | API      | hub (static files, falling back to `index.html`) |
 | `groceries.jasonsavelli.fr`  | API      | groceries (static files)                         |
 | `accountant.jasonsavelli.fr` | API      | accountant (static files)                        |
+| `tidy.jasonsavelli.fr`       | API      | tidy (static files)                              |
 | `portfolio.jasonsavelli.fr`  | API      | the portfolio server, rendering each page        |
 
 `deploy/` holds everything the server runs: `compose.yaml` (Caddy, PostgreSQL, the API, the
@@ -286,6 +308,7 @@ In _Settings → Secrets and variables → Actions_:
 | Variable | `WEB_ORIGIN_GROCERIES`  | `https://groceries.jasonsavelli.fr`     |
 | Variable | `WEB_ORIGIN_PORTFOLIO`  | `https://portfolio.jasonsavelli.fr`     |
 | Variable | `WEB_ORIGIN_ACCOUNTANT` | `https://accountant.jasonsavelli.fr`    |
+| Variable | `WEB_ORIGIN_TIDY`       | `https://tidy.jasonsavelli.fr`          |
 | Secret   | `DEPLOY_HOST`           | the server's IP address                 |
 | Secret   | `DEPLOY_USER`           | `deploy`                                |
 | Secret   | `DEPLOY_SSH_KEY`        | the private key the CI connects with    |
@@ -304,8 +327,8 @@ Done once:
    Docker and creates the `deploy` user.
 3. As `deploy`, log Docker in to GHCR with a token that can only read packages
    (`docker login ghcr.io -u <github user>`), unless the packages are public.
-4. Point `jasonsavelli.fr` and the `www`, `groceries`, `portfolio` and `accountant` subdomains to the
-   server (OVH: _Domain names → DNS zone_, `A` and `AAAA` records).
+4. Point `jasonsavelli.fr` and the `www`, `groceries`, `portfolio`, `accountant` and `tidy` subdomains to
+   the server (OVH: _Domain names → DNS zone_, `A` and `AAAA` records).
 5. Copy `deploy/.env.example` to `/opt/javel/.env` and fill it in.
 6. In the Google Cloud console, add `https://jasonsavelli.fr` as an authorized JavaScript origin
    and `https://jasonsavelli.fr/api/auth/callback/google` as the authorized redirect URI.

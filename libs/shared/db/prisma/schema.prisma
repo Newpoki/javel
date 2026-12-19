@@ -23,6 +23,9 @@ model User {
   accounts             Account[]
   groceryLists         GroceryList[]
   groceryProductsAdded GroceryProduct[]
+  tidyRooms            TidyRoom[]
+  tidyHistory          TidyCompletion[] @relation("TidyCompletionOwner")
+  tidyCompletions      TidyCompletion[] @relation("TidyCompletionAuthor")
 
   @@map("user")
 }
@@ -214,4 +217,116 @@ model PortfolioExperience {
   updatedAt DateTime  @updatedAt
 
   @@map("portfolio_experience")
+}
+
+enum TidyFrequencyUnit {
+  HOUR
+  DAY
+  WEEK
+  MONTH
+  YEAR
+}
+
+/// A kind of room offered when adding one to Tidy, edited from its admin panel.
+model TidyRoomType {
+  id        String           @id @default(uuid(7))
+  nameFr    String
+  nameEn    String
+  /// The room the users name themselves; it cannot be deleted.
+  isCustom  Boolean          @default(false)
+  /// Order in the list, the custom one always coming last.
+  position  Int
+  presets   TidyTaskPreset[]
+  rooms     TidyRoom[]
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  @@map("tidy_room_type")
+}
+
+/// A task offered for some kinds of rooms (one at least), edited from the admin panel.
+model TidyTaskPreset {
+  id        String            @id @default(uuid(7))
+  nameFr    String
+  nameEn    String
+  /// Suggested frequency: every `every` `unit`.
+  every     Int
+  unit      TidyFrequencyUnit
+  position  Int
+  roomTypes TidyRoomType[]
+  tasks     TidyTask[]
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@map("tidy_task_preset")
+}
+
+/// A room of a user. Its names are copied from its type, then changed by the user only.
+model TidyRoom {
+  id          String           @id @default(uuid(7))
+  ownerId     String
+  owner       User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  roomTypeId  String?
+  roomType    TidyRoomType?    @relation(fields: [roomTypeId], references: [id], onDelete: SetNull)
+  nameFr      String
+  nameEn      String
+  tasks       TidyTask[]
+  completions TidyCompletion[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([ownerId, createdAt])
+  @@index([roomTypeId])
+  @@map("tidy_room")
+}
+
+/// Something to clean in a room, again and again. Its names are copied from its preset.
+model TidyTask {
+  id          String            @id @default(uuid(7))
+  roomId      String
+  room        TidyRoom          @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  presetId    String?
+  preset      TidyTaskPreset?   @relation(fields: [presetId], references: [id], onDelete: SetNull)
+  nameFr      String
+  nameEn      String
+  every       Int
+  unit        TidyFrequencyUnit
+  /// The last cleaning; when the task was added until there is one.
+  lastDoneAt  DateTime          @default(now())
+  completions TidyCompletion[]
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([roomId, createdAt])
+  @@index([presetId])
+  @@map("tidy_task")
+}
+
+/// A cleaning done: the history of a home, which outlives its tasks and rooms.
+model TidyCompletion {
+  id         String    @id @default(uuid(7))
+  /// Whose home it is.
+  ownerId    String
+  owner      User      @relation("TidyCompletionOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  /// Who did it; null once their account is deleted.
+  doneById   String?
+  doneBy     User?     @relation("TidyCompletionAuthor", fields: [doneById], references: [id], onDelete: SetNull)
+  taskId     String?
+  task       TidyTask? @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  /// The room the task was in at that time.
+  roomId     String?
+  room       TidyRoom? @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  /// The names follow those of the task and of the room as long as these exist.
+  taskNameFr String
+  taskNameEn String
+  roomNameFr String
+  roomNameEn String
+  doneAt     DateTime
+  createdAt  DateTime  @default(now())
+
+  @@index([ownerId, doneAt(sort: Desc), id(sort: Desc)])
+  @@index([doneById])
+  @@index([taskId, doneAt])
+  @@index([roomId])
+  @@map("tidy_completion")
 }

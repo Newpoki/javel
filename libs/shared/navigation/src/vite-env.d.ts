@@ -10,4 +10,5 @@ interface ImportMetaEnv {
   readonly WEB_ORIGIN_GROCERIES?: string;
   readonly WEB_ORIGIN_PORTFOLIO?: string;
   readonly WEB_ORIGIN_ACCOUNTANT?: string;
+  readonly WEB_ORIGIN_TIDY?: string;
 }

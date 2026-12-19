@@ -1,8 +1,7 @@
-import { AdminForbidden } from '@javel/portfolio-admin-feature';
 import { AdminPageSkeleton } from '@javel/portfolio-admin-feature/skeletons';
-import { PageError } from '@javel/shared-navigation';
-import { ForbiddenError, requireAdmin } from '@javel/shared-router';
-import { createFileRoute, Outlet, type ErrorComponentProps } from '@tanstack/react-router';
+import { AdminError } from '@javel/shared-navigation';
+import { requireAdmin } from '@javel/shared-router';
+import { createFileRoute, Outlet } from '@tanstack/react-router';
 
 import { privatePageHead } from '../../page-head.ts';
 
@@ -24,7 +23,3 @@ export const Route = createFileRoute('/{-$locale}/admin')({
   errorComponent: AdminError,
   pendingComponent: AdminPageSkeleton,
 });
-
-function AdminError(props: ErrorComponentProps) {
-  return props.error instanceof ForbiddenError ? <AdminForbidden /> : <PageError {...props} />;
-}

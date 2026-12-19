@@ -1,17 +1,8 @@
 import { useTranslation } from '@javel/shared-i18n';
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
+import { TAP_VIBRATION, vibrate } from '@javel/shared-ui/lib/haptics';
 import { cn } from '@javel/shared-utils';
 import { CircleCheckIcon, CircleIcon } from 'lucide-react';
-
-import { TAP_VIBRATION, vibrate } from './haptics.ts';
-
-declare module 'react' {
-  // oxlint-disable-next-line typescript/consistent-type-definitions -- module augmentation requires an interface.
-  interface InputHTMLAttributes<T> {
-    /** Makes a checkbox a native switch in Safari, the only browser knowing the attribute. */
-    switch?: T extends HTMLInputElement ? '' : never;
-  }
-}
 
 export type ProductRowProps = {
   label: string;

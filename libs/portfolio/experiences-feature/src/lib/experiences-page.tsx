@@ -2,6 +2,7 @@ import { useExperiences } from '@javel/portfolio-data';
 import { formatDay, type Experience } from '@javel/portfolio-utils';
 import { useLocale, useTranslation } from '@javel/shared-i18n';
 import { Card, CardContent, CardHeader } from '@javel/shared-ui/components/card';
+import { Timeline, TimelineItem } from '@javel/shared-ui/components/timeline';
 
 import { RichText } from './rich-text.tsx';
 
@@ -19,17 +20,13 @@ export function ExperiencesPage() {
       {experiences.length === 0 ? (
         <p>{t('empty')}</p>
       ) : (
-        <ol className="mx-auto flex w-full max-w-2xl flex-col gap-8 border-l-2 border-foreground/25 pl-6 md:pl-10">
+        <Timeline>
           {experiences.map((experience) => (
-            <li key={experience.id} className="relative">
-              <span
-                aria-hidden
-                className="absolute top-7 -left-[25px] size-3 -translate-x-1/2 rounded-full bg-primary ring-4 ring-background md:-left-[41px]"
-              />
+            <TimelineItem key={experience.id}>
               <TimelineEntry experience={experience} />
-            </li>
+            </TimelineItem>
           ))}
-        </ol>
+        </Timeline>
       )}
     </article>
   );

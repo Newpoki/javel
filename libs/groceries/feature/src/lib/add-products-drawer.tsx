@@ -16,11 +16,11 @@ import {
   ResponsiveDialogTitle,
 } from '@javel/shared-ui/components/responsive-dialog';
 import { toast } from '@javel/shared-ui/components/sonner';
+import { TALL_DRAWER_CLASS } from '@javel/shared-ui/lib/tall-drawer';
 import { CheckIcon, PlusIcon } from 'lucide-react';
 import { useRef, useState, type RefObject } from 'react';
 
 import { ProductRow } from './product-row.tsx';
-import { TALL_DRAWER_CLASS } from './tall-drawer.ts';
 
 /** A product of the list, saved or not yet, identified by its label key. */
 type Candidate = {

@@ -7,6 +7,7 @@ import {
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
 } from '@javel/shared-ui/components/responsive-dialog';
+import { FITTED_DRAWER_CLASS } from '@javel/shared-ui/lib/tall-drawer';
 import {
   EllipsisIcon,
   EllipsisVerticalIcon,
@@ -27,7 +28,6 @@ import {
   subscribeToInstallPrompt,
   type InstallMethod,
 } from './install-app.ts';
-import { FITTED_DRAWER_CLASS } from './tall-drawer.ts';
 
 /**
  * Names of the buttons to tap, as the phone shows them: in its own language, whatever that of

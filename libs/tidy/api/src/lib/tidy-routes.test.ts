@@ -1,0 +1,281 @@
+import type { Authenticate } from '@javel/auth-api';
+import type { Catalog, HistoryPage, TidyRoom, TidyTask } from '@javel/tidy-utils';
+import { createInMemoryTidy } from '@javel/tidy-utils/testing';
+import Fastify, { type FastifyInstance } from 'fastify';
+
+import { tidyRoutes } from './tidy-routes.ts';
+
+/** Tests sign requests in with an `x-user` header; `owner` is the administrator. */
+const authenticate: Authenticate = async (request) => {
+  const user = request.headers['x-user'];
+  return typeof user === 'string'
+    ? { id: user, email: `${user}@example.com`, isAdmin: user === 'owner' }
+    : null;
+};
+
+const HOUR = 60 * 60 * 1000;
+const ago = (hours: number) => new Date(Date.now() - hours * HOUR).toISOString();
+
+let app: FastifyInstance;
+
+beforeEach(async () => {
+  app = Fastify();
+  await app.register(tidyRoutes, { repository: createInMemoryTidy(), authenticate });
+});
+afterEach(async () => {
+  await app.close();
+});
+
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+const call = (user: string | null, method: Method, path: string, payload?: object) =>
+  app.inject({
+    method,
+    url: `/api/tidy${path}`,
+    headers: user === null ? {} : { 'x-user': user },
+    ...(payload === undefined ? {} : { payload }),
+  });
+
+async function createRoom(user = 'ada', roomTypeId = 'kitchen', name = 'Cuisine') {
+  const response = await call(user, 'POST', '/rooms', { roomTypeId, name, locale: 'fr' });
+  expect(response.statusCode).toBe(201);
+  return response.json<TidyRoom>();
+}
+
+async function createTask(user = 'ada'): Promise<{ room: TidyRoom; task: TidyTask }> {
+  const { id } = await createRoom(user);
+  const response = await call(user, 'POST', `/rooms/${id}/tasks`, {
+    tasks: [{ presetId: 'clean-oven', frequency: { every: 3, unit: 'WEEK' } }],
+  });
+  const room = response.json<TidyRoom>();
+  const [task] = room.tasks;
+  if (task === undefined) {
+    throw new Error('The task was not added.');
+  }
+  return { room, task };
+}
+
+const historyOf = async (user = 'ada') =>
+  (await call(user, 'GET', '/history')).json<HistoryPage>().items;
+
+const complete = (taskId: string, doneAt?: string) =>
+  call('ada', 'POST', `/tasks/${taskId}/completions`, { doneAt });
+
+describe('the home of a user', () => {
+  it.each(['/catalog', '/rooms', '/history'])('requires to be signed in (%s)', async (path) => {
+    const response = await call(null, 'GET', path);
+
+    expect(response.statusCode).toBe(401);
+    expect(response.json()).toEqual({ code: 'AUTH_REQUIRED' });
+  });
+
+  it('creates rooms, whose names stay translated until changed', async () => {
+    const kitchen = await createRoom();
+    const renamed = await createRoom('ada', 'kitchen', '  Petite cuisine ');
+    const invalid = await call('ada', 'POST', '/rooms', {
+      roomTypeId: 'kitchen',
+      name: ' ',
+      locale: 'fr',
+    });
+    const unknown = await call('ada', 'POST', '/rooms', {
+      roomTypeId: 'attic',
+      name: 'Attic',
+      locale: 'en',
+    });
+
+    expect(kitchen.name).toEqual({ fr: 'Cuisine', en: 'Kitchen' });
+    expect(renamed.name).toEqual({ fr: 'Petite cuisine', en: 'Petite cuisine' });
+    expect(invalid.json()).toEqual({ code: 'INVALID_INPUT' });
+    expect(unknown.statusCode).toBe(400);
+  });
+
+  it('adds tasks with their frequency, once each', async () => {
+    const { room, task } = await createTask();
+    const again = await call('ada', 'POST', `/rooms/${room.id}/tasks`, {
+      tasks: [
+        { presetId: 'clean-oven', frequency: { every: 1, unit: 'DAY' } },
+        { presetId: 'deleted', frequency: { every: 1, unit: 'DAY' } },
+      ],
+    });
+
+    expect(task.frequency).toEqual({ every: 3, unit: 'WEEK' });
+    expect(again.json<TidyRoom>().tasks).toEqual([task]);
+    // Adding a task is not cleaning.
+    expect(await historyOf()).toEqual([]);
+  });
+
+  it.each([0, 1.5, 1000])('refuses a frequency of %d days', async (every) => {
+    const { id } = await createRoom();
+
+    const response = await call('ada', 'POST', `/rooms/${id}/tasks`, {
+      tasks: [{ presetId: 'clean-oven', frequency: { every, unit: 'DAY' } }],
+    });
+
+    expect(response.statusCode).toBe(400);
+  });
+
+  it('keeps the homes of the users apart', async () => {
+    const { room, task } = await createTask();
+    const other = await createRoom('grace');
+    const move = { name: 'Four', locale: 'fr', frequency: { every: 1, unit: 'DAY' } };
+
+    const refused = await Promise.all([
+      call('grace', 'PATCH', `/rooms/${room.id}`, { name: 'Mine', locale: 'en' }),
+      call('grace', 'DELETE', `/rooms/${room.id}`),
+      call('grace', 'POST', `/rooms/${room.id}/tasks`, {
+        tasks: [{ presetId: 'vacuum-floor', frequency: { every: 1, unit: 'DAY' } }],
+      }),
+      call('grace', 'PUT', `/tasks/${task.id}`, { ...move, roomId: other.id }),
+      call('grace', 'DELETE', `/tasks/${task.id}`),
+      call('grace', 'POST', `/tasks/${task.id}/completions`, {}),
+      // Nor can a task be sent to the room of somebody else.
+      call('ada', 'PUT', `/tasks/${task.id}`, { ...move, roomId: other.id }),
+    ]);
+
+    expect(refused.map(({ statusCode }) => statusCode)).toEqual(refused.map(() => 404));
+    expect((await call('ada', 'GET', '/rooms')).json()).toEqual([room]);
+    expect(await historyOf('grace')).toEqual([]);
+  });
+
+  it('renames a task, changes its frequency and moves it', async () => {
+    const { task } = await createTask();
+    const garage = await createRoom('ada', 'garage', 'Garage');
+
+    const response = await call('ada', 'PUT', `/tasks/${task.id}`, {
+      name: 'Four du garage',
+      locale: 'fr',
+      roomId: garage.id,
+      frequency: { every: 2, unit: 'DAY' },
+    });
+
+    expect(response.json()).toMatchObject({
+      name: { fr: 'Four du garage', en: 'Four du garage' },
+      frequency: { every: 2, unit: 'DAY' },
+    });
+    const rooms = (await call('ada', 'GET', '/rooms')).json<TidyRoom[]>();
+    expect(rooms.map(({ tasks }) => tasks.length)).toEqual([0, 1]);
+  });
+});
+
+describe('the history', () => {
+  it('records what is done, latest first, one page at a time', async () => {
+    const { task } = await createTask();
+    await complete(task.id, ago(48));
+    const done = await complete(task.id);
+
+    const first = (await call('ada', 'GET', '/history?limit=1')).json<HistoryPage>();
+    const second = (
+      await call('ada', 'GET', `/history?limit=1&cursor=${String(first.nextCursor)}`)
+    ).json<HistoryPage>();
+
+    expect(first.items[0]).toMatchObject({
+      doneAt: done.json<TidyTask>().lastDoneAt,
+      taskName: { en: 'Clean oven' },
+      roomName: { en: 'Kitchen' },
+      doneBy: { id: 'ada' },
+    });
+    expect(second.items).toHaveLength(1);
+    expect(second.nextCursor).toBeNull();
+  });
+
+  it('corrects the latest cleaning with an earlier date', async () => {
+    const { task } = await createTask();
+    await complete(task.id);
+    const yesterday = ago(24);
+
+    const corrected = await complete(task.id, yesterday);
+
+    expect(corrected.json<TidyTask>().lastDoneAt).toBe(yesterday);
+    expect((await historyOf()).map(({ doneAt }) => doneAt)).toEqual([yesterday]);
+  });
+
+  it('refuses a date in the future', async () => {
+    const { task } = await createTask();
+
+    const response = await complete(task.id, ago(-24));
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({ code: 'DATE_IN_FUTURE' });
+  });
+
+  it('outlives the rooms and tasks, under their last names', async () => {
+    const { room, task } = await createTask();
+    await complete(task.id);
+    await call('ada', 'PATCH', `/rooms/${room.id}`, { name: 'Coin repas', locale: 'fr' });
+    await call('ada', 'DELETE', `/rooms/${room.id}`);
+
+    expect(await historyOf()).toMatchObject([
+      { roomId: null, roomName: { fr: 'Coin repas' }, taskName: { fr: 'Nettoyer le four' } },
+    ]);
+  });
+});
+
+describe('the catalogue', () => {
+  const preset = {
+    name: { fr: 'Dégivrer', en: 'Defrost' },
+    frequency: { every: 6, unit: 'MONTH' },
+    roomTypeIds: ['kitchen', 'garage'],
+  };
+
+  it.each([
+    ['POST', '/admin/room-types'],
+    ['PUT', '/admin/room-types/kitchen'],
+    ['DELETE', '/admin/room-types/kitchen'],
+    ['POST', '/admin/task-presets'],
+    ['PUT', '/admin/task-presets/clean-oven'],
+    ['DELETE', '/admin/task-presets/clean-oven'],
+  ] as const)('is changed by administrators only (%s %s)', async (method, path) => {
+    expect((await call(null, method, path)).statusCode).toBe(401);
+    expect((await call('ada', method, path)).statusCode).toBe(403);
+  });
+
+  it('creates, changes and deletes tasks', async () => {
+    const created = await call('owner', 'POST', '/admin/task-presets', preset);
+    const { id } = created.json<{ id: string }>();
+    const updated = await call('owner', 'PUT', `/admin/task-presets/${id}`, {
+      ...preset,
+      roomTypeIds: ['garage'],
+    });
+    const deleted = await call('owner', 'DELETE', `/admin/task-presets/${id}`);
+
+    expect(created.statusCode).toBe(201);
+    expect(updated.json()).toMatchObject({ roomTypeIds: ['garage'] });
+    expect(deleted.statusCode).toBe(204);
+  });
+
+  it('refuses a task without any room, or with an unknown one', async () => {
+    const none = await call('owner', 'POST', '/admin/task-presets', { ...preset, roomTypeIds: [] });
+    const unknown = await call('owner', 'POST', '/admin/task-presets', {
+      ...preset,
+      roomTypeIds: ['attic'],
+    });
+
+    expect(none.json()).toEqual({ code: 'INVALID_INPUT' });
+    expect(unknown.json()).toEqual({ code: 'ROOM_TYPE_NOT_FOUND' });
+  });
+
+  it('keeps the custom room and those some tasks only have', async () => {
+    const custom = await call('owner', 'DELETE', '/admin/room-types/custom');
+    const used = await call('owner', 'DELETE', '/admin/room-types/garage');
+    await call('owner', 'DELETE', '/admin/task-presets/clean-car');
+    const freed = await call('owner', 'DELETE', '/admin/room-types/garage');
+
+    expect(custom.json()).toEqual({ code: 'ROOM_TYPE_IS_CUSTOM' });
+    expect(used.json()).toEqual({ code: 'ROOM_TYPE_IN_USE' });
+    expect(freed.statusCode).toBe(204);
+  });
+
+  it('leaves the rooms and tasks of the users as they are', async () => {
+    const { room } = await createTask();
+    await call('owner', 'PUT', '/admin/room-types/kitchen', { name: { fr: 'A', en: 'B' } });
+    await call('owner', 'DELETE', '/admin/task-presets/clean-oven');
+
+    const [after] = (await call('ada', 'GET', '/rooms')).json<TidyRoom[]>();
+    const catalog = (await call('ada', 'GET', '/catalog')).json<Catalog>();
+    expect(after).toEqual({
+      ...room,
+      tasks: room.tasks.map((task) => Object.assign(task, { presetId: null })),
+    });
+    expect(catalog.roomTypes[0]?.name).toEqual({ fr: 'A', en: 'B' });
+  });
+});

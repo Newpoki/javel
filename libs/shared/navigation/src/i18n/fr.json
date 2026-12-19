@@ -23,6 +23,10 @@
     "accountant": {
       "name": "Comptabilité",
       "description": "Le suivi de mes comptes et de mes dépenses."
+    },
+    "tidy": {
+      "name": "Ménage",
+      "description": "Les pièces de la maison et ce qu’il y a à y nettoyer."
     }
   },
   "pageError": {
@@ -37,9 +41,19 @@
     "references": "Références",
     "admin": "Administration"
   },
+  "tidy": {
+    "rooms": "Pièces",
+    "history": "Historique",
+    "admin": "Administration"
+  },
   "pageNotFound": {
     "title": "Page introuvable",
     "description": "Cette adresse ne correspond à aucune page.",
+    "back": "Retour à l’accueil"
+  },
+  "forbidden": {
+    "title": "Accès refusé",
+    "description": "Cette page est réservée à l’administrateur.",
     "back": "Retour à l’accueil"
   }
 }

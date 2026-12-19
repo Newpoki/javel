@@ -1,0 +1,133 @@
+import {
+  addTasksBodySchema,
+  completeTaskBodySchema,
+  createRoomBodySchema,
+  historyQuerySchema,
+  renameRoomBodySchema,
+  roomTypeInputSchema,
+  taskPresetInputSchema,
+  updateTaskBodySchema,
+  type TidyErrorCode,
+} from '@javel/tidy-utils';
+import { createInMemoryTidy, type InMemoryTidyOptions } from '@javel/tidy-utils/testing';
+import { http, HttpResponse, type JsonBodyType } from 'msw';
+import type { z } from 'zod';
+
+const fail = (status: number, code: TidyErrorCode) => HttpResponse.json({ code }, { status });
+
+const answer = (result: JsonBodyType | null, missing: TidyErrorCode, status = 200) =>
+  result === null ? fail(404, missing) : HttpResponse.json(result, { status });
+
+const answerDeleted = (deleted: boolean, missing: TidyErrorCode) =>
+  deleted ? new HttpResponse(null, { status: 204 }) : fail(404, missing);
+
+const read = async <T extends z.ZodType>(request: Request, schema: T): Promise<z.output<T>> =>
+  schema.parse(await request.json());
+
+const param = (value: string | readonly string[] | undefined) => String(value);
+
+/** The user whose home is mocked, as in the mocked session. */
+const USER = 'mock-user';
+
+/**
+ * Mocks of the Tidy API, for tests only (MSW `setupServer`), over a home kept in memory:
+ * `tidy` gives tests what was saved.
+ */
+export function createTidyMocks(options: InMemoryTidyOptions = {}) {
+  const tidy = createInMemoryTidy({ ...options, owner: USER });
+  const api = '/api/tidy';
+
+  const handlers = [
+    http.get(`${api}/catalog`, async () => HttpResponse.json(await tidy.getCatalog())),
+    http.get(`${api}/rooms`, async () => HttpResponse.json(await tidy.listRooms(USER))),
+    http.post(`${api}/rooms`, async ({ request }) =>
+      answer(
+        await tidy.createRoom(USER, await read(request, createRoomBodySchema)),
+        'ROOM_TYPE_NOT_FOUND',
+        201,
+      ),
+    ),
+    http.patch(`${api}/rooms/:id`, async ({ params, request }) =>
+      answer(
+        await tidy.renameRoom(USER, param(params['id']), await read(request, renameRoomBodySchema)),
+        'ROOM_NOT_FOUND',
+      ),
+    ),
+    http.delete(`${api}/rooms/:id`, async ({ params }) =>
+      answerDeleted(await tidy.deleteRoom(USER, param(params['id'])), 'ROOM_NOT_FOUND'),
+    ),
+    http.post(`${api}/rooms/:id/tasks`, async ({ params, request }) =>
+      answer(
+        await tidy.addTasks(USER, param(params['id']), await read(request, addTasksBodySchema)),
+        'ROOM_NOT_FOUND',
+      ),
+    ),
+    http.put(`${api}/tasks/:id`, async ({ params, request }) => {
+      const task = await tidy.updateTask(
+        USER,
+        param(params['id']),
+        await read(request, updateTaskBodySchema),
+      );
+      return task === 'ROOM_NOT_FOUND' ? fail(404, task) : answer(task, 'TASK_NOT_FOUND');
+    }),
+    http.delete(`${api}/tasks/:id`, async ({ params }) =>
+      answerDeleted(await tidy.deleteTask(USER, param(params['id'])), 'TASK_NOT_FOUND'),
+    ),
+    http.post(`${api}/tasks/:id/completions`, async ({ params, request }) => {
+      const { doneAt } = await read(request, completeTaskBodySchema);
+      return answer(
+        await tidy.completeTask(
+          USER,
+          param(params['id']),
+          doneAt === undefined ? new Date() : new Date(doneAt),
+        ),
+        'TASK_NOT_FOUND',
+      );
+    }),
+    http.get(`${api}/history`, async ({ request }) =>
+      HttpResponse.json(
+        await tidy.getHistory(
+          USER,
+          historyQuerySchema.parse(Object.fromEntries(new URL(request.url).searchParams)),
+        ),
+      ),
+    ),
+
+    http.post(`${api}/admin/room-types`, async ({ request }) =>
+      HttpResponse.json(await tidy.createRoomType(await read(request, roomTypeInputSchema)), {
+        status: 201,
+      }),
+    ),
+    http.put(`${api}/admin/room-types/:id`, async ({ params, request }) =>
+      answer(
+        await tidy.updateRoomType(param(params['id']), await read(request, roomTypeInputSchema)),
+        'ROOM_TYPE_NOT_FOUND',
+      ),
+    ),
+    http.delete(`${api}/admin/room-types/:id`, async ({ params }) => {
+      const rejection = await tidy.deleteRoomType(param(params['id']));
+      return rejection === null
+        ? new HttpResponse(null, { status: 204 })
+        : fail(rejection === 'ROOM_TYPE_NOT_FOUND' ? 404 : 409, rejection);
+    }),
+    http.post(`${api}/admin/task-presets`, async ({ request }) =>
+      HttpResponse.json(await tidy.createTaskPreset(await read(request, taskPresetInputSchema)), {
+        status: 201,
+      }),
+    ),
+    http.put(`${api}/admin/task-presets/:id`, async ({ params, request }) =>
+      answer(
+        await tidy.updateTaskPreset(
+          param(params['id']),
+          await read(request, taskPresetInputSchema),
+        ),
+        'TASK_PRESET_NOT_FOUND',
+      ),
+    ),
+    http.delete(`${api}/admin/task-presets/:id`, async ({ params }) =>
+      answerDeleted(await tidy.deleteTaskPreset(param(params['id'])), 'TASK_PRESET_NOT_FOUND'),
+    ),
+  ];
+
+  return { handlers, tidy };
+}

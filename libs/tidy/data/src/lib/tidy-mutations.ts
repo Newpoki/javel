@@ -1,0 +1,196 @@
+import { isHttpError } from '@javel/shared-data';
+import type {
+  AddTasksBody,
+  RoomTypeInput,
+  TaskPresetInput,
+  TidyRoom,
+  TidyTask,
+  UpdateTaskBody,
+} from '@javel/tidy-utils';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+
+import {
+  addTasks,
+  completeTask,
+  createRoom,
+  deleteRoom,
+  deleteRoomType,
+  deleteTask,
+  deleteTaskPreset,
+  renameRoom,
+  saveRoomType,
+  saveTaskPreset,
+  updateTask,
+} from './tidy-api.ts';
+import { tidyKeys } from './tidy-queries.ts';
+
+/** Changes of the rooms kept on this device. */
+function useRoomsCache() {
+  const queryClient = useQueryClient();
+  const queryKey = tidyKeys.rooms();
+  const update = (change: (rooms: TidyRoom[]) => TidyRoom[]) => {
+    queryClient.setQueryData<TidyRoom[]>(queryKey, (rooms) =>
+      rooms === undefined ? rooms : change(rooms),
+    );
+  };
+
+  return {
+    update,
+    replace: (room: TidyRoom) => {
+      update((rooms) => rooms.map((other) => (other.id === room.id ? room : other)));
+    },
+    /** Loads the rooms again, and the history, which shows their names. */
+    refresh: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey }),
+        queryClient.invalidateQueries({ queryKey: tidyKeys.history() }),
+      ]);
+    },
+    /** Makes a change at once; gives what undoes it. */
+    optimistically: async (change: (rooms: TidyRoom[]) => TidyRoom[]) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<TidyRoom[]>(queryKey);
+      update(change);
+      return {
+        undo: () => {
+          queryClient.setQueryData(queryKey, previous);
+        },
+      };
+    },
+  };
+}
+
+const withTasks = (room: TidyRoom, tasks: TidyTask[]): TidyRoom => ({ ...room, tasks });
+
+const changeTask =
+  (taskId: string, change: (task: TidyTask) => TidyTask[]) =>
+  (rooms: TidyRoom[]): TidyRoom[] =>
+    rooms.map((room) =>
+      room.tasks.some(({ id }) => id === taskId)
+        ? {
+            ...room,
+            tasks: room.tasks.flatMap((task) => (task.id === taskId ? change(task) : task)),
+          }
+        : room,
+    );
+
+/** Creates a room, empty at first. */
+export function useCreateRoom() {
+  const { update } = useRoomsCache();
+  return useMutation({
+    mutationFn: createRoom,
+    onSuccess: (room) => {
+      update((rooms) => [...rooms, room]);
+    },
+  });
+}
+
+export function useRenameRoom(roomId: string) {
+  const { replace, refresh } = useRoomsCache();
+  return useMutation({
+    mutationFn: (body: Parameters<typeof renameRoom>[1]) => renameRoom(roomId, body),
+    onSuccess: async (room) => {
+      replace(room);
+      await refresh();
+    },
+  });
+}
+
+/** Deletes a room with its tasks. */
+export function useDeleteRoom() {
+  const { update, refresh } = useRoomsCache();
+  return useMutation({
+    mutationFn: deleteRoom,
+    onSuccess: async (_data, roomId) => {
+      update((rooms) => rooms.filter(({ id }) => id !== roomId));
+      await refresh();
+    },
+  });
+}
+
+/** Adds tasks of the catalogue to a room. */
+export function useAddTasks() {
+  const { replace } = useRoomsCache();
+  return useMutation({
+    mutationFn: ({ roomId, ...body }: AddTasksBody & { roomId: string }) => addTasks(roomId, body),
+    onSuccess: replace,
+  });
+}
+
+/** Changes the name, the room and the frequency of a task. */
+export function useUpdateTask(taskId: string) {
+  const { update, refresh } = useRoomsCache();
+  return useMutation({
+    mutationFn: (body: UpdateTaskBody) => updateTask(taskId, body),
+    onSuccess: async (task, { roomId }) => {
+      update((rooms) =>
+        rooms.some((room) => room.id === roomId && room.tasks.some(({ id }) => id === taskId))
+          ? changeTask(taskId, () => [task])(rooms)
+          : changeTask(taskId, () => [])(rooms).map((room) =>
+              room.id === roomId ? withTasks(room, [...room.tasks, task]) : room,
+            ),
+      );
+      await refresh();
+    },
+  });
+}
+
+/** Deletes a task, which leaves its room before the API confirms it. */
+export function useDeleteTask() {
+  const { optimistically, refresh } = useRoomsCache();
+  return useMutation({
+    mutationFn: deleteTask,
+    onMutate: (taskId) => optimistically(changeTask(taskId, () => [])),
+    onError: (_error, _taskId, context) => {
+      context?.undo();
+    },
+    onSettled: refresh,
+  });
+}
+
+export type CompleteTaskVariables = {
+  taskId: string;
+  /** When it was done; now by default. */
+  doneAt?: Date;
+};
+
+/** Sets when a task was last done, showing it before the API confirms it. */
+export function useCompleteTask() {
+  const { optimistically, refresh } = useRoomsCache();
+  return useMutation({
+    mutationFn: ({ taskId, doneAt }: CompleteTaskVariables) =>
+      completeTask(taskId, doneAt === undefined ? {} : { doneAt: doneAt.toISOString() }),
+    onMutate: ({ taskId, doneAt = new Date() }) =>
+      optimistically(changeTask(taskId, (task) => [{ ...task, lastDoneAt: doneAt.toISOString() }])),
+    onError: (_error, _variables, context) => {
+      context?.undo();
+    },
+    onSettled: refresh,
+  });
+}
+
+/** Whether a kind of room was not deleted because some tasks are offered for it only. */
+export function isRoomTypeInUse(error: unknown): boolean {
+  return isHttpError(error, 409);
+}
+
+/** A change of the catalogue, loaded again afterwards. */
+function useCatalogMutation<T>(mutationFn: (variables: T) => Promise<unknown>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: tidyKeys.catalog() }),
+  });
+}
+
+/** Creates a kind of room, or changes the one named by `id`. */
+export const useSaveRoomType = (id?: string) =>
+  useCatalogMutation((input: RoomTypeInput) => saveRoomType(id, input));
+
+export const useDeleteRoomType = () => useCatalogMutation(deleteRoomType);
+
+/** Creates a task of the catalogue, or changes the one named by `id`. */
+export const useSaveTaskPreset = (id?: string) =>
+  useCatalogMutation((input: TaskPresetInput) => saveTaskPreset(id, input));
+
+export const useDeleteTaskPreset = () => useCatalogMutation(deleteTaskPreset);

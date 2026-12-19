@@ -1,11 +1,11 @@
 import { I18nProvider } from '@javel/shared-i18n';
 import { createTestI18n } from '@javel/shared-i18n/testing';
+import { TAP_VIBRATION } from '@javel/shared-ui/lib/haptics';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 
 import fr from '../i18n/fr.json';
-import { TAP_VIBRATION } from './haptics.ts';
 import { ProductRow } from './product-row.tsx';
 
 function renderRow(row: ReactElement) {

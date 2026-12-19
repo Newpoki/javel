@@ -4,11 +4,10 @@ import { useRemoveGroceryListShare } from '@javel/groceries-data';
 import type { GroceryListDetail, GroceryListMember } from '@javel/groceries-utils';
 import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
+import { ConfirmDeleteDialog } from '@javel/shared-ui/components/confirm-delete-dialog';
 import { toast } from '@javel/shared-ui/components/sonner';
 import { XIcon } from 'lucide-react';
 import { useId, useState } from 'react';
-
-import { ConfirmDeleteDialog } from './confirm-delete-dialog.tsx';
 
 /** The name of somebody, or the email they were invited with. */
 const nameOf = ({ person, email }: GroceryListMember) => person?.name ?? email ?? '';

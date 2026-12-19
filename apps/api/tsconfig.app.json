@@ -10,6 +10,12 @@
   "exclude": ["src/**/*.test.ts", "src/test-env.ts"],
   "references": [
     {
+      "path": "../../libs/tidy/utils/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/tidy/api/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/portfolio/api/tsconfig.lib.json"
     },
     {

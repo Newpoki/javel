@@ -28,6 +28,7 @@ const envSchema = z.object({
   WEB_ORIGIN_GROCERIES: webOrigin(4201),
   WEB_ORIGIN_PORTFOLIO: webOrigin(4202),
   WEB_ORIGIN_ACCOUNTANT: webOrigin(4203),
+  WEB_ORIGIN_TIDY: webOrigin(4204),
   /**
    * Domain sharing the session between the applications, e.g. `.jasonsavelli.fr`;
    * unset in development, where every application is served from `localhost`.
@@ -61,6 +62,7 @@ export function webOrigins(env: Env): string[] {
     env.WEB_ORIGIN_GROCERIES,
     env.WEB_ORIGIN_PORTFOLIO,
     env.WEB_ORIGIN_ACCOUNTANT,
+    env.WEB_ORIGIN_TIDY,
   ];
 }
 

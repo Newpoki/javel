@@ -99,10 +99,5 @@
       "contentFr": "Description (French)",
       "contentEn": "Description (English)"
     }
-  },
-  "forbidden": {
-    "title": "Access denied",
-    "description": "This page is reserved for the owner of the portfolio.",
-    "back": "Back to the home page"
   }
 }

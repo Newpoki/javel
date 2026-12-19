@@ -10,9 +10,9 @@ import {
 } from '@javel/shared-ui/components/card';
 import { ShieldXIcon } from 'lucide-react';
 
-/** Shown to signed-in users who are not the owner of the portfolio. */
+/** Shown to signed-in users who are not administrators. */
 export function AdminForbidden() {
-  const { t } = useTranslation('portfolioAdmin');
+  const { t } = useTranslation('navigation');
 
   return (
     <Card className="items-center text-center" role="alert">

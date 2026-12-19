@@ -1,0 +1,37 @@
+{
+  "title": "Catalogue",
+  "description": "Les pièces et les tâches proposées à tout le monde. Les pièces déjà créées ne changent pas.",
+  "sections": "Parties du catalogue",
+  "nameFr": "Nom en français",
+  "nameEn": "Nom en anglais",
+  "save": "Enregistrer",
+  "saveFailed": "L’enregistrement a échoué. Réessayez.",
+  "deleteFailed": "La suppression a échoué. Réessayez.",
+  "rooms": {
+    "title": "Pièces",
+    "add": "Nouvelle pièce",
+    "edit": "Modifier la pièce",
+    "formDescription": "Noms de la pièce dans chaque langue.",
+    "taskCount_one": "{{count}} tâche",
+    "taskCount_other": "{{count}} tâches",
+    "custom": "Laisse l’utilisateur choisir le nom ; ne peut pas être supprimée.",
+    "delete": "Supprimer la pièce",
+    "deleteTitle": "Supprimer « {{name}} » ?",
+    "deleteDescription": "Elle ne sera plus proposée, et ses tâches la perdront. Les pièces déjà créées sont conservées.",
+    "inUse": "Cette pièce ne peut pas être supprimée : des tâches n’appartiennent qu’à elle ({{tasks}}). Donnez-leur une autre pièce ou supprimez-les."
+  },
+  "tasks": {
+    "title": "Tâches",
+    "add": "Nouvelle tâche",
+    "edit": "Modifier la tâche",
+    "formDescription": "Noms, pièces et fréquence par défaut de la tâche.",
+    "search": "Rechercher une tâche",
+    "noResult": "Aucune tâche ne correspond.",
+    "rooms": "Pièces",
+    "roomsPlaceholder": "Choisir au moins une pièce",
+    "frequency": "Fréquence par défaut",
+    "delete": "Supprimer la tâche",
+    "deleteTitle": "Supprimer « {{name}} » ?",
+    "deleteDescription": "Elle ne sera plus proposée. Les tâches déjà ajoutées par les utilisateurs sont conservées."
+  }
+}

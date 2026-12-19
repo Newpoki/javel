@@ -1,0 +1,137 @@
+{
+  "rooms": {
+    "title": "Pièces",
+    "add": "Ajouter une pièce",
+    "empty": {
+      "title": "Aucune pièce pour l’instant",
+      "description": "Ajoutez votre première pièce avec le bouton +, puis choisissez ce qu’il y a à y nettoyer."
+    },
+    "taskCount_one": "{{count}} tâche",
+    "taskCount_other": "{{count}} tâches",
+    "noTasks": "Aucune tâche"
+  },
+  "cleanliness": {
+    "room": "Propreté de « {{name}} »",
+    "task": "État de « {{name}} »",
+    "shiny": "Ça brille !",
+    "fair": "Encore correct",
+    "dirty": "Au travail !"
+  },
+  "addRoom": {
+    "title": "Nouvelle pièce",
+    "description": "Choisissez une pièce et donnez-lui un nom.",
+    "type": "Pièce",
+    "typePlaceholder": "Choisir une pièce",
+    "name": "Nom",
+    "next": "Suivant",
+    "failed": "La pièce n’a pas pu être créée. Réessayez."
+  },
+  "addTasks": {
+    "title": "Tâches de « {{name}} »",
+    "description": "Choisissez les tâches à suivre. Vous pourrez en ajouter d’autres plus tard.",
+    "none": "Toutes les tâches proposées sont déjà dans cette pièce.",
+    "done": "Terminer",
+    "failed": "Les tâches n’ont pas pu être ajoutées. Réessayez."
+  },
+  "catalog": {
+    "failed": "Les choix n’ont pas pu être chargés.",
+    "retry": "Réessayer"
+  },
+  "frequency": {
+    "label": "Fréquence",
+    "every": {
+      "HOUR": "Toutes les",
+      "DAY": "Tous les",
+      "WEEK": "Toutes les",
+      "MONTH": "Tous les",
+      "YEAR": "Tous les"
+    },
+    "number": "Nombre",
+    "unit": "Unité",
+    "units": {
+      "HOUR": "heures",
+      "DAY": "jours",
+      "WEEK": "semaines",
+      "MONTH": "mois",
+      "YEAR": "ans"
+    },
+    "invalid": "Entrez un nombre entre 1 et {{max}}.",
+    "HOUR_one": "Toutes les heures",
+    "HOUR_other": "Toutes les {{count}} heures",
+    "DAY_one": "Tous les jours",
+    "DAY_other": "Tous les {{count}} jours",
+    "WEEK_one": "Toutes les semaines",
+    "WEEK_other": "Toutes les {{count}} semaines",
+    "MONTH_one": "Tous les mois",
+    "MONTH_other": "Tous les {{count}} mois",
+    "YEAR_one": "Tous les ans",
+    "YEAR_other": "Tous les {{count}} ans"
+  },
+  "name": {
+    "required": "Entrez un nom.",
+    "tooLong": "{{max}} caractères au maximum."
+  },
+  "room": {
+    "back": "Retour aux pièces",
+    "addTasks": "Ajouter des tâches",
+    "empty": {
+      "title": "Aucune tâche dans cette pièce",
+      "description": "Ajoutez des tâches avec le bouton + pour suivre leur état."
+    },
+    "menu": "Options de la pièce",
+    "menuDescription": "Renommer ou supprimer la pièce.",
+    "rename": "Renommer",
+    "renameTitle": "Renommer la pièce",
+    "renameFailed": "La pièce n’a pas pu être renommée. Réessayez.",
+    "save": "Enregistrer",
+    "delete": "Supprimer la pièce",
+    "deleteTitle": "Supprimer « {{name}} » ?",
+    "deleteDescription": "La pièce et toutes ses tâches seront supprimées. L’historique est conservé.",
+    "deleteFailed": "La pièce n’a pas pu être supprimée. Réessayez.",
+    "notFound": {
+      "title": "Pièce introuvable",
+      "description": "Cette pièce n’existe pas ou n’existe plus."
+    }
+  },
+  "task": {
+    "lastDone": "Dernier nettoyage : {{date}}",
+    "actions": "Actions pour « {{name}} »",
+    "back": "Revenir à la tâche",
+    "done": "Fait",
+    "pickDate": "Choisir la date du nettoyage",
+    "edit": "Modifier la tâche",
+    "saveFailed": "Le nettoyage n’a pas pu être enregistré. Réessayez."
+  },
+  "date": {
+    "title": "Quand avez-vous fait « {{name}} » ?",
+    "description": "Choisissez le jour du dernier nettoyage.",
+    "today": "Aujourd’hui",
+    "yesterday": "Hier",
+    "twoDaysAgo": "Avant-hier",
+    "other": "Autre date",
+    "select": "Valider"
+  },
+  "editTask": {
+    "title": "Modifier la tâche",
+    "description": "Nom, pièce et fréquence de la tâche.",
+    "save": "Enregistrer",
+    "name": "Nom",
+    "room": "Pièce",
+    "failed": "La tâche n’a pas pu être enregistrée. Réessayez.",
+    "delete": "Supprimer la tâche",
+    "deleteTitle": "Supprimer « {{name}} » ?",
+    "deleteDescription": "La tâche sera retirée de la pièce. L’historique est conservé.",
+    "deleteFailed": "La tâche n’a pas pu être supprimée. Réessayez."
+  },
+  "history": {
+    "title": "Historique",
+    "description": "Qui a fait quoi, et quand.",
+    "empty": {
+      "title": "Rien pour l’instant",
+      "description": "Les tâches que vous marquez comme faites apparaîtront ici.",
+      "link": "Voir les pièces"
+    },
+    "deletedAccount": "Compte supprimé",
+    "times": "× {{count}}"
+  }
+}

@@ -13,6 +13,7 @@ describe('parseEnv', () => {
       WEB_ORIGIN_GROCERIES: 'http://localhost:4201',
       WEB_ORIGIN_PORTFOLIO: 'http://localhost:4202',
       WEB_ORIGIN_ACCOUNTANT: 'http://localhost:4203',
+      WEB_ORIGIN_TIDY: 'http://localhost:4204',
       ADMIN_EMAILS: [],
       UPLOADS_DIR: 'uploads',
       BETTER_AUTH_URL: 'http://localhost:4200',
@@ -62,6 +63,7 @@ describe('parseEnv', () => {
       'http://localhost:4201',
       'http://localhost:4202',
       'https://accountant.example.com',
+      'http://localhost:4204',
     ]);
   });
 

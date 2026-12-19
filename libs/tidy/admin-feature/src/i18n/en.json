@@ -1,0 +1,37 @@
+{
+  "title": "Catalogue",
+  "description": "The rooms and tasks offered to everyone. Rooms already created do not change.",
+  "sections": "Parts of the catalogue",
+  "nameFr": "French name",
+  "nameEn": "English name",
+  "save": "Save",
+  "saveFailed": "Saving failed. Please try again.",
+  "deleteFailed": "Deleting failed. Please try again.",
+  "rooms": {
+    "title": "Rooms",
+    "add": "New room",
+    "edit": "Edit the room",
+    "formDescription": "Names of the room in each language.",
+    "taskCount_one": "{{count}} task",
+    "taskCount_other": "{{count}} tasks",
+    "custom": "Lets the user choose the name; cannot be deleted.",
+    "delete": "Delete the room",
+    "deleteTitle": "Delete “{{name}}”?",
+    "deleteDescription": "It will no longer be offered, and its tasks will lose it. Rooms already created are kept.",
+    "inUse": "This room cannot be deleted: some tasks belong to it only ({{tasks}}). Give them another room or delete them."
+  },
+  "tasks": {
+    "title": "Tasks",
+    "add": "New task",
+    "edit": "Edit the task",
+    "formDescription": "Names, rooms and default frequency of the task.",
+    "search": "Search for a task",
+    "noResult": "No task matches.",
+    "rooms": "Rooms",
+    "roomsPlaceholder": "Choose at least one room",
+    "frequency": "Default frequency",
+    "delete": "Delete the task",
+    "deleteTitle": "Delete “{{name}}”?",
+    "deleteDescription": "It will no longer be offered. Tasks already added by users are kept."
+  }
+}

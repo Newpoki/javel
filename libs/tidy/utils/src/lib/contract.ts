@@ -1,0 +1,157 @@
+import { z } from 'zod';
+
+/** Contract of the Tidy API, shared by the server and the web application. */
+
+export const TIDY_NAME_MAX_LENGTH = 60;
+export const FREQUENCY_MAX = 999;
+export const HISTORY_PAGE_SIZE = 50;
+export const FREQUENCY_UNITS = ['HOUR', 'DAY', 'WEEK', 'MONTH', 'YEAR'] as const;
+export const TIDY_LOCALES = ['fr', 'en'] as const;
+
+export const tidyNameSchema = z.string().trim().min(1).max(TIDY_NAME_MAX_LENGTH);
+
+/** A name in every language of the application. */
+const localizedNameSchema = z.object({ fr: z.string(), en: z.string() });
+export type LocalizedName = z.infer<typeof localizedNameSchema>;
+
+export const frequencyUnitSchema = z.enum(FREQUENCY_UNITS);
+export type FrequencyUnit = z.infer<typeof frequencyUnitSchema>;
+
+/** How often to do a task: every `every` `unit`. */
+export const frequencySchema = z.object({
+  every: z.number().int().min(1).max(FREQUENCY_MAX),
+  unit: frequencyUnitSchema,
+});
+export type Frequency = z.infer<typeof frequencySchema>;
+
+/** A kind of room, chosen when adding one. */
+export const roomTypeSchema = z.object({
+  id: z.string(),
+  name: localizedNameSchema,
+  /** The room its user names; it is always in the catalogue. */
+  isCustom: z.boolean(),
+});
+export type RoomType = z.infer<typeof roomTypeSchema>;
+
+/** A task offered for some kinds of rooms. */
+export const taskPresetSchema = z.object({
+  id: z.string(),
+  name: localizedNameSchema,
+  /** Suggested frequency, which users change for themselves. */
+  frequency: frequencySchema,
+  roomTypeIds: z.array(z.string()),
+});
+export type TaskPreset = z.infer<typeof taskPresetSchema>;
+
+/** What users choose their rooms and tasks from, in the order it shows. */
+export const catalogSchema = z.object({
+  roomTypes: z.array(roomTypeSchema),
+  taskPresets: z.array(taskPresetSchema),
+});
+export type Catalog = z.infer<typeof catalogSchema>;
+
+export const tidyTaskSchema = z.object({
+  id: z.string(),
+  /** The preset it was made from, unless it was deleted. */
+  presetId: z.string().nullable(),
+  name: localizedNameSchema,
+  frequency: frequencySchema,
+  /** The last cleaning; when the task was added until there is one. */
+  lastDoneAt: z.iso.datetime(),
+});
+export type TidyTask = z.infer<typeof tidyTaskSchema>;
+
+export const tidyRoomSchema = z.object({
+  id: z.string(),
+  roomTypeId: z.string().nullable(),
+  name: localizedNameSchema,
+  tasks: z.array(tidyTaskSchema),
+});
+export type TidyRoom = z.infer<typeof tidyRoomSchema>;
+
+/** A name typed by a user, in the language they were using. */
+const typedNameShape = { name: tidyNameSchema, locale: z.enum(TIDY_LOCALES) };
+
+export const createRoomBodySchema = z.object({ ...typedNameShape, roomTypeId: z.string().min(1) });
+export type CreateRoomBody = z.infer<typeof createRoomBodySchema>;
+
+export const renameRoomBodySchema = z.object(typedNameShape);
+export type RenameRoomBody = z.infer<typeof renameRoomBodySchema>;
+
+/** The presets to add to a room, each with its frequency. */
+export const addTasksBodySchema = z.object({
+  tasks: z
+    .array(z.object({ presetId: z.string().min(1), frequency: frequencySchema }))
+    .min(1)
+    .max(500),
+});
+export type AddTasksBody = z.infer<typeof addTasksBodySchema>;
+
+/** Everything that can be changed in a task, sent as a whole. */
+export const updateTaskBodySchema = z.object({
+  ...typedNameShape,
+  roomId: z.string().min(1),
+  frequency: frequencySchema,
+});
+export type UpdateTaskBody = z.infer<typeof updateTaskBodySchema>;
+
+/** When a task was done: now, unless told otherwise. */
+export const completeTaskBodySchema = z.object({ doneAt: z.iso.datetime().optional() });
+export type CompleteTaskBody = z.infer<typeof completeTaskBodySchema>;
+
+/** A cleaning done, as the history shows it. */
+export const historyEntrySchema = z.object({
+  id: z.string(),
+  taskName: localizedNameSchema,
+  /** Null once the room is deleted; its name stays. */
+  roomId: z.string().nullable(),
+  roomName: localizedNameSchema,
+  doneAt: z.iso.datetime(),
+  /** Who did it; null once their account is deleted. */
+  doneBy: z.object({ id: z.string(), name: z.string(), image: z.string().nullable() }).nullable(),
+});
+export type HistoryEntry = z.infer<typeof historyEntrySchema>;
+
+export const historyQuerySchema = z.object({
+  /** The last entry of the previous page. */
+  cursor: z.string().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(HISTORY_PAGE_SIZE),
+});
+
+export const historyPageSchema = z.object({
+  items: z.array(historyEntrySchema),
+  /** Cursor of the next page; null on the last one. */
+  nextCursor: z.string().nullable(),
+});
+export type HistoryPage = z.infer<typeof historyPageSchema>;
+
+/** What the administrator fills in. */
+const nameInputSchema = z.object({ fr: tidyNameSchema, en: tidyNameSchema });
+
+export const roomTypeInputSchema = z.object({ name: nameInputSchema });
+export type RoomTypeInput = z.infer<typeof roomTypeInputSchema>;
+
+export const taskPresetInputSchema = z.object({
+  name: nameInputSchema,
+  frequency: frequencySchema,
+  roomTypeIds: z.array(z.string().min(1)).min(1),
+});
+export type TaskPresetInput = z.infer<typeof taskPresetInputSchema>;
+
+/** Error bodies carry a code only: the web application translates it. */
+export const tidyErrorSchema = z.object({
+  code: z.enum([
+    'AUTH_REQUIRED',
+    'FORBIDDEN',
+    'INVALID_INPUT',
+    'ROOM_NOT_FOUND',
+    'TASK_NOT_FOUND',
+    'DATE_IN_FUTURE',
+    'ROOM_TYPE_NOT_FOUND',
+    'ROOM_TYPE_IS_CUSTOM',
+    /** Some tasks of the catalogue are only offered for this kind of room. */
+    'ROOM_TYPE_IN_USE',
+    'TASK_PRESET_NOT_FOUND',
+  ]),
+});
+export type TidyErrorCode = z.infer<typeof tidyErrorSchema>['code'];

@@ -65,6 +65,16 @@ describe('API', () => {
     await app.close();
   });
 
+  it('serves Tidy to signed-in users', async () => {
+    const app = await buildApp(createTestDependencies());
+
+    const response = await app.inject({ method: 'GET', url: '/api/tidy/rooms' });
+
+    expect(response.statusCode).toBe(401);
+    expect(response.json()).toEqual({ code: 'AUTH_REQUIRED' });
+    await app.close();
+  });
+
   it('serves the portfolio to everyone, and its admin routes to the owner', async () => {
     const app = await buildApp(createTestDependencies());
 

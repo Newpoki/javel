@@ -11,6 +11,7 @@ import {
   ResponsiveDialogTitle,
 } from '@javel/shared-ui/components/responsive-dialog';
 import { toast } from '@javel/shared-ui/components/sonner';
+import { TALL_DRAWER_CLASS } from '@javel/shared-ui/lib/tall-drawer';
 import {
   CheckCheckIcon,
   EllipsisVerticalIcon,
@@ -25,7 +26,6 @@ import { DeleteGroceryListDialog } from './delete-grocery-list-dialog.tsx';
 import { LeaveGroceryListDialog } from './leave-grocery-list-dialog.tsx';
 import { ListMembers } from './list-members.tsx';
 import { RenameGroceryListDrawer } from './rename-grocery-list-drawer.tsx';
-import { TALL_DRAWER_CLASS } from './tall-drawer.ts';
 
 export type GroceryListMenuProps = {
   list: GroceryListDetail;

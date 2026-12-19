@@ -1,0 +1,106 @@
+import { httpClient } from '@javel/shared-data';
+import {
+  catalogSchema,
+  historyPageSchema,
+  roomTypeSchema,
+  taskPresetSchema,
+  tidyRoomSchema,
+  tidyTaskSchema,
+  type AddTasksBody,
+  type Catalog,
+  type CompleteTaskBody,
+  type CreateRoomBody,
+  type HistoryPage,
+  type RenameRoomBody,
+  type RoomType,
+  type RoomTypeInput,
+  type TaskPreset,
+  type TaskPresetInput,
+  type TidyRoom,
+  type TidyTask,
+  type UpdateTaskBody,
+} from '@javel/tidy-utils';
+import { z } from 'zod';
+
+/** Calls of the Tidy API; responses are checked against the shared contract. */
+
+const path = (...segments: string[]) => `/tidy/${segments.map(encodeURIComponent).join('/')}`;
+
+export async function fetchCatalog(): Promise<Catalog> {
+  const response = await httpClient.get<unknown>(path('catalog'));
+  return catalogSchema.parse(response.data);
+}
+
+export async function fetchRooms(): Promise<TidyRoom[]> {
+  const response = await httpClient.get<unknown>(path('rooms'));
+  return z.array(tidyRoomSchema).parse(response.data);
+}
+
+export async function createRoom(body: CreateRoomBody): Promise<TidyRoom> {
+  const response = await httpClient.post<unknown>(path('rooms'), body);
+  return tidyRoomSchema.parse(response.data);
+}
+
+export async function renameRoom(roomId: string, body: RenameRoomBody): Promise<TidyRoom> {
+  const response = await httpClient.patch<unknown>(path('rooms', roomId), body);
+  return tidyRoomSchema.parse(response.data);
+}
+
+export async function deleteRoom(roomId: string): Promise<void> {
+  await httpClient.delete(path('rooms', roomId));
+}
+
+export async function addTasks(roomId: string, body: AddTasksBody): Promise<TidyRoom> {
+  const response = await httpClient.post<unknown>(path('rooms', roomId, 'tasks'), body);
+  return tidyRoomSchema.parse(response.data);
+}
+
+export async function updateTask(taskId: string, body: UpdateTaskBody): Promise<TidyTask> {
+  const response = await httpClient.put<unknown>(path('tasks', taskId), body);
+  return tidyTaskSchema.parse(response.data);
+}
+
+export async function deleteTask(taskId: string): Promise<void> {
+  await httpClient.delete(path('tasks', taskId));
+}
+
+export async function completeTask(taskId: string, body: CompleteTaskBody): Promise<TidyTask> {
+  const response = await httpClient.post<unknown>(path('tasks', taskId, 'completions'), body);
+  return tidyTaskSchema.parse(response.data);
+}
+
+export async function fetchHistoryPage(cursor?: string): Promise<HistoryPage> {
+  const response = await httpClient.get<unknown>(path('history'), {
+    params: cursor === undefined ? {} : { cursor },
+  });
+  return historyPageSchema.parse(response.data);
+}
+
+/** Creates a kind of room, or changes the one named by `id`. */
+export async function saveRoomType(id: string | undefined, body: RoomTypeInput): Promise<RoomType> {
+  const response =
+    id === undefined
+      ? await httpClient.post<unknown>(path('admin', 'room-types'), body)
+      : await httpClient.put<unknown>(path('admin', 'room-types', id), body);
+  return roomTypeSchema.parse(response.data);
+}
+
+export async function deleteRoomType(id: string): Promise<void> {
+  await httpClient.delete(path('admin', 'room-types', id));
+}
+
+/** Creates a task of the catalogue, or changes the one named by `id`. */
+export async function saveTaskPreset(
+  id: string | undefined,
+  body: TaskPresetInput,
+): Promise<TaskPreset> {
+  const response =
+    id === undefined
+      ? await httpClient.post<unknown>(path('admin', 'task-presets'), body)
+      : await httpClient.put<unknown>(path('admin', 'task-presets', id), body);
+  return taskPresetSchema.parse(response.data);
+}
+
+export async function deleteTaskPreset(id: string): Promise<void> {
+  await httpClient.delete(path('admin', 'task-presets', id));
+}

@@ -94,6 +94,10 @@ services:
     image: ghcr.io/newpoki/javel-accountant:${ACCOUNTANT_TAG:-latest}
     <<: *restart
 
+  tidy:
+    image: ghcr.io/newpoki/javel-tidy:${TIDY_TAG:-latest}
+    <<: *restart
+
 volumes:
   caddy-data:
   caddy-config:

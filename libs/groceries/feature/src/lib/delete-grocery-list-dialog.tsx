@@ -1,8 +1,7 @@
 import { useDeleteGroceryList } from '@javel/groceries-data';
 import { useTranslation } from '@javel/shared-i18n';
+import { ConfirmDeleteDialog } from '@javel/shared-ui/components/confirm-delete-dialog';
 import { toast } from '@javel/shared-ui/components/sonner';
-
-import { ConfirmDeleteDialog } from './confirm-delete-dialog.tsx';
 
 export type DeleteGroceryListDialogProps = {
   list: { id: string; name: string };
