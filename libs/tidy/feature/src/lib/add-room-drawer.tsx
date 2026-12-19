@@ -85,7 +85,7 @@ function RoomForm({ onCreated }: { onCreated: (room: TidyRoom) => void }) {
       footer={
         <Button
           type="submit"
-          className="h-12 rounded-full px-5 text-base shadow-lg"
+          className="h-12 rounded-full px-5 text-base shadow-lg standalone:mr-3"
           disabled={!isValid || createRoom.isPending}
         >
           {t('addRoom.next')}
