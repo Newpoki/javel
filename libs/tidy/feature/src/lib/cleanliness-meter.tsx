@@ -4,10 +4,11 @@ import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { cn } from '@javel/shared-utils';
 import type { Cleanliness, CleanlinessState } from '@javel/tidy-utils';
 
-const COLORS: Record<CleanlinessState, string> = {
-  shiny: 'bg-success',
-  fair: 'bg-warning',
-  dirty: 'bg-danger',
+/** The bar and, in a lighter shade, what is behind it: an empty bar still alarms. */
+const COLORS: Record<CleanlinessState, { bar: string; track: string }> = {
+  shiny: { bar: 'bg-success', track: 'bg-success/30' },
+  fair: { bar: 'bg-warning', track: 'bg-warning/30' },
+  dirty: { bar: 'bg-danger', track: 'bg-danger/30' },
 };
 
 /** The same width everywhere, so that the bars of a list line up. */
@@ -28,8 +29,8 @@ export function CleanlinessMeter({ cleanliness, label, className }: CleanlinessM
   return (
     <div className={cn('flex flex-col items-center gap-1.5', WIDTH, className)}>
       <Progress
-        className="h-2"
-        indicatorClassName={COLORS[state]}
+        className={cn('h-2', COLORS[state].track)}
+        indicatorClassName={COLORS[state].bar}
         value={remaining * 100}
         aria-label={label}
         aria-valuetext={t(`cleanliness.${state}`)}
