@@ -1,4 +1,4 @@
-import { IMAGE_MAX_SIZE, IMAGE_TYPES, type ImageType } from '@javel/shared-utils';
+import { IMAGE_MAX_SIZE, IMAGE_TYPES, type ImageType } from '@javel/shared-utils/images';
 import type { FastifyInstance } from 'fastify';
 
 import { detectImageType } from './image-type.ts';

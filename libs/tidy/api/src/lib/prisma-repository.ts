@@ -1,5 +1,5 @@
 import type { PrismaClient } from '@javel/shared-db';
-import { isImageType } from '@javel/shared-utils';
+import { isImageType } from '@javel/shared-utils/images';
 import {
   presentSharing,
   roleOf,

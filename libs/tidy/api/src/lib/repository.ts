@@ -1,5 +1,5 @@
 import type { PageCursor } from '@javel/shared-api';
-import type { ImageType } from '@javel/shared-utils';
+import type { ImageType } from '@javel/shared-utils/images';
 import type { Audience, ShareRefusal, Sharing, SharingUser } from '@javel/shared-utils/sharing';
 import type {
   AddTasksBody,

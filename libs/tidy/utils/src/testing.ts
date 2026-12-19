@@ -1,4 +1,4 @@
-import type { ImageType } from '@javel/shared-utils';
+import type { ImageType } from '@javel/shared-utils/images';
 import {
   presentSharing,
   roleOf,

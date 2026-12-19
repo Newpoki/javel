@@ -2,7 +2,7 @@ import { useUploadImage } from '@javel/portfolio-data';
 import { imagePath } from '@javel/portfolio-utils';
 import { useTranslation } from '@javel/shared-i18n';
 import { ImagePicker } from '@javel/shared-ui/components/image-picker';
-import { IMAGE_MAX_SIZE } from '@javel/shared-utils';
+import { IMAGE_MAX_SIZE } from '@javel/shared-utils/images';
 
 import { FieldShell } from './fields.tsx';
 import { useFieldContext } from './form-context.ts';
