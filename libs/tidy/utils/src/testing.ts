@@ -141,7 +141,14 @@ export function createInMemoryTidy({
       { name }: HouseBody,
     ): Promise<TidyHouse | null> {
       const house = findHouse(ownerId, houseId);
-      return house === undefined ? null : presentHouse(Object.assign(house, { name }));
+      if (house === undefined) {
+        return null;
+      }
+      house.name = name;
+      history = history.map((entry) =>
+        entry.house?.id === houseId ? { ...entry, house: { id: houseId, name } } : entry,
+      );
+      return presentHouse(house);
     },
 
     async getHouseImage(ownerId: string, houseId: string): Promise<HouseImage | null> {
@@ -172,13 +179,12 @@ export function createInMemoryTidy({
       if (house === undefined) {
         return null;
       }
-      const deleted = new Set(
-        rooms.filter((room) => room.houseId === houseId).map((room) => room.id),
-      );
       houses = houses.filter(({ id }) => id !== houseId);
-      rooms = rooms.filter(({ id }) => !deleted.has(id));
+      rooms = rooms.filter((room) => room.houseId !== houseId);
       history = history.map((entry) =>
-        entry.roomId !== null && deleted.has(entry.roomId) ? { ...entry, roomId: null } : entry,
+        entry.house?.id === houseId
+          ? { ...entry, roomId: null, house: { id: null, name: house.name } }
+          : entry,
       );
       return { image: imageOf(house) };
     },
@@ -316,6 +322,7 @@ export function createInMemoryTidy({
         return null;
       }
       const { room, task } = found;
+      const house = findHouse(ownerId, room.houseId);
       const moment = doneAt.toISOString();
       const [latest] = history
         .filter((entry) => entry.taskId === taskId)
@@ -330,6 +337,7 @@ export function createInMemoryTidy({
           taskName: task.name,
           roomId: room.id,
           roomName: room.name,
+          house: house === undefined ? null : { id: house.id, name: house.name },
           doneAt: moment,
           doneBy: { id: ownerId, name: ownerId, image: null },
         });

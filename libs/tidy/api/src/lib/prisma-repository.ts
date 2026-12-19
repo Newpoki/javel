@@ -432,6 +432,7 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
           taskName: { fr: entry.taskNameFr, en: entry.taskNameEn },
           roomId: entry.roomId,
           roomName: { fr: entry.roomNameFr, en: entry.roomNameEn },
+          house: entry.houseName === null ? null : { id: entry.houseId, name: entry.houseName },
           doneAt: entry.doneAt.toISOString(),
           doneBy: entry.doneBy,
         })),

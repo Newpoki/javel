@@ -12,14 +12,20 @@ const entry = (
   task: string,
   doneBy: HistoryEntry['doneBy'] = ada,
   roomId: string | null = room,
+  house: HistoryEntry['house'] = { id: 'home', name: 'Home' },
 ): HistoryEntry => ({
   id: String(++id),
   taskName: named(task),
   roomId,
   roomName: named(room),
+  house,
   doneAt: doneAt.toISOString(),
   doneBy,
 });
+
+/** Something done in the kitchen of a deleted house. */
+const inHouse = (name: string) =>
+  entry(new Date(2026, 11, 19, 12), 'Kitchen', 'Dust', ada, null, { id: null, name });
 
 describe('groupHistory', () => {
   it('groups by day, person and room, counting what was done twice', () => {
@@ -77,6 +83,19 @@ describe('groupHistory', () => {
 
     expect(day?.people).toHaveLength(1);
     expect(day?.people[0]?.rooms.map(({ name }) => name.en)).toEqual(['Office', 'Attic']);
+  });
+});
+
+describe('the houses of a history', () => {
+  it('keeps rooms called the same in two deleted houses apart', () => {
+    const [day] = groupHistory([inHouse('Flat'), inHouse('Cabin'), inHouse('Flat')]);
+
+    expect(day?.people[0]?.rooms.map(({ house, tasks }) => [house?.name, tasks[0]?.count])).toEqual(
+      [
+        ['Flat', 2],
+        ['Cabin', 1],
+      ],
+    );
   });
 });
 

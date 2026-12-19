@@ -379,6 +379,20 @@ describe('the history', () => {
       { roomId: null, roomName: { fr: 'Coin repas' }, taskName: { fr: 'Nettoyer le four' } },
     ]);
   });
+
+  it('outlives the houses, under their last names', async () => {
+    const { room, task } = await createTask();
+    await complete(task.id);
+    const { houseId } = room;
+    await call('ada', 'PATCH', `/houses/${houseId}`, { name: 'Chalet' });
+    expect(await historyOf()).toMatchObject([{ house: { id: houseId, name: 'Chalet' } }]);
+
+    await call('ada', 'DELETE', `/houses/${houseId}`);
+
+    expect(await historyOf()).toMatchObject([
+      { roomId: null, roomName: { fr: 'Cuisine' }, house: { id: null, name: 'Chalet' } },
+    ]);
+  });
 });
 
 describe('the catalogue', () => {

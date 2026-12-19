@@ -1,5 +1,6 @@
 import { UserAvatar } from '@javel/auth-feature';
 import { useLocale, useTranslation } from '@javel/shared-i18n';
+import { Badge } from '@javel/shared-ui/components/badge';
 import { Button } from '@javel/shared-ui/components/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
@@ -89,7 +90,17 @@ function PersonCard({ person, rooms }: Omit<HistoryPerson, 'key'>) {
       <ul className="flex min-w-0 flex-1 flex-col gap-4">
         {rooms.map((room) => (
           <li key={room.key} className="flex flex-col gap-1.5">
-            <h3 className="font-semibold break-words">{nameOf(room.name)}</h3>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <h3 className="min-w-0 font-semibold break-words">{nameOf(room.name)}</h3>
+              {room.house !== null && (
+                <span className="min-w-0 text-xs break-words text-muted-foreground">
+                  {room.house.name}
+                </span>
+              )}
+              {room.house?.id === null && (
+                <Badge variant="destructive">{t('history.deletedHouse')}</Badge>
+              )}
+            </div>
             <ul className="flex flex-col gap-1.5">
               {room.tasks.map((task) => (
                 <li key={task.key} className="flex items-start gap-2">

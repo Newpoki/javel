@@ -173,6 +173,7 @@
       "link": "See the houses"
     },
     "deletedAccount": "Deleted account",
-    "times": "× {{count}}"
+    "times": "× {{count}}",
+    "deletedHouse": "Deleted"
   }
 }

@@ -173,6 +173,7 @@
       "link": "Voir les maisons"
     },
     "deletedAccount": "Compte supprimé",
-    "times": "× {{count}}"
+    "times": "× {{count}}",
+    "deletedHouse": "Supprimée"
   }
 }

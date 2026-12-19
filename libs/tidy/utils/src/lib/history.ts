@@ -4,6 +4,7 @@ import type { HistoryEntry, LocalizedName } from './contract.ts';
 export type HistoryRoom = {
   key: string;
   name: LocalizedName;
+  house: HistoryEntry['house'];
   tasks: { key: string; name: LocalizedName; count: number }[];
 };
 
@@ -41,7 +42,7 @@ function findOrAdd<T extends { key: string }>(items: T[], key: string, create: (
 /** Groups a history, latest first, by day, then by person, then by room. */
 export function groupHistory(entries: readonly HistoryEntry[]): HistoryDay[] {
   const days: HistoryDay[] = [];
-  for (const { taskName, roomId, roomName, doneAt, doneBy } of entries) {
+  for (const { taskName, roomId, roomName, house, doneAt, doneBy } of entries) {
     const day = localDay(new Date(doneAt));
     let group = days.at(-1);
     if (group?.day !== day) {
@@ -54,10 +55,11 @@ export function groupHistory(entries: readonly HistoryEntry[]): HistoryDay[] {
       person: doneBy,
       rooms: [],
     }));
-    const roomKey = roomId ?? `${roomName.fr}/${roomName.en}`;
+    const roomKey = roomId ?? [house?.id, house?.name, roomName.fr, roomName.en].join('/');
     const room = findOrAdd(person.rooms, roomKey, () => ({
       key: roomKey,
       name: roomName,
+      house,
       tasks: [],
     }));
     const taskKey = `${taskName.fr}/${taskName.en}`;

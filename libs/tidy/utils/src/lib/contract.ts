@@ -143,6 +143,8 @@ export const historyEntrySchema = z.object({
   /** Null once the room is deleted; its name stays. */
   roomId: z.string().nullable(),
   roomName: localizedNameSchema,
+  /** The house of the room, whose `id` is null once deleted; null if it never had one. */
+  house: z.object({ id: z.string().nullable(), name: z.string() }).nullable(),
   doneAt: z.iso.datetime(),
   /** Who did it; null once their account is deleted. */
   doneBy: z.object({ id: z.string(), name: z.string(), image: z.string().nullable() }).nullable(),
