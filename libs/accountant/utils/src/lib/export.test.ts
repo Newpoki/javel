@@ -170,7 +170,7 @@ describe('exportRows', () => {
       [null, 'Entrées', null, 'title'],
       [null, 'Solde M-1', -500, 'line'],
       [5, 'Salary', 210_000, 'line'],
-      [null, 'Sous total entrées', 210_000, 'total'],
+      [null, 'Sous total entrées', 209_500, 'total'],
       null,
       [null, 'Dépenses', null, 'title'],
       [3, 'Groceries', 7556, 'line'],

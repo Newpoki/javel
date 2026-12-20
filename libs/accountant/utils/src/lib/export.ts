@@ -130,7 +130,7 @@ const toRow = (line: ExportLine): ExportRow => ({ ...line, style: 'line' });
 
 /**
  * The tables of the sheet of a month, both previewed and written, from the first day: the incomes
- * below what the account held before, the expenses, then the transfers sent, each with its total,
+ * below what the account held before, which their total counts, the expenses, then the transfers sent, each with its total,
  * and what is left once all of them are counted. An export of incomes has their table only, one of
  * expenses those of expenses and transfers.
  */
@@ -148,7 +148,8 @@ export function exportTables(
           ...incomes.map(toRow),
         ],
         labels.incomeTotal,
-        sum(incomes),
+        // What was left of the month before counts as money in.
+        openingBalance + sum(incomes),
       ),
     );
   }

@@ -135,7 +135,7 @@ describe('export route', () => {
         [null, '**Entrées d’argent**', null],
         [null, 'Solde M-1', 1000],
         [5, 'Salaire', 2100],
-        [null, '**Sous total entrées**', '**2100**'],
+        [null, '**Sous total entrées**', '**3100**'],
         [],
         [null, '**Dépenses**', null],
         [3, 'Courses', 75.56],
@@ -151,7 +151,7 @@ describe('export route', () => {
       'Décembre 2026': [
         [null, '**Entrées d’argent**', null],
         [null, 'Solde M-1', 1000],
-        [null, '**Sous total entrées**', '**0**'],
+        [null, '**Sous total entrées**', '**1000**'],
         [],
         [null, '**Dépenses**', null],
         [null, '**Sous total CB**', '**0**'],

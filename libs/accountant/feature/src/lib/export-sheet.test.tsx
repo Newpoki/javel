@@ -134,7 +134,7 @@ describe('ExportSheet', () => {
     expect(rowsOf(preview)).toEqual([
       ['', 'Solde M-1', '95,00 €'],
       ['5', 'Salaire', '2 100,00 €'],
-      ['', 'Sous total entrées', '2 100,00 €'],
+      ['', 'Sous total entrées', '2 195,00 €'],
       ['10', 'Timbres', '75,56 €'],
       ['23', 'Cadeaux', '30,00 €'],
       ['', 'Sous total CB', '105,56 €'],
