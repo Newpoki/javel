@@ -9,7 +9,9 @@ import {
 } from '@javel/shared-utils/sharing';
 import {
   CENTERED_IMAGE,
+  DIFFICULTY_POINTS,
   nameRoom,
+  pointsAgainAt,
   rename,
   type Difficulty,
   type FrequencyUnit,
@@ -53,6 +55,14 @@ const taskSelect = {
   unit: true,
   difficulty: true,
   lastDoneAt: true,
+  createdAt: true,
+  /** The last one that earned points. */
+  completions: {
+    where: { earnedAt: { not: null } },
+    orderBy: { earnedAt: 'desc' },
+    take: 1,
+    select: { earnedAt: true },
+  },
 } as const;
 
 function toTask(
@@ -63,15 +73,22 @@ function toTask(
     unit: FrequencyUnit;
     difficulty: Difficulty;
     lastDoneAt: Date;
+    createdAt: Date;
+    completions: { earnedAt: Date | null }[];
   },
 ): TidyTask {
+  const frequency = { every: task.every, unit: task.unit };
+  const earnedAt = task.completions[0]?.earnedAt ?? null;
+  // Nothing done before the task was added earns points.
+  const pointsFrom = earnedAt === null ? task.createdAt : pointsAgainAt(earnedAt, frequency);
   return {
     id: task.id,
     presetId: task.presetId,
     name: toName(task),
-    frequency: { every: task.every, unit: task.unit },
+    frequency,
     difficulty: task.difficulty,
     lastDoneAt: task.lastDoneAt.toISOString(),
+    pointsFrom: pointsFrom.toISOString(),
   };
 }
 
@@ -525,7 +542,8 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
             roomId,
             lastDoneAt: new Date(now),
             // A millisecond apart, to keep the order of the catalogue, then that of the user.
-            createdAt: new Date(now + index),
+            // Never later than now: they can earn points at once.
+            createdAt: new Date(now - added.length + 1 + index),
           }),
         ),
       });
@@ -572,8 +590,16 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
 
     async completeTask(user, taskId, doneAt) {
       return prisma.$transaction(async (tx) => {
-        const task = await tx.tidyTask.findFirst({
+        // First, as it locks the task: done twice at the same time, it earns points once.
+        const { count } = await tx.tidyTask.updateMany({
           where: { id: taskId, room: { house: accessibleBy(user) } },
+          data: { lastDoneAt: doneAt },
+        });
+        if (count === 0) {
+          return null;
+        }
+        const task = await tx.tidyTask.findUniqueOrThrow({
+          where: { id: taskId },
           select: {
             ...taskSelect,
             room: {
@@ -586,9 +612,6 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
             },
           },
         });
-        if (task === null) {
-          return null;
-        }
         const latest = await tx.tidyCompletion.findFirst({
           where: { taskId },
           orderBy: [{ doneAt: 'desc' }, { id: 'desc' }],
@@ -597,9 +620,10 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
         if (latest !== null && latest.doneAt > doneAt) {
           await tx.tidyCompletion.update({
             where: { id: latest.id },
-            data: { doneAt, doneById: user.id },
+            data: { doneAt },
           });
         } else {
+          const earns = doneAt >= new Date(toTask(task).pointsFrom);
           await tx.tidyCompletion.create({
             data: {
               ownerId: task.room.house.ownerId,
@@ -608,6 +632,8 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
               taskNameFr: task.nameFr,
               taskNameEn: task.nameEn,
               difficulty: task.difficulty,
+              points: earns ? DIFFICULTY_POINTS[task.difficulty] : 0,
+              earnedAt: earns ? doneAt : null,
               roomId: task.room.id,
               roomNameFr: task.room.nameFr,
               roomNameEn: task.room.nameEn,
@@ -618,11 +644,7 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
           });
         }
         return toTask(
-          await tx.tidyTask.update({
-            where: { id: taskId },
-            data: { lastDoneAt: doneAt },
-            select: taskSelect,
-          }),
+          await tx.tidyTask.findUniqueOrThrow({ where: { id: taskId }, select: taskSelect }),
         );
       });
     },
@@ -657,6 +679,7 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
           id: entry.id,
           taskName: { fr: entry.taskNameFr, en: entry.taskNameEn },
           difficulty: entry.difficulty,
+          points: entry.points,
           roomId: entry.roomId,
           roomName: { fr: entry.roomNameFr, en: entry.roomNameEn },
           house: entry.houseName === null ? null : { id: entry.houseId, name: entry.houseName },

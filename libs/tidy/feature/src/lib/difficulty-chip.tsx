@@ -1,7 +1,7 @@
 import { useTranslation } from '@javel/shared-i18n';
 import { Badge } from '@javel/shared-ui/components/badge';
 import { cn } from '@javel/shared-utils';
-import { DIFFICULTY_POINTS, type Difficulty } from '@javel/tidy-utils';
+import type { Difficulty } from '@javel/tidy-utils';
 
 import { CoinIcon } from './coin-icon.tsx';
 
@@ -13,24 +13,45 @@ const COLORS: Record<Difficulty, string> = {
 
 export type DifficultyChipProps = {
   difficulty: Difficulty;
+  /** What it earns or earned; only the difficulty shows without any. */
+  points: number;
+  /** Whether the points can be earned now; greyed out otherwise. */
+  available?: boolean;
   /** Makes the coin jump and spin once, unless animations are to be reduced. */
   celebrated?: boolean;
+  /** Called once the coin has landed. */
+  onCelebrated?: () => void;
 };
 
-/** How hard a task is, and the points it earns each time it is done. */
-export function DifficultyChip({ difficulty, celebrated = false }: DifficultyChipProps) {
+/** How hard a task is, and the points that go with it. */
+export function DifficultyChip({
+  difficulty,
+  points,
+  available = true,
+  celebrated = false,
+  onCelebrated,
+}: DifficultyChipProps) {
   const { t } = useTranslation('tidy');
-  const points = DIFFICULTY_POINTS[difficulty];
+  const isColoured = points > 0 && (available || celebrated);
 
   return (
-    <Badge className={cn('gap-1', COLORS[difficulty])}>
+    <Badge
+      className={cn('gap-1', isColoured ? COLORS[difficulty] : 'bg-muted text-muted-foreground')}
+    >
       {t(`difficulty.${difficulty}`)}
-      <span className="flex items-center gap-0.5 tabular-nums" aria-hidden>
-        {`+${String(points)}`}
-        <CoinIcon
-          className={cn('size-3.5', celebrated && 'animate-coin-jump motion-reduce:animate-none')}
-        />
-      </span>
+      {points > 0 && (
+        <span className="flex items-center gap-0.5 tabular-nums" aria-hidden>
+          {`+${String(points)}`}
+          <CoinIcon
+            className={cn(
+              'size-3.5',
+              !isColoured && 'opacity-60 grayscale',
+              celebrated && 'animate-coin-jump motion-reduce:animate-none',
+            )}
+            onAnimationEnd={onCelebrated}
+          />
+        </span>
+      )}
       <span className="sr-only">{t('difficulty.points', { count: points })}</span>
     </Badge>
   );

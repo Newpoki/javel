@@ -172,14 +172,14 @@ describe('sharing a house', () => {
     expect((await call('grace', 'GET', '/rooms')).json()).toEqual([room]);
   });
 
-  it('names who corrected the date of a cleaning', async () => {
+  it('keeps the author of a cleaning whose date somebody else corrects', async () => {
     await share('grace@example.com');
     await complete('ada');
 
     await complete('grace', new Date('2026-01-01T10:00:00.000Z'));
 
     expect(await historyOf('ada')).toMatchObject([
-      { doneAt: '2026-01-01T10:00:00.000Z', doneBy: grace },
+      { doneAt: '2026-01-01T10:00:00.000Z', doneBy: ada, points: 3 },
     ]);
   });
 

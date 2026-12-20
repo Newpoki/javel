@@ -12,6 +12,7 @@ import {
 
 import {
   CENTERED_IMAGE,
+  DIFFICULTY_POINTS,
   HISTORY_PAGE_SIZE,
   type AddTasksBody,
   type Catalog,
@@ -32,6 +33,7 @@ import {
   type UpdateTaskBody,
 } from './lib/contract.ts';
 import { nameRoom, rename } from './lib/names.ts';
+import { pointsAgainAt } from './lib/points.ts';
 
 /** In Node.js and browsers alike, whose types this library does without. */
 declare function structuredClone<T>(value: T): T;
@@ -78,7 +80,12 @@ type StoredHouse = Omit<TidyHouse, 'role' | 'shared'> & {
   shares: { id: string; email: string }[];
 };
 type StoredRoom = TidyRoom & { ownerId: string };
-type StoredEntry = Omit<HistoryEntry, 'canDelete'> & { ownerId: string; taskId: string | null };
+type StoredEntry = Omit<HistoryEntry, 'canDelete'> & {
+  ownerId: string;
+  taskId: string | null;
+  /** When it earned its points, whatever its date becomes; null without any. */
+  earnedAt: string | null;
+};
 
 /** Who the houses are shared with, or who shares them. */
 export const TEST_GUEST = {
@@ -137,7 +144,11 @@ export function createInMemoryTidy({
   );
   let history: StoredEntry[] = structuredClone(initialHistory).map(
     ({ canDelete: _canDelete, taskId = null, ...entry }) =>
-      Object.assign(entry, { ownerId: ownerOf(entry.house?.id), taskId }),
+      Object.assign(entry, {
+        ownerId: ownerOf(entry.house?.id),
+        taskId,
+        earnedAt: entry.points > 0 ? entry.doneAt : null,
+      }),
   );
   /** When the tasks were added. */
   const addedAt = new Map(
@@ -194,6 +205,16 @@ export function createInMemoryTidy({
     history
       .filter((entry) => entry.taskId === taskId)
       .toSorted((a, b) => b.doneAt.localeCompare(a.doneAt) || b.id.localeCompare(a.id));
+  /** From when a task earns points: it did already, or it was just added. */
+  const pointsFromOf = ({ id, frequency, pointsFrom }: TidyTask): string => {
+    const earned = historyOf(id)
+      .flatMap(({ earnedAt }) => earnedAt ?? [])
+      .toSorted()
+      .at(-1);
+    return earned === undefined
+      ? (addedAt.get(id) ?? pointsFrom)
+      : pointsAgainAt(new Date(earned), frequency).toISOString();
+  };
   const planDeletion = (user: SharingUser, entryId: string): HistoryDeletion | null => {
     const entry = history.find(({ id, ownerId }) => id === entryId && ownerId === user.id);
     if (entry === undefined) {
@@ -442,6 +463,7 @@ export function createInMemoryTidy({
             frequency: task.frequency,
             difficulty: task.difficulty,
             lastDoneAt: now().toISOString(),
+            pointsFrom: now().toISOString(),
           });
           continue;
         }
@@ -455,6 +477,7 @@ export function createInMemoryTidy({
             frequency,
             difficulty,
             lastDoneAt: now().toISOString(),
+            pointsFrom: now().toISOString(),
           });
         }
       }
@@ -481,6 +504,7 @@ export function createInMemoryTidy({
         return 'ROOM_NOT_FOUND';
       }
       Object.assign(task, { name: rename(task.name, typed), frequency, difficulty });
+      task.pointsFrom = pointsFromOf(task);
       if (room !== destination) {
         room.tasks = room.tasks.filter(({ id }) => id !== taskId);
         destination.tasks.push(task);
@@ -514,20 +538,25 @@ export function createInMemoryTidy({
       const [latest] = historyOf(taskId);
       if (latest !== undefined && latest.doneAt > moment) {
         latest.doneAt = moment;
-        latest.doneBy = personOf(user.id);
       } else {
+        const earns = moment >= task.pointsFrom;
         history.push({
           id: nextId('completion'),
           ownerId: room.ownerId,
           taskId,
           taskName: task.name,
           difficulty: task.difficulty,
+          points: earns ? DIFFICULTY_POINTS[task.difficulty] : 0,
+          earnedAt: earns ? moment : null,
           roomId: room.id,
           roomName: room.name,
           house: house === undefined ? null : { id: house.id, name: house.name },
           doneAt: moment,
           doneBy: personOf(user.id),
         });
+        if (earns) {
+          task.pointsFrom = pointsFromOf(task);
+        }
       }
       task.lastDoneAt = moment;
       return structuredClone(task);
@@ -550,7 +579,7 @@ export function createInMemoryTidy({
       const items = entries.slice(0, limit);
       const last = items.at(-1);
       return {
-        items: items.map(({ ownerId, taskId: _task, ...entry }) =>
+        items: items.map(({ ownerId, taskId: _task, earnedAt: _earnedAt, ...entry }) =>
           Object.assign(entry, { canDelete: ownerId === user.id }),
         ),
         next:
@@ -575,6 +604,9 @@ export function createInMemoryTidy({
         task.lastDoneAt = plan.lastDoneAt;
       }
       history = history.filter(({ id }) => id !== entryId);
+      if (task !== undefined) {
+        task.pointsFrom = pointsFromOf(task);
+      }
       return true;
     },
 

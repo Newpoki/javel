@@ -111,7 +111,8 @@ export type TidyRepository = {
   deleteTask(user: SharingUser, taskId: string): Promise<boolean>;
   /**
    * Guests too. Makes `doneAt` the last cleaning of a task, done by the user. It adds to the history, unless it is before the
-   * latest one recorded, which it corrects: that one becomes the user's.
+   * latest one recorded, whose date it corrects: that one keeps its author and its points. Points
+   * are earned from `pointsFrom` only.
    */
   completeTask(user: SharingUser, taskId: string, doneAt: Date): Promise<TidyTask | null>;
 

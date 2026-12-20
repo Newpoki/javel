@@ -43,7 +43,7 @@ export function RoomPage() {
   const { history } = useRouter();
   const now = useNow();
   const [adding, setAdding] = useState(false);
-  /** The task just done, until another is opened. */
+  /** The task that just earned points, while its coin jumps. */
   const [celebratedTaskId, setCelebratedTaskId] = useState<string>();
   /** Whether the address without actions is right behind in the history. */
   const openedHere = useRef(false);
@@ -119,6 +119,9 @@ export function RoomPage() {
                   task={task}
                   now={now}
                   celebrated={task.id === celebratedTaskId}
+                  onCelebrated={() => {
+                    setCelebratedTaskId(undefined);
+                  }}
                   onOpen={() => {
                     openTask(task.id);
                   }}

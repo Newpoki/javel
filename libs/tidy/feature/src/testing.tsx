@@ -108,6 +108,7 @@ export const testTask = (overrides: Partial<TidyTask> = {}): TidyTask => ({
   frequency: { every: 10, unit: 'DAY' },
   difficulty: 'HARD',
   lastDoneAt: daysAgo(0),
+  pointsFrom: daysAgo(100),
   ...overrides,
 });
 

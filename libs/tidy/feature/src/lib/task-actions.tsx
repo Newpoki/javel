@@ -4,7 +4,7 @@ import { throwConfetti } from '@javel/shared-ui/lib/confetti';
 import { CELEBRATION_VIBRATION, TAP_VIBRATION, vibrate } from '@javel/shared-ui/lib/haptics';
 import { cn } from '@javel/shared-utils';
 import { useCompleteTask } from '@javel/tidy-data';
-import { localDay, taskCleanliness, type TidyTask } from '@javel/tidy-utils';
+import { earnsPoints, localDay, taskCleanliness, type TidyTask } from '@javel/tidy-utils';
 import { ChevronLeftIcon, ClockIcon, SettingsIcon } from 'lucide-react';
 import { useRef, useState, type ComponentProps } from 'react';
 
@@ -32,7 +32,7 @@ export type TaskActionsProps = {
   roomId: string;
   /** Whether the task can be edited, which guests cannot do. */
   canEdit: boolean;
-  /** Called when the task is done and deserves a celebration, before it shows again. */
+  /** Called when doing the task deserves a celebration and earns points, before it shows again. */
   onCelebrate: () => void;
   /** Shows the task again. */
   onClose: () => void;
@@ -51,13 +51,14 @@ export function TaskActions({ task, roomId, canEdit, onCelebrate, onClose }: Tas
   const [editing, setEditing] = useState(false);
 
   const complete = (doneAt?: Date) => {
-    const celebrate = deservesCelebration(task, doneAt ?? new Date());
+    const moment = doneAt ?? new Date();
+    const celebrate = deservesCelebration(task, moment);
     vibrate(celebrate ? CELEBRATION_VIBRATION : TAP_VIBRATION);
-    if (celebrate) {
+    if (celebrate && actions.current !== null) {
+      throwConfetti(actions.current);
+    }
+    if (celebrate && earnsPoints(task, moment)) {
       onCelebrate();
-      if (actions.current !== null) {
-        throwConfetti(actions.current);
-      }
     }
     completeTask
       .mutateAsync({ taskId: task.id, ...(doneAt === undefined ? {} : { doneAt }) })

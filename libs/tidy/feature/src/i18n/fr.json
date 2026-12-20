@@ -166,6 +166,7 @@
     }
   },
   "task": {
+    "pointsAgain": "Points de nouveau {{when}}",
     "lastDone": "Dernier nettoyage : {{date}}",
     "actions": "Actions pour « {{name}} »",
     "back": "Revenir à la tâche",

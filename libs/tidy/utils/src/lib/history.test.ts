@@ -1,4 +1,4 @@
-import type { HistoryEntry } from './contract.ts';
+import { DIFFICULTY_POINTS, type HistoryEntry } from './contract.ts';
 import { groupHistory, localDay } from './history.ts';
 
 const ada = { id: 'ada', name: 'Ada', image: null };
@@ -18,6 +18,7 @@ const entry = (
   id: String(++id),
   taskName: named(task),
   difficulty,
+  points: DIFFICULTY_POINTS[difficulty],
   roomId,
   roomName: named(room),
   house,
@@ -76,7 +77,7 @@ describe('groupHistory', () => {
     expect(day?.people[0]?.rooms[0]?.tasks).toMatchObject([{ count: 2, latest: last }]);
   });
 
-  it('keeps apart what did not earn the same points', () => {
+  it('keeps the difficulties apart, adding up the points', () => {
     const at = new Date(2026, 11, 19, 12);
     const home = { id: 'home', name: 'Home' };
     const [day] = groupHistory([
@@ -86,8 +87,8 @@ describe('groupHistory', () => {
     ]);
 
     expect(day?.people[0]?.rooms[0]?.tasks).toMatchObject([
-      { difficulty: 'MEDIUM', count: 1 },
-      { difficulty: 'HARD', count: 2 },
+      { difficulty: 'MEDIUM', count: 1, points: 2 },
+      { difficulty: 'HARD', count: 2, points: 6 },
     ]);
   });
 

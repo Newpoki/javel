@@ -117,7 +117,7 @@ function PersonCard({ person, rooms }: Omit<HistoryPerson, 'key'>) {
                   {/* The chip goes below a name leaving it no room. */}
                   <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="min-w-0 break-words">{nameOf(task.name)}</span>
-                    <DifficultyChip difficulty={task.difficulty} />
+                    <DifficultyChip difficulty={task.difficulty} points={task.points} />
                   </div>
                   {task.count > 1 && (
                     <span className="text-muted-foreground tabular-nums">

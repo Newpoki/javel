@@ -231,14 +231,18 @@ did not exist yet. No message is sent.
 - **Catalogue**: the rooms and tasks offered (`TidyRoomType`, `TidyTaskPreset`) come from a
   migration, then the administrator edits them at `/admin`. A task may belong to several rooms, and
   always to one at least. Users get copies: editing the catalogue never changes their rooms.
-- **Difficulty** (`TidyDifficulty`): easy, medium or hard, a task earns 1, 2 or 3 points each time it
-  is done (`DIFFICULTY_POINTS`). The catalogue suggests it, as it does the frequency, and users change
-  it for their own tasks. It is copied to the history with each cleaning: the points earned are kept
-  when the task is edited or deleted. Only deleting the entry takes them away.
+- **Difficulty** (`TidyDifficulty`): easy, medium or hard, a task earns 1, 2 or 3 points
+  (`DIFFICULTY_POINTS`). The catalogue suggests it, as it does the frequency, and users change it for
+  their own tasks. It is copied to the history with each cleaning, as are the points earned: they are
+  kept when the task is edited or deleted. Only deleting the entry takes them away.
+- **Points** (`libs/tidy/utils/src/lib/points.ts`): once earned, a task gives some again after half of
+  its frequency, when it would no longer shine. Doing it before is recorded, for 0 point, and so is what
+  was done before the task was added. `earnedAt` keeps when points were earned: correcting the date of
+  a cleaning does not bring the next ones closer.
 - **Names** are copied in every language, so that they follow the one of the user until renamed.
 - **History** (`TidyCompletion`): one entry per cleaning, with the names at that time: it outlives
   the tasks, rooms and houses. Adding a task fills its bar without writing any entry. Telling an earlier
-  date corrects the latest entry, which takes the name of whoever does it; a later one adds an entry.
+  date corrects the latest entry, which keeps its author and its points; a later one adds an entry.
   It loads a hundred entries at a time, by date. Only the owner of a house deletes its entries:
   when it is the latest of a task, the task goes back to the entry before or, without any, to when
   it was added. A date that was corrected is not kept.

@@ -78,6 +78,16 @@ const historyOf = async (user = 'ada') =>
 /** How hard what was done was, the latest first. */
 const difficultiesDone = async () => (await historyOf()).map(({ difficulty }) => difficulty);
 
+const pointsEarned = async () => (await historyOf()).map(({ points }) => points);
+
+/** Starts again without any data, the tasks then being added at `date`. */
+async function restartAt(date: string) {
+  await app.close();
+  app = Fastify();
+  const repository = createInMemoryTidy({ now: () => new Date(date) });
+  await app.register(tidyRoutes, { repository, images, authenticate });
+}
+
 const complete = (taskId: string, doneAt?: string) =>
   call('ada', 'POST', `/tasks/${taskId}/completions`, { doneAt });
 
@@ -437,6 +447,50 @@ describe('the history', () => {
       // oxlint-disable-next-line no-await-in-loop
       expect(await difficultiesDone()).toEqual(['MEDIUM', 'HARD']);
     }
+  });
+
+  it('earns points again after half of the frequency only', async () => {
+    await restartAt(ago(60 * 24));
+    const { task } = await createTask();
+    // Every 3 weeks.
+    const first = await complete(task.id, ago(40 * 24));
+    await complete(task.id, ago(30 * 24));
+    await complete(task.id, ago(29 * 24));
+
+    expect(first.json<TidyTask>().pointsFrom).toBe(
+      new Date(Date.parse(first.json<TidyTask>().lastDoneAt) + 10.5 * 24 * HOUR).toISOString(),
+    );
+    expect(await pointsEarned()).toEqual([3, 0, 3]);
+  });
+
+  it('earns points once, however many times the task is done in a row', async () => {
+    const { task } = await createTask();
+    await complete(task.id);
+    // Nor by making room with an earlier date.
+    await complete(task.id, ago(24 * 100));
+    await complete(task.id);
+    await complete(task.id);
+
+    expect(await pointsEarned()).toEqual([0, 0, 3]);
+  });
+
+  it('earns nothing for what was done before the task was added', async () => {
+    const { task } = await createTask();
+    const before = await complete(task.id, ago(24));
+    await complete(task.id);
+
+    expect(before.json<TidyTask>().pointsFrom).toBe(task.pointsFrom);
+    expect(await pointsEarned()).toEqual([3, 0]);
+  });
+
+  it('can earn its points again once they are deleted', async () => {
+    const { task } = await createTask();
+    await complete(task.id);
+    const [entry] = await historyOf();
+    await call('ada', 'DELETE', `/history/${entry?.id ?? ''}`);
+    await complete(task.id);
+
+    expect(await pointsEarned()).toEqual([3]);
   });
 
   it('corrects the latest cleaning with an earlier date', async () => {

@@ -166,6 +166,7 @@
     }
   },
   "task": {
+    "pointsAgain": "Points again {{when}}",
     "lastDone": "Last cleanup: {{date}}",
     "actions": "Actions for “{{name}}”",
     "back": "Back to the task",

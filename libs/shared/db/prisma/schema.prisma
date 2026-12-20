@@ -379,6 +379,10 @@ model TidyCompletion {
   /// That of the task when it was done: the points earned then never change.
   difficulty TidyDifficulty @default(MEDIUM)
   doneAt     DateTime
+  /// The points earned; none when the task was done again too early.
+  points     Int            @default(0)
+  /// When they were, which correcting `doneAt` does not change; null without any.
+  earnedAt   DateTime?
   createdAt  DateTime       @default(now())
 
   @@index([ownerId, doneAt(sort: Desc), id(sort: Desc)])

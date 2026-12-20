@@ -6,6 +6,8 @@ export type HistoryTask = {
   name: LocalizedName;
   difficulty: Difficulty;
   count: number;
+  /** Earned all together. */
+  points: number;
   /** The last time. */
   latest: HistoryEntry;
 };
@@ -74,13 +76,16 @@ export function groupHistory(entries: readonly HistoryEntry[]): HistoryDay[] {
       tasks: [],
     }));
     const taskKey = `${taskName.fr}/${taskName.en}/${difficulty}`;
-    findOrAdd(room.tasks, taskKey, () => ({
+    const task = findOrAdd(room.tasks, taskKey, () => ({
       key: taskKey,
       name: taskName,
       difficulty,
       count: 0,
+      points: 0,
       latest: entry,
-    })).count += 1;
+    }));
+    task.count += 1;
+    task.points += entry.points;
   }
   return days;
 }

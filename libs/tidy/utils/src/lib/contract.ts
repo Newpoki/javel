@@ -34,7 +34,7 @@ export type Difficulty = z.infer<typeof difficultySchema>;
 
 export const DEFAULT_DIFFICULTY: Difficulty = 'MEDIUM';
 
-/** The points earned each time a task is done. */
+/** The points earned when a task is done, unless it is too early for them. */
 export const DIFFICULTY_POINTS = {
   EASY: 1,
   MEDIUM: 2,
@@ -78,6 +78,8 @@ export const tidyTaskSchema = z.object({
   difficulty: difficultySchema,
   /** The last cleaning; when the task was added until there is one. */
   lastDoneAt: z.iso.datetime(),
+  /** Doing it from then on earns points; before, it is only recorded. */
+  pointsFrom: z.iso.datetime(),
 });
 export type TidyTask = z.infer<typeof tidyTaskSchema>;
 
@@ -186,8 +188,10 @@ export type CompleteTaskBody = z.infer<typeof completeTaskBodySchema>;
 export const historyEntrySchema = z.object({
   id: z.string(),
   taskName: localizedNameSchema,
-  /** That of the task at that time, whatever became of it: the points earned are kept. */
+  /** That of the task at that time, whatever became of it. */
   difficulty: difficultySchema,
+  /** What it earned, kept too; 0 when the task was done again too early. */
+  points: z.number().int().min(0),
   /** Null once the room is deleted; its name stays. */
   roomId: z.string().nullable(),
   roomName: localizedNameSchema,

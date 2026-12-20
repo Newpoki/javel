@@ -126,6 +126,7 @@ describe('RoomPage', () => {
     expect(throwConfetti).toHaveBeenCalledOnce();
     expect(vibrate).toHaveBeenCalledExactlyOnceWith(CELEBRATION_VIBRATION);
     expect(await isCoinJumping()).toBe(true);
+    expect(screen.getByText('Points de nouveau dans 5 jours')).toBeInTheDocument();
     // Only once: not when coming back from its actions.
     await userEvent.click(
       within(await openActions()).getByRole('button', { name: 'Revenir à la tâche' }),
@@ -162,6 +163,22 @@ describe('RoomPage', () => {
     });
     expect(throwConfetti).toHaveBeenCalledTimes(celebrated ? 1 : 0);
     expect(await isCoinJumping()).toBe(celebrated);
+  });
+
+  it('celebrates a task done again too early without its coin', async () => {
+    const { handlers, tidy } = createTidyMocks({
+      rooms: [testRoom({ tasks: [testTask({ pointsFrom: daysAgo(-1.5) })] })],
+    });
+    server.use(...handlers);
+    renderTidyAt('/houses/home/rooms/kitchen-1');
+    expect(await screen.findByText('Points de nouveau dans 2 jours')).toBeInTheDocument();
+    await userEvent.click(within(await openActions()).getByRole('button', { name: 'Fait' }));
+
+    expect(await isCoinJumping()).toBe(false);
+    expect(throwConfetti).toHaveBeenCalledOnce();
+    await waitFor(() => {
+      expect(tidy.history).toMatchObject([{ points: 0 }]);
+    });
   });
 
   it('gives its state back to a task that could not be marked as done', async () => {
