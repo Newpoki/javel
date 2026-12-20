@@ -1,4 +1,8 @@
-import { AccountPageSkeleton, AccountsPageSkeleton } from '@javel/accountant-feature/skeletons';
+import {
+  AccountPageSkeleton,
+  AccountsPageSkeleton,
+  TagsPageSkeleton,
+} from '@javel/accountant-feature/skeletons';
 import {
   lazyRouteComponent,
   type AppRouter,
@@ -16,6 +20,8 @@ import {
   PublicLayout,
 } from '@javel/shared-navigation';
 
+import { accountantNavigation } from './navigation.ts';
+
 /** Loads the translations of a namespace for the current locale. */
 export type LoadNamespace = (namespace: keyof Namespaces) => Promise<unknown>;
 
@@ -31,7 +37,7 @@ type PageView = {
 };
 
 const layouts = {
-  __root__: createRootLayout({ app: 'accountant' }),
+  __root__: createRootLayout(accountantNavigation),
   '/_public': PublicLayout,
   '/_authenticated': AuthenticatedLayout,
 } satisfies Record<LayoutId, RouteComponent>;
@@ -81,6 +87,10 @@ function createPages(loadNamespace: LoadNamespace): Record<PageId, PageView> {
       component: lazyRouteComponent(accountantFeature, 'AccountPage'),
       pendingComponent: AccountPageSkeleton,
       notFoundComponent: lazyRouteComponent(accountantFeature, 'AccountNotFound'),
+    },
+    '/_authenticated/tags': {
+      component: lazyRouteComponent(accountantFeature, 'TagsPage'),
+      pendingComponent: TagsPageSkeleton,
     },
   };
 }

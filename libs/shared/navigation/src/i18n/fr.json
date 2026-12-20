@@ -41,6 +41,10 @@
     "references": "Références",
     "admin": "Administration"
   },
+  "accountant": {
+    "accounts": "Comptes",
+    "tags": "Tags"
+  },
   "tidy": {
     "houses": "Maisons",
     "history": "Historique",

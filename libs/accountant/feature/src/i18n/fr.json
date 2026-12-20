@@ -145,5 +145,46 @@
   "tagField": {
     "label": "Tags",
     "placeholder": "Aucun tag"
+  },
+  "tags": {
+    "title": "Tags",
+    "add": "Ajouter un tag",
+    "empty": {
+      "title": "Aucun tag",
+      "description": "Ajoutez un tag ici, ou directement en saisissant une opération."
+    },
+    "transactions_one": "{{count}} opération",
+    "transactions_other": "{{count}} opérations",
+    "menu": "Options du tag {{name}}",
+    "menuDescription": "Modifier ou supprimer ce tag.",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "deleteTitle": "Supprimer « {{name}} » ?",
+    "deleteUnused": "Aucune opération ne porte ce tag.",
+    "deleteDescription_one": "Il sera retiré de l’opération qui le porte. Elle ne sera pas supprimée.",
+    "deleteDescription_other": "Il sera retiré des {{count}} opérations qui le portent. Elles ne seront pas supprimées.",
+    "deleteFailed": "Le tag n’a pas pu être supprimé."
+  },
+  "tagForm": {
+    "addTitle": "Nouveau tag",
+    "editTitle": "Modifier le tag",
+    "description": "Donnez un nom et une couleur au tag.",
+    "name": "Nom",
+    "namePlaceholder": "Courses",
+    "taken": "Un de vos tags porte déjà ce nom.",
+    "color": "Couleur",
+    "colors": {
+      "RED": "Rouge",
+      "ORANGE": "Orange",
+      "YELLOW": "Jaune",
+      "GREEN": "Vert",
+      "TEAL": "Turquoise",
+      "BLUE": "Bleu",
+      "PURPLE": "Violet",
+      "PINK": "Rose"
+    },
+    "create": "Créer le tag",
+    "save": "Enregistrer",
+    "failed": "Le tag n’a pas pu être enregistré."
   }
 }

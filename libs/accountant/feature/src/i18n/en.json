@@ -145,5 +145,46 @@
   "tagField": {
     "label": "Tags",
     "placeholder": "No tags"
+  },
+  "tags": {
+    "title": "Tags",
+    "add": "Add a tag",
+    "empty": {
+      "title": "No tags",
+      "description": "Add a tag here, or directly while entering a transaction."
+    },
+    "transactions_one": "{{count}} transaction",
+    "transactions_other": "{{count}} transactions",
+    "menu": "Options of the tag {{name}}",
+    "menuDescription": "Edit or delete this tag.",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteTitle": "Delete “{{name}}”?",
+    "deleteUnused": "No transaction has this tag.",
+    "deleteDescription_one": "It will be taken off the transaction that has it, which will not be deleted.",
+    "deleteDescription_other": "It will be taken off the {{count}} transactions that have it, which will not be deleted.",
+    "deleteFailed": "The tag could not be deleted."
+  },
+  "tagForm": {
+    "addTitle": "New tag",
+    "editTitle": "Edit the tag",
+    "description": "Give the tag a name and a colour.",
+    "name": "Name",
+    "namePlaceholder": "Groceries",
+    "taken": "One of your tags already has this name.",
+    "color": "Colour",
+    "colors": {
+      "RED": "Red",
+      "ORANGE": "Orange",
+      "YELLOW": "Yellow",
+      "GREEN": "Green",
+      "TEAL": "Teal",
+      "BLUE": "Blue",
+      "PURPLE": "Purple",
+      "PINK": "Pink"
+    },
+    "create": "Create the tag",
+    "save": "Save",
+    "failed": "The tag could not be saved."
   }
 }

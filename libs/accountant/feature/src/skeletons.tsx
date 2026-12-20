@@ -22,6 +22,26 @@ export function AccountsPageSkeleton() {
   );
 }
 
+/** Placeholder of {@link TagsPage} while it loads. */
+export function TagsPageSkeleton() {
+  return (
+    <div className="flex flex-col gap-6 pb-24" aria-busy="true">
+      <Skeleton className="h-8 w-24" />
+      <Card className="gap-0 divide-y py-0">
+        {CARDS.map((card) => (
+          <div key={card} className="flex min-h-14 items-center gap-3 px-4 py-2">
+            <div className="flex-1">
+              <Skeleton className="h-6 w-20" />
+            </div>
+            <Skeleton className="h-5 w-24" />
+            <Skeleton className="size-5" />
+          </div>
+        ))}
+      </Card>
+    </div>
+  );
+}
+
 /** Placeholder of {@link AccountPage} while it loads. */
 export function AccountPageSkeleton() {
   return (

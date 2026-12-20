@@ -57,6 +57,15 @@ describe('Accountant application', () => {
     ).toHaveAttribute('href', 'http://localhost:4200');
   });
 
+  it('leads to the tags from the navigation', async () => {
+    signIn();
+    await renderAppAt('/accounts');
+
+    await userEvent.click(await screen.findByRole('link', { name: 'Tags' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tags' })).toBeInTheDocument();
+  });
+
   it('sends signed-in users from the login page to Accountant', async () => {
     signIn();
 

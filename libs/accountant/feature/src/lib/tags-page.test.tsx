@@ -1,0 +1,86 @@
+import { createAccountantMocks, mockAccount, mockTag } from '@javel/accountant-data/mocks';
+import { screen, within } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { setupServer } from 'msw/node';
+
+import { renderAccountantAt } from '../testing.tsx';
+
+const USER = { id: 'mock-user' };
+const server = setupServer();
+
+beforeAll(() => {
+  server.listen({ onUnhandledFrame: 'error' });
+});
+afterEach(() => {
+  server.resetHandlers();
+});
+afterAll(() => {
+  server.close();
+});
+
+async function renderTags() {
+  const { handlers, accountant } = createAccountantMocks({
+    accounts: [mockAccount()],
+    tags: [mockTag(), mockTag({ id: 'work', name: 'Travail', color: 'BLUE' })],
+  });
+  server.use(...handlers);
+  const stamp = { kind: 'EXPENSE', label: 'Timbres', amount: 100, date: '2026-12-20' } as const;
+  await accountant.addTransaction(USER, 'current', { ...stamp, tags: [{ id: 'post' }] });
+  await accountant.addTransaction(USER, 'current', { ...stamp, tags: [{ id: 'post' }] });
+  renderAccountantAt('/tags');
+  return accountant;
+}
+
+describe('TagsPage', () => {
+  it('lists the tags with how many transactions have them', async () => {
+    await renderTags();
+
+    const rows = await screen.findAllByRole('listitem');
+    expect(rows.map((row) => row.textContent)).toEqual(['Poste2 opérations', 'Travail0 opération']);
+  });
+
+  it('creates a tag, whose name must be new', async () => {
+    const accountant = await renderTags();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter un tag' }));
+    const name = await screen.findByRole('textbox', { name: 'Nom' });
+    const submit = screen.getByRole('button', { name: 'Créer le tag' });
+    await userEvent.type(name, 'poste');
+    expect(screen.getByText('Un de vos tags porte déjà ce nom.')).toBeInTheDocument();
+    expect(submit).toBeDisabled();
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Loisirs');
+    await userEvent.click(screen.getByRole('radio', { name: 'Rose' }));
+    await userEvent.click(submit);
+
+    expect(await screen.findByText('Loisirs')).toBeInTheDocument();
+    expect(await accountant.listTags(USER)).toMatchObject([
+      { name: 'Loisirs', color: 'PINK' },
+      {},
+      {},
+    ]);
+  });
+
+  it('renames a tag, then deletes it from its transactions', async () => {
+    const accountant = await renderTags();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Options du tag Poste' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifier' }));
+    const name = await screen.findByRole('textbox', { name: 'Nom' });
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Courrier');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Options du tag Courrier' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent('Il sera retiré des 2 opérations qui le portent.');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer' }));
+
+    await vi.waitFor(() => {
+      expect(screen.queryByText('Courrier')).not.toBeInTheDocument();
+    });
+    const account = await accountant.getAccount(USER, 'current');
+    expect(account?.transactions.map(({ tags }) => tags)).toEqual([[], []]);
+  });
+});

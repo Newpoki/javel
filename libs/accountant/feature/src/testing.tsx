@@ -18,7 +18,8 @@ import fr from './i18n/fr.json';
 import { AccountNotFound } from './lib/account-not-found.tsx';
 import { AccountPage } from './lib/account-page.tsx';
 import { AccountsPage } from './lib/accounts-page.tsx';
-import { AccountPageSkeleton, AccountsPageSkeleton } from './skeletons.tsx';
+import { TagsPage } from './lib/tags-page.tsx';
+import { AccountPageSkeleton, AccountsPageSkeleton, TagsPageSkeleton } from './skeletons.tsx';
 
 function TestRoot() {
   return (
@@ -49,6 +50,10 @@ export function renderAccountantAt(path: string): AppRouter {
     component: AccountPage,
     pendingComponent: AccountPageSkeleton,
     notFoundComponent: AccountNotFound,
+  });
+  router.routesById['/_authenticated/tags'].update({
+    component: TagsPage,
+    pendingComponent: TagsPageSkeleton,
   });
 
   render(

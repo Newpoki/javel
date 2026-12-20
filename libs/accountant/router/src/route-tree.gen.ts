@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root';
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated';
 import { Route as PublicRouteImport } from './routes/_public';
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index';
+import { Route as AuthenticatedTagsRouteImport } from './routes/_authenticated/tags';
 import { Route as PublicLoginRouteImport } from './routes/_public/login';
 import { Route as PublicSettingsRouteImport } from './routes/_public/settings';
 import { Route as AuthenticatedAccountsIndexRouteImport } from './routes/_authenticated/accounts/index';
@@ -28,6 +29,11 @@ const PublicRoute = PublicRouteImport.update({
 const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthenticatedRoute,
+} as any);
+const AuthenticatedTagsRoute = AuthenticatedTagsRouteImport.update({
+  id: '/tags',
+  path: '/tags',
   getParentRoute: () => AuthenticatedRoute,
 } as any);
 const PublicLoginRoute = PublicLoginRouteImport.update({
@@ -55,6 +61,7 @@ const AuthenticatedAccountsAccountIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute;
+  '/tags': typeof AuthenticatedTagsRoute;
   '/login': typeof PublicLoginRoute;
   '/settings': typeof PublicSettingsRoute;
   '/accounts/$accountId': typeof AuthenticatedAccountsAccountIdRoute;
@@ -62,6 +69,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof AuthenticatedIndexRoute;
+  '/tags': typeof AuthenticatedTagsRoute;
   '/login': typeof PublicLoginRoute;
   '/settings': typeof PublicSettingsRoute;
   '/accounts/$accountId': typeof AuthenticatedAccountsAccountIdRoute;
@@ -71,6 +79,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport;
   '/_authenticated': typeof AuthenticatedRouteWithChildren;
   '/_public': typeof PublicRouteWithChildren;
+  '/_authenticated/tags': typeof AuthenticatedTagsRoute;
   '/_public/login': typeof PublicLoginRoute;
   '/_public/settings': typeof PublicSettingsRoute;
   '/_authenticated/': typeof AuthenticatedIndexRoute;
@@ -80,13 +89,25 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
   fullPaths:
-    '/' | '/login' | '/settings' | '/accounts/$accountId' | '/accounts/';
+    | '/'
+    | '/tags'
+    | '/login'
+    | '/settings'
+    | '/accounts/$accountId'
+    | '/accounts/';
   fileRoutesByTo: FileRoutesByTo;
-  to: '/' | '/login' | '/settings' | '/accounts/$accountId' | '/accounts';
+  to:
+    | '/'
+    | '/tags'
+    | '/login'
+    | '/settings'
+    | '/accounts/$accountId'
+    | '/accounts';
   id:
     | '__root__'
     | '/_authenticated'
     | '/_public'
+    | '/_authenticated/tags'
     | '/_public/login'
     | '/_public/settings'
     | '/_authenticated/'
@@ -122,6 +143,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedIndexRouteImport;
       parentRoute: typeof AuthenticatedRoute;
     };
+    '/_authenticated/tags': {
+      id: '/_authenticated/tags';
+      path: '/tags';
+      fullPath: '/tags';
+      preLoaderRoute: typeof AuthenticatedTagsRouteImport;
+      parentRoute: typeof AuthenticatedRoute;
+    };
     '/_public/login': {
       id: '/_public/login';
       path: '/login';
@@ -154,12 +182,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedTagsRoute: typeof AuthenticatedTagsRoute;
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute;
   AuthenticatedAccountsAccountIdRoute: typeof AuthenticatedAccountsAccountIdRoute;
   AuthenticatedAccountsIndexRoute: typeof AuthenticatedAccountsIndexRoute;
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedTagsRoute: AuthenticatedTagsRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedAccountsAccountIdRoute: AuthenticatedAccountsAccountIdRoute,
   AuthenticatedAccountsIndexRoute: AuthenticatedAccountsIndexRoute,
