@@ -36,13 +36,19 @@ const transaction = (changes: Partial<Transaction>): Transaction => ({
   ...changes,
 });
 
-function renderAccount(transactions: Transaction[] = []) {
+/** The account with these transactions, on the view of its transactions unless told otherwise. */
+function renderAccount(
+  transactions: Transaction[] = [],
+  path = '/accounts/current?view=operations',
+) {
   const { handlers, accountant } = createAccountantMocks({
     accounts: [mockAccount({ initialBalance: 10_000, transactions })],
   });
   server.use(...handlers);
-  return { router: renderAccountantAt('/accounts/current'), accountant };
+  return { router: renderAccountantAt(path), accountant };
 }
+
+const DASHBOARD = '/accounts/current';
 
 /** The text beside a label of the dashboard. */
 const valueOf = (label: string) => screen.getByText(label).nextElementSibling;
@@ -70,21 +76,53 @@ describe('AccountPage', () => {
     expect(screen.queryByText('Ancien')).not.toBeInTheDocument();
   });
 
-  it('adds up the expenses and the incomes of the period, whatever the kind shown', async () => {
-    renderAccount([
-      transaction({ id: 'gifts', amount: 500, date: '2026-12-28' }),
-      transaction({}),
-      transaction({ id: 'refund', kind: 'INCOME', amount: 2000, date: '2026-12-02' }),
-      transaction({ id: 'old', amount: 100, date: '2026-11-02' }),
-    ]);
+  it('opens on the dashboard, then on the transactions once chosen', async () => {
+    const { router } = renderAccount([transaction({})], DASHBOARD);
+
+    expect(await screen.findByRole('tab', { name: 'Dashboard' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(valueOf('Total dépensé')).toHaveTextContent(/^10,00\s€$/u);
+    expect(screen.getAllByRole('figure')).toHaveLength(3);
+    expect(screen.queryByRole('button', { name: /Timbres/u })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Opérations' }));
+
+    expect(await screen.findByRole('button', { name: /Timbres/u })).toBeInTheDocument();
+    expect(screen.queryByText('Total dépensé')).not.toBeInTheDocument();
+    expect(screen.queryByRole('figure')).not.toBeInTheDocument();
+    expect(router.state.location.search).toEqual({ view: 'operations' });
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Dashboard' }));
+    expect(await screen.findByText('Total dépensé')).toBeInTheDocument();
+    expect(router.state.location.search).toEqual({});
+  });
+
+  it('opens on the dashboard when the view asked for is unknown', async () => {
+    renderAccount([], '/accounts/current?view=charts');
+
+    expect(await screen.findByRole('tab', { name: 'Dashboard' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
+  it('adds up the expenses and the incomes of the period', async () => {
+    renderAccount(
+      [
+        transaction({ id: 'gifts', amount: 500, date: '2026-12-28' }),
+        transaction({}),
+        transaction({ id: 'refund', kind: 'INCOME', amount: 2000, date: '2026-12-02' }),
+        transaction({ id: 'old', amount: 100, date: '2026-11-02' }),
+      ],
+      DASHBOARD,
+    );
 
     expect(await screen.findByText('Total dépensé')).toBeInTheDocument();
     expect(valueOf('Total dépensé')).toHaveTextContent(/^15,00\s€$/u);
     expect(screen.getByText(/^dont 5,00\s€$/u)).toBeInTheDocument();
     expect(valueOf('Total reçu')).toHaveTextContent(/^20,00\s€$/u);
-
-    await userEvent.click(screen.getByRole('button', { name: 'Entrées' }));
-    expect(valueOf('Total dépensé')).toHaveTextContent(/^15,00\s€$/u);
 
     await userEvent.click(screen.getByRole('button', { name: '3 mois' }));
     expect(valueOf('Total dépensé')).toHaveTextContent(/^11,00\s€$/u);
@@ -92,7 +130,10 @@ describe('AccountPage', () => {
   });
 
   it('explains what is still to come in a total', async () => {
-    renderAccount([transaction({ id: 'gifts', amount: 500, date: '2026-12-28' }), transaction({})]);
+    renderAccount(
+      [transaction({ id: 'gifts', amount: 500, date: '2026-12-28' }), transaction({})],
+      DASHBOARD,
+    );
 
     await userEvent.click(
       await screen.findByRole('button', { name: 'Comprendre le total dépensé' }),
@@ -107,7 +148,7 @@ describe('AccountPage', () => {
   });
 
   it('draws the balance over the period, dashed for the days to come', async () => {
-    renderAccount([transaction({ id: 'bonus', kind: 'INCOME', date: '2026-12-28' })]);
+    renderAccount([transaction({ id: 'bonus', kind: 'INCOME', date: '2026-12-28' })], DASHBOARD);
 
     const figure = await screen.findByRole('figure', { name: /de 100,00\s€ à 110,00\s€$/u });
     const lines = figure.querySelectorAll('path.recharts-line-curve');
@@ -121,6 +162,30 @@ describe('AccountPage', () => {
     expect(screen.queryByText('Solde prévu')).not.toBeInTheDocument();
   });
 
+  it('draws what came in and what went out beside the balance', async () => {
+    renderAccount(
+      [
+        transaction({}),
+        transaction({ id: 'pay', kind: 'INCOME', label: 'Paie', amount: 5000, date: '2026-12-02' }),
+      ],
+      DASHBOARD,
+    );
+
+    expect(
+      await screen.findByRole('figure', {
+        name: /^Évolution du solde, de 100,00\s€ à 140,00\s€$/u,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('figure', { name: /^Cumul des entrées d’argent, de 0,00\s€ à 50,00\s€$/u }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('figure', { name: /^Cumul des dépenses, de 0,00\s€ à 10,00\s€$/u }),
+    ).toBeInTheDocument();
+    // Kinds only filter the transactions.
+    expect(screen.queryByRole('button', { name: 'Dépenses' })).not.toBeInTheDocument();
+  });
+
   it('shows older transactions once a longer period is chosen', async () => {
     renderAccount([transaction({ date: '2026-10-02' })]);
 
@@ -130,7 +195,7 @@ describe('AccountPage', () => {
     expect(screen.getByRole('button', { name: /Timbres/u })).toBeInTheDocument();
   });
 
-  it('filters the transactions and the chart by kind', async () => {
+  it('filters the transactions by kind', async () => {
     renderAccount([
       transaction({}),
       transaction({ id: 'refund', kind: 'INCOME', label: 'Ami', amount: 2000, date: '2026-12-02' }),
@@ -144,9 +209,6 @@ describe('AccountPage', () => {
 
     expect(screen.getByRole('button', { name: /Timbres/u })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Ami/u })).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('figure', { name: /^Cumul des dépenses, de 0,00\s€ à 10,00\s€$/u }),
-    ).toBeInTheDocument();
     // The balance stays that of the account.
     expect(valueOf('Solde actuel')).toHaveTextContent(/^110,00\s€$/u);
 
@@ -172,25 +234,30 @@ describe('AccountPage', () => {
       ],
     });
     server.use(...handlers);
-    renderAccountantAt('/accounts/current');
+    renderAccountantAt(DASHBOARD);
 
     await userEvent.click(await screen.findByRole('combobox', { name: 'Filtrer par tags' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Poste' }));
     await userEvent.click(screen.getByRole('option', { name: 'Travail' }));
     await userEvent.keyboard('{Escape}');
 
-    expect(await screen.findByRole('button', { name: /Timbres/u })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Paie/u })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Loyer/u })).not.toBeInTheDocument();
     expect(valueOf('Total dépensé')).toHaveTextContent(/^10,00/u);
     expect(
       screen.getByRole('figure', { name: /^Entrées moins dépenses, de 0,00\s€ à 40,00\s€$/u }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole('figure', { name: /^Cumul des dépenses, de 0,00\s€ à 10,00\s€$/u }),
+    ).toBeInTheDocument();
     expect(valueOf('Solde actuel')).toHaveTextContent(/^-660,00/u);
+
+    // The tags stay chosen on the other view.
+    await userEvent.click(screen.getByRole('tab', { name: 'Opérations' }));
+    expect(await screen.findByRole('button', { name: /Timbres/u })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Paie/u })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Loyer/u })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Entrées' }));
     expect(screen.queryByRole('button', { name: /Timbres/u })).not.toBeInTheDocument();
-    expect(screen.getByRole('figure', { name: /^Cumul des entrées d’argent/u })).toBeVisible();
 
     // What is added without these tags shows nonetheless.
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter une opération' }));
@@ -225,7 +292,7 @@ describe('AccountPage', () => {
       tags: [mockTag(), mockTag({ id: 'work', name: 'Travail', color: 'BLUE' })],
     });
     server.use(...handlers);
-    renderAccountantAt('/accounts/current');
+    renderAccountantAt('/accounts/current?view=operations');
     const names = async () => (await accountant.listTags(USER)).map(({ name }) => name);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une opération' }));
@@ -302,7 +369,7 @@ describe('AccountPage', () => {
       accounts: [mockAccount(), mockAccount({ id: 'savings', name: 'Livret A' })],
     });
     server.use(...handlers);
-    renderAccountantAt('/accounts/current');
+    renderAccountantAt('/accounts/current?view=operations');
 
     await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une opération' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Virement interne' }));
@@ -331,7 +398,7 @@ describe('AccountPage', () => {
       lastMonth: null,
       tags: [],
     });
-    renderAccountantAt('/accounts/current');
+    renderAccountantAt('/accounts/current?view=operations');
 
     await userEvent.click(await screen.findByRole('button', { name: /Netflix\s*\(Récurrente\)/u }));
     expect(await screen.findByText(/la modifier ne change que ce mois/u)).toBeVisible();
@@ -373,7 +440,7 @@ describe('AccountPage', () => {
       ],
     });
     server.use(...handlers);
-    renderAccountantAt('/accounts/current');
+    renderAccountantAt('/accounts/current?view=operations');
 
     await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une opération' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Virement interne' }));
@@ -412,7 +479,7 @@ describe('AccountPage', () => {
       tags: [],
     });
     const savings = async () => (await accountant.getAccount(USER, 'savings'))?.transactions;
-    renderAccountantAt('/accounts/current');
+    renderAccountantAt('/accounts/current?view=operations');
 
     await userEvent.click(await screen.findByRole('button', { name: /Virement vers Livret A/u }));
     expect(await screen.findByText(/changeront aussi dans le compte « Livret A »/u)).toBeVisible();
@@ -437,7 +504,7 @@ describe('AccountPage', () => {
       accounts: [mockAccount(), mockAccount({ id: 'savings', name: 'Livret A' })],
     });
     server.use(...handlers);
-    renderAccountantAt('/accounts/current');
+    renderAccountantAt('/accounts/current?view=operations');
 
     await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une opération' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Virement interne' }));

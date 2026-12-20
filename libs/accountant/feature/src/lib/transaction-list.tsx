@@ -11,7 +11,6 @@ import { useLocale, useTranslation } from '@javel/shared-i18n';
 import { Badge } from '@javel/shared-ui/components/badge';
 import { Card } from '@javel/shared-ui/components/card';
 import { Sheet } from '@javel/shared-ui/components/sheet';
-import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { dateOfDay, formatDay } from '@javel/shared-utils/days';
 import { useState } from 'react';
 
@@ -51,7 +50,8 @@ export function TransactionList({ account, filters, period, today }: Transaction
 
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold">{t('transactions.title')}</h2>
+      {/* Its tab already names it. */}
+      <h2 className="sr-only">{t('transactions.title')}</h2>
       {days.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">
           {t(
@@ -125,30 +125,5 @@ function TransactionRow({
         />
       </Sheet>
     </>
-  );
-}
-
-const ROWS = ['first', 'second', 'third'] as const;
-
-/** Placeholder of {@link TransactionList}. */
-export function TransactionListSkeleton() {
-  return (
-    <div className="flex flex-col gap-4">
-      <Skeleton className="h-7 w-28" />
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-5 w-40" />
-        <Card className="gap-0 divide-y py-0">
-          {ROWS.map((row) => (
-            <div key={row} className="flex min-h-14 items-center gap-3 px-4 py-2">
-              <Skeleton className="size-8 rounded-full" />
-              <div className="flex-1">
-                <Skeleton className="h-5 w-32" />
-              </div>
-              <Skeleton className="h-5 w-16" />
-            </div>
-          ))}
-        </Card>
-      </div>
-    </div>
   );
 }

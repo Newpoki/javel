@@ -74,6 +74,11 @@
       }
     }
   },
+  "view": {
+    "label": "Account view",
+    "dashboard": "Dashboard",
+    "operations": "Transactions"
+  },
   "chart": {
     "ALL": {
       "title": "Balance over time",

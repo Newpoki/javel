@@ -74,6 +74,11 @@
       }
     }
   },
+  "view": {
+    "label": "Vue du compte",
+    "dashboard": "Dashboard",
+    "operations": "Opérations"
+  },
   "chart": {
     "ALL": {
       "title": "Évolution du solde",

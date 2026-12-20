@@ -60,7 +60,10 @@ export function ExportSheet({ account, open, onOpenChange }: ExportSheetProps) {
   const close = () => {
     onOpenChange(false);
     if (search.export !== undefined || search.error !== undefined) {
-      void navigate({ search: {}, replace: true });
+      void navigate({
+        search: ({ view }) => ({ view }),
+        replace: true,
+      });
     }
   };
 

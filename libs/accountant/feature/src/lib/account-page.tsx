@@ -11,31 +11,33 @@ import {
 } from '@javel/accountant-utils';
 import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
 import { DateRangePicker } from '@javel/shared-ui/components/date-range-picker';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@javel/shared-ui/components/tabs';
 import { ArrowLeftIcon } from 'lucide-react';
 import { useState } from 'react';
 
+import { AccountDashboard } from './account-dashboard.tsx';
 import { AccountMenu } from './account-menu.tsx';
 import { AddTransactionMenu } from './add-transaction-menu.tsx';
-import { BalanceChart, chartView } from './balance-chart.tsx';
 import { CurrentBalance } from './current-balance.tsx';
-import { KindFilter } from './kind-filter.tsx';
-import { PeriodTotals } from './period-totals.tsx';
+import { OperationsView } from './operations-view.tsx';
 import { TagFilter } from './tag-filter.tsx';
-import { TransactionList } from './transaction-list.tsx';
 import { useToday } from './use-today.ts';
 
 const route = getRouteApi('/_authenticated/accounts/$accountId');
 
+const VIEWS = ['dashboard', 'operations'] as const;
+
 /**
- * An account at a glance: what it holds, then how its balance went and its transactions, over a
- * period (the current month until another is chosen) and maybe for a kind of transactions or some
- * tags only.
+ * An account at a glance: what it holds, then over a period (the current month until another is
+ * chosen) and maybe for some tags only, either its totals and charts or the detail of its
+ * transactions.
  */
 export function AccountPage() {
   const { t } = useTranslation('accountant');
   const { accountId } = route.useParams();
+  const view = route.useSearch({ select: (search) => search.view ?? 'dashboard' });
+  const navigate = route.useNavigate();
   const account = useAccount(accountId);
   const today = useToday();
   const [chosenPeriod, setChosenPeriod] = useState<Period>();
@@ -44,7 +46,6 @@ export function AccountPage() {
   const tags = useTags();
   // Without those deleted from another device.
   const tagIds = chosenTagIds.filter((tagId) => tags.some(({ id }) => id === tagId));
-  const filters = { kind, tagIds };
   const period = chosenPeriod ?? monthOf(today);
 
   return (
@@ -61,7 +62,7 @@ export function AccountPage() {
 
       <CurrentBalance account={account} today={today} />
 
-      {/* Above all that it filters: the totals, whatever the kind, the chart and the transactions. */}
+      {/* Above both views, which it filters. */}
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <DateRangePicker
           label={t('period.label')}
@@ -73,26 +74,45 @@ export function AccountPage() {
             range: presetPeriod(preset, today),
           }))}
         />
-        <div className="flex flex-col gap-3 md:w-72">
-          <KindFilter value={kind} onChange={setKind} />
-          {tags.length > 0 && <TagFilter tags={tags} value={tagIds} onChange={setChosenTagIds} />}
-        </div>
+        {tags.length > 0 && (
+          <div className="md:w-72">
+            <TagFilter tags={tags} value={tagIds} onChange={setChosenTagIds} />
+          </div>
+        )}
       </div>
 
-      <PeriodTotals account={account} tagIds={tagIds} period={period} today={today} />
+      <Tabs
+        value={view}
+        onValueChange={(chosen) => {
+          void navigate({
+            // The dashboard needs nothing in the address.
+            search: (search) => ({ ...search, view: chosen === 'operations' ? chosen : undefined }),
+            replace: true,
+          });
+        }}
+      >
+        <TabsList aria-label={t('view.label')} className="sm:w-80">
+          {VIEWS.map((option) => (
+            <TabsTrigger key={option} value={option}>
+              {t(`view.${option}`)}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <TabsContent value="dashboard">
+          <AccountDashboard account={account} tagIds={tagIds} period={period} today={today} />
+        </TabsContent>
+        <TabsContent value="operations">
+          <OperationsView
+            account={account}
+            kind={kind}
+            onKindChange={setKind}
+            tagIds={tagIds}
+            period={period}
+            today={today}
+          />
+        </TabsContent>
+      </Tabs>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2>{t(`chart.${chartView(filters)}.title`)}</h2>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <BalanceChart account={account} filters={filters} period={period} today={today} />
-        </CardContent>
-      </Card>
-
-      <TransactionList account={account} filters={filters} period={period} today={today} />
       <AddTransactionMenu
         accountId={account.id}
         period={period}

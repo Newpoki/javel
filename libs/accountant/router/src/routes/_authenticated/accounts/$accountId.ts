@@ -10,10 +10,12 @@ import { createFileRoute, notFound } from '@tanstack/react-router';
 import { z } from 'zod';
 
 /**
- * An export waiting for the user to come back from Google, who asked them for access: what they
+ * What the page shows, its dashboard when left out or the detail of its transactions. Then an
+ * export waiting for the user to come back from Google, who asked them for access: what they
  * chose, then `error` if they refused. Anything else in the address is left out.
  */
 const searchSchema = z.object({
+  view: z.enum(['dashboard', 'operations']).optional().catch(undefined),
   export: exportChoicesSchema
     .extend({ documentName: z.string().max(EXPORT_NAME_MAX_LENGTH).optional() })
     .optional()
