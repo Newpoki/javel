@@ -45,6 +45,11 @@ export const authHandlers = [
     return HttpResponse.json({ url: new URL(callbackURL, location.origin).href, redirect: true });
   }),
 
+  http.post('/api/auth/link-social', async ({ request }) => {
+    const { callbackURL } = signInBodySchema.parse(await request.json());
+    return HttpResponse.json({ url: callbackURL, redirect: true });
+  }),
+
   http.post('/api/auth/sign-out', () => {
     sessionStorage.removeItem(SIGNED_IN_KEY);
     return HttpResponse.json({ success: true });
