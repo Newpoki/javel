@@ -22,7 +22,7 @@ describe('AppsPage', () => {
     expect(screen.getByText(navigationFr.apps.groceries.description)).toBeInTheDocument();
   });
 
-  it('shows the image of the applications that have one', () => {
+  it('shows the image of every application', () => {
     const { container } = renderWithI18n(<AppsPage />, {
       resources: { hub: fr, navigation: navigationFr },
     });
@@ -31,6 +31,7 @@ describe('AppsPage', () => {
     expect(images).toEqual([
       expect.stringContaining('groceries.png'),
       expect.stringContaining('portfolio.png'),
+      expect.stringContaining('accountant.png'),
       expect.stringContaining('tidy.png'),
     ]);
   });
