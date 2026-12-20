@@ -76,6 +76,9 @@
       "path": "./apps/groceries"
     },
     {
+      "path": "./libs/accountant/utils"
+    },
+    {
       "path": "./libs/accountant/feature"
     },
     {
