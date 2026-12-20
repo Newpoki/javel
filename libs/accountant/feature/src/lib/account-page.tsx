@@ -15,7 +15,6 @@ import { DateRangePicker } from '@javel/shared-ui/components/date-range-picker';
 import { ArrowLeftIcon } from 'lucide-react';
 import { useState } from 'react';
 
-import { AccountHolder } from './account-holder.tsx';
 import { AccountMenu } from './account-menu.tsx';
 import { AddTransactionMenu } from './add-transaction-menu.tsx';
 import { BalanceChart } from './balance-chart.tsx';
@@ -41,20 +40,14 @@ export function AccountPage() {
 
   return (
     <div className="flex flex-col gap-6 pb-24">
-      <header className="flex flex-col gap-1">
-        {/* Its arrow, not its edge, lines up with the name. */}
-        <Button variant="ghost" size="icon-lg" className="-ml-3 self-start" asChild>
+      <header className="flex items-start gap-1">
+        <Button variant="ghost" size="icon-lg" className="-ml-2 shrink-0" asChild>
           <Link to="/accounts" aria-label={t('account.back')}>
             <ArrowLeftIcon aria-hidden />
           </Link>
         </Button>
-        <div className="flex items-start gap-1">
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <h1 className="text-2xl font-semibold break-words">{account.name}</h1>
-            <AccountHolder holder={account.holder} />
-          </div>
-          <AccountMenu account={account} />
-        </div>
+        <h1 className="min-w-0 flex-1 text-2xl font-semibold break-words">{account.name}</h1>
+        <AccountMenu account={account} />
       </header>
 
       <CurrentBalance account={account} today={today} />

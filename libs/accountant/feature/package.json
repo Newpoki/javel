@@ -14,7 +14,6 @@
     "@javel/accountant-router": "workspace:*",
     "@javel/accountant-utils": "workspace:*",
     "@javel/auth-data": "workspace:*",
-    "@javel/auth-feature": "workspace:*",
     "@javel/shared-data": "workspace:*",
     "@javel/shared-i18n": "workspace:*",
     "@javel/shared-ui": "workspace:*",

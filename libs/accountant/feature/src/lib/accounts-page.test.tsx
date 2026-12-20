@@ -44,7 +44,7 @@ describe('AccountsPage', () => {
     const router = renderAccountantAt('/');
 
     const link = await screen.findByRole('link', { name: 'Compte courant' });
-    expect(screen.getByText('Ada Lovelace')).toBeInTheDocument();
+    expect(screen.getByText('Titulaire : Ada Lovelace')).toBeInTheDocument();
     expect(screen.getByText(/^100,00\s€$/u)).toBeInTheDocument();
     await userEvent.click(link);
 
