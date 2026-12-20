@@ -177,7 +177,7 @@ export function TransactionForm({
         onChange={setDate}
         hint={isUpcoming({ date }, today) ? t('transactionForm.upcomingHint') : undefined}
       />
-      <TagField value={tags} onChange={setTags} />
+      <TagField accountId={accountId} value={tags} onChange={setTags} />
       {transaction === undefined && (
         <RepeatField value={repeat} onChange={setRepeat} firstDate={date} />
       )}

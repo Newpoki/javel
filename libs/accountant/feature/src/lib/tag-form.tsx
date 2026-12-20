@@ -21,29 +21,35 @@ import { TransactionSummary } from './transaction-summary.tsx';
 /** Of the expense showing what the tag looks like, in cents. */
 const PREVIEW_AMOUNT = 7556;
 
-export function NewTagForm({ onDone }: { onDone: () => void }) {
-  const createTag = useCreateTag();
+export function NewTagForm({ accountId, onDone }: { accountId: string; onDone: () => void }) {
+  const createTag = useCreateTag(accountId);
 
-  return <TagFields onSave={createTag.mutateAsync} onDone={onDone} />;
+  return <TagFields accountId={accountId} onSave={createTag.mutateAsync} onDone={onDone} />;
 }
 
-export function EditTagForm({ tag, onDone }: { tag: Tag; onDone: () => void }) {
-  const updateTag = useUpdateTag(tag.id);
+export type EditTagFormProps = { accountId: string; tag: Tag; onDone: () => void };
 
-  return <TagFields tag={tag} onSave={updateTag.mutateAsync} onDone={onDone} />;
+export function EditTagForm({ accountId, tag, onDone }: EditTagFormProps) {
+  const updateTag = useUpdateTag(accountId, tag.id);
+
+  return (
+    <TagFields accountId={accountId} tag={tag} onSave={updateTag.mutateAsync} onDone={onDone} />
+  );
 }
 
 type TagFieldsProps = {
+  /** The account the tag belongs to. */
+  accountId: string;
   /** The tag to change; a new one without it. */
   tag?: Tag;
   onSave: (body: TagBody) => Promise<unknown>;
   onDone: () => void;
 };
 
-function TagFields({ tag, onSave, onDone }: TagFieldsProps) {
+function TagFields({ accountId, tag, onSave, onDone }: TagFieldsProps) {
   const { t } = useTranslation('accountant');
   const id = useId();
-  const tags = useTags();
+  const tags = useTags(accountId);
   const [name, setName] = useState(tag?.name ?? '');
   const [color, setColor] = useState<string>(tag?.color ?? 'BLUE');
   const [isSaving, setIsSaving] = useState(false);

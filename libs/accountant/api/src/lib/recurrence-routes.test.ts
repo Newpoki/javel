@@ -194,7 +194,7 @@ describe('recurrences', () => {
       amount: 20_000,
       firstDate: '2026-11-02',
       lastMonth: null,
-      tags: [],
+      tags: [{ name: 'Savings', color: 'GREEN' }],
     });
 
     expect(recurrence).toMatchObject({
@@ -226,6 +226,12 @@ describe('recurrences', () => {
     expect((await call('GET', `${ACCOUNTS}/${savings.id}/recurrences`)).json()).toEqual([
       recurrence,
     ]);
+    // Each side has the tag of its own account, of the same name.
+    const [expense] = await transactionsOf(current.id);
+    const [income] = await transactionsOf(savings.id);
+    expect(expense?.tags).toMatchObject([{ name: 'Savings', color: 'GREEN' }]);
+    expect(income?.tags).toMatchObject([{ name: 'Savings', color: 'GREEN' }]);
+    expect(income?.tags[0]?.id).not.toBe(expense?.tags[0]?.id);
 
     const [november] = (await transactionsOf(savings.id)).slice(1);
     await call('DELETE', `${ACCOUNTS}/${savings.id}/transactions/${november?.id}`);

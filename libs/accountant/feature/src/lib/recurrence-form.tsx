@@ -113,7 +113,7 @@ export function RecurrenceForm({ recurrence, onDone }: RecurrenceFormProps) {
         <FieldDescription id={`${dayId}-hint`}>{t('recurrenceForm.dayHint')}</FieldDescription>
       </Field>
       <MonthsField firstMonth={recurrence.firstMonth} value={months} onChange={setMonths} />
-      <TagField value={tags} onChange={setTags} />
+      <TagField accountId={recurrence.account.id} value={tags} onChange={setTags} />
     </SheetForm>
   );
 }

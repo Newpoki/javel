@@ -34,7 +34,7 @@ declare function structuredClone<T>(value: T): T;
 const sort = (transactions: Transaction[]) =>
   transactions.toSorted((a, b) => (a.date === b.date ? 0 : a.date < b.date ? 1 : -1));
 
-type StoredTag = Tag & { ownerId: string };
+type StoredTag = Tag & { accountId: string };
 
 type StoredRecurrence = RecurrenceMonths & {
   id: string;
@@ -51,7 +51,7 @@ type StoredRecurrence = RecurrenceMonths & {
 export type InMemoryAccountantOptions = {
   /** Accounts to start with, each belonging to its holder. */
   accounts?: AccountDetail[];
-  /** Those of its transactions included. */
+  /** Each belonging to an account, those of its transactions included. */
   tags?: StoredTag[];
   /** The users known to the application; others are named after their id. */
   people?: readonly Person[];
@@ -100,31 +100,35 @@ export function createInMemoryAccountant({
       ),
     };
   };
-  const tagsOf = (user: { id: string }) => tags.filter(({ ownerId }) => ownerId === user.id);
-  const addTag = (user: { id: string }, body: TagBody): StoredTag => {
-    const tag = { id: nextId('tag'), name: body.name, color: body.color, ownerId: user.id };
+  const tagsOf = (accountId: string) => tags.filter((tag) => tag.accountId === accountId);
+  const addTag = (accountId: string, body: TagBody): StoredTag => {
+    const tag = { id: nextId('tag'), name: body.name, color: body.color, accountId };
     tags.push(tag);
     return tag;
   };
   const summarize = (tag: StoredTag): TagSummary => ({
     ...toTag(tag),
+    // The other side of a transfer has the tags of its own account.
     transactionCount: accounts
       .flatMap(({ transactions }) => transactions)
-      .filter(
-        ({ id, kind, tags: own }) =>
-          own.some((other) => other.id === tag.id) &&
-          // Both sides of a transfer count as one.
-          (kind === 'EXPENSE' || locate(counterparts.get(id)) === undefined),
-      ).length,
+      .filter(({ tags: own }) => own.some((other) => other.id === tag.id)).length,
   });
-  /** The tags given to a transaction, creating the new ones. */
-  const resolveTags = (user: { id: string }, inputs: readonly TagInput[]): Tag[] => [
+  /** The name and colour of each tag given, by id among the tags of `accountIds` or as it comes. */
+  const describe = (
+    accountIds: readonly (string | undefined)[],
+    inputs: readonly TagInput[],
+  ): TagBody[] =>
+    inputs.flatMap((input) =>
+      'id' in input
+        ? tags
+            .filter(({ id, accountId }) => id === input.id && accountIds.includes(accountId))
+            .map(({ name, color }) => ({ name, color }))
+        : [input],
+    );
+  /** The tags of an account with these names, whatever their case, creating the missing ones. */
+  const resolveTags = (accountId: string, bodies: readonly TagBody[]): Tag[] => [
     ...new Set(
-      inputs.flatMap((input) =>
-        'id' in input
-          ? tagsOf(user).filter(({ id }) => id === input.id)
-          : [findTagByName(tagsOf(user), input.name) ?? addTag(user, input)],
-      ),
+      bodies.map((body) => findTagByName(tagsOf(accountId), body.name) ?? addTag(accountId, body)),
     ),
   ];
   const present = (account: AccountDetail): AccountDetail =>
@@ -259,7 +263,7 @@ export function createInMemoryAccountant({
         transferAccount: null,
         recurrenceId: null,
         ...body,
-        tags: resolveTags(user, body.tags),
+        tags: resolveTags(accountId, describe([accountId], body.tags)),
       };
       account.transactions = sort([transaction, ...account.transactions]);
       return presentTransaction(transaction);
@@ -272,7 +276,7 @@ export function createInMemoryAccountant({
         return false;
       }
       const { amount, date } = body;
-      const shared = resolveTags(user, body.tags);
+      const named = describe([source.id, destination.id], body.tags);
       const add = (account: AccountDetail, kind: TransactionKind, label: string) => {
         const id = nextId('transaction');
         account.transactions = sort([
@@ -285,7 +289,7 @@ export function createInMemoryAccountant({
             date,
             transferAccount: null,
             recurrenceId: null,
-            tags: shared,
+            tags: resolveTags(account.id, named),
           },
           ...account.transactions,
         ]);
@@ -308,13 +312,18 @@ export function createInMemoryAccountant({
       if (account === undefined || transaction === undefined) {
         return null;
       }
-      const shared = resolveTags(user, body.tags);
-      Object.assign(transaction, body, { tags: shared });
-      account.transactions = sort(account.transactions);
       const other = locate(counterparts.get(transactionId));
+      const named = describe([account.id, other?.account.id], body.tags);
+      Object.assign(transaction, body, { tags: resolveTags(account.id, named) });
+      account.transactions = sort(account.transactions);
       if (other !== undefined) {
         const { kind, amount, date } = body;
-        Object.assign(other.transaction, { kind: oppositeKind(kind), amount, date, tags: shared });
+        Object.assign(other.transaction, {
+          kind: oppositeKind(kind),
+          amount,
+          date,
+          tags: resolveTags(other.account.id, named),
+        });
         other.account.transactions = sort(other.account.transactions);
       }
       return presentTransaction(transaction);
@@ -363,7 +372,11 @@ export function createInMemoryAccountant({
                 date,
                 transferAccount: null,
                 recurrenceId: recurrence.id,
-                tags: [...recurrence.tags],
+                // Those of the account, for the other side of a transfer.
+                tags: resolveTags(
+                  into.id,
+                  recurrence.tags.map(({ name, color }) => ({ name, color })),
+                ),
               },
               ...into.transactions,
             ]);
@@ -423,7 +436,10 @@ export function createInMemoryAccountant({
         firstMonth: monthOfDay(body.firstDate),
         lastMonth: body.lastMonth,
         generatedThrough: null,
-        tags: resolveTags(user, body.tags),
+        tags: resolveTags(
+          accountId,
+          describe([accountId, destinationAccountId ?? undefined], body.tags),
+        ),
       };
       recurrences.push(recurrence);
       return presentRecurrence(recurrence);
@@ -446,7 +462,11 @@ export function createInMemoryAccountant({
       if (lastMonth !== null && generatedThrough !== null && generatedThrough > lastMonth) {
         recurrence.generatedThrough = lastMonth;
       }
-      const tagged = resolveTags(user, inputs);
+      const named = describe(
+        [recurrence.accountId, recurrence.destinationAccountId ?? undefined],
+        inputs,
+      );
+      const tagged = resolveTags(recurrence.accountId, named);
       Object.assign(recurrence, {
         ...(isTransfer ? {} : { label: body.label }),
         amount: body.amount,
@@ -469,7 +489,7 @@ export function createInMemoryAccountant({
             ...(isTransfer ? {} : { label: body.label }),
             amount: body.amount,
             ...(day > today ? { date: day } : {}),
-            tags: tagged,
+            tags: resolveTags(account.id, named),
           });
         }
         account.transactions = sort(account.transactions);
@@ -496,33 +516,49 @@ export function createInMemoryAccountant({
       return true;
     },
 
-    async listTags(user: { id: string }): Promise<TagSummary[]> {
-      return sortTags(tagsOf(user)).map(summarize);
+    async listTags(user: { id: string }, accountId: string): Promise<TagSummary[] | null> {
+      return find(user, accountId) === undefined
+        ? null
+        : sortTags(tagsOf(accountId)).map(summarize);
     },
 
-    async createTag(user: { id: string }, body: TagBody): Promise<TagSummary | 'TAKEN'> {
-      return findTagByName(tagsOf(user), body.name) === undefined
-        ? summarize(addTag(user, body))
+    async createTag(
+      user: { id: string },
+      accountId: string,
+      body: TagBody,
+    ): Promise<TagSummary | 'TAKEN' | null> {
+      if (find(user, accountId) === undefined) {
+        return null;
+      }
+      return findTagByName(tagsOf(accountId), body.name) === undefined
+        ? summarize(addTag(accountId, body))
         : 'TAKEN';
     },
 
     async updateTag(
       user: { id: string },
+      accountId: string,
       tagId: string,
       body: TagBody,
     ): Promise<TagSummary | 'TAKEN' | null> {
-      const tag = tagsOf(user).find(({ id }) => id === tagId);
+      const tag =
+        find(user, accountId) === undefined
+          ? undefined
+          : tagsOf(accountId).find(({ id }) => id === tagId);
       if (tag === undefined) {
         return null;
       }
-      const homonym = findTagByName(tagsOf(user), body.name);
+      const homonym = findTagByName(tagsOf(accountId), body.name);
       return homonym === undefined || homonym === tag
         ? summarize(Object.assign(tag, body))
         : 'TAKEN';
     },
 
-    async deleteTag(user: { id: string }, tagId: string): Promise<boolean> {
-      const tag = tagsOf(user).find(({ id }) => id === tagId);
+    async deleteTag(user: { id: string }, accountId: string, tagId: string): Promise<boolean> {
+      const tag =
+        find(user, accountId) === undefined
+          ? undefined
+          : tagsOf(accountId).find(({ id }) => id === tagId);
       tags = tags.filter((other) => other !== tag);
       return tag !== undefined;
     },

@@ -42,8 +42,7 @@
     "admin": "Admin"
   },
   "accountant": {
-    "accounts": "Accounts",
-    "tags": "Tags"
+    "accounts": "Accounts"
   },
   "tidy": {
     "houses": "Houses",

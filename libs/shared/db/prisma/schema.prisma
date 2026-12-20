@@ -28,7 +28,6 @@ model User {
   tidyHistory          TidyCompletion[]    @relation("TidyCompletionOwner")
   tidyCompletions      TidyCompletion[]    @relation("TidyCompletionAuthor")
   accountantAccounts   AccountantAccount[]
-  accountantTags       AccountantTag[]
 
   @@map("user")
 }
@@ -428,6 +427,7 @@ model AccountantAccount {
   recurrences    AccountantRecurrence[]  @relation("AccountantRecurrenceAccount")
   /// Recurring transfers coming in from other accounts.
   recurrencesIn  AccountantRecurrence[]  @relation("AccountantRecurrenceDestination")
+  tags           AccountantTag[]
   createdAt      DateTime                @default(now())
   updatedAt      DateTime                @updatedAt
 
@@ -510,11 +510,11 @@ model AccountantRecurrenceTag {
   @@map("accountant_recurrence_tag")
 }
 
-/// A word of a user to sort their transactions by, whatever the account.
+/// A word to sort the transactions of an account by, shared by everyone who reaches the account.
 model AccountantTag {
   id           String                     @id @default(uuid(7))
-  ownerId      String
-  owner        User                       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  accountId    String
+  account      AccountantAccount          @relation(fields: [accountId], references: [id], onDelete: Cascade)
   name         String
   /// The name of a preset, which each theme shows its own way, or any colour, e.g. `#3b82f6`.
   color        String
@@ -523,7 +523,7 @@ model AccountantTag {
   createdAt    DateTime                   @default(now())
   updatedAt    DateTime                   @updatedAt
 
-  @@unique([ownerId, name])
+  @@unique([accountId, name])
   @@map("accountant_tag")
 }
 

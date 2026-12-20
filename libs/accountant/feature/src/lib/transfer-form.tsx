@@ -170,7 +170,7 @@ export function TransferForm({
         onChange={setDate}
         hint={isUpcoming({ date }, today) ? t('transferForm.upcomingHint') : undefined}
       />
-      <TagField value={tags} onChange={setTags} />
+      <TagField accountId={accountId} value={tags} onChange={setTags} />
       <RepeatField value={repeat} onChange={setRepeat} firstDate={date} />
     </SheetForm>
   );

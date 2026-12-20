@@ -235,6 +235,8 @@
   },
   "tags": {
     "title": "Tags",
+    "open": "Tags",
+    "back": "Back to the account {{name}}",
     "add": "Add a tag",
     "empty": {
       "title": "No tags",
@@ -258,7 +260,7 @@
     "description": "Give the tag a name and a colour.",
     "name": "Name",
     "namePlaceholder": "Groceries",
-    "taken": "One of your tags already has this name.",
+    "taken": "A tag of this account already has this name.",
     "color": "Colour",
     "colors": {
       "RED": "Red",

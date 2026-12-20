@@ -1,27 +1,47 @@
-import { useDeleteTag, useTags } from '@javel/accountant-data';
+import { useAccount, useDeleteTag, useTags } from '@javel/accountant-data';
+import { getRouteApi, Link } from '@javel/accountant-router';
 import type { TagSummary } from '@javel/accountant-utils';
 import { useTranslation } from '@javel/shared-i18n';
+import { Button } from '@javel/shared-ui/components/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
 import { ConfirmDeleteDialog } from '@javel/shared-ui/components/confirm-delete-dialog';
 import { FloatingActionButton } from '@javel/shared-ui/components/floating-action-button';
 import { OptionsMenu } from '@javel/shared-ui/components/options-menu';
 import { Sheet } from '@javel/shared-ui/components/sheet';
 import { toast } from '@javel/shared-ui/components/sonner';
-import { PlusIcon, TagsIcon } from 'lucide-react';
+import { ArrowLeftIcon, PlusIcon, TagsIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { TagChip } from './tag-chip.tsx';
 import { EditTagForm, NewTagForm } from './tag-form.tsx';
 
-/** The tags of the user and how many transactions have each; the floating button adds one. */
+const route = getRouteApi('/_authenticated/accounts/$accountId_/tags');
+
+/** The tags of an account and how many transactions have each; the floating button adds one. */
 export function TagsPage() {
   const { t } = useTranslation('accountant');
-  const tags = useTags();
+  const { accountId } = route.useParams();
+  const account = useAccount(accountId);
+  const tags = useTags(accountId);
   const [adding, setAdding] = useState(false);
 
   return (
     <div className="flex flex-col gap-6 pb-24">
-      <h1 className="text-2xl font-semibold">{t('tags.title')}</h1>
+      <header className="flex items-start gap-1">
+        <Button variant="ghost" size="icon-lg" className="-ml-2 shrink-0" asChild>
+          <Link
+            to="/accounts/$accountId"
+            params={{ accountId }}
+            aria-label={t('tags.back', { name: account.name })}
+          >
+            <ArrowLeftIcon aria-hidden />
+          </Link>
+        </Button>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <h1 className="text-2xl font-semibold">{t('tags.title')}</h1>
+          <p className="text-sm break-words text-muted-foreground">{account.name}</p>
+        </div>
+      </header>
 
       {tags.length === 0 ? (
         <Card className="items-center text-center">
@@ -44,7 +64,7 @@ export function TagsPage() {
                 <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
                   {t('tags.transactions', { count: tag.transactionCount })}
                 </span>
-                <TagMenu tag={tag} />
+                <TagMenu accountId={accountId} tag={tag} />
               </li>
             ))}
           </ul>
@@ -61,6 +81,7 @@ export function TagsPage() {
       </FloatingActionButton>
       <Sheet open={adding} onOpenChange={setAdding}>
         <NewTagForm
+          accountId={accountId}
           onDone={() => {
             setAdding(false);
           }}
@@ -71,9 +92,9 @@ export function TagsPage() {
 }
 
 /** Button opening the options of a tag: edit it or delete it. */
-function TagMenu({ tag }: { tag: TagSummary }) {
+function TagMenu({ accountId, tag }: { accountId: string; tag: TagSummary }) {
   const { t } = useTranslation('accountant');
-  const deleteTag = useDeleteTag();
+  const deleteTag = useDeleteTag(accountId);
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -105,6 +126,7 @@ function TagMenu({ tag }: { tag: TagSummary }) {
       />
       <Sheet open={editing} onOpenChange={setEditing}>
         <EditTagForm
+          accountId={accountId}
           tag={tag}
           onDone={() => {
             setEditing(false);

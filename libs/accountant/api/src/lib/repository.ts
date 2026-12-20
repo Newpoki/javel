@@ -84,15 +84,20 @@ export type AccountantRepository = {
   ): Promise<Recurrence | 'INVALID' | null>;
   /** Deletes a recurrence and its transactions after `today`; the others stay, as ordinary ones. */
   stopRecurrence(user: AccountantUser, recurrenceId: string, today: string): Promise<boolean>;
-  /** The tags of the user, by name. */
-  listTags(user: AccountantUser): Promise<TagSummary[]>;
-  /** Creates a tag; `TAKEN` when the user has one of that name, whatever its case. */
-  createTag(user: AccountantUser, body: TagBody): Promise<TagSummary | 'TAKEN'>;
+  /** The tags of an account, by name. */
+  listTags(user: AccountantUser, accountId: string): Promise<TagSummary[] | null>;
+  /** Creates a tag of an account; `TAKEN` when it has one of that name, whatever its case. */
+  createTag(
+    user: AccountantUser,
+    accountId: string,
+    body: TagBody,
+  ): Promise<TagSummary | 'TAKEN' | null>;
   updateTag(
     user: AccountantUser,
+    accountId: string,
     tagId: string,
     body: TagBody,
   ): Promise<TagSummary | 'TAKEN' | null>;
-  /** Deletes a tag, and takes it off every transaction. */
-  deleteTag(user: AccountantUser, tagId: string): Promise<boolean>;
+  /** Deletes a tag of an account, and takes it off its transactions. */
+  deleteTag(user: AccountantUser, accountId: string, tagId: string): Promise<boolean>;
 };

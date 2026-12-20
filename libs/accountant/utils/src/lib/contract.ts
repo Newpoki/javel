@@ -60,7 +60,7 @@ export const TAG_PRESETS = tagPresetSchema.options;
 /** A preset, or any colour as `#3b82f6`, the same in every theme. */
 export const tagColorSchema = z.union([tagPresetSchema, z.string().regex(/^#[\da-f]{6}$/u)]);
 
-/** Everything that makes a tag; no two tags of a user have the same name, whatever its case. */
+/** Everything that makes a tag; no two tags of an account have the same name, whatever its case. */
 export const tagBodySchema = z.object({
   name: z.string().trim().min(1).max(TAG_NAME_MAX_LENGTH),
   color: tagColorSchema,
@@ -162,7 +162,7 @@ export const transactionParamsSchema = accountParamsSchema.extend({
   transactionId: z.string().min(1),
 });
 
-export const tagParamsSchema = z.object({ tagId: z.string().min(1) });
+export const tagParamsSchema = accountParamsSchema.extend({ tagId: z.string().min(1) });
 
 /** A month, e.g. `2026-11`. */
 export const monthSchema = z.string().regex(/^\d{4}-(?:0[1-9]|1[0-2])$/u);

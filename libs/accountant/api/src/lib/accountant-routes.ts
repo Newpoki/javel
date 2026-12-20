@@ -374,22 +374,37 @@ export async function accountantRoutes(
   );
 
   app.get(
-    '/api/accountant/tags',
-    { schema: { response: { 200: tagListSchema, ...errors } } },
-    (request) => repository.listTags(userOf(request)),
+    '/api/accountant/accounts/:accountId/tags',
+    { schema: { params: accountParamsSchema, response: { 200: tagListSchema, ...errors } } },
+    async (request, reply) =>
+      (await repository.listTags(userOf(request), request.params.accountId)) ??
+      fail(reply, 404, 'ACCOUNT_NOT_FOUND'),
   );
 
   app.post(
-    '/api/accountant/tags',
-    { schema: { body: tagBodySchema, response: { 201: tagSummarySchema, ...errors } } },
+    '/api/accountant/accounts/:accountId/tags',
+    {
+      schema: {
+        params: accountParamsSchema,
+        body: tagBodySchema,
+        response: { 201: tagSummarySchema, ...errors },
+      },
+    },
     async (request, reply) => {
-      const tag = await repository.createTag(userOf(request), request.body);
+      const tag = await repository.createTag(
+        userOf(request),
+        request.params.accountId,
+        request.body,
+      );
+      if (tag === null) {
+        return fail(reply, 404, 'ACCOUNT_NOT_FOUND');
+      }
       return tag === 'TAKEN' ? fail(reply, 409, 'TAG_NAME_TAKEN') : reply.status(201).send(tag);
     },
   );
 
   app.put(
-    '/api/accountant/tags/:tagId',
+    '/api/accountant/accounts/:accountId/tags/:tagId',
     {
       schema: {
         params: tagParamsSchema,
@@ -398,7 +413,8 @@ export async function accountantRoutes(
       },
     },
     async (request, reply) => {
-      const tag = await repository.updateTag(userOf(request), request.params.tagId, request.body);
+      const { accountId, tagId } = request.params;
+      const tag = await repository.updateTag(userOf(request), accountId, tagId, request.body);
       if (tag === 'TAKEN') {
         return fail(reply, 409, 'TAG_NAME_TAKEN');
       }
@@ -407,10 +423,10 @@ export async function accountantRoutes(
   );
 
   app.delete(
-    '/api/accountant/tags/:tagId',
+    '/api/accountant/accounts/:accountId/tags/:tagId',
     { schema: { params: tagParamsSchema, response: { 204: z.null(), ...errors } } },
     async (request, reply) =>
-      (await repository.deleteTag(userOf(request), request.params.tagId))
+      (await repository.deleteTag(userOf(request), request.params.accountId, request.params.tagId))
         ? reply.status(204).send(null)
         : fail(reply, 404, 'TAG_NOT_FOUND'),
   );

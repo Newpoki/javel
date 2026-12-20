@@ -133,20 +133,27 @@ export function useStopRecurrence() {
   });
 }
 
-export function useCreateTag() {
-  return useMutation({ mutationFn: createTag, onSuccess: useRefresh() });
-}
-
-export function useUpdateTag(tagId: string) {
+/** Creates a tag of an account. */
+export function useCreateTag(accountId: string) {
   return useMutation({
-    mutationFn: (body: TagBody) => updateTag(tagId, body),
+    mutationFn: (body: TagBody) => createTag(accountId, body),
     onSuccess: useRefresh(),
   });
 }
 
-/** Deletes a tag, and takes it off every transaction. */
-export function useDeleteTag() {
-  return useMutation({ mutationFn: deleteTag, onSuccess: useRefresh() });
+export function useUpdateTag(accountId: string, tagId: string) {
+  return useMutation({
+    mutationFn: (body: TagBody) => updateTag(accountId, tagId, body),
+    onSuccess: useRefresh(),
+  });
+}
+
+/** Deletes a tag of an account, and takes it off its transactions. */
+export function useDeleteTag(accountId: string) {
+  return useMutation({
+    mutationFn: (tagId: string) => deleteTag(accountId, tagId),
+    onSuccess: useRefresh(),
+  });
 }
 
 /** Exports months of an account to its Google Sheets document, which it may create. */

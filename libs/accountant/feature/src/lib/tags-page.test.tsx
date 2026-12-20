@@ -20,18 +20,35 @@ afterAll(() => {
 
 async function renderTags() {
   const { handlers, accountant } = createAccountantMocks({
-    accounts: [mockAccount()],
-    tags: [mockTag(), mockTag({ id: 'work', name: 'Travail', color: 'BLUE' })],
+    accounts: [mockAccount(), mockAccount({ id: 'savings', name: 'Épargne' })],
+    tags: [
+      mockTag(),
+      mockTag({ id: 'work', name: 'Travail', color: 'BLUE' }),
+      mockTag({ id: 'saving', name: 'Épargne', accountId: 'savings' }),
+    ],
   });
   server.use(...handlers);
   const stamp = { kind: 'EXPENSE', label: 'Timbres', amount: 100, date: '2026-12-20' } as const;
   await accountant.addTransaction(USER, 'current', { ...stamp, tags: [{ id: 'post' }] });
   await accountant.addTransaction(USER, 'current', { ...stamp, tags: [{ id: 'post' }] });
-  renderAccountantAt('/tags');
-  return accountant;
+  const router = renderAccountantAt('/accounts/current/tags');
+  return { accountant, router };
 }
 
 describe('TagsPage', () => {
+  it('is reached from the options of the account, which owns its tags', async () => {
+    const { router } = await renderTags();
+    await router.navigate({ to: '/accounts/$accountId', params: { accountId: 'current' } });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Options du compte' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Tags' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tags' })).toBeVisible();
+    expect(screen.queryByText('Épargne')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Retour au compte Compte courant' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Compte courant' })).toBeVisible();
+  });
+
   it('lists the tags with how many transactions have them', async () => {
     await renderTags();
 
@@ -43,13 +60,13 @@ describe('TagsPage', () => {
   });
 
   it('creates a tag, whose name must be new', async () => {
-    const accountant = await renderTags();
+    const { accountant } = await renderTags();
 
     await userEvent.click(await screen.findByRole('button', { name: 'Ajouter un tag' }));
     const name = await screen.findByRole('textbox', { name: 'Nom' });
     const submit = screen.getByRole('button', { name: 'Créer le tag' });
     await userEvent.type(name, 'poste');
-    expect(screen.getByText('Un de vos tags porte déjà ce nom.')).toBeInTheDocument();
+    expect(screen.getByText('Un tag de ce compte porte déjà ce nom.')).toBeInTheDocument();
     expect(submit).toBeDisabled();
     await userEvent.clear(name);
     await userEvent.type(name, 'Loisirs et sorties du week-end');
@@ -60,7 +77,7 @@ describe('TagsPage', () => {
     await userEvent.click(submit);
 
     expect(await screen.findByText('Loisirs')).toBeInTheDocument();
-    expect(await accountant.listTags(USER)).toMatchObject([
+    expect((await accountant.listTags(USER, 'current')) ?? []).toMatchObject([
       { name: 'Loisirs', color: 'PINK' },
       {},
       {},
@@ -68,7 +85,7 @@ describe('TagsPage', () => {
   });
 
   it('previews a tag of any colour before creating it', async () => {
-    const accountant = await renderTags();
+    const { accountant } = await renderTags();
 
     await userEvent.click(await screen.findByRole('button', { name: 'Ajouter un tag' }));
     const preview = await screen.findByRole('figure', { name: 'Aperçu' });
@@ -89,11 +106,13 @@ describe('TagsPage', () => {
     });
     await userEvent.click(screen.getByRole('button', { name: 'Créer le tag' }));
     expect(await screen.findByText('Loisirs')).toBeInTheDocument();
-    expect((await accountant.listTags(USER))[0]).toMatchObject({ color: '#1e3a8a' });
+    expect(((await accountant.listTags(USER, 'current')) ?? [])[0]).toMatchObject({
+      color: '#1e3a8a',
+    });
   });
 
   it('renames a tag, then deletes it from its transactions', async () => {
-    const accountant = await renderTags();
+    const { accountant } = await renderTags();
 
     await userEvent.click(await screen.findByRole('button', { name: 'Options du tag Poste' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Modifier' }));

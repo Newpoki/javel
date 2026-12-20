@@ -62,9 +62,10 @@ export function renderAccountantAt(path: string): AppRouter {
     pendingComponent: RecurrencesPageSkeleton,
     notFoundComponent: AccountNotFound,
   });
-  router.routesById['/_authenticated/tags'].update({
+  router.routesById['/_authenticated/accounts/$accountId_/tags'].update({
     component: TagsPage,
     pendingComponent: TagsPageSkeleton,
+    notFoundComponent: AccountNotFound,
   });
 
   render(

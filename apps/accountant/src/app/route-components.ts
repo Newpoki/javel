@@ -94,9 +94,10 @@ function createPages(loadNamespace: LoadNamespace): Record<PageId, PageView> {
       pendingComponent: RecurrencesPageSkeleton,
       notFoundComponent: lazyRouteComponent(accountantFeature, 'AccountNotFound'),
     },
-    '/_authenticated/tags': {
+    '/_authenticated/accounts/$accountId_/tags': {
       component: lazyRouteComponent(accountantFeature, 'TagsPage'),
       pendingComponent: TagsPageSkeleton,
+      notFoundComponent: lazyRouteComponent(accountantFeature, 'AccountNotFound'),
     },
   };
 }

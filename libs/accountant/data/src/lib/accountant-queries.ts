@@ -6,7 +6,7 @@ import { fetchAccount, fetchAccounts, fetchRecurrences, fetchTags } from './acco
 export const accountantKeys = {
   all: ['accountant'] as const,
   accounts: () => [...accountantKeys.all, 'accounts'] as const,
-  tags: () => [...accountantKeys.all, 'tags'] as const,
+  tags: (accountId: string) => [...accountantKeys.all, 'tags', accountId] as const,
   account: (accountId: string) => [...accountantKeys.all, 'account', accountId] as const,
   recurrences: (accountId: string) => [...accountantKeys.all, 'recurrences', accountId] as const,
 };
@@ -43,15 +43,18 @@ export function recurrencesQueryOptions(accountId: string) {
   });
 }
 
-/** The tags of the user, by name. */
-export const tagsQueryOptions = queryOptions({
-  queryKey: accountantKeys.tags(),
-  queryFn: fetchTags,
-});
+/** The tags of an account, by name. */
+export function tagsQueryOptions(accountId: string) {
+  return queryOptions({
+    queryKey: accountantKeys.tags(accountId),
+    queryFn: () => fetchTags(accountId),
+    retry: (failureCount, error) => !isAccountNotFound(error) && failureCount < 1,
+  });
+}
 
-/** The tags of the user, loaded beforehand by their route. */
-export function useTags() {
-  return useSuspenseQuery(tagsQueryOptions).data;
+/** The tags of an account, loaded beforehand by its route. */
+export function useTags(accountId: string) {
+  return useSuspenseQuery(tagsQueryOptions(accountId)).data;
 }
 
 /** The accounts of the user, loaded beforehand by their route. */

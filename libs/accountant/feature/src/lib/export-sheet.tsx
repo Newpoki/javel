@@ -116,7 +116,7 @@ function ExportFlow({ account, resumed, refused, onClose }: ExportFlowProps) {
   const { locale } = useLocale();
   const today = useToday();
   const router = useRouter();
-  const tags = useTags();
+  const tags = useTags(account.id);
   const nameId = useId();
   const exportAccount = useExportAccount(account.id);
   const consent = useGoogleConsent();

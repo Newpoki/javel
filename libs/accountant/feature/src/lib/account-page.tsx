@@ -45,7 +45,7 @@ export function AccountPage() {
   const [kind, setKind] = useState<Kind>('ALL');
   const [search, setSearch] = useState('');
   const [chosenTagIds, setChosenTagIds] = useState<string[]>([]);
-  const tags = useTags();
+  const tags = useTags(accountId);
   // Without those deleted from another device.
   const tagIds = chosenTagIds.filter((tagId) => tags.some(({ id }) => id === tagId));
   const period = chosenPeriod ?? monthOf(today);

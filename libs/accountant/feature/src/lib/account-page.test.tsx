@@ -401,7 +401,8 @@ describe('AccountPage', () => {
     });
     server.use(...handlers);
     renderAccountantAt('/accounts/current?view=operations');
-    const names = async () => (await accountant.listTags(USER)).map(({ name }) => name);
+    const names = async () =>
+      ((await accountant.listTags(USER, 'current')) ?? []).map(({ name }) => name);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une opération' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Dépense' }));

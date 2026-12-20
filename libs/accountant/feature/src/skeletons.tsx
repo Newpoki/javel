@@ -25,7 +25,13 @@ export function AccountsPageSkeleton() {
 export function TagsPageSkeleton() {
   return (
     <div className="flex flex-col gap-6 pb-24" aria-busy="true">
-      <Skeleton className="h-8 w-24" />
+      <div className="flex items-start gap-3">
+        <Skeleton className="my-2 size-5" />
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-8 w-24" />
+          <Skeleton className="h-4 w-28" />
+        </div>
+      </div>
       <Card className="gap-0 divide-y py-0">
         {CARDS.map((card) => (
           <div key={card} className="flex min-h-14 items-center gap-3 px-4 py-2">

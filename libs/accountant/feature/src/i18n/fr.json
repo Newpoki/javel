@@ -235,6 +235,8 @@
   },
   "tags": {
     "title": "Tags",
+    "open": "Tags",
+    "back": "Retour au compte {{name}}",
     "add": "Ajouter un tag",
     "empty": {
       "title": "Aucun tag",
@@ -258,7 +260,7 @@
     "description": "Donnez un nom et une couleur au tag.",
     "name": "Nom",
     "namePlaceholder": "Courses",
-    "taken": "Un de vos tags porte déjà ce nom.",
+    "taken": "Un tag de ce compte porte déjà ce nom.",
     "color": "Couleur",
     "colors": {
       "RED": "Rouge",

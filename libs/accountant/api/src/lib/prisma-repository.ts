@@ -21,7 +21,7 @@ import type { PrismaClient } from '@javel/shared-db';
 
 import type { AccountantRepository, AccountantUser } from './repository.ts';
 
-/** The accounts and tags a user can reach: those they created. Every query goes through it. */
+/** The accounts a user can reach: those they created. Every query goes through it. */
 function ownedBy({ id }: AccountantUser) {
   return { ownerId: id };
 }
@@ -82,18 +82,8 @@ function toTransaction({
 
 const tagSummarySelect = {
   ...tagSelect,
-  _count: {
-    select: {
-      // Both sides of a transfer count as one.
-      transactions: {
-        where: {
-          transaction: {
-            OR: [{ kind: 'EXPENSE' as const }, { counterpartId: null }],
-          },
-        },
-      },
-    },
-  },
+  // The other side of a transfer has the tags of its own account.
+  _count: { select: { transactions: true } },
 };
 
 const toTagSummary = ({ _count: count, ...tag }: Tag & { _count: { transactions: number } }) => ({
@@ -150,7 +140,7 @@ type DueRecurrence = {
   firstMonth: string;
   lastMonth: string | null;
   generatedThrough: string | null;
-  tags: { tagId: string }[];
+  tags: { tag: TagBody }[];
 };
 
 /** The transactions of a recurrence for months: one a month, two for a transfer. */
@@ -191,39 +181,76 @@ const transactionKindOf = (kind: RecurrenceKind): TransactionKind =>
 
 type TagTables = Pick<PrismaClient, 'accountantTag' | 'accountantTransactionTag'>;
 
-/** The ids of the tags given to a transaction, creating the new ones. */
+/**
+ * The name and colour of each tag given: found by id among the tags of `accountIds`, the others
+ * left out, or as they come for a new one.
+ */
+async function describeTags(
+  database: TagTables,
+  accountIds: readonly string[],
+  inputs: readonly TagInput[],
+): Promise<TagBody[]> {
+  const ids = inputs.flatMap((input) => ('id' in input ? [input.id] : []));
+  const known =
+    ids.length === 0
+      ? []
+      : await database.accountantTag.findMany({
+          where: { id: { in: ids }, accountId: { in: [...accountIds] } },
+          select: { id: true, name: true, color: true },
+        });
+  return inputs.flatMap((input) =>
+    'id' in input
+      ? known.filter(({ id }) => id === input.id).map(({ name, color }) => ({ name, color }))
+      : [input],
+  );
+}
+
+/** The ids of the tags of an account with these names, whatever their case, creating the missing ones. */
 async function resolveTags(
   database: TagTables,
-  user: AccountantUser,
-  inputs: readonly TagInput[],
+  accountId: string,
+  bodies: readonly TagBody[],
 ): Promise<string[]> {
-  if (inputs.length === 0) {
+  if (bodies.length === 0) {
     return [];
   }
-  const owned = await database.accountantTag.findMany({
-    where: ownedBy(user),
+  const own = await database.accountantTag.findMany({
+    where: { accountId },
     select: { id: true, name: true },
   });
-  const existing = inputs.flatMap((input) => {
-    const tag =
-      'id' in input ? owned.find(({ id }) => id === input.id) : findTagByName(owned, input.name);
-    return tag === undefined ? [] : [tag.id];
-  });
+  const existing = bodies.flatMap(({ name }) => findTagByName(own, name)?.id ?? []);
   const missing: TagBody[] = [];
-  for (const input of inputs) {
+  for (const body of bodies) {
     if (
-      !('id' in input) &&
-      findTagByName(owned, input.name) === undefined &&
-      findTagByName(missing, input.name) === undefined
+      findTagByName(own, body.name) === undefined &&
+      findTagByName(missing, body.name) === undefined
     ) {
-      missing.push(input);
+      missing.push(body);
     }
   }
   const created = await database.accountantTag.createManyAndReturn({
-    data: missing.map(({ name, color }) => ({ name, color, ...ownedBy(user) })),
+    data: missing.map(({ name, color }) => ({ name, color, accountId })),
     select: { id: true },
   });
   return [...new Set([...existing, ...created.map(({ id }) => id)])];
+}
+
+/** Tags transactions, which have none yet, each with the tags of its own account named `bodies`. */
+async function tagEach(
+  database: TagTables,
+  transactions: readonly { id: string; accountId: string }[],
+  bodies: readonly TagBody[],
+): Promise<void> {
+  for (const accountId of new Set(transactions.map((transaction) => transaction.accountId))) {
+    // oxlint-disable-next-line no-await-in-loop -- a transaction runs its queries one by one.
+    const tagIds = await resolveTags(database, accountId, bodies);
+    // oxlint-disable-next-line no-await-in-loop -- a transaction runs its queries one by one.
+    await tagTransactions(
+      database,
+      transactions.filter((transaction) => transaction.accountId === accountId).map(({ id }) => id),
+      tagIds,
+    );
+  }
 }
 
 /** Gives the same tags to transactions, which have none yet. */
@@ -342,7 +369,11 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
         return null;
       }
       return prisma.$transaction(async (database) => {
-        const tagIds = await resolveTags(database, user, tags);
+        const tagIds = await resolveTags(
+          database,
+          accountId,
+          await describeTags(database, [accountId], tags),
+        );
         return toTransaction(
           await database.accountantTransaction.create({
             data: {
@@ -391,10 +422,14 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
             },
           ],
         });
-        await tagTransactions(
+        // Each side gets the tags of its own account, with the names of those chosen.
+        await tagEach(
           database,
-          [expenseId, incomeId],
-          await resolveTags(database, user, body.tags),
+          [
+            { id: expenseId, accountId: sourceAccountId },
+            { id: incomeId, accountId: destinationAccountId },
+          ],
+          await describeTags(database, [sourceAccountId, destinationAccountId], body.tags),
         );
       });
       return true;
@@ -407,7 +442,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
         const [transaction] = await database.accountantTransaction.updateManyAndReturn({
           where: { id: transactionId, accountId, account: ownedBy(user) },
           data: { ...body, date: day },
-          select: { id: true },
+          select: { id: true, accountId: true },
         });
         if (transaction === undefined) {
           return null;
@@ -416,13 +451,18 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
         const counterparts = await database.accountantTransaction.updateManyAndReturn({
           where: { counterpartId: transactionId, account: ownedBy(user) },
           data: { kind: oppositeKind(kind), amount, date: day },
-          select: { id: true },
+          select: { id: true, accountId: true },
         });
-        const ids = [transaction, ...counterparts].map(({ id }) => id);
+        const sides = [transaction, ...counterparts];
+        const bodies = await describeTags(
+          database,
+          sides.map((side) => side.accountId),
+          tags,
+        );
         await database.accountantTransactionTag.deleteMany({
-          where: { transactionId: { in: ids } },
+          where: { transactionId: { in: sides.map(({ id }) => id) } },
         });
-        await tagTransactions(database, ids, await resolveTags(database, user, tags));
+        await tagEach(database, sides, bodies);
         return toTransaction(
           await database.accountantTransaction.findUniqueOrThrow({
             where: { id: transactionId },
@@ -460,7 +500,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
           firstMonth: true,
           lastMonth: true,
           generatedThrough: true,
-          tags: { select: { tagId: true } },
+          tags: { select: { tag: { select: { name: true, color: true } } } },
         },
       });
       await Promise.all(
@@ -476,10 +516,10 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
               return;
             }
             await database.accountantTransaction.createMany({ data: added });
-            await tagTransactions(
+            await tagEach(
               database,
-              added.map(({ id }) => id),
-              recurrence.tags.map(({ tagId }) => tagId),
+              added,
+              recurrence.tags.map(({ tag }) => tag),
             );
           }),
         ),
@@ -518,7 +558,11 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
         return null;
       }
       return prisma.$transaction(async (database) => {
-        const tagIds = await resolveTags(database, user, tags);
+        const tagIds = await resolveTags(
+          database,
+          accountId,
+          await describeTags(database, accountIds, tags),
+        );
         return toRecurrence(
           await database.accountantRecurrence.create({
             data: {
@@ -542,7 +586,14 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
     async updateRecurrence(user, recurrenceId, { today, tags, ...body }) {
       const recurrence = await prisma.accountantRecurrence.findFirst({
         where: { id: recurrenceId, account: ownedBy(user) },
-        select: { kind: true, firstMonth: true, lastMonth: true, generatedThrough: true },
+        select: {
+          kind: true,
+          accountId: true,
+          destinationAccountId: true,
+          firstMonth: true,
+          lastMonth: true,
+          generatedThrough: true,
+        },
       });
       if (recurrence === null) {
         return null;
@@ -553,7 +604,14 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
       const { lastMonth, generatedThrough } = recurrence;
       const isTransfer = recurrence.kind === 'TRANSFER';
       return prisma.$transaction(async (database) => {
-        const tagIds = await resolveTags(database, user, tags);
+        const bodies = await describeTags(
+          database,
+          recurrence.destinationAccountId === null
+            ? [recurrence.accountId]
+            : [recurrence.accountId, recurrence.destinationAccountId],
+          tags,
+        );
+        const tagIds = await resolveTags(database, recurrence.accountId, bodies);
         await database.accountantRecurrenceTag.deleteMany({ where: { recurrenceId } });
         const updated = await database.accountantRecurrence.update({
           where: { id: recurrenceId },
@@ -573,7 +631,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
 
         const upcoming = await database.accountantTransaction.findMany({
           where: { recurrenceId, date: { gt: toDate(today) } },
-          select: { id: true, occurrence: true },
+          select: { id: true, accountId: true, occurrence: true },
         });
         const ended = upcoming.filter(
           ({ occurrence }) =>
@@ -596,11 +654,10 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
             },
           });
         }
-        const keptIds = kept.map(({ id }) => id);
         await database.accountantTransactionTag.deleteMany({
-          where: { transactionId: { in: keptIds } },
+          where: { transactionId: { in: kept.map(({ id }) => id) } },
         });
-        await tagTransactions(database, keptIds, tagIds);
+        await tagEach(database, kept, bodies);
         return toRecurrence(updated);
       });
     },
@@ -619,42 +676,45 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
       });
     },
 
-    async listTags(user) {
-      const tags = await prisma.accountantTag.findMany({
-        where: ownedBy(user),
-        select: tagSummarySelect,
+    async listTags(user, accountId) {
+      const account = await prisma.accountantAccount.findFirst({
+        where: { id: accountId, ...ownedBy(user) },
+        select: { tags: { select: tagSummarySelect } },
       });
-      return sortTags(tags.map(toTagSummary));
+      return account === null ? null : sortTags(account.tags.map(toTagSummary));
     },
 
-    async createTag(user, body) {
-      const owned = await prisma.accountantTag.findMany({
-        where: ownedBy(user),
-        select: { name: true },
+    async createTag(user, accountId, body) {
+      const account = await prisma.accountantAccount.findFirst({
+        where: { id: accountId, ...ownedBy(user) },
+        select: { tags: { select: { name: true } } },
       });
-      return findTagByName(owned, body.name) === undefined
+      if (account === null) {
+        return null;
+      }
+      return findTagByName(account.tags, body.name) === undefined
         ? toTagSummary(
             await prisma.accountantTag.create({
-              data: { ...body, ...ownedBy(user) },
+              data: { ...body, accountId },
               select: tagSummarySelect,
             }),
           )
         : 'TAKEN';
     },
 
-    async updateTag(user, tagId, body) {
-      const owned = await prisma.accountantTag.findMany({
-        where: ownedBy(user),
-        select: { id: true, name: true },
+    async updateTag(user, accountId, tagId, body) {
+      const account = await prisma.accountantAccount.findFirst({
+        where: { id: accountId, ...ownedBy(user) },
+        select: { tags: { select: { id: true, name: true } } },
       });
-      if (!owned.some(({ id }) => id === tagId)) {
+      if (account?.tags.some(({ id }) => id === tagId) !== true) {
         return null;
       }
-      const others = owned.filter(({ id }) => id !== tagId);
+      const others = account.tags.filter(({ id }) => id !== tagId);
       return findTagByName(others, body.name) === undefined
         ? toTagSummary(
             await prisma.accountantTag.update({
-              where: { id: tagId, ...ownedBy(user) },
+              where: { id: tagId, accountId },
               data: body,
               select: tagSummarySelect,
             }),
@@ -662,9 +722,9 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
         : 'TAKEN';
     },
 
-    async deleteTag(user, tagId) {
+    async deleteTag(user, accountId, tagId) {
       const { count } = await prisma.accountantTag.deleteMany({
-        where: { id: tagId, ...ownedBy(user) },
+        where: { id: tagId, accountId, account: ownedBy(user) },
       });
       return count > 0;
     },

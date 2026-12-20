@@ -13,6 +13,8 @@ import { useId } from 'react';
 import { tagOption } from './tag-chip.tsx';
 
 export type TagFieldProps = {
+  /** The account whose tags are offered. */
+  accountId: string;
   value: readonly TagInput[];
   onChange: (tags: TagInput[]) => void;
 };
@@ -27,10 +29,10 @@ const optionOf = (tag: TagInput) => ('id' in tag ? `id:${tag.id}` : `new:${tag.n
  * The tags of a transaction. One that does not exist yet gets a random colour and shows like the
  * others, but is only created with the transaction.
  */
-export function TagField({ value, onChange }: TagFieldProps) {
+export function TagField({ accountId, value, onChange }: TagFieldProps) {
   const { t } = useTranslation('accountant');
   const id = useId();
-  const tags = useTags();
+  const tags = useTags(accountId);
   const drafts = value.flatMap((tag) => ('id' in tag ? [] : [tag]));
   const inputs = new Map<string, TagInput>(
     [...tags.map((tag) => ({ id: tag.id })), ...drafts].map((tag) => [optionOf(tag), tag]),

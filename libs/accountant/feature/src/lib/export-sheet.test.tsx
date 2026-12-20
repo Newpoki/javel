@@ -107,7 +107,7 @@ describe('ExportSheet', () => {
       within(menu)
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual(['Modifier', 'Récurrences', 'Exporter', 'Supprimer']);
+    ).toEqual(['Modifier', 'Récurrences', 'Tags', 'Exporter', 'Supprimer']);
   });
 
   it('previews the current month, then creates a document named after the account', async () => {

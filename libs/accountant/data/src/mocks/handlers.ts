@@ -54,9 +54,11 @@ export function mockAccount(changes: Partial<AccountDetail> = {}): AccountDetail
   };
 }
 
-/** A tag of the mocked user. */
-export function mockTag(changes: Partial<Tag> = {}): Tag & { ownerId: string } {
-  return { id: 'post', name: 'Poste', color: 'RED', ownerId: mockHolder.id, ...changes };
+/** A tag of an account, of the one of {@link mockAccount} unless told otherwise. */
+export function mockTag(
+  changes: Partial<Tag & { accountId: string }> = {},
+): Tag & { accountId: string } {
+  return { id: 'post', name: 'Poste', color: 'RED', accountId: 'current', ...changes };
 }
 
 /** What the mocked Google account allows, and the documents it already has. */
@@ -94,7 +96,7 @@ export function createAccountantMocks({
   );
   const exports: ExportBody[] = [];
   const accounts = '/api/accountant/accounts';
-  const tags = '/api/accountant/tags';
+  const tags = '/api/accountant/accounts/:accountId/tags';
 
   const catchUp = () => accountant.catchUp(mockHolder, latestMonth(now()));
 
@@ -239,21 +241,37 @@ export function createAccountantMocks({
         locked: true,
       });
     }),
-    http.get(tags, async () => HttpResponse.json(await accountant.listTags(mockHolder))),
-    http.post(tags, async ({ request }) =>
-      answerTag(await accountant.createTag(mockHolder, await read(request, tagBodySchema)), 201),
+    http.get(tags, async ({ params }) =>
+      answer(
+        await accountant.listTags(mockHolder, param(params['accountId'])),
+        'ACCOUNT_NOT_FOUND',
+      ),
+    ),
+    http.post(tags, async ({ params, request }) =>
+      answerTag(
+        await accountant.createTag(
+          mockHolder,
+          param(params['accountId']),
+          await read(request, tagBodySchema),
+        ),
+        201,
+      ),
     ),
     http.put(`${tags}/:tagId`, async ({ params, request }) =>
       answerTag(
         await accountant.updateTag(
           mockHolder,
+          param(params['accountId']),
           param(params['tagId']),
           await read(request, tagBodySchema),
         ),
       ),
     ),
     http.delete(`${tags}/:tagId`, async ({ params }) =>
-      answerDone(await accountant.deleteTag(mockHolder, param(params['tagId'])), 'TAG_NOT_FOUND'),
+      answerDone(
+        await accountant.deleteTag(mockHolder, param(params['accountId']), param(params['tagId'])),
+        'TAG_NOT_FOUND',
+      ),
     ),
   ];
 

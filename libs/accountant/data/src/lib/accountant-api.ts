@@ -113,26 +113,31 @@ export async function stopRecurrence(recurrenceId: string, today: string): Promi
   await httpClient.delete(recurrenceUrl(recurrenceId), { params: { today } });
 }
 
-const TAGS = '/accountant/tags';
-const tagUrl = (tagId: string) => `${TAGS}/${encodeURIComponent(tagId)}`;
+const tagsUrl = (accountId: string) => `${accountUrl(accountId)}/tags`;
+const tagUrl = (accountId: string, tagId: string) =>
+  `${tagsUrl(accountId)}/${encodeURIComponent(tagId)}`;
 
-export async function fetchTags(): Promise<TagSummary[]> {
-  const response = await httpClient.get<unknown>(TAGS);
+export async function fetchTags(accountId: string): Promise<TagSummary[]> {
+  const response = await httpClient.get<unknown>(tagsUrl(accountId));
   return tagListSchema.parse(response.data);
 }
 
-export async function createTag(body: TagBody): Promise<TagSummary> {
-  const response = await httpClient.post<unknown>(TAGS, body);
+export async function createTag(accountId: string, body: TagBody): Promise<TagSummary> {
+  const response = await httpClient.post<unknown>(tagsUrl(accountId), body);
   return tagSummarySchema.parse(response.data);
 }
 
-export async function updateTag(tagId: string, body: TagBody): Promise<TagSummary> {
-  const response = await httpClient.put<unknown>(tagUrl(tagId), body);
+export async function updateTag(
+  accountId: string,
+  tagId: string,
+  body: TagBody,
+): Promise<TagSummary> {
+  const response = await httpClient.put<unknown>(tagUrl(accountId, tagId), body);
   return tagSummarySchema.parse(response.data);
 }
 
-export async function deleteTag(tagId: string): Promise<void> {
-  await httpClient.delete(tagUrl(tagId));
+export async function deleteTag(accountId: string, tagId: string): Promise<void> {
+  await httpClient.delete(tagUrl(accountId, tagId));
 }
 
 /** Why an export failed, as the API tells it; `null` for any other error. */

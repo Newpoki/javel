@@ -17,7 +17,7 @@ export const Route = createFileRoute('/_authenticated/accounts/$accountId_/recur
         context.queryClient.ensureQueryData(recurrencesQueryOptions(params.accountId)),
         // Where money can be transferred.
         context.queryClient.ensureQueryData(accountsQueryOptions(localDay(new Date()))),
-        context.queryClient.ensureQueryData(tagsQueryOptions),
+        context.queryClient.ensureQueryData(tagsQueryOptions(params.accountId)),
       ]);
     } catch (error) {
       if (isAccountNotFound(error)) {
