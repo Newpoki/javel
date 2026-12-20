@@ -28,6 +28,7 @@ model User {
   tidyHistory          TidyCompletion[]    @relation("TidyCompletionOwner")
   tidyCompletions      TidyCompletion[]    @relation("TidyCompletionAuthor")
   accountantAccounts   AccountantAccount[]
+  accountantTags       AccountantTag[]
 
   @@map("user")
 }
@@ -423,22 +424,61 @@ model AccountantAccount {
 
 /// Money going out of an account or coming in. Dated in the future, it is still to come.
 model AccountantTransaction {
-  id            String                    @id @default(uuid(7))
+  id            String                     @id @default(uuid(7))
   accountId     String
-  account       AccountantAccount         @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  account       AccountantAccount          @relation(fields: [accountId], references: [id], onDelete: Cascade)
   kind          AccountantTransactionKind
   label         String
   /// In cents, always positive: `kind` tells its direction.
   amount        Int
-  currency      AccountantCurrency        @default(EUR)
-  date          DateTime                  @db.Date
+  currency      AccountantCurrency         @default(EUR)
+  date          DateTime                   @db.Date
   /// The other side of an internal transfer, which points back here; null once its account is gone.
-  counterpartId String?                   @unique
-  counterpart   AccountantTransaction?    @relation("AccountantTransfer", fields: [counterpartId], references: [id], onDelete: SetNull)
-  counterpartOf AccountantTransaction?    @relation("AccountantTransfer")
-  createdAt     DateTime                  @default(now())
-  updatedAt     DateTime                  @updatedAt
+  counterpartId String?                    @unique
+  counterpart   AccountantTransaction?     @relation("AccountantTransfer", fields: [counterpartId], references: [id], onDelete: SetNull)
+  counterpartOf AccountantTransaction?     @relation("AccountantTransfer")
+  createdAt     DateTime                   @default(now())
+  updatedAt     DateTime                   @updatedAt
+  tags          AccountantTransactionTag[]
 
   @@index([accountId, date])
   @@map("accountant_transaction")
+}
+
+enum AccountantTagColor {
+  RED
+  ORANGE
+  YELLOW
+  GREEN
+  TEAL
+  BLUE
+  PURPLE
+  PINK
+}
+
+/// A word of a user to sort their transactions by, whatever the account.
+model AccountantTag {
+  id           String                     @id @default(uuid(7))
+  ownerId      String
+  owner        User                       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name         String
+  color        AccountantTagColor
+  transactions AccountantTransactionTag[]
+  createdAt    DateTime                   @default(now())
+  updatedAt    DateTime                   @updatedAt
+
+  @@unique([ownerId, name])
+  @@map("accountant_tag")
+}
+
+/// Both sides of an internal transfer have the same tags.
+model AccountantTransactionTag {
+  transactionId String
+  transaction   AccountantTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  tagId         String
+  tag           AccountantTag         @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([transactionId, tagId])
+  @@index([tagId])
+  @@map("accountant_transaction_tag")
 }
