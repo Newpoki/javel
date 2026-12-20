@@ -54,6 +54,9 @@ account's email in `ADMIN_EMAILS`.
    (`BETTER_AUTH_URL`), which then sends the user back to the page they started from.
 3. Copy the client ID and secret into `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`,
    and set `BETTER_AUTH_SECRET` (`openssl rand -base64 32`).
+4. For the exports of Accountant, enable the **Google Sheets API** and the **Google Drive API** in
+   the same project, and add the `https://www.googleapis.com/auth/drive.file` scope to the consent
+   screen. Users grant it on their first export only: signing in asks for nothing more.
 
 Every app proxies `/api` to the API, so the browser only ever talks to the app's own origin and
 the session cookie stays first-party.
@@ -275,6 +278,22 @@ did not exist yet. No message is sent.
   the server cannot tell.
 - An account loads with all its transactions, for its period to change at once. Accounts with many
   thousands of them would need pages.
+- **Exports** (`POST /api/accountant/accounts/:accountId/export`) archive transactions in a Google
+  Sheets document of the account, created on the first export under a name the user chooses, then
+  added to: a sheet per month, its incomes below the balance at the end of the month before (the
+  real one, whatever the filters), then its expenses above their total. Internal transfers count
+  as incomes or expenses.
+  - The browser works the months out (`libs/accountant/utils/src/lib/export.ts`) and sends exactly
+    what the user previewed; the server writes them without working them out again.
+  - Users grant access to the files that Javel creates (`drive.file`) on their first export, through
+    Better Auth's `link-social`; tokens stay on the server, and are not refreshed: when one has
+    expired, the user goes through Google again.
+  - The id of the sheet of a month is the month, e.g. `202611`: renamed, it is still recognised. A
+    month already in the document is only replaced once the user agrees, and all months are written
+    in a single `batchUpdate`, applied entirely or not at all; the server then reads them again.
+  - The document is locked with Google Drive (`contentRestrictions`) against changes made by mistake,
+    unlocked only while writing. Once deleted or in the trash, a new one needs a name.
+  - `fake-google.ts` stands for Google in the tests.
 
 ### Loading states
 
