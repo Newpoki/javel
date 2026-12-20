@@ -1,5 +1,6 @@
 import { formatCents, signedAmount, type Tag, type Transaction } from '@javel/accountant-utils';
 import { useLocale } from '@javel/shared-i18n';
+import { cn } from '@javel/shared-utils';
 
 import { TagChip } from './tag-chip.tsx';
 import { TransactionIcon } from './transaction-icon.tsx';
@@ -15,7 +16,6 @@ export function TransactionSummary({
   transaction: { kind, label, amount, tags },
 }: TransactionSummaryProps) {
   const { locale } = useLocale();
-  const moved = formatCents(signedAmount({ kind, amount }), locale, { signDisplay: 'always' });
 
   return (
     <span className="flex min-h-14 items-center gap-3 px-4 py-2">
@@ -30,7 +30,15 @@ export function TransactionSummary({
           </span>
         )}
       </span>
-      <span className="shrink-0 text-sm font-medium tabular-nums">{moved}</span>
+      {/* Only expenses have a sign; the icon tells them apart without the colours. */}
+      <span
+        className={cn(
+          'shrink-0 text-sm font-medium tabular-nums',
+          kind === 'INCOME' ? 'text-green-700 dark:text-green-400' : 'text-destructive',
+        )}
+      >
+        {formatCents(signedAmount({ kind, amount }), locale)}
+      </span>
     </span>
   );
 }

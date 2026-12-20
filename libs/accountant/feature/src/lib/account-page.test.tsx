@@ -257,6 +257,9 @@ describe('AccountPage', () => {
     await userEvent.type(await screen.findByRole('textbox', { name: 'Libellé' }), 'Achat timbre');
     const submit = screen.getByRole('button', { name: 'Ajouter' });
     expect(submit).toBeDisabled();
+    await userEvent.type(screen.getByRole('textbox', { name: 'Montant' }), '0');
+    expect(submit).toBeDisabled();
+    await userEvent.clear(screen.getByRole('textbox', { name: 'Montant' }));
     await userEvent.type(screen.getByRole('textbox', { name: 'Montant' }), '75,56');
     await userEvent.click(submit);
 
@@ -369,7 +372,7 @@ describe('AccountPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Valider le virement' }));
 
     expect(
-      await screen.findByRole('button', { name: /Virement depuis Livret A.*\+10,00/u }),
+      await screen.findByRole('button', { name: /Virement depuis Livret A\s*10,00\s€$/u }),
     ).toBeInTheDocument();
   });
 
