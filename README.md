@@ -90,7 +90,7 @@ libs/
   shared/i18n/               i18next setup, useLocale(), test helpers
   shared/data/               Axios client, TanStack Query client, live updates
   shared/api/                Helpers of the API routes: uploaded images, live events, page cursors
-  shared/utils/              Framework-free helpers (cn, accepted images, sharing rules)
+  shared/utils/              Framework-free helpers (cn, days, decimal fields, accepted images, sharing rules)
   shared/db/                 Prisma schema, migrations and client
   hub|groceries|accountant|tidy/router/   Route tree of each SPA (typed links in its libraries)
   auth/feature/              Login page, user menu, sign-out button, sharing drawer
@@ -107,7 +107,10 @@ libs/
   portfolio/utils/           Localized paths, SEO tags (head, JSON-LD, sitemap, robots), API
                              contract (zod schemas, rich text)
   portfolio/api/             Project, experience and image routes, Prisma repository
-  accountant/feature/        Accountant page (only its title for now)
+  accountant/feature/        Accounts, their transactions, and the dashboard of each
+  accountant/data/           Account queries and mutations, MSW mocks
+  accountant/utils/          API contract, balances and periods, amounts in cents
+  accountant/api/            Account and transaction routes, Prisma repository
   tidy/feature/              Houses, their rooms and tasks, and the history of the cleaning app
   tidy/admin-feature/        Admin panel: the rooms and tasks offered to everyone
   tidy/data/                 House, room, history and catalogue queries and mutations, MSW mocks
@@ -246,6 +249,24 @@ did not exist yet. No message is sent.
   It loads a hundred entries at a time, by date. Only the owner of a house deletes its entries:
   when it is the latest of a task, the task goes back to the entry before or, without any, to when
   it was added. A date that was corrected is not kept.
+
+### Accountant: accounts and their transactions
+
+- **Accounts** (`AccountantAccount`) are private: their holder is the user who created them, and
+  nobody else reaches them. In `prisma-repository.ts` every query goes through `ownedBy`, and a
+  refusal is a 404.
+- **Amounts** are whole numbers of cents everywhere, in the database, the API and the calculations,
+  so that sums are exact. They become euros in fields and on screen only
+  (`libs/accountant/utils/src/lib/money.ts`). Euros are the only currency.
+- **Transactions** (`AccountantTransaction`) are expenses or incomes, always positive: `kind` tells
+  their direction. Dated after today, they are still to come, and count in the balance once their
+  day comes; nothing has to be confirmed.
+- **Balance** (`libs/accountant/utils/src/lib/balance.ts`): the starting balance of the account, as it
+  was before any of its transactions, plus what came in, minus what went out. It is never stored.
+- **Today** is the day of the device: the web application sends it with the list of accounts, as
+  the server cannot tell.
+- An account loads with all its transactions, for its period to change at once. Accounts with many
+  thousands of them would need pages.
 
 ### Loading states
 
