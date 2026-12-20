@@ -1,7 +1,7 @@
 import { useTranslation } from '@javel/shared-i18n';
 import { Command } from 'cmdk';
 import { cn } from 'cn';
-import { CheckIcon, ChevronsUpDownIcon, SearchIcon } from 'lucide-react';
+import { CheckIcon, ChevronsUpDownIcon, PlusIcon, SearchIcon } from 'lucide-react';
 import { useState, type ComponentProps, type ReactNode } from 'react';
 
 import { Popover, PopoverContent, PopoverTrigger } from './popover.tsx';
@@ -10,11 +10,27 @@ export type ComboboxOption = {
   value: string;
   /** Text shown for the option, and searched. */
   label: string;
+  /** Shows the option as a chip with these classes, e.g. its colour, in the list as once chosen. */
+  chipClassName?: string;
 };
+
+/** Offers to create the option typed when none has that name, whatever its case. */
+export type ComboboxCreation = {
+  /** Of the name of an option. */
+  maxLength: number;
+  onCreate: (label: string) => void;
+};
+
+const CHIP_CLASS =
+  'max-w-full truncate rounded-md bg-secondary px-1.5 py-0.5 text-xs text-secondary-foreground';
+const ITEM_CLASS =
+  'flex min-h-9 cursor-default items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm select-none data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground';
+/** The value, unlike any option's, of the one creating what is typed. */
+const CREATE = 'combobox:create';
 
 type TriggerProps = Pick<
   ComponentProps<'button'>,
-  'id' | 'className' | 'disabled' | 'onBlur' | 'aria-invalid' | 'aria-describedby'
+  'id' | 'className' | 'disabled' | 'onBlur' | 'aria-label' | 'aria-invalid' | 'aria-describedby'
 >;
 
 type ComboboxBaseProps = TriggerProps & {
@@ -55,6 +71,7 @@ export type MultiComboboxProps = ComboboxBaseProps & {
   /** The chosen options. */
   values: readonly string[];
   onValuesChange: (values: string[]) => void;
+  creation?: ComboboxCreation;
 };
 
 /** Any number of choices among options; the list stays open while choosing. */
@@ -81,10 +98,7 @@ export function MultiCombobox({ values, onValuesChange, options, ...props }: Mul
       {chosen.length === 0 ? undefined : (
         <span className="flex min-w-0 flex-wrap gap-1">
           {chosen.map((option) => (
-            <span
-              key={option.value}
-              className="rounded-md bg-secondary px-1.5 py-0.5 text-xs text-secondary-foreground"
-            >
+            <span key={option.value} className={cn(CHIP_CLASS, option.chipClassName)}>
               {option.label}
             </span>
           ))}
@@ -100,6 +114,7 @@ type ComboboxShellProps = ComboboxBaseProps & {
   multiple?: boolean;
   isSelected: (value: string) => boolean;
   onSelect: (value: string) => void;
+  creation?: ComboboxCreation | undefined;
   /** What is chosen; the placeholder shows without. */
   children: ReactNode;
 };
@@ -119,16 +134,28 @@ function ComboboxShell({
   multiple = false,
   isSelected,
   onSelect,
+  creation,
   placeholder,
   className,
   children,
   ...trigger
 }: ComboboxShellProps) {
   const { t } = useTranslation('common');
+  const [search, setSearch] = useState('');
+  const typed = search.trim();
+  const canCreate =
+    creation !== undefined &&
+    typed !== '' &&
+    options.every(({ label }) => label.toLowerCase() !== typed.toLowerCase());
+
+  const changeOpen = (next: boolean) => {
+    setSearch('');
+    onOpenChange(next);
+  };
 
   return (
     // Modal, for its list to scroll even when it opens from a dialog.
-    <Popover open={open} onOpenChange={onOpenChange} modal>
+    <Popover open={open} onOpenChange={changeOpen} modal>
       <PopoverTrigger
         type="button"
         role="combobox"
@@ -149,13 +176,18 @@ function ComboboxShell({
       >
         <Command
           label={t('combobox.search')}
-          filter={(_value, search, keywords) =>
-            searchKey(keywords?.join(' ') ?? '').includes(searchKey(search)) ? 1 : 0
+          filter={(value, text, keywords) =>
+            value === CREATE || searchKey(keywords?.join(' ') ?? '').includes(searchKey(text))
+              ? 1
+              : 0
           }
         >
           <div className="flex items-center gap-2 border-b px-2.5">
             <SearchIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
             <Command.Input
+              value={search}
+              onValueChange={setSearch}
+              maxLength={creation?.maxLength}
               placeholder={t('combobox.search')}
               className="h-10 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm"
             />
@@ -175,9 +207,13 @@ function ComboboxShell({
                 onSelect={() => {
                   onSelect(option.value);
                 }}
-                className="flex min-h-9 cursor-default items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm select-none data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground"
+                className={ITEM_CLASS}
               >
-                {option.label}
+                {option.chipClassName === undefined ? (
+                  option.label
+                ) : (
+                  <span className={cn(CHIP_CLASS, option.chipClassName)}>{option.label}</span>
+                )}
                 {isSelected(option.value) && (
                   <CheckIcon
                     role="img"
@@ -187,6 +223,21 @@ function ComboboxShell({
                 )}
               </Command.Item>
             ))}
+            {canCreate && (
+              <Command.Item
+                value={CREATE}
+                onSelect={() => {
+                  creation.onCreate(typed);
+                  setSearch('');
+                }}
+                className={ITEM_CLASS}
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <PlusIcon className="size-4 shrink-0" aria-hidden />
+                  <span className="truncate">{t('combobox.create', { name: typed })}</span>
+                </span>
+              </Command.Item>
+            )}
           </Command.List>
         </Command>
       </PopoverContent>

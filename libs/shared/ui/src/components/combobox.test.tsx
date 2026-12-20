@@ -59,7 +59,36 @@ describe('Combobox', () => {
   });
 });
 
+function Creating({ onCreate }: { onCreate: (label: string) => void }) {
+  return (
+    <MultiCombobox
+      aria-label="Pièces"
+      options={OPTIONS}
+      values={[]}
+      onValuesChange={() => undefined}
+      creation={{ maxLength: 10, onCreate }}
+    />
+  );
+}
+
 describe('MultiCombobox', () => {
+  it('offers to create what no option is named', async () => {
+    const onCreate = vi.fn();
+    renderWithI18n(<Creating onCreate={onCreate} />, { resources: { common: fr } });
+    await userEvent.click(screen.getByRole('combobox', { name: 'Pièces' }));
+    expect(screen.getAllByRole('option')).toHaveLength(OPTIONS.length);
+
+    // A part of a name is not that name, whose case does not matter.
+    await userEvent.keyboard('bureau');
+    expect(screen.queryByRole('option', { name: /^Créer/u })).not.toBeInTheDocument();
+    await userEvent.keyboard('{Backspace}');
+    expect(screen.getByRole('option', { name: 'Bureau' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('option', { name: 'Créer « burea »' }));
+
+    expect(onCreate).toHaveBeenCalledExactlyOnceWith('burea');
+    expect(screen.getAllByRole('option')).toHaveLength(OPTIONS.length);
+  });
+
   it('adds and removes options without closing', async () => {
     renderWithI18n(<Multiple />, { resources: { common: fr } });
     const trigger = screen.getByRole('combobox');

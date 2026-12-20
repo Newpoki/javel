@@ -15,7 +15,8 @@
   "combobox": {
     "search": "Search…",
     "empty": "No results",
-    "selected": "Selected"
+    "selected": "Selected",
+    "create": "Create “{{name}}”"
   },
   "install": {
     "title": "Install {{name}}",
