@@ -268,6 +268,18 @@ did not exist yet. No message is sent.
   and an income to another, together or not at all. Each points to the other (`counterpartId`): the
   amount, the date and the tags change on both sides, and deleting one deletes the other. Only labels are
   apart. When an account is deleted, the other side stays, as an ordinary transaction.
+- **Recurrences** (`AccountantRecurrence`) add an expense, an income or a transfer on the same day
+  of every month, or the last day of shorter months, from a first month and maybe up to a last one
+  (`libs/accountant/utils/src/lib/recurrences.ts`). Their transactions are ordinary ones, which keep
+  the recurrence and their month (`recurrenceId`, `occurrence`, unique together per account).
+  - No scheduled task adds them: before reading accounts, the API adds those that recurrences owe up
+    to the current month of the time zone furthest ahead (UTC+14), so that every user finds the
+    transactions of their month, and a server stopped for a while catches up.
+  - `generatedThrough` is the last month a recurrence went through. A month is gone through once,
+    by a single request even when several come at once: deleting its transaction skips it for good.
+  - Changing a recurrence changes its transactions after today, sent by the browser, and the months
+    after; past transactions never change. Stopping one deletes its transactions to come and leaves
+    the others as ordinary transactions. It goes with either account of a transfer.
 - **Tags** (`AccountantTag`) are a name and a colour of a user, for any of their transactions. The
   colour is a preset, which each theme shows its own way, or any code such as `#3b82f6`. A new
   one is sent with the transaction it is typed for, and created in the same database transaction;
