@@ -54,7 +54,23 @@
   "totals": {
     "EXPENSE": "Total spent",
     "INCOME": "Total received",
-    "upcoming": "including {{amount}} to come"
+    "including": "including {{amount}}",
+    "toCome": "to come",
+    "help": {
+      "upcoming": "To come",
+      "EXPENSE": {
+        "open": "About the total spent",
+        "moved": "Already spent",
+        "description": "This total counts every expense of the period, even those dated after today: they are recorded, but the money has not left yet.",
+        "example": "For example, on December 20, Christmas presents dated the 23rd already count in this total, but not in the current balance yet."
+      },
+      "INCOME": {
+        "open": "About the total received",
+        "moved": "Already received",
+        "description": "This total counts all the income of the period, even what is dated after today: it is recorded, but the money has not arrived yet.",
+        "example": "For example, on December 20, a salary dated the 28th already counts in this total, but not in the current balance yet."
+      }
+    }
   },
   "chart": {
     "ALL": {

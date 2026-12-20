@@ -54,7 +54,23 @@
   "totals": {
     "EXPENSE": "Total dépensé",
     "INCOME": "Total reçu",
-    "upcoming": "dont {{amount}} à venir"
+    "including": "dont {{amount}}",
+    "toCome": "à venir",
+    "help": {
+      "upcoming": "À venir",
+      "EXPENSE": {
+        "open": "Comprendre le total dépensé",
+        "moved": "Déjà dépensé",
+        "description": "Ce total compte toutes les dépenses de la période, même celles datées après aujourd’hui : elles sont saisies, mais l’argent n’est pas encore parti.",
+        "example": "Par exemple, le 20 décembre, des cadeaux de Noël datés du 23 comptent déjà dans ce total, mais pas encore dans le solde actuel."
+      },
+      "INCOME": {
+        "open": "Comprendre le total reçu",
+        "moved": "Déjà reçu",
+        "description": "Ce total compte toutes les entrées d’argent de la période, même celles datées après aujourd’hui : elles sont saisies, mais l’argent n’est pas encore arrivé.",
+        "example": "Par exemple, le 20 décembre, un salaire daté du 28 compte déjà dans ce total, mais pas encore dans le solde actuel."
+      }
+    }
   },
   "chart": {
     "ALL": {

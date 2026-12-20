@@ -10,6 +10,7 @@ import { Card } from '@javel/shared-ui/components/card';
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 
 import { TransactionIcon } from './transaction-icon.tsx';
+import { UpcomingHelp } from './upcoming-help.tsx';
 
 const KINDS = ['EXPENSE', 'INCOME'] as const satisfies readonly TransactionKind[];
 
@@ -34,8 +35,13 @@ export function PeriodTotals({ account, period, today }: PeriodTotalsProps) {
               {formatCents(total, locale)}
             </dd>
             {upcoming > 0 && (
-              <dd className="text-xs text-muted-foreground">
-                {t('totals.upcoming', { amount: formatCents(upcoming, locale) })}
+              <dd className="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
+                <span>{t('totals.including', { amount: formatCents(upcoming, locale) })}</span>
+                {/* In narrow cards, the mark goes to the next line with these words. */}
+                <span className="flex items-center gap-1">
+                  {t('totals.toCome')}
+                  <UpcomingHelp kind={kind} total={total} upcoming={upcoming} />
+                </span>
               </dd>
             )}
           </Card>

@@ -77,7 +77,7 @@ describe('AccountPage', () => {
 
     expect(await screen.findByText('Total dépensé')).toBeInTheDocument();
     expect(valueOf('Total dépensé')).toHaveTextContent(/^15,00\s€$/u);
-    expect(screen.getByText(/^dont 5,00\s€ à venir$/u)).toBeInTheDocument();
+    expect(screen.getByText(/^dont 5,00\s€$/u)).toBeInTheDocument();
     expect(valueOf('Total reçu')).toHaveTextContent(/^20,00\s€$/u);
 
     await userEvent.click(screen.getByRole('button', { name: 'Entrées' }));
@@ -86,6 +86,21 @@ describe('AccountPage', () => {
     await userEvent.click(screen.getByRole('button', { name: '3 mois' }));
     expect(valueOf('Total dépensé')).toHaveTextContent(/^11,00\s€$/u);
     expect(screen.queryByText(/^dont/u)).not.toBeInTheDocument();
+  });
+
+  it('explains what is still to come in a total', async () => {
+    renderAccount([transaction({ id: 'gifts', amount: 500, date: '2026-12-28' }), transaction({})]);
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Comprendre le total dépensé' }),
+    );
+
+    const help = await screen.findByRole('dialog', { name: 'Comprendre le total dépensé' });
+    expect(help).toHaveTextContent(/des cadeaux de Noël datés du 23/u);
+    expect(within(help).getByText('Déjà dépensé').nextElementSibling).toHaveTextContent(/^10,00/u);
+    expect(within(help).getByText('À venir').nextElementSibling).toHaveTextContent(/^5,00/u);
+    // Nothing to explain when nothing is to come.
+    expect(screen.queryByLabelText('Comprendre le total reçu')).not.toBeInTheDocument();
   });
 
   it('draws the balance over the period, dashed for the days to come', async () => {
