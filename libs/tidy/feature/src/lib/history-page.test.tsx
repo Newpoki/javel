@@ -61,6 +61,7 @@ describe('HistoryPage', () => {
           }),
           entry('first', { doneAt }),
           entry('again', { doneAt }),
+          entry('easier', { doneAt, difficulty: 'EASY' }),
         ],
       }).handlers,
     );
@@ -72,6 +73,8 @@ describe('HistoryPage', () => {
     expect(screen.getByText('Ada')).toBeInTheDocument();
     expect(screen.getByText('Compte supprimé')).toBeInTheDocument();
     expect(screen.getByText('× 2')).toBeInTheDocument();
+    expect(screen.getAllByText('Difficile')).toHaveLength(2);
+    expect(screen.getByText('Facile')).toHaveTextContent('Facile+11 point');
   });
 
   it('names the house of each room, telling when it was deleted', async () => {

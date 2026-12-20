@@ -4,6 +4,7 @@ import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { taskCleanliness, type TidyTask } from '@javel/tidy-utils';
 
 import { CleanlinessMeter, CleanlinessMeterSkeleton } from './cleanliness-meter.tsx';
+import { DifficultyChip } from './difficulty-chip.tsx';
 import { formatDay } from './format-day.ts';
 import { useFrequencyText } from './use-frequency-text.ts';
 import { useLocalizedName } from './use-localized-name.ts';
@@ -18,7 +19,7 @@ export type TaskCardProps = {
   onOpen: () => void;
 };
 
-/** A task of a room: when it was last done, how often to do it, and how it is now. */
+/** A task of a room: when it was last done, how often to do it, the points it earns, and how it is now. */
 export function TaskCard({ task, now, onOpen }: TaskCardProps) {
   const { t } = useTranslation('tidy');
   const { locale } = useLocale();
@@ -27,10 +28,10 @@ export function TaskCard({ task, now, onOpen }: TaskCardProps) {
 
   return (
     <Card
-      className={`${TASK_HEIGHT_CLASS} relative flex-row items-center px-4 py-3 transition-colors hover:bg-muted/50 has-[button:focus-visible]:ring-3 has-[button:focus-visible]:ring-ring/50`}
+      className={`${TASK_HEIGHT_CLASS} relative justify-center gap-1 px-4 py-3 transition-colors hover:bg-muted/50 has-[button:focus-visible]:ring-3 has-[button:focus-visible]:ring-ring/50`}
     >
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <CardTitle>
+      <div className="flex items-start justify-between gap-3">
+        <CardTitle className="min-w-0">
           <h2>
             {/* The button covers the whole card. */}
             <button
@@ -42,15 +43,20 @@ export function TaskCard({ task, now, onOpen }: TaskCardProps) {
             </button>
           </h2>
         </CardTitle>
-        <p className="text-xs font-medium text-highlight">
-          {t('task.lastDone', { date: formatDay(new Date(task.lastDoneAt), locale, now) })}
-        </p>
-        <p className="text-xs text-muted-foreground">{frequencyText(task.frequency)}</p>
+        <DifficultyChip difficulty={task.difficulty} />
       </div>
-      <CleanlinessMeter
-        cleanliness={taskCleanliness(task, now)}
-        label={t('cleanliness.task', { name })}
-      />
+      <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <p className="text-xs font-medium text-highlight">
+            {t('task.lastDone', { date: formatDay(new Date(task.lastDoneAt), locale, now) })}
+          </p>
+          <p className="text-xs text-muted-foreground">{frequencyText(task.frequency)}</p>
+        </div>
+        <CleanlinessMeter
+          cleanliness={taskCleanliness(task, now)}
+          label={t('cleanliness.task', { name })}
+        />
+      </div>
     </Card>
   );
 }
@@ -58,13 +64,18 @@ export function TaskCard({ task, now, onOpen }: TaskCardProps) {
 /** Placeholder of {@link TaskCard}. */
 export function TaskCardSkeleton() {
   return (
-    <Card className={`${TASK_HEIGHT_CLASS} flex-row items-center px-4 py-3`}>
-      <div className="flex flex-1 flex-col gap-1.5">
+    <Card className={`${TASK_HEIGHT_CLASS} justify-center gap-1 px-4 py-3`}>
+      <div className="flex items-start justify-between gap-3">
         <Skeleton className="h-5 w-32" />
-        <Skeleton className="h-4 w-40 max-w-full" />
-        <Skeleton className="h-4 w-20" />
+        <Skeleton className="h-5 w-24 rounded-full" />
       </div>
-      <CleanlinessMeterSkeleton />
+      <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <Skeleton className="h-4 w-36 max-w-full" />
+          <Skeleton className="h-4 w-20" />
+        </div>
+        <CleanlinessMeterSkeleton />
+      </div>
     </Card>
   );
 }

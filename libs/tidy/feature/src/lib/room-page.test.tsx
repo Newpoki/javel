@@ -66,6 +66,7 @@ describe('RoomPage', () => {
     ).toHaveAttribute('aria-valuetext', 'Au travail !');
     expect(screen.getByText(/^Dernier nettoyage : \S+ \d+ \S+/u)).toBeInTheDocument();
     expect(screen.getByText('Tous les 10 jours')).toBeInTheDocument();
+    expect(screen.getByText('Difficile')).toHaveTextContent('Difficile+33 points');
   });
 
   it.each([

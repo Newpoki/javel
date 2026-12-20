@@ -12,6 +12,7 @@ import { groupHistory, type HistoryPerson } from '@javel/tidy-utils';
 import { CheckIcon, HistoryIcon } from 'lucide-react';
 
 import { DeleteEntryButton } from './delete-entry-button.tsx';
+import { DifficultyChip } from './difficulty-chip.tsx';
 import { formatDay } from './format-day.ts';
 import { useLocalizedName } from './use-localized-name.ts';
 
@@ -113,7 +114,11 @@ function PersonCard({ person, rooms }: Omit<HistoryPerson, 'key'>) {
                   <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-pastel-green text-pastel-foreground">
                     <CheckIcon className="size-3" aria-hidden />
                   </span>
-                  <span className="min-w-0 flex-1 break-words">{nameOf(task.name)}</span>
+                  {/* The chip goes below a name leaving it no room. */}
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="min-w-0 break-words">{nameOf(task.name)}</span>
+                    <DifficultyChip difficulty={task.difficulty} />
+                  </div>
                   {task.count > 1 && (
                     <span className="text-muted-foreground tabular-nums">
                       {t('history.times', { count: task.count })}

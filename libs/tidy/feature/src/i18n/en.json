@@ -104,7 +104,9 @@
     "label": "Difficulty",
     "EASY": "Easy",
     "MEDIUM": "Medium",
-    "HARD": "Hard"
+    "HARD": "Hard",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points"
   },
   "frequency": {
     "label": "Frequency",
