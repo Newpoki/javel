@@ -81,7 +81,9 @@ export function TagExpensesChart({ account, tags, tagIds, period, today }: TagEx
       })}
       center={
         <>
-          <span className="text-lg font-semibold tabular-nums">{formatCents(spent, locale)}</span>
+          <span className="text-base font-semibold tabular-nums @lg:text-lg">
+            {formatCents(spent, locale)}
+          </span>
           <span className="text-xs text-muted-foreground">{t('tagExpenses.spent')}</span>
         </>
       }

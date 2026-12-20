@@ -35,7 +35,7 @@ export function AccountDashboard({ account, tags, tagIds, period, today }: Accou
         <ChartCard kind="INCOME" tagIds={tagIds} {...chart} />
         <ChartCard kind="EXPENSE" tagIds={tagIds} {...chart} />
       </div>
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <IncomeExpenseCard tagIds={tagIds} {...chart} />
         <Card>
           <CardHeader>
@@ -138,7 +138,7 @@ export function AccountDashboardSkeleton() {
         <ChartCardSkeleton />
         <ChartCardSkeleton />
       </div>
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <IncomeExpenseCardSkeleton />
         <Card>
           <CardHeader>

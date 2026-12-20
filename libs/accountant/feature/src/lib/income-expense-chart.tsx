@@ -51,7 +51,7 @@ export function IncomeExpenseChart({ account, tagIds, period, today }: IncomeExp
       })}
       center={
         <>
-          <span className="text-lg font-semibold tabular-nums">{difference}</span>
+          <span className="text-base font-semibold tabular-nums @lg:text-lg">{difference}</span>
           <span className="text-xs text-muted-foreground">{t('incomeExpense.difference')}</span>
         </>
       }

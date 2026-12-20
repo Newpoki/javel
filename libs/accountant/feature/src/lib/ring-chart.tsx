@@ -34,10 +34,10 @@ export function RingChart({ parts, legend, summary, center, empty }: RingChartPr
   const shareOf = (amount: number) => (sum === 0 ? null : percent.format(amount / sum));
 
   return (
-    // Side by side only when its card is wide enough, whatever the screen.
+    // Side by side unless its card is as narrow as a phone, the ring smaller in a narrow card.
     <div className="@container w-full">
-      <div className="flex flex-col items-center gap-6 @lg:flex-row @lg:justify-center @lg:gap-10">
-        <div className="relative size-48 shrink-0">
+      <div className="flex flex-col items-center gap-6 @sm:flex-row @sm:justify-center @lg:gap-10">
+        <div className="relative size-48 shrink-0 @sm:size-40 @lg:size-48">
           <ChartContainer
             role="figure"
             aria-label={summary}
@@ -89,11 +89,11 @@ export function RingChart({ parts, legend, summary, center, empty }: RingChartPr
               </Pie>
             </PieChart>
           </ChartContainer>
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-8 text-center leading-tight">
             {sum > 0 ? center : <span className="text-xs text-muted-foreground">{empty}</span>}
           </div>
         </div>
-        <dl className="flex w-full max-w-xs min-w-0 flex-col gap-3 text-sm">
+        <dl className="flex w-full max-w-xs min-w-0 flex-col gap-3 text-sm @sm:flex-1">
           {(legend ?? parts).map(({ key, label, amount, color }) => (
             <div key={key} className="flex items-center justify-between gap-3">
               <dt className="flex min-w-0 items-center gap-2 text-muted-foreground">
@@ -127,9 +127,9 @@ export function RingChart({ parts, legend, summary, center, empty }: RingChartPr
 export function RingChartSkeleton() {
   return (
     <div className="@container w-full">
-      <div className="flex flex-col items-center gap-6 @lg:flex-row @lg:justify-center @lg:gap-10">
-        <Skeleton className="size-48 shrink-0 rounded-full" />
-        <div className="flex w-full max-w-xs flex-col gap-3">
+      <div className="flex flex-col items-center gap-6 @sm:flex-row @sm:justify-center @lg:gap-10">
+        <Skeleton className="size-48 shrink-0 rounded-full @sm:size-40 @lg:size-48" />
+        <div className="flex w-full max-w-xs flex-col gap-3 @sm:flex-1">
           <Skeleton className="h-5 w-full" />
           <Skeleton className="h-5 w-full" />
         </div>
