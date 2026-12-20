@@ -255,6 +255,10 @@ describe('accountant routes', () => {
     expect(taken.statusCode).toBe(409);
     expect(taken.json()).toEqual({ code: 'TAG_NAME_TAKEN' });
 
+    const named = (length: number) =>
+      call('POST', TAGS, { name: 'x'.repeat(length), color: 'RED' }, 'grace');
+    expect((await named(20)).statusCode).toBe(201);
+    expect((await named(21)).statusCode).toBe(400);
     for (const color of ['#3b82f', 'blue', '#3B82F6', 'url(x)']) {
       expect((await call('POST', TAGS, { name: 'Other', color })).statusCode, color).toBe(400);
     }
@@ -284,7 +288,9 @@ describe('accountant routes', () => {
       expect((await call(method, url, payload, 'grace')).statusCode).toBe(404);
       expect((await call(method, url, payload, '')).statusCode).toBe(401);
     }
-    expect((await call('GET', TAGS, undefined, 'grace')).json()).toEqual([]);
+    expect((await call('GET', TAGS, undefined, 'grace')).json()).toMatchObject([
+      { name: 'x'.repeat(20) },
+    ]);
 
     expect((await call('DELETE', url)).statusCode).toBe(204);
     for (const { id } of [source, destination]) {

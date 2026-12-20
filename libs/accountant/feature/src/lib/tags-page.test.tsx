@@ -52,6 +52,9 @@ describe('TagsPage', () => {
     expect(screen.getByText('Un de vos tags porte déjà ce nom.')).toBeInTheDocument();
     expect(submit).toBeDisabled();
     await userEvent.clear(name);
+    await userEvent.type(name, 'Loisirs et sorties du week-end');
+    expect(name).toHaveValue('Loisirs et sorties d');
+    await userEvent.clear(name);
     await userEvent.type(name, 'Loisirs');
     await userEvent.click(screen.getByRole('radio', { name: 'Rose' }));
     await userEvent.click(submit);

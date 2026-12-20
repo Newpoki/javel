@@ -8,7 +8,7 @@ import { z } from 'zod';
 
 export const ACCOUNT_NAME_MAX_LENGTH = 50;
 export const TRANSACTION_LABEL_MAX_LENGTH = 100;
-export const TAG_NAME_MAX_LENGTH = 30;
+export const TAG_NAME_MAX_LENGTH = 20;
 export const TRANSACTION_TAGS_MAX = 20;
 /** Digits accepted before and after the decimal separator of an amount, in euros. */
 export const AMOUNT_DIGITS = { integer: 7, decimal: 2 } as const;
