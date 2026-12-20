@@ -41,6 +41,7 @@ const accountSelect = {
   id: true,
   name: true,
   initialBalance: true,
+  spreadsheetId: true,
   owner: { select: { id: true, name: true, image: true } },
   transactions: {
     select: transactionSelect,
@@ -152,8 +153,13 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
     if (account === null) {
       return null;
     }
-    const { owner, transactions, ...rest } = account;
-    return { ...rest, holder: owner, transactions: transactions.map(toTransaction) };
+    const { owner, transactions, spreadsheetId, ...rest } = account;
+    return {
+      ...rest,
+      holder: owner,
+      transactions: transactions.map(toTransaction),
+      hasExportDocument: spreadsheetId !== null,
+    };
   };
 
   return {
@@ -199,7 +205,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
           owner: { select: { id: true, name: true, image: true } },
         },
       });
-      return { ...account, holder: owner, transactions: [] };
+      return { ...account, holder: owner, transactions: [], hasExportDocument: false };
     },
 
     async updateAccount(user, accountId, input) {
@@ -215,6 +221,20 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
         where: { id: accountId, ...ownedBy(user) },
       });
       return count > 0;
+    },
+
+    getExportDocument(user, accountId) {
+      return prisma.accountantAccount.findFirst({
+        where: { id: accountId, ...ownedBy(user) },
+        select: { spreadsheetId: true },
+      });
+    },
+
+    async setExportDocument(user, accountId, spreadsheetId) {
+      await prisma.accountantAccount.updateMany({
+        where: { id: accountId, ...ownedBy(user) },
+        data: { spreadsheetId },
+      });
     },
 
     async addTransaction(user, accountId, { date, tags, ...body }) {

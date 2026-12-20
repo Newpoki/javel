@@ -48,6 +48,12 @@ export function createInMemoryAccountant({
   const nextId = (prefix: string) => `${prefix}-${++sequence}`;
   /** The other side of each transaction of a transfer, by id. */
   const counterparts = new Map<string, string>();
+  /** The Google Sheets document of each account already exported, by id. */
+  const documents = new Map(
+    initialAccounts
+      .filter(({ hasExportDocument }) => hasExportDocument)
+      .map(({ id }) => [id, `document-of-${id}`]),
+  );
   const locate = (transactionId: string | undefined) => {
     for (const account of accounts) {
       const transaction = account.transactions.find(({ id }) => id === transactionId);
@@ -96,7 +102,11 @@ export function createInMemoryAccountant({
     ),
   ];
   const present = (account: AccountDetail): AccountDetail =>
-    structuredClone({ ...account, transactions: account.transactions.map(presentTransaction) });
+    structuredClone({
+      ...account,
+      transactions: account.transactions.map(presentTransaction),
+      hasExportDocument: documents.has(account.id),
+    });
   const find = (user: { id: string }, accountId: string) =>
     accounts.find(({ id, holder }) => id === accountId && holder.id === user.id);
 
@@ -122,6 +132,7 @@ export function createInMemoryAccountant({
           image: null,
         },
         transactions: [],
+        hasExportDocument: false,
       };
       accounts.push(account);
       return structuredClone(account);
@@ -145,6 +156,25 @@ export function createInMemoryAccountant({
       const account = find(user, accountId);
       accounts = accounts.filter((other) => other !== account);
       return account !== undefined;
+    },
+
+    async getExportDocument(
+      user: { id: string },
+      accountId: string,
+    ): Promise<{ spreadsheetId: string | null } | null> {
+      return find(user, accountId) === undefined
+        ? null
+        : { spreadsheetId: documents.get(accountId) ?? null };
+    },
+
+    async setExportDocument(
+      user: { id: string },
+      accountId: string,
+      spreadsheetId: string,
+    ): Promise<void> {
+      if (find(user, accountId) !== undefined) {
+        documents.set(accountId, spreadsheetId);
+      }
     },
 
     async addTransaction(

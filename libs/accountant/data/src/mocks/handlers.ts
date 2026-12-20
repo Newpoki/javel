@@ -40,6 +40,7 @@ export function mockAccount(changes: Partial<AccountDetail> = {}): AccountDetail
     holder: mockHolder,
     initialBalance: 0,
     transactions: [],
+    hasExportDocument: false,
     ...changes,
   };
 }

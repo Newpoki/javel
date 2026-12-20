@@ -149,6 +149,8 @@ export const accountDetailSchema = z.object({
   initialBalance: z.number().int(),
   /** Every transaction, those to come included, latest first. */
   transactions: z.array(transactionSchema),
+  /** Whether it was already exported to a Google Sheets document. */
+  hasExportDocument: z.boolean(),
 });
 export type AccountDetail = z.infer<typeof accountDetailSchema>;
 

@@ -414,6 +414,8 @@ model AccountantAccount {
   name           String
   /// The money there was before any of its transactions, in cents; may be negative.
   initialBalance Int                     @default(0)
+  /// The Google Sheets document it is exported to, from the first export.
+  spreadsheetId  String?
   transactions   AccountantTransaction[]
   createdAt      DateTime                @default(now())
   updatedAt      DateTime                @updatedAt
