@@ -34,86 +34,91 @@ export function RingChart({ parts, legend, summary, center, empty }: RingChartPr
   const shareOf = (amount: number) => (sum === 0 ? null : percent.format(amount / sum));
 
   return (
-    <div className="flex flex-col items-center gap-6 sm:flex-row sm:justify-center sm:gap-10">
-      <div className="relative size-48 shrink-0">
-        <ChartContainer
-          role="figure"
-          aria-label={summary}
-          colors={{}}
-          className="aspect-square size-full"
-        >
-          <PieChart>
-            {sum > 0 && (
-              <Tooltip
+    // Side by side only when its card is wide enough, whatever the screen.
+    <div className="@container w-full">
+      <div className="flex flex-col items-center gap-6 @lg:flex-row @lg:justify-center @lg:gap-10">
+        <div className="relative size-48 shrink-0">
+          <ChartContainer
+            role="figure"
+            aria-label={summary}
+            colors={{}}
+            className="aspect-square size-full"
+          >
+            <PieChart>
+              {sum > 0 && (
+                <Tooltip
+                  isAnimationActive={false}
+                  // Above what is written in the middle of the ring.
+                  wrapperStyle={{ zIndex: 10 }}
+                  content={({ active, payload }) => {
+                    const part = shown.find(({ key }) => key === payload[0]?.name);
+                    return active && part !== undefined ? (
+                      <ChartTooltipCard
+                        title={part.label}
+                        items={[
+                          {
+                            key: part.key,
+                            label: shareOf(part.amount) ?? '',
+                            value: formatCents(part.amount, locale),
+                            color: part.color,
+                          },
+                        ]}
+                      />
+                    ) : null;
+                  }}
+                />
+              )}
+              <Pie
+                data={sum > 0 ? shown : [{ key: 'none', amount: 1 }]}
+                dataKey="amount"
+                nameKey="key"
+                innerRadius="68%"
+                outerRadius="100%"
+                startAngle={90}
+                endAngle={-270}
+                // A gap of the card between the parts.
+                stroke="var(--card)"
+                strokeWidth={2}
                 isAnimationActive={false}
-                // Above what is written in the middle of the ring.
-                wrapperStyle={{ zIndex: 10 }}
-                content={({ active, payload }) => {
-                  const part = shown.find(({ key }) => key === payload[0]?.name);
-                  return active && part !== undefined ? (
-                    <ChartTooltipCard
-                      title={part.label}
-                      items={[
-                        {
-                          key: part.key,
-                          label: shareOf(part.amount) ?? '',
-                          value: formatCents(part.amount, locale),
-                          color: part.color,
-                        },
-                      ]}
-                    />
-                  ) : null;
-                }}
-              />
-            )}
-            <Pie
-              data={sum > 0 ? shown : [{ key: 'none', amount: 1 }]}
-              dataKey="amount"
-              nameKey="key"
-              innerRadius="68%"
-              outerRadius="100%"
-              startAngle={90}
-              endAngle={-270}
-              // A gap of the card between the parts.
-              stroke="var(--card)"
-              strokeWidth={2}
-              isAnimationActive={false}
-            >
-              {sum > 0 ? (
-                shown.map(({ key, color }) => <Cell key={key} fill={color} />)
-              ) : (
-                <Cell fill="var(--muted)" />
-              )}
-            </Pie>
-          </PieChart>
-        </ChartContainer>
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
-          {sum > 0 ? center : <span className="text-xs text-muted-foreground">{empty}</span>}
-        </div>
-      </div>
-      <dl className="flex w-full max-w-xs flex-col gap-3 text-sm">
-        {(legend ?? parts).map(({ key, label, amount, color }) => (
-          <div key={key} className="flex items-center justify-between gap-3">
-            <dt className="flex min-w-0 items-center gap-2 text-muted-foreground">
-              <span
-                className={cn(
-                  'size-2.5 shrink-0 rounded-[3px]',
-                  color === undefined && 'border border-dashed border-muted-foreground',
+              >
+                {sum > 0 ? (
+                  shown.map(({ key, color }) => <Cell key={key} fill={color} />)
+                ) : (
+                  <Cell fill="var(--muted)" />
                 )}
-                style={{ backgroundColor: color }}
-                aria-hidden
-              />
-              <span className="truncate">{label}</span>
-            </dt>
-            <dd className="shrink-0 text-right font-medium tabular-nums">
-              {formatCents(amount, locale)}
-              {shareOf(amount) !== null && (
-                <span className="ml-2 font-normal text-muted-foreground">{shareOf(amount)}</span>
-              )}
-            </dd>
+              </Pie>
+            </PieChart>
+          </ChartContainer>
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
+            {sum > 0 ? center : <span className="text-xs text-muted-foreground">{empty}</span>}
           </div>
-        ))}
-      </dl>
+        </div>
+        <dl className="flex w-full max-w-xs min-w-0 flex-col gap-3 text-sm">
+          {(legend ?? parts).map(({ key, label, amount, color }) => (
+            <div key={key} className="flex items-center justify-between gap-3">
+              <dt className="flex min-w-0 items-center gap-2 text-muted-foreground">
+                <span
+                  className={cn(
+                    'size-2.5 shrink-0 rounded-[3px]',
+                    color === undefined && 'border border-dashed border-muted-foreground',
+                  )}
+                  style={{ backgroundColor: color }}
+                  aria-hidden
+                />
+                <span className="truncate" title={label}>
+                  {label}
+                </span>
+              </dt>
+              <dd className="shrink-0 text-right font-medium tabular-nums">
+                {formatCents(amount, locale)}
+                {shareOf(amount) !== null && (
+                  <span className="ml-2 font-normal text-muted-foreground">{shareOf(amount)}</span>
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
     </div>
   );
 }
@@ -121,11 +126,13 @@ export function RingChart({ parts, legend, summary, center, empty }: RingChartPr
 /** Placeholder of {@link RingChart}. */
 export function RingChartSkeleton() {
   return (
-    <div className="flex flex-col items-center gap-6 sm:flex-row sm:justify-center sm:gap-10">
-      <Skeleton className="size-48 shrink-0 rounded-full" />
-      <div className="flex w-full max-w-xs flex-col gap-3">
-        <Skeleton className="h-5 w-full" />
-        <Skeleton className="h-5 w-full" />
+    <div className="@container w-full">
+      <div className="flex flex-col items-center gap-6 @lg:flex-row @lg:justify-center @lg:gap-10">
+        <Skeleton className="size-48 shrink-0 rounded-full" />
+        <div className="flex w-full max-w-xs flex-col gap-3">
+          <Skeleton className="h-5 w-full" />
+          <Skeleton className="h-5 w-full" />
+        </div>
       </div>
     </div>
   );
