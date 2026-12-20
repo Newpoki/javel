@@ -57,6 +57,7 @@ type StoredRecurrence = RecurrenceMonths & {
   amount: number;
   day: number;
   tags: Tag[];
+  createdBy: Person | null;
 };
 
 export type InMemoryAccountantOptions = {
@@ -88,6 +89,18 @@ export function createInMemoryAccountant({
   const nextId = (prefix: string) => `${prefix}-${++sequence}`;
   let shares: StoredShare[] = initialShares.map((share) => ({ id: nextId('share'), ...share }));
   const sharesOf = (accountId: string) => shares.filter((share) => share.accountId === accountId);
+  /** What the others see of a user. */
+  const personOf = (user: User): Person => {
+    const known = people.find(({ id }) => id === user.id);
+    return known === undefined
+      ? { id: user.id, name: user.id, image: null }
+      : { id: known.id, name: known.name, image: known.image };
+  };
+  /** Who added a transaction, and when. */
+  const authored = (user: User) => ({
+    createdBy: personOf(user),
+    createdAt: new Date().toISOString(),
+  });
   const verified = people.flatMap(({ email, ...person }) =>
     email === undefined ? [] : [{ ...person, email }],
   );
@@ -224,11 +237,7 @@ export function createInMemoryAccountant({
       const account: AccountDetail = {
         id: nextId('account'),
         ...input,
-        holder: people.find(({ id }) => id === user.id) ?? {
-          id: user.id,
-          name: user.id,
-          image: null,
-        },
+        holder: personOf(user),
         role: 'owner',
         shared: false,
         members: [],
@@ -340,6 +349,7 @@ export function createInMemoryAccountant({
         currency: 'EUR',
         transferAccount: null,
         recurrenceId: null,
+        ...authored(user),
         ...body,
         tags: resolveTags(accountId, describe([accountId], body.tags)),
       };
@@ -368,6 +378,7 @@ export function createInMemoryAccountant({
             transferAccount: null,
             recurrenceId: null,
             tags: resolveTags(account.id, named),
+            ...authored(user),
           },
           ...account.transactions,
         ]);
@@ -450,6 +461,8 @@ export function createInMemoryAccountant({
                 date,
                 transferAccount: null,
                 recurrenceId: recurrence.id,
+                createdBy: recurrence.createdBy,
+                createdAt: new Date().toISOString(),
                 // Those of the account, for the other side of a transfer.
                 tags: resolveTags(
                   into.id,
@@ -514,6 +527,7 @@ export function createInMemoryAccountant({
         firstMonth: monthOfDay(body.firstDate),
         lastMonth: body.lastMonth,
         generatedThrough: null,
+        createdBy: personOf(user),
         tags: resolveTags(
           accountId,
           describe([accountId, destinationAccountId ?? undefined], body.tags),

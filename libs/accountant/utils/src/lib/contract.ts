@@ -127,6 +127,11 @@ export const transactionSchema = z.object({
   recurrenceId: z.string().nullable(),
   /** By name. */
   tags: z.array(tagSchema),
+  /**
+   * Who added it, or created the recurrence that did; null once they deleted their Javel account.
+   */
+  createdBy: personSchema.nullable(),
+  createdAt: z.iso.datetime(),
 });
 export type Transaction = z.infer<typeof transactionSchema>;
 

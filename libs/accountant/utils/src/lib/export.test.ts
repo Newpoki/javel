@@ -19,6 +19,8 @@ const transaction = (changes: Partial<Transaction>): Transaction => ({
   transferAccount: null,
   recurrenceId: null,
   tags: [],
+  createdBy: null,
+  createdAt: '2026-12-01T10:00:00.000Z',
   ...changes,
 });
 

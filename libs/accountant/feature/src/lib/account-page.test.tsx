@@ -1,4 +1,9 @@
-import { createAccountantMocks, mockAccount, mockTag } from '@javel/accountant-data/mocks';
+import {
+  createAccountantMocks,
+  mockAccount,
+  mockHolder,
+  mockTag,
+} from '@javel/accountant-data/mocks';
 import type { Transaction } from '@javel/accountant-utils';
 import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
@@ -32,6 +37,8 @@ const transaction = (changes: Partial<Transaction>): Transaction => ({
   transferAccount: null,
   recurrenceId: null,
   tags: [],
+  createdBy: mockHolder,
+  createdAt: '2026-12-01T10:00:00.000Z',
   date: '2026-12-10',
   ...changes,
 });

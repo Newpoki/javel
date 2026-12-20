@@ -364,5 +364,10 @@
     "confirm": "Quitter",
     "left": "Vous avez quitté le compte",
     "failed": "Vous n’avez pas pu quitter le compte. Réessayez."
+  },
+  "author": {
+    "deleted": "Utilisateur supprimé",
+    "by": "Ajoutée par {{name}}",
+    "addedBy": "Ajoutée par {{name}} le {{date}}"
   }
 }

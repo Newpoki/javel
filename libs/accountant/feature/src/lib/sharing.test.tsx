@@ -1,4 +1,10 @@
-import { createAccountantMocks, mockAccount, mockGuest } from '@javel/accountant-data/mocks';
+import {
+  createAccountantMocks,
+  mockAccount,
+  mockGuest,
+  mockHolder,
+} from '@javel/accountant-data/mocks';
+import type { Transaction } from '@javel/accountant-utils';
 import authFr from '@javel/auth-feature/i18n/fr.json';
 import { toast } from '@javel/shared-ui/components/sonner';
 import { screen, waitFor, within } from '@testing-library/react';
@@ -13,16 +19,39 @@ const server = setupServer();
 beforeAll(() => {
   server.listen({ onUnhandledFrame: 'error' });
 });
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 20, 12) });
+});
 afterEach(() => {
   toast.dismiss();
   server.resetHandlers();
+  vi.useRealTimers();
 });
 afterAll(() => {
   server.close();
 });
 
+const stamps: Transaction = {
+  id: 'stamps',
+  kind: 'EXPENSE',
+  label: 'Timbres',
+  amount: 1000,
+  currency: 'EUR',
+  date: '2026-12-10',
+  transferAccount: null,
+  recurrenceId: null,
+  tags: [],
+  createdBy: mockGuest,
+  createdAt: '2026-12-10T09:30:00.000Z',
+};
+
 /** An account of Grace, shared with Ada, the user. */
-const received = mockAccount({ id: 'joint', name: 'Compte joint', holder: mockGuest });
+const received = mockAccount({
+  id: 'joint',
+  name: 'Compte joint',
+  holder: mockGuest,
+  transactions: [stamps, { ...stamps, id: 'gift', label: 'Cadeau', createdBy: null }],
+});
 
 function open(path: string, shares: { accountId: string; email: string }[] = []) {
   const mocks = createAccountantMocks({ accounts: [mockAccount(), received], shares });
@@ -97,6 +126,32 @@ describe('sharing an account', () => {
     expect(router.state.location.pathname).toBe('/accounts');
     expect(await accountant.listAccounts({ id: 'mock-user' }, '2026-12-20')).toHaveLength(1);
     expect(screen.queryByRole('link', { name: 'Compte joint' })).not.toBeInTheDocument();
+  });
+
+  it('tells who added each transaction of a shared account, and when', async () => {
+    open('/accounts/joint?view=operations', [{ accountId: 'joint', email: 'ada@example.com' }]);
+
+    const row = await screen.findByRole('button', { name: /Timbres/u });
+    expect(row).toHaveTextContent('Ajoutée par Grace Hopper');
+    expect(screen.getByRole('button', { name: /Cadeau/u })).toHaveTextContent(
+      'Ajoutée par Utilisateur supprimé',
+    );
+    await userEvent.click(row);
+    const form = await screen.findByRole('dialog');
+    expect(form).toHaveTextContent('Ajoutée par Grace Hopper le jeudi 10 décembre');
+  });
+
+  it('tells nothing of the authors in an account that is not shared', async () => {
+    const mocks = createAccountantMocks({
+      accounts: [mockAccount({ transactions: [{ ...stamps, createdBy: mockHolder }] })],
+    });
+    server.use(...mocks.handlers);
+    renderAccountantAt('/accounts/current?view=operations');
+
+    const row = await screen.findByRole('button', { name: /Timbres/u });
+    expect(row).not.toHaveTextContent('Ajoutée par');
+    await userEvent.click(row);
+    expect(await screen.findByRole('dialog')).not.toHaveTextContent('Ajoutée par');
   });
 
   it('tells in the list who shares an account, and which accounts the user shares', async () => {

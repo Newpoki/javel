@@ -37,6 +37,8 @@ describe('AccountsPage', () => {
               transferAccount: null,
               recurrenceId: null,
               tags: [],
+              createdBy: null,
+              createdAt: '2026-12-01T10:00:00.000Z',
               date: '2026-12-28',
             },
           ],

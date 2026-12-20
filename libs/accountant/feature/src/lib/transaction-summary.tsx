@@ -1,9 +1,11 @@
 import { formatCents, signedAmount, type Tag, type Transaction } from '@javel/accountant-utils';
+import { UserAvatar } from '@javel/auth-feature';
 import { useLocale, useTranslation } from '@javel/shared-i18n';
 import { cn } from '@javel/shared-utils';
 import { RepeatIcon } from 'lucide-react';
 
 import { TagChip } from './tag-chip.tsx';
+import { useAuthor } from './transaction-author.tsx';
 import { TransactionIcon } from './transaction-icon.tsx';
 
 export type TransactionSummaryProps = {
@@ -12,11 +14,14 @@ export type TransactionSummaryProps = {
     /** Whether a recurrence added it. */
     recurrenceId?: string | null;
   };
+  /** Who added it, shown in the accounts shared with others only. */
+  author?: Transaction['createdBy'] | undefined;
 };
 
-/** A transaction on a line: its label, its tags and what it moves. */
+/** A transaction on a line: its label, its tags, what it moves and maybe who added it. */
 export function TransactionSummary({
   transaction: { kind, label, amount, tags, recurrenceId = null },
+  author,
 }: TransactionSummaryProps) {
   const { t } = useTranslation('accountant');
   const { locale } = useLocale();
@@ -54,6 +59,24 @@ export function TransactionSummary({
       >
         {formatCents(signedAmount({ kind, amount }), locale)}
       </span>
+      {author !== undefined && <AuthorAvatar author={author} />}
     </span>
+  );
+}
+
+/** The avatar of the author of a transaction, after what it moves. */
+function AuthorAvatar({ author }: { author: Transaction['createdBy'] }) {
+  const { t } = useTranslation('accountant');
+  const person = useAuthor(author);
+
+  return (
+    <>
+      <UserAvatar
+        user={person}
+        size="sm"
+        className="size-5 *:data-[slot=avatar-fallback]:text-[0.5rem]"
+      />
+      <span className="sr-only">{t('author.by', { name: person.name })}</span>
+    </>
   );
 }

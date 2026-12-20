@@ -93,6 +93,7 @@ export function TransactionList({
                       accountId={account.id}
                       transaction={transaction}
                       period={period}
+                      shared={account.shared}
                     />
                   </li>
                 ))}
@@ -109,10 +110,13 @@ function TransactionRow({
   accountId,
   transaction,
   period,
+  shared,
 }: {
   accountId: string;
   transaction: Transaction;
   period: Period;
+  /** Whether the account is shared with others: then each transaction tells who added it. */
+  shared: boolean;
 }) {
   const [editing, setEditing] = useState(false);
 
@@ -125,13 +129,17 @@ function TransactionRow({
           setEditing(true);
         }}
       >
-        <TransactionSummary transaction={transaction} />
+        <TransactionSummary
+          transaction={transaction}
+          author={shared ? transaction.createdBy : undefined}
+        />
       </button>
       <Sheet open={editing} onOpenChange={setEditing}>
         <TransactionForm
           accountId={accountId}
           kind={transaction.kind}
           transaction={transaction}
+          showAuthor={shared}
           period={period}
           onDone={() => {
             setEditing(false);

@@ -29,6 +29,8 @@ model User {
   tidyCompletions      TidyCompletion[]           @relation("TidyCompletionAuthor")
   accountantAccounts   AccountantAccount[]
   accountantExports    AccountantExportDocument[]
+  accountantAdded      AccountantTransaction[]    @relation("AccountantTransactionAuthor")
+  accountantRepeated   AccountantRecurrence[]     @relation("AccountantRecurrenceAuthor")
 
   @@map("user")
 }
@@ -489,12 +491,16 @@ model AccountantTransaction {
   recurrence    AccountantRecurrence?      @relation(fields: [recurrenceId], references: [id], onDelete: SetNull)
   /// The month it was added for by its recurrence, e.g. `2026-11`.
   occurrence    String?
+  /// Who added it, or the recurrence that did; null once they deleted their Javel account.
+  createdById   String?
+  createdBy     User?                      @relation("AccountantTransactionAuthor", fields: [createdById], references: [id], onDelete: SetNull)
   createdAt     DateTime                   @default(now())
   updatedAt     DateTime                   @updatedAt
   tags          AccountantTransactionTag[]
 
   @@unique([recurrenceId, occurrence, accountId])
   @@index([accountId, date])
+  @@index([createdById])
   @@map("accountant_transaction")
 }
 
@@ -522,6 +528,9 @@ model AccountantRecurrence {
   lastMonth            String?
   /// The last month that it added transactions for: deleted ones are not added again.
   generatedThrough     String?
+  /// Who created it, the author of its transactions; null once they deleted their Javel account.
+  createdById          String?
+  createdBy            User?                     @relation("AccountantRecurrenceAuthor", fields: [createdById], references: [id], onDelete: SetNull)
   transactions         AccountantTransaction[]
   tags                 AccountantRecurrenceTag[]
   createdAt            DateTime                  @default(now())
@@ -529,6 +538,7 @@ model AccountantRecurrence {
 
   @@index([accountId])
   @@index([destinationAccountId])
+  @@index([createdById])
   @@map("accountant_recurrence")
 }
 

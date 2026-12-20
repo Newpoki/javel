@@ -18,7 +18,12 @@ import {
   type TransactionKind,
 } from '@javel/accountant-utils';
 import type { PrismaClient } from '@javel/shared-db';
-import { presentSharing, roleOf, SHARE_MAX_MEMBERS } from '@javel/shared-utils/sharing';
+import {
+  presentSharing,
+  roleOf,
+  SHARE_MAX_MEMBERS,
+  type Person,
+} from '@javel/shared-utils/sharing';
 
 import type { AccountantRepository, AccountantUser } from './repository.ts';
 
@@ -52,6 +57,8 @@ const transactionSelect = {
   recurrenceId: true,
   counterpart: { select: { account: { select: { id: true, name: true } } } },
   tags: { select: { tag: { select: tagSelect } } },
+  createdBy: { select: personSelect },
+  createdAt: true,
 } as const;
 
 /** What an account shows to `userId`, who exports it to their own document. */
@@ -75,6 +82,7 @@ function toTransaction({
   date,
   counterpart,
   tags,
+  createdAt,
   ...transaction
 }: {
   id: string;
@@ -86,10 +94,13 @@ function toTransaction({
   recurrenceId: string | null;
   counterpart: { account: { id: string; name: string } } | null;
   tags: { tag: Tag }[];
+  createdBy: Person | null;
+  createdAt: Date;
 }): Transaction {
   return {
     ...transaction,
     date: toDay(date),
+    createdAt: createdAt.toISOString(),
     transferAccount: counterpart?.account ?? null,
     tags: sortTags(tags.map(({ tag }) => tag)),
   };
@@ -155,15 +166,16 @@ type DueRecurrence = {
   firstMonth: string;
   lastMonth: string | null;
   generatedThrough: string | null;
+  createdById: string | null;
   tags: { tag: TagBody }[];
 };
 
 /** The transactions of a recurrence for months: one a month, two for a transfer. */
 function occurrencesOf(recurrence: DueRecurrence, months: readonly string[]) {
-  const { id: recurrenceId, kind, accountId, label, amount } = recurrence;
+  const { id: recurrenceId, kind, accountId, label, amount, createdById } = recurrence;
   return months.flatMap((occurrence) => {
     const date = toDate(occurrenceDay(occurrence, recurrence.day));
-    const shared = { recurrenceId, occurrence, amount, date };
+    const shared = { recurrenceId, occurrence, amount, date, createdById };
     if (kind !== 'TRANSFER' || recurrence.destinationAccountId === null) {
       return [{ id: randomUUID(), accountId, kind: transactionKindOf(kind), label, ...shared }];
     }
@@ -465,6 +477,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
               ...body,
               date: toDate(date),
               accountId,
+              createdById: user.id,
               tags: { create: tagIds.map((tagId) => ({ tagId })) },
             },
             select: transactionSelect,
@@ -495,6 +508,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
               label: body.expenseLabel,
               amount,
               date,
+              createdById: user.id,
             },
             {
               id: incomeId,
@@ -504,6 +518,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
               label: body.incomeLabel,
               amount,
               date,
+              createdById: user.id,
             },
           ],
         });
@@ -586,6 +601,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
           firstMonth: true,
           lastMonth: true,
           generatedThrough: true,
+          createdById: true,
           tags: { select: { tag: { select: { name: true, color: true } } } },
         },
       });
@@ -661,6 +677,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
               day: dayOfMonth(firstDate),
               firstMonth: monthOfDay(firstDate),
               lastMonth: body.lastMonth,
+              createdById: user.id,
               tags: { create: tagIds.map((tagId) => ({ tagId })) },
             },
             select: recurrenceSelect,

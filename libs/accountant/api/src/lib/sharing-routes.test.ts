@@ -200,6 +200,31 @@ describe('sharing routes', () => {
     expect((await call('GET', `${ACCOUNTS}/${id}`)).json<AccountDetail>().shared).toBe(false);
   });
 
+  it('tell who added each transaction, a recurrence adding those of its creator', async () => {
+    const { id } = await createAccount();
+    await share(id, ['grace@example.com']);
+    await call('POST', `${ACCOUNTS}/${id}/transactions`, STAMP);
+    await call('POST', `${ACCOUNTS}/${id}/transactions`, { ...STAMP, label: 'Gift' }, 'grace');
+    const rent = {
+      kind: 'EXPENSE',
+      label: 'Rent',
+      amount: 1000,
+      firstDate: '2026-01-05',
+      lastMonth: '2026-01',
+      tags: [],
+    };
+    await call('POST', `${ACCOUNTS}/${id}/recurrences`, rent, 'grace');
+
+    const { transactions } = (await call('GET', `${ACCOUNTS}/${id}`)).json<AccountDetail>();
+    expect(transactions.map(({ label, createdBy }) => [label, createdBy?.id])).toEqual([
+      ['Gift', 'grace'],
+      ['Stamps', 'ada'],
+      ['Rent', 'grace'],
+    ]);
+    expect(transactions[1]?.createdBy).toEqual({ id: 'ada', name: 'ada', image: null });
+    expect(Number.isNaN(Date.parse(transactions[0]?.createdAt ?? ''))).toBe(false);
+  });
+
   it('transfer between an account shared and one of its own, both sides going together', async () => {
     const { id } = await createAccount();
     const own = await createAccount('Mine', 'grace');

@@ -364,5 +364,10 @@
     "confirm": "Leave",
     "left": "You left the account",
     "failed": "You could not leave the account. Please try again."
+  },
+  "author": {
+    "deleted": "Deleted user",
+    "by": "Added by {{name}}",
+    "addedBy": "Added by {{name}} on {{date}}"
   }
 }

@@ -30,6 +30,7 @@ import { AmountField, amountText, readAmount } from './amount-field.tsx';
 import { DateField } from './date-field.tsx';
 import { lastMonthOf, NO_REPEAT, RepeatField, type Repeat } from './repeat-field.tsx';
 import { TagField } from './tag-field.tsx';
+import { TransactionAuthor } from './transaction-author.tsx';
 import { useToday } from './use-today.ts';
 
 /** What tells whether the filters show a transaction. */
@@ -42,6 +43,8 @@ export type TransactionFormProps = {
   kind: TransactionKind;
   /** The transaction to change; a new one without it. */
   transaction?: Transaction;
+  /** Whether to tell who added the transaction, in an account shared with others. */
+  showAuthor?: boolean;
   /** The days on screen: a transaction saved outside of them is told about, as it does not show. */
   period: Period;
   /** Whether a new transaction starts out repeating every month. */
@@ -55,6 +58,7 @@ export function TransactionForm({
   accountId,
   kind,
   transaction,
+  showAuthor = false,
   period,
   repeats: repeatsAtFirst = false,
   onDone,
@@ -144,6 +148,7 @@ export function TransactionForm({
         </Button>
       }
     >
+      {showAuthor && transaction !== undefined && <TransactionAuthor transaction={transaction} />}
       <Field>
         <FieldLabel htmlFor={labelId}>{t('transactionForm.label')}</FieldLabel>
         <Input

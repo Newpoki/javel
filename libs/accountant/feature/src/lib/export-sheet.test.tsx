@@ -2,6 +2,7 @@ import {
   createAccountantMocks,
   mockAccount,
   mockGuest,
+  mockHolder,
   mockTag,
 } from '@javel/accountant-data/mocks';
 import type { MockGoogleOptions } from '@javel/accountant-data/mocks';
@@ -40,6 +41,8 @@ const transaction = (changes: Partial<Transaction>): Transaction => ({
   transferAccount: null,
   recurrenceId: null,
   tags: [],
+  createdBy: mockHolder,
+  createdAt: '2026-12-01T10:00:00.000Z',
   date: '2026-12-10',
   ...changes,
 });
