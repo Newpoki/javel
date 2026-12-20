@@ -77,33 +77,50 @@ export function periodTotal(
   };
 }
 
-/** Which transactions to look at: all of them, or those of a kind. */
-export const TRANSACTION_FILTERS = ['ALL', 'INCOME', 'EXPENSE'] as const;
-export type TransactionFilter = (typeof TRANSACTION_FILTERS)[number];
+/** Which kinds of transactions to look at: all of them, or one. */
+export const KIND_FILTERS = ['ALL', 'INCOME', 'EXPENSE'] as const;
+export type KindFilter = (typeof KIND_FILTERS)[number];
 
-export function matchesFilter(
-  { kind }: { kind: TransactionKind },
-  filter: TransactionFilter,
+/** Which transactions to look at, over a period. */
+export type TransactionFilters = {
+  kind: KindFilter;
+  /** Those with any of these tags; every transaction when empty. */
+  tagIds: readonly string[];
+};
+
+type Tagged = { tags: readonly { id: string }[] };
+
+export function matchesTags({ tags }: Tagged, tagIds: readonly string[]): boolean {
+  return tagIds.length === 0 || tags.some(({ id }) => tagIds.includes(id));
+}
+
+export function matchesFilters(
+  transaction: Tagged & { kind: TransactionKind },
+  { kind, tagIds }: TransactionFilters,
 ): boolean {
-  return filter === 'ALL' || kind === filter;
+  return (kind === 'ALL' || transaction.kind === kind) && matchesTags(transaction, tagIds);
 }
 
 /**
- * What to draw over a period: the balance of the account or, for a kind of transactions, which
- * make no balance alone, how much they add up to since the period started.
+ * What to draw over a period: the balance of the account or, once filtered, as a part of the
+ * transactions makes no balance, what they add up to since the period started. Expenses then only
+ * count as negative when there are incomes beside them.
  */
 export function filteredSeries(
-  account: Balanced,
-  filter: TransactionFilter,
+  account: Pick<AccountDetail, 'initialBalance'> & { transactions: readonly (Entry & Tagged)[] },
+  filters: TransactionFilters,
   period: Period,
   today: string,
 ): BalancePoint[] {
-  if (filter === 'ALL') {
+  if (filters.kind === 'ALL' && filters.tagIds.length === 0) {
     return balanceSeries(account, period, today);
   }
   const transactions = account.transactions
-    .filter((entry) => entry.kind === filter && isWithin(entry.date, period))
-    // Expenses add up too.
-    .map(({ amount, date }) => ({ kind: 'INCOME' as const, amount, date }));
+    .filter((entry) => matchesFilters(entry, filters) && isWithin(entry.date, period))
+    .map(({ kind, amount, date }) => ({
+      kind: filters.kind === 'ALL' ? kind : ('INCOME' as const),
+      amount,
+      date,
+    }));
   return balanceSeries({ initialBalance: 0, transactions }, period, today);
 }

@@ -29,6 +29,9 @@ import { DateField } from './date-field.tsx';
 import { TagField } from './tag-field.tsx';
 import { useToday } from './use-today.ts';
 
+/** What tells whether the filters show a transaction. */
+export type SavedTransaction = { kind: TransactionKind; tags: readonly { id: string }[] };
+
 export type TransactionFormProps = {
   accountId: string;
   kind: TransactionKind;
@@ -36,8 +39,8 @@ export type TransactionFormProps = {
   transaction?: Transaction;
   /** The days on screen: a transaction saved outside of them is told about, as it does not show. */
   period: Period;
-  /** Called once it is saved or deleted. */
-  onDone: () => void;
+  /** Called once it is saved, or deleted: then without it. */
+  onDone: (saved?: SavedTransaction) => void;
 };
 
 /** Adds an expense or an income to an account, or changes one, which its last button deletes. */
@@ -80,8 +83,9 @@ export function TransactionForm({
     if (!canSave) {
       return;
     }
+    let saved: Transaction;
     try {
-      await (transaction === undefined
+      saved = await (transaction === undefined
         ? addTransaction.mutateAsync(body.data)
         : updateTransaction.mutateAsync({ transactionId: transaction.id, body: body.data }));
     } catch {
@@ -93,7 +97,7 @@ export function TransactionForm({
         t('transactionForm.outsidePeriod', { date: formatDay(dateOfDay(date), locale) }),
       );
     }
-    onDone();
+    onDone(saved);
   };
 
   return (

@@ -1,5 +1,6 @@
 import {
   formatCents,
+  matchesTags,
   periodTotal,
   type AccountDetail,
   type Period,
@@ -14,17 +15,24 @@ import { UpcomingHelp } from './upcoming-help.tsx';
 
 const KINDS = ['EXPENSE', 'INCOME'] as const satisfies readonly TransactionKind[];
 
-export type PeriodTotalsProps = { account: AccountDetail; period: Period; today: string };
+export type PeriodTotalsProps = {
+  account: AccountDetail;
+  /** Only counts the transactions with any of these tags; all of them when empty. */
+  tagIds: readonly string[];
+  period: Period;
+  today: string;
+};
 
 /** All that went out of an account and all that came in over a period, side by side. */
-export function PeriodTotals({ account, period, today }: PeriodTotalsProps) {
+export function PeriodTotals({ account, tagIds, period, today }: PeriodTotalsProps) {
   const { t } = useTranslation('accountant');
   const { locale } = useLocale();
+  const transactions = account.transactions.filter((entry) => matchesTags(entry, tagIds));
 
   return (
     <dl className="grid grid-cols-2 gap-3">
       {KINDS.map((kind) => {
-        const { total, upcoming } = periodTotal(account.transactions, kind, period, today);
+        const { total, upcoming } = periodTotal(transactions, kind, period, today);
         return (
           <Card key={kind} className="gap-1 p-3 sm:p-4">
             <dt className="flex items-center gap-2 text-sm text-muted-foreground">

@@ -12,7 +12,7 @@ import { Sheet } from '@javel/shared-ui/components/sheet';
 import { PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 
-import { TransactionForm } from './transaction-form.tsx';
+import { TransactionForm, type SavedTransaction } from './transaction-form.tsx';
 import { TransactionIcon } from './transaction-icon.tsx';
 import { TransferForm } from './transfer-form.tsx';
 import { useToday } from './use-today.ts';
@@ -20,8 +20,8 @@ import { useToday } from './use-today.ts';
 export type AddTransactionMenuProps = {
   accountId: string;
   period: Period;
-  /** Called with the kind of the transaction added to the account once it is saved. */
-  onAdded: (kind: TransactionKind) => void;
+  /** Called with what was added to the account, once it is saved. */
+  onAdded: (added: SavedTransaction) => void;
 };
 
 /** Floating button unfolding, above it, a smaller one for a transfer, an income and an expense. */
@@ -81,10 +81,10 @@ export function AddTransactionMenu({ accountId, period, onAdded }: AddTransactio
             accountId={accountId}
             accounts={accounts}
             period={period}
-            onDone={(addedKind) => {
+            onDone={(added) => {
               setAdding(false);
-              if (addedKind !== null) {
-                onAdded(addedKind);
+              if (added !== null) {
+                onAdded(added);
               }
             }}
           />
@@ -93,9 +93,11 @@ export function AddTransactionMenu({ accountId, period, onAdded }: AddTransactio
             accountId={accountId}
             kind={kind}
             period={period}
-            onDone={() => {
+            onDone={(saved) => {
               setAdding(false);
-              onAdded(kind);
+              if (saved !== undefined) {
+                onAdded(saved);
+              }
             }}
           />
         )}

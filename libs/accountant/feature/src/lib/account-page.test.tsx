@@ -155,6 +155,55 @@ describe('AccountPage', () => {
     expect(screen.queryByRole('button', { name: /Timbres/u })).not.toBeInTheDocument();
   });
 
+  it('filters the totals, the chart and the transactions by tags', async () => {
+    const post = mockTag();
+    const work = mockTag({ id: 'work', name: 'Travail', color: 'BLUE' });
+    const { handlers } = createAccountantMocks({
+      tags: [post, work],
+      accounts: [
+        mockAccount({
+          transactions: [
+            transaction({ tags: [post] }),
+            transaction({ id: 'pay', kind: 'INCOME', label: 'Paie', amount: 5000, tags: [work] }),
+            transaction({ id: 'rent', label: 'Loyer', amount: 70_000 }),
+          ],
+        }),
+      ],
+    });
+    server.use(...handlers);
+    renderAccountantAt('/accounts/current');
+
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Filtrer par tags' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Poste' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Travail' }));
+    await userEvent.keyboard('{Escape}');
+
+    expect(await screen.findByRole('button', { name: /Timbres/u })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Paie/u })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Loyer/u })).not.toBeInTheDocument();
+    expect(valueOf('Total dépensé')).toHaveTextContent(/^10,00/u);
+    expect(
+      screen.getByRole('figure', { name: /^Entrées moins dépenses, de 0,00\s€ à 40,00\s€$/u }),
+    ).toBeInTheDocument();
+    expect(valueOf('Solde actuel')).toHaveTextContent(/^-660,00/u);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Entrées' }));
+    expect(screen.queryByRole('button', { name: /Timbres/u })).not.toBeInTheDocument();
+    expect(screen.getByRole('figure', { name: /^Cumul des entrées d’argent/u })).toBeVisible();
+
+    // What is added without these tags shows nonetheless.
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter une opération' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Entrée d’argent' }));
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Libellé' }), 'Cadeau');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Montant' }), '5');
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+    expect(await screen.findByRole('button', { name: /Cadeau/u })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Filtrer par tags' })).toHaveTextContent(
+      'Tous les tags',
+    );
+    expect(screen.getByRole('button', { name: 'Entrées' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('shows everything again when what was added would be hidden', async () => {
     renderAccount();
 

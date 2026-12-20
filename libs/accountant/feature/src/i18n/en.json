@@ -49,7 +49,9 @@
     "label": "Kind of transactions",
     "ALL": "All",
     "INCOME": "Income",
-    "EXPENSE": "Expenses"
+    "EXPENSE": "Expenses",
+    "tags": "Filter by tags",
+    "allTags": "All tags"
   },
   "totals": {
     "EXPENSE": "Total spent",
@@ -90,6 +92,12 @@
       "summary": "Total expenses, from {{start}} to {{end}}",
       "actual": "Expenses",
       "expected": "Including expenses to come"
+    },
+    "NET": {
+      "title": "Income minus expenses",
+      "summary": "Income minus expenses, from {{start}} to {{end}}",
+      "actual": "Total",
+      "expected": "Total, including what is to come"
     }
   },
   "transactions": {
@@ -99,6 +107,7 @@
       "INCOME": "No income in this period.",
       "EXPENSE": "No expenses in this period."
     },
+    "emptyTags": "No transactions with these tags in this period.",
     "upcoming": "To come",
     "add": "Add a transaction",
     "addExpense": "Expense",

@@ -4,7 +4,7 @@ import {
   type AccountDetail,
   type BalancePoint,
   type Period,
-  type TransactionFilter,
+  type TransactionFilters,
 } from '@javel/accountant-utils';
 import { useLocale, useTranslation } from '@javel/shared-i18n';
 import { ChartContainer, ChartTooltipCard } from '@javel/shared-ui/components/chart';
@@ -18,19 +18,25 @@ const EXPECTED_DASHES = '4 4';
 
 export type BalanceChartProps = {
   account: AccountDetail;
-  filter: TransactionFilter;
+  filters: TransactionFilters;
   period: Period;
   today: string;
 };
 
+/** What the chart draws, hence its texts: the balance, what a kind adds up to, or both kinds. */
+export function chartView({ kind, tagIds }: TransactionFilters) {
+  return kind === 'ALL' && tagIds.length > 0 ? 'NET' : kind;
+}
+
 /**
- * How the balance of an account goes over a period, or what a kind of transactions adds up to,
+ * How the balance of an account goes over a period, or what the filtered transactions add up to,
  * dashed for the days to come.
  */
-export function BalanceChart({ account, filter, period, today }: BalanceChartProps) {
+export function BalanceChart({ account, filters, period, today }: BalanceChartProps) {
   const { t } = useTranslation('accountant');
   const { locale } = useLocale();
-  const points = filteredSeries(account, filter, period, today);
+  const points = filteredSeries(account, filters, period, today);
+  const view = chartView(filters);
   const balances = points.map(({ actual, expected }) => actual ?? expected ?? 0);
   const hasActual = points.some(({ actual }) => actual !== null);
   const hasExpected = points.some(({ expected }) => expected !== null);
@@ -49,7 +55,7 @@ export function BalanceChart({ account, filter, period, today }: BalanceChartPro
     <div className="flex flex-col gap-2">
       <ChartContainer
         role="figure"
-        aria-label={t(`chart.${filter}.summary`, {
+        aria-label={t(`chart.${view}.summary`, {
           start: formatCents(balances[0] ?? 0, locale),
           end: formatCents(balances.at(-1) ?? 0, locale),
         })}
@@ -81,7 +87,7 @@ export function BalanceChart({ account, filter, period, today }: BalanceChartPro
             content={({ active, label }) => {
               const point = points.find(({ day }) => day === label);
               return active && point !== undefined ? (
-                <BalanceTooltip point={point} filter={filter} />
+                <BalanceTooltip point={point} view={view} />
               ) : null;
             }}
           />
@@ -91,8 +97,8 @@ export function BalanceChart({ account, filter, period, today }: BalanceChartPro
       </ChartContainer>
       {hasActual && hasExpected && (
         <ul className="flex justify-center gap-4 text-xs text-muted-foreground">
-          <LegendItem label={t(`chart.${filter}.actual`)} />
-          <LegendItem label={t(`chart.${filter}.expected`)} dashes={EXPECTED_DASHES} />
+          <LegendItem label={t(`chart.${view}.actual`)} />
+          <LegendItem label={t(`chart.${view}.expected`)} dashes={EXPECTED_DASHES} />
         </ul>
       )}
     </div>
@@ -101,10 +107,10 @@ export function BalanceChart({ account, filter, period, today }: BalanceChartPro
 
 function BalanceTooltip({
   point: { day, actual, expected },
-  filter,
+  view,
 }: {
   point: BalancePoint;
-  filter: TransactionFilter;
+  view: ReturnType<typeof chartView>;
 }) {
   const { t } = useTranslation('accountant');
   const { locale } = useLocale();
@@ -115,7 +121,7 @@ function BalanceTooltip({
       items={[
         {
           key: 'balance',
-          label: t(`chart.${filter}.${actual === null ? 'expected' : 'actual'}`),
+          label: t(`chart.${view}.${actual === null ? 'expected' : 'actual'}`),
           value: formatCents(actual ?? expected ?? 0, locale),
           color: STROKE,
         },

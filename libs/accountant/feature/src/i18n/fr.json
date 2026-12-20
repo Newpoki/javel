@@ -49,7 +49,9 @@
     "label": "Type d’opérations",
     "ALL": "Tout",
     "INCOME": "Entrées",
-    "EXPENSE": "Dépenses"
+    "EXPENSE": "Dépenses",
+    "tags": "Filtrer par tags",
+    "allTags": "Tous les tags"
   },
   "totals": {
     "EXPENSE": "Total dépensé",
@@ -90,6 +92,12 @@
       "summary": "Cumul des dépenses, de {{start}} à {{end}}",
       "actual": "Dépenses",
       "expected": "Dépenses à venir comprises"
+    },
+    "NET": {
+      "title": "Entrées moins dépenses",
+      "summary": "Entrées moins dépenses, de {{start}} à {{end}}",
+      "actual": "Cumul",
+      "expected": "Cumul, opérations à venir comprises"
     }
   },
   "transactions": {
@@ -99,6 +107,7 @@
       "INCOME": "Aucune entrée d’argent sur cette période.",
       "EXPENSE": "Aucune dépense sur cette période."
     },
+    "emptyTags": "Aucune opération avec ces tags sur cette période.",
     "upcoming": "À venir",
     "add": "Ajouter une opération",
     "addExpense": "Dépense",

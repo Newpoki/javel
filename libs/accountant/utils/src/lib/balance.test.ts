@@ -1,7 +1,19 @@
-import { balanceOn, balanceSeries, filteredSeries, periodTotal } from './balance.ts';
+import {
+  balanceOn,
+  balanceSeries,
+  filteredSeries,
+  periodTotal,
+  type TransactionFilters,
+} from './balance.ts';
 import type { TransactionKind } from './contract.ts';
 
 const TODAY = '2026-12-20';
+const tagged = (kind: TransactionKind, amount: number, date: string, ...tagIds: string[]) => ({
+  kind,
+  amount,
+  date,
+  tags: tagIds.map((id) => ({ id })),
+});
 const entry = (kind: TransactionKind, amount: number, date: string) => ({ kind, amount, date });
 
 describe('balanceOn', () => {
@@ -89,31 +101,42 @@ describe('filteredSeries', () => {
   const account = {
     initialBalance: 100,
     transactions: [
-      entry('EXPENSE', 7, '2026-12-21'),
-      entry('INCOME', 50, TODAY),
-      entry('EXPENSE', 30, TODAY),
-      entry('EXPENSE', 10, '2026-12-19'),
-      entry('EXPENSE', 1000, '2026-12-01'),
+      tagged('EXPENSE', 7, '2026-12-21', 'post'),
+      tagged('INCOME', 50, TODAY, 'post', 'work'),
+      tagged('EXPENSE', 30, TODAY),
+      tagged('EXPENSE', 10, '2026-12-19', 'work'),
+      tagged('EXPENSE', 1000, '2026-12-01', 'post'),
     ],
   };
   const period = { from: '2026-12-19', to: '2026-12-21' };
 
   it('is the balance without a filter', () => {
-    expect(filteredSeries(account, 'ALL', period, TODAY)).toEqual(
+    expect(filteredSeries(account, { kind: 'ALL', tagIds: [] }, period, TODAY)).toEqual(
       balanceSeries(account, period, TODAY),
     );
   });
 
   it('adds up the transactions of a kind from the start of the period', () => {
-    expect(filteredSeries(account, 'EXPENSE', period, TODAY)).toEqual([
+    expect(filteredSeries(account, { kind: 'EXPENSE', tagIds: [] }, period, TODAY)).toEqual([
       { day: '2026-12-19', actual: 10, expected: null },
       { day: '2026-12-20', actual: 40, expected: 40 },
       { day: '2026-12-21', actual: null, expected: 47 },
     ]);
-    expect(filteredSeries(account, 'INCOME', period, TODAY).map(({ actual }) => actual)).toEqual([
-      0,
-      50,
-      null,
-    ]);
+    expect(
+      filteredSeries(account, { kind: 'INCOME', tagIds: [] }, period, TODAY).map(
+        ({ actual }) => actual,
+      ),
+    ).toEqual([0, 50, null]);
+  });
+
+  const amounts = (filters: TransactionFilters) =>
+    filteredSeries(account, filters, period, TODAY).map(
+      ({ actual, expected }) => actual ?? expected,
+    );
+
+  it('adds up the transactions with any of the tags, expenses being taken off incomes', () => {
+    expect(amounts({ kind: 'ALL', tagIds: ['post'] })).toEqual([0, 50, 43]);
+    expect(amounts({ kind: 'ALL', tagIds: ['post', 'work'] })).toEqual([-10, 40, 33]);
+    expect(amounts({ kind: 'EXPENSE', tagIds: ['post', 'work'] })).toEqual([10, 10, 17]);
   });
 });

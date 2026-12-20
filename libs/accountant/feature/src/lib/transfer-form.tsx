@@ -6,7 +6,6 @@ import {
   type AccountSummary,
   type Period,
   type TagInput,
-  type TransactionKind,
 } from '@javel/accountant-utils';
 import { useLocale, useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
@@ -26,6 +25,7 @@ import { useId, useState } from 'react';
 import { AmountField, readAmount } from './amount-field.tsx';
 import { DateField } from './date-field.tsx';
 import { TagField } from './tag-field.tsx';
+import type { SavedTransaction } from './transaction-form.tsx';
 import { useToday } from './use-today.ts';
 
 export type TransferFormProps = {
@@ -36,7 +36,7 @@ export type TransferFormProps = {
   /** The days on screen: a transfer saved outside of them is told about, as it does not show. */
   period: Period;
   /** Called once it is saved, with what it added to the account on screen, if anything. */
-  onDone: (addedKind: TransactionKind | null) => void;
+  onDone: (added: SavedTransaction | null) => void;
 };
 
 /** Moves money between two accounts: an expense of the first, an income of the second. */
@@ -88,7 +88,12 @@ export function TransferForm({ accountId, accounts, period, onDone }: TransferFo
         t('transactionForm.outsidePeriod', { date: formatDay(dateOfDay(date), locale) }),
       );
     }
-    onDone(addedKind);
+    onDone(
+      addedKind === null
+        ? null
+        : // New tags are not in any filter yet.
+          { kind: addedKind, tags: tags.flatMap((tag) => ('id' in tag ? [tag] : [])) },
+    );
   };
 
   return (
