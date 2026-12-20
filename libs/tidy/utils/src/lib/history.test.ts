@@ -1,5 +1,5 @@
 import { DIFFICULTY_POINTS, type HistoryEntry } from './contract.ts';
-import { groupHistory, localDay } from './history.ts';
+import { groupHistory } from './history.ts';
 
 const ada = { id: 'ada', name: 'Ada', image: null };
 const grace = { id: 'grace', name: 'Grace', image: null };
@@ -122,11 +122,5 @@ describe('the houses of a history', () => {
         ['Cabin', 1],
       ],
     );
-  });
-});
-
-describe('localDay', () => {
-  it('pads months and days', () => {
-    expect(localDay(new Date(2026, 0, 5))).toBe('2026-01-05');
   });
 });

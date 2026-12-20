@@ -2,12 +2,13 @@ import { useLocale, useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
 import { ConfirmDeleteDialog } from '@javel/shared-ui/components/confirm-delete-dialog';
 import { toast } from '@javel/shared-ui/components/sonner';
+import { formatDay, localDay } from '@javel/shared-utils/days';
 import { useDeleteHistoryEntry, useHistoryDeletion } from '@javel/tidy-data';
-import { localDay, type HistoryDeletion, type HistoryEntry } from '@javel/tidy-utils';
+import { type HistoryDeletion, type HistoryEntry } from '@javel/tidy-utils';
 import { Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
 
-import { formatDay, formatTime } from './format-day.ts';
+import { formatTime } from './format-time.ts';
 import { useLocalizedName } from './use-localized-name.ts';
 
 /** Button deleting an entry of the history, once told what it does to its task. */

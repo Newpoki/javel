@@ -5,11 +5,11 @@ import { Field, FieldLabel } from '@javel/shared-ui/components/field';
 import { Popover, PopoverContent, PopoverTrigger } from '@javel/shared-ui/components/popover';
 import { Sheet, SheetForm } from '@javel/shared-ui/components/sheet';
 import { cn } from '@javel/shared-utils';
-import { localDay, type TidyTask } from '@javel/tidy-utils';
+import { formatDay, formatShortDay, localDay } from '@javel/shared-utils/days';
+import { type TidyTask } from '@javel/tidy-utils';
 import { CalendarIcon } from 'lucide-react';
 import { useId, useState } from 'react';
 
-import { formatDay, formatShortDay } from './format-day.ts';
 import { useLocalizedName } from './use-localized-name.ts';
 
 const PRESETS = ['today', 'yesterday', 'twoDaysAgo'] as const;

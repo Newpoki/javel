@@ -3,8 +3,9 @@ import { toast } from '@javel/shared-ui/components/sonner';
 import { throwConfetti } from '@javel/shared-ui/lib/confetti';
 import { CELEBRATION_VIBRATION, TAP_VIBRATION, vibrate } from '@javel/shared-ui/lib/haptics';
 import { cn } from '@javel/shared-utils';
+import { localDay } from '@javel/shared-utils/days';
 import { useCompleteTask } from '@javel/tidy-data';
-import { earnsPoints, localDay, taskCleanliness, type TidyTask } from '@javel/tidy-utils';
+import { earnsPoints, taskCleanliness, type TidyTask } from '@javel/tidy-utils';
 import { ChevronLeftIcon, ClockIcon, SettingsIcon } from 'lucide-react';
 import { useRef, useState, type ComponentProps } from 'react';
 

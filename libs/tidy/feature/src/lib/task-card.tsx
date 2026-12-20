@@ -1,11 +1,12 @@
 import { useLocale, useTranslation } from '@javel/shared-i18n';
 import { Card, CardTitle } from '@javel/shared-ui/components/card';
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
+import { formatDay } from '@javel/shared-utils/days';
 import { DIFFICULTY_POINTS, taskCleanliness, type TidyTask } from '@javel/tidy-utils';
 
 import { CleanlinessMeter, CleanlinessMeterSkeleton } from './cleanliness-meter.tsx';
 import { DifficultyChip } from './difficulty-chip.tsx';
-import { formatDay, formatTimeUntil } from './format-day.ts';
+import { formatTimeUntil } from './format-time.ts';
 import { useFrequencyText } from './use-frequency-text.ts';
 import { useLocalizedName } from './use-localized-name.ts';
 
