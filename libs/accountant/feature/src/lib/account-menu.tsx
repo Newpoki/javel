@@ -6,17 +6,20 @@ import { ConfirmDeleteDialog } from '@javel/shared-ui/components/confirm-delete-
 import { OptionsMenu } from '@javel/shared-ui/components/options-menu';
 import { Sheet } from '@javel/shared-ui/components/sheet';
 import { toast } from '@javel/shared-ui/components/sonner';
+import { SheetIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { EditAccountForm } from './account-form.tsx';
+import { ExportSheet, useIsExportResumed } from './export-sheet.tsx';
 
-/** Button opening the options of an account: edit it or delete it. */
+/** Button opening the options of an account: edit it, export it or delete it. */
 export function AccountMenu({ account }: { account: AccountDetail }) {
   const { t } = useTranslation('accountant');
   const navigate = useNavigate();
   const deleteAccount = useDeleteAccount();
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [exporting, setExporting] = useState(useIsExportResumed());
 
   const confirmDeletion = async () => {
     try {
@@ -39,6 +42,15 @@ export function AccountMenu({ account }: { account: AccountDetail }) {
             setEditing(true);
           },
         }}
+        options={[
+          {
+            label: t('export.open'),
+            icon: SheetIcon,
+            onSelect: () => {
+              setExporting(true);
+            },
+          },
+        ]}
         remove={{
           label: t('account.delete'),
           onSelect: () => {
@@ -54,6 +66,7 @@ export function AccountMenu({ account }: { account: AccountDetail }) {
           }}
         />
       </Sheet>
+      <ExportSheet account={account} open={exporting} onOpenChange={setExporting} />
       <ConfirmDeleteDialog
         title={t('account.deleteTitle', { name: account.name })}
         description={t('account.deleteDescription')}

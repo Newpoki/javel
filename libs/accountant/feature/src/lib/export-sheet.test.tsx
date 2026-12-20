@@ -73,8 +73,14 @@ function renderExport({
 
 const user = () => userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
 
-async function openPreview(events = user()) {
+/** Opens the export from the options of the account. */
+async function openExport(events: ReturnType<typeof user>) {
+  await events.click(await screen.findByRole('button', { name: 'Options du compte' }));
   await events.click(await screen.findByRole('button', { name: 'Exporter' }));
+}
+
+async function openPreview(events = user()) {
+  await openExport(events);
   const drawer = await screen.findByRole('dialog', { name: 'Exporter vers Google Sheets' });
   await events.click(within(drawer).getByRole('button', { name: 'Voir l’aperçu' }));
   return screen.findByRole('dialog', { name: 'Aperçu de l’export' });
@@ -91,10 +97,22 @@ const rowsOf = (preview: HTMLElement) =>
     );
 
 describe('ExportSheet', () => {
+  it('is offered among the options of the account, between editing and deleting', async () => {
+    renderExport();
+    await user().click(await screen.findByRole('button', { name: 'Options du compte' }));
+
+    const menu = await screen.findByRole('dialog', { name: 'Options du compte' });
+    expect(
+      within(menu)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Modifier', 'Exporter', 'Supprimer']);
+  });
+
   it('previews the current month, then creates a document named after the account', async () => {
     const { exports } = renderExport();
     const events = user();
-    await events.click(await screen.findByRole('button', { name: 'Exporter' }));
+    await openExport(events);
     const drawer = await screen.findByRole('dialog', { name: 'Exporter vers Google Sheets' });
 
     expect(within(drawer).getByRole('button', { name: 'Tout', pressed: true })).toBeInTheDocument();
@@ -153,7 +171,7 @@ describe('ExportSheet', () => {
   it('exports its own filters and period, and tells what the months leave out', async () => {
     const { exports } = renderExport({ hasExportDocument: true });
     const events = user();
-    await events.click(await screen.findByRole('button', { name: 'Exporter' }));
+    await openExport(events);
     const drawer = await screen.findByRole('dialog', { name: 'Exporter vers Google Sheets' });
 
     expect(within(drawer).queryByLabelText('Nom du document')).not.toBeInTheDocument();

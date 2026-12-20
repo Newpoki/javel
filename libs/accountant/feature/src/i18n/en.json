@@ -25,7 +25,7 @@
     "holder": "Holder: {{name}}",
     "balance": "Current balance",
     "menu": "Account options",
-    "menuDescription": "Edit or delete this account.",
+    "menuDescription": "Edit, export or delete this account.",
     "edit": "Edit",
     "delete": "Delete",
     "deleteTitle": "Delete “{{name}}”?",

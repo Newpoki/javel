@@ -25,7 +25,7 @@
     "holder": "Titulaire : {{name}}",
     "balance": "Solde actuel",
     "menu": "Options du compte",
-    "menuDescription": "Modifier ou supprimer ce compte.",
+    "menuDescription": "Modifier, exporter ou supprimer ce compte.",
     "edit": "Modifier",
     "delete": "Supprimer",
     "deleteTitle": "Supprimer « {{name}} » ?",

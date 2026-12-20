@@ -24,13 +24,7 @@ import { Field, FieldDescription, FieldLabel } from '@javel/shared-ui/components
 import { Input } from '@javel/shared-ui/components/input';
 import { Sheet, SheetForm } from '@javel/shared-ui/components/sheet';
 import { toast } from '@javel/shared-ui/components/sonner';
-import {
-  CircleCheckIcon,
-  ExternalLinkIcon,
-  InfoIcon,
-  SheetIcon,
-  TriangleAlertIcon,
-} from 'lucide-react';
+import { CircleCheckIcon, ExternalLinkIcon, InfoIcon, TriangleAlertIcon } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 
 import { ExportOverwriteDialog } from './export-overwrite-dialog.tsx';
@@ -44,48 +38,45 @@ const route = getRouteApi('/_authenticated/accounts/$accountId');
 /** An export waiting in the address of the page, for the user coming back from Google. */
 type Resumed = ExportChoices & { documentName?: string | undefined };
 
-/** Button opening the export of an account to Google Sheets. */
-export function ExportButton({ account }: { account: AccountDetail }) {
-  const { t } = useTranslation('accountant');
+/** Whether the user comes back from Google with an export to finish: it opens at once. */
+export function useIsExportResumed(): boolean {
+  const search = route.useSearch();
+  return search.export !== undefined;
+}
+
+export type ExportSheetProps = {
+  account: AccountDetail;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+};
+
+/** The export of an account to Google Sheets, in a drawer. */
+export function ExportSheet({ account, open, onOpenChange }: ExportSheetProps) {
   const search = route.useSearch();
   const navigate = route.useNavigate();
   const [resumed] = useState(search.export);
   const [refused] = useState(search.error !== undefined);
-  const [open, setOpen] = useState(resumed !== undefined);
+  /** Forgets the export waiting in the address, once done with. */
+  const close = () => {
+    onOpenChange(false);
+    if (search.export !== undefined || search.error !== undefined) {
+      void navigate({ search: {}, replace: true });
+    }
+  };
 
   return (
-    <>
-      <Button
-        type="button"
-        variant="outline"
-        className="h-10 self-start"
-        onClick={() => {
-          setOpen(true);
-        }}
-      >
-        <SheetIcon aria-hidden />
-        {t('export.open')}
-      </Button>
-      <Sheet
-        open={open}
-        onOpenChange={(opened) => {
-          setOpen(opened);
-          if (!opened && (search.export !== undefined || search.error !== undefined)) {
-            void navigate({ search: {}, replace: true });
-          }
-        }}
-      >
-        <ExportFlow
-          account={account}
-          resumed={resumed}
-          refused={refused}
-          onClose={() => {
-            setOpen(false);
-            void navigate({ search: {}, replace: true });
-          }}
-        />
-      </Sheet>
-    </>
+    <Sheet
+      open={open}
+      onOpenChange={(opened) => {
+        if (opened) {
+          onOpenChange(true);
+        } else {
+          close();
+        }
+      }}
+    >
+      <ExportFlow account={account} resumed={resumed} refused={refused} onClose={close} />
+    </Sheet>
   );
 }
 
