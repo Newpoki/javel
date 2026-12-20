@@ -1,4 +1,4 @@
-import { formatDecimal, parseDecimal, sanitizeDecimal } from './decimal-input.ts';
+import { formatDecimal, parseDecimal, sanitizeDecimal } from './decimal.ts';
 
 describe('decimal fields', () => {
   it('keep only a positive number, with a comma or a point', () => {
@@ -10,6 +10,17 @@ describe('decimal fields', () => {
     expect(sanitizeDecimal('1.2.3', digits)).toBe('1.2');
     expect(sanitizeDecimal('1234567,899', digits)).toBe('12345');
     expect(sanitizeDecimal('7,899', digits)).toBe('7,89');
+  });
+
+  it('keep the sign of a number that may be negative', () => {
+    const digits = { integer: 5, decimal: 2, signed: true };
+
+    expect(sanitizeDecimal('-12,5', digits)).toBe('-12,5');
+    expect(sanitizeDecimal('−12', digits)).toBe('-12');
+    expect(sanitizeDecimal('1-2', digits)).toBe('12');
+    expect(sanitizeDecimal('-', digits)).toBe('-');
+    expect(parseDecimal('-12,5')).toBe(-12.5);
+    expect(parseDecimal('-')).toBeNull();
   });
 
   it('read and show numbers with the separator of the language', () => {
