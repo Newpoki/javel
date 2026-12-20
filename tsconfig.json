@@ -79,6 +79,9 @@
       "path": "./libs/accountant/utils"
     },
     {
+      "path": "./libs/accountant/api"
+    },
+    {
       "path": "./libs/accountant/feature"
     },
     {
