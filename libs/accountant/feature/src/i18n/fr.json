@@ -93,7 +93,7 @@
   "tagExpenses": {
     "title": "Dépenses par tag",
     "none": "Sans tag",
-    "spent": "Dépensé",
+    "spent": "Total",
     "others_one": "{{count}} autre tag",
     "others_other": "{{count}} autres tags",
     "part": "{{label}} : {{amount}}",

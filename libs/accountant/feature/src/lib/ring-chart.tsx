@@ -3,7 +3,6 @@ import { useLocale } from '@javel/shared-i18n';
 import { ChartContainer, ChartTooltipCard } from '@javel/shared-ui/components/chart';
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { cn } from '@javel/shared-utils';
-import type { ReactNode } from 'react';
 import { Cell, Pie, PieChart, Tooltip } from 'recharts';
 
 /** A part of a ring, the size of its amount. */
@@ -19,19 +18,26 @@ export type RingChartProps = {
   legend?: readonly RingLegendItem[];
   /** What the ring tells, for those who cannot see it. */
   summary: string;
-  /** In the middle of the ring when it has parts. */
-  center: ReactNode;
+  /** Under the legend, apart: what the parts make together, when the ring has any. */
+  footer: { label: string; value: string };
   /** In the middle of the ring, then grey, when it has none. */
   empty: string;
 };
 
 /** Amounts as the parts of a ring, each with its share beside it and under the pointer. */
-export function RingChart({ parts, legend, summary, center, empty }: RingChartProps) {
+export function RingChart({ parts, legend, summary, footer, empty }: RingChartProps) {
   const { locale } = useLocale();
   const shown = parts.filter(({ amount }) => amount > 0);
   const sum = shown.reduce((total, { amount }) => total + amount, 0);
   const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
-  const shareOf = (amount: number) => (sum === 0 ? null : percent.format(amount / sum));
+  const shareOf = (amount: number) => {
+    if (sum === 0) {
+      return null;
+    }
+    // Some of it, however little, is never 0 %.
+    const share = amount / sum;
+    return share > 0 && share < 0.005 ? `< ${percent.format(0.01)}` : percent.format(share);
+  };
 
   return (
     // Side by side unless its card is as narrow as a phone, the ring smaller in a narrow card.
@@ -89,9 +95,12 @@ export function RingChart({ parts, legend, summary, center, empty }: RingChartPr
               </Pie>
             </PieChart>
           </ChartContainer>
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-8 text-center leading-tight">
-            {sum > 0 ? center : <span className="text-xs text-muted-foreground">{empty}</span>}
-          </div>
+          {/* Amounts of any length would not fit in its middle: they stay beside it. */}
+          {sum === 0 && (
+            <p className="pointer-events-none absolute inset-0 flex items-center justify-center px-8 text-center text-xs leading-tight text-muted-foreground">
+              {empty}
+            </p>
+          )}
         </div>
         <dl className="flex w-full max-w-xs min-w-0 flex-col gap-3 text-sm @sm:flex-1">
           {(legend ?? parts).map(({ key, label, amount, color }) => (
@@ -117,6 +126,12 @@ export function RingChart({ parts, legend, summary, center, empty }: RingChartPr
               </dd>
             </div>
           ))}
+          {sum > 0 && (
+            <div className="flex items-center justify-between gap-3 border-t pt-3">
+              <dt className="truncate font-medium">{footer.label}</dt>
+              <dd className="shrink-0 text-right font-semibold tabular-nums">{footer.value}</dd>
+            </div>
+          )}
         </dl>
       </div>
     </div>

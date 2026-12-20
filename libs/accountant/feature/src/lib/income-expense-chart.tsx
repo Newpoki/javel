@@ -21,7 +21,7 @@ export type IncomeExpenseChartProps = {
 };
 
 /**
- * What came in beside what went out over a period, as the two parts of a ring around their
+ * What came in beside what went out over a period, as the two parts of a ring, then their
  * difference: the totals above it, those to come included.
  */
 export function IncomeExpenseChart({ account, tagIds, period, today }: IncomeExpenseChartProps) {
@@ -49,12 +49,7 @@ export function IncomeExpenseChart({ account, tagIds, period, today }: IncomeExp
         expenses: formatCents(expenses, locale),
         difference,
       })}
-      center={
-        <>
-          <span className="text-base font-semibold tabular-nums @lg:text-lg">{difference}</span>
-          <span className="text-xs text-muted-foreground">{t('incomeExpense.difference')}</span>
-        </>
-      }
+      footer={{ label: t('incomeExpense.difference'), value: difference }}
       empty={t('incomeExpense.empty')}
     />
   );

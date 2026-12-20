@@ -212,6 +212,7 @@ describe('AccountPage', () => {
     const card = ring.closest('[data-slot="card"]');
     expect(card).toHaveTextContent(/Entrées90,00\s€75\s%/u);
     expect(card).toHaveTextContent(/Dépenses30,00\s€25\s%/u);
+    expect(card).toHaveTextContent(/Entrées − dépenses\+60,00\s€$/u);
   });
 
   it('tells when nothing came in nor went out', async () => {

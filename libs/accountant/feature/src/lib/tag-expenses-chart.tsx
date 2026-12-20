@@ -33,8 +33,8 @@ export type TagExpensesChartProps = {
 };
 
 /**
- * What was spent with each tag over a period, as the parts of a ring around the total spent: what
- * has no tag first, then the tags, the most first. The legend names the biggest parts only.
+ * What was spent with each tag over a period, as the parts of a ring: what has no tag first, then
+ * the tags, the most first. The legend names the biggest parts only, then the total spent.
  */
 export function TagExpensesChart({ account, tags, tagIds, period, today }: TagExpensesChartProps) {
   const { t } = useTranslation('accountant');
@@ -79,14 +79,7 @@ export function TagExpensesChart({ account, tags, tagIds, period, today }: TagEx
           )
           .join(', '),
       })}
-      center={
-        <>
-          <span className="text-base font-semibold tabular-nums @lg:text-lg">
-            {formatCents(spent, locale)}
-          </span>
-          <span className="text-xs text-muted-foreground">{t('tagExpenses.spent')}</span>
-        </>
-      }
+      footer={{ label: t('tagExpenses.spent'), value: formatCents(spent, locale) }}
       empty={t('transactions.empty.EXPENSE')}
     />
   );
