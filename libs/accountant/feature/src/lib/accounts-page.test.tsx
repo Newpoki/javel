@@ -34,6 +34,7 @@ describe('AccountsPage', () => {
               label: 'Salaire',
               amount: 200_000,
               currency: 'EUR',
+              transferAccount: null,
               date: '2026-12-28',
             },
           ],

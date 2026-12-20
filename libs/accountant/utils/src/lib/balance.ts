@@ -9,6 +9,11 @@ export function signedAmount({ kind, amount }: Pick<Entry, 'kind' | 'amount'>): 
   return kind === 'INCOME' ? amount : -amount;
 }
 
+/** How a transfer is seen from its other account. */
+export function oppositeKind(kind: TransactionKind): TransactionKind {
+  return kind === 'INCOME' ? 'EXPENSE' : 'INCOME';
+}
+
 /** Whether the money of a transaction has not moved yet. */
 export function isUpcoming({ date }: Pick<Entry, 'date'>, today: string): boolean {
   return date > today;

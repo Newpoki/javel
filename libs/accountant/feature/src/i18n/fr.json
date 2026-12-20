@@ -124,7 +124,9 @@
     "delete": "Supprimer l’opération",
     "deleteTitle": "Supprimer « {{label}} » ?",
     "deleteDescription": "L’opération ne comptera plus dans le solde du compte.",
-    "deleteFailed": "L’opération n’a pas pu être supprimée."
+    "deleteFailed": "L’opération n’a pas pu être supprimée.",
+    "transferHint": "Virement interne : le montant et la date changeront aussi dans le compte « {{name}} ».",
+    "deleteTransferDescription": "Ce virement sera aussi supprimé du compte « {{name}} »."
   },
   "transferForm": {
     "title": "Nouveau virement interne",

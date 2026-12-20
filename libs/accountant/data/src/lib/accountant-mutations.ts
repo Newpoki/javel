@@ -51,47 +51,37 @@ export function useDeleteAccount() {
   });
 }
 
-/** Loads an account again after a change in its transactions, and the balances of the list. */
-function useRefreshAccount(accountId: string) {
+/** Loads the accounts again after a change in transactions: a transfer is in two of them. */
+function useRefreshAccounts() {
   const queryClient = useQueryClient();
 
-  return async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: accountantKeys.account(accountId) }),
-      queryClient.invalidateQueries({ queryKey: accountantKeys.accounts() }),
-    ]);
-  };
+  return () => queryClient.invalidateQueries({ queryKey: accountantKeys.all });
 }
 
 /** Adds an expense or an income to an account. */
 export function useAddTransaction(accountId: string) {
   return useMutation({
     mutationFn: (body: TransactionBody) => addTransaction(accountId, body),
-    onSuccess: useRefreshAccount(accountId),
+    onSuccess: useRefreshAccounts(),
   });
 }
 
 /** Moves money from an account of the user to another. */
 export function useTransfer() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: transfer,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: accountantKeys.all }),
-  });
+  return useMutation({ mutationFn: transfer, onSuccess: useRefreshAccounts() });
 }
 
 export function useUpdateTransaction(accountId: string) {
   return useMutation({
     mutationFn: ({ transactionId, body }: { transactionId: string; body: TransactionBody }) =>
       updateTransaction(accountId, transactionId, body),
-    onSuccess: useRefreshAccount(accountId),
+    onSuccess: useRefreshAccounts(),
   });
 }
 
 export function useDeleteTransaction(accountId: string) {
   return useMutation({
     mutationFn: (transactionId: string) => deleteTransaction(accountId, transactionId),
-    onSuccess: useRefreshAccount(accountId),
+    onSuccess: useRefreshAccounts(),
   });
 }

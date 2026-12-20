@@ -262,8 +262,9 @@ did not exist yet. No message is sent.
   their direction. Dated after today, they are still to come, and count in the balance once their
   day comes; nothing has to be confirmed.
 - **Internal transfers** (`POST /api/accountant/transfers`) add an expense to an account of the user
-  and an income to another, together or not at all. They are then ordinary transactions, not tied to
-  each other: changing or deleting one leaves the other as it is.
+  and an income to another, together or not at all. Each points to the other (`counterpartId`): the
+  amount and the date change on both sides, and deleting one deletes the other. Only labels are
+  apart. When an account is deleted, the other side stays, as an ordinary transaction.
 - **Balance** (`libs/accountant/utils/src/lib/balance.ts`): the starting balance of the account, as it
   was before any of its transactions, plus what came in, minus what went out. It is never stored.
 - **Today** is the day of the device: the web application sends it with the list of accounts, as

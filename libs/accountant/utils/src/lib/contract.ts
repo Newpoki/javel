@@ -71,6 +71,11 @@ export const transactionSchema = z.object({
   amount: z.number().int().positive(),
   currency: currencySchema,
   date: daySchema,
+  /**
+   * The other account of an internal transfer: its side changes amount and date, and is deleted,
+   * with this one. Null for any other transaction, and once that account is deleted.
+   */
+  transferAccount: z.object({ id: z.string(), name: z.string() }).nullable(),
 });
 export type Transaction = z.infer<typeof transactionSchema>;
 

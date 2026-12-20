@@ -29,6 +29,7 @@ const transaction = (changes: Partial<Transaction>): Transaction => ({
   label: 'Timbres',
   amount: 1000,
   currency: 'EUR',
+  transferAccount: null,
   date: '2026-12-10',
   ...changes,
 });
@@ -232,6 +233,40 @@ describe('AccountPage', () => {
     expect((await accountant.getAccount(USER, 'savings'))?.transactions).toMatchObject([
       { kind: 'INCOME', label: 'Virement depuis Compte courant', amount: 2550, date: '2026-12-20' },
     ]);
+  });
+
+  it('changes and deletes a transfer in both accounts', async () => {
+    const { handlers, accountant } = createAccountantMocks({
+      accounts: [mockAccount(), mockAccount({ id: 'savings', name: 'Livret A' })],
+    });
+    server.use(...handlers);
+    await accountant.transfer(USER, {
+      sourceAccountId: 'current',
+      destinationAccountId: 'savings',
+      amount: 1000,
+      date: '2026-12-20',
+      expenseLabel: 'Virement vers Livret A',
+      incomeLabel: 'Virement depuis Compte courant',
+    });
+    const savings = async () => (await accountant.getAccount(USER, 'savings'))?.transactions;
+    renderAccountantAt('/accounts/current');
+
+    await userEvent.click(await screen.findByRole('button', { name: /Virement vers Livret A/u }));
+    expect(await screen.findByText(/changeront aussi dans le compte « Livret A »/u)).toBeVisible();
+    const amount = screen.getByRole('textbox', { name: 'Montant' });
+    await userEvent.clear(amount);
+    await userEvent.type(amount, '25');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Livret A.*-25,00/u }));
+    expect(await savings()).toMatchObject([{ kind: 'INCOME', amount: 2500 }]);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer l’opération' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent('Ce virement sera aussi supprimé du compte « Livret A ».');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer' }));
+
+    expect(await screen.findByText('Aucune opération sur cette période.')).toBeInTheDocument();
+    expect(await savings()).toEqual([]);
   });
 
   it('receives money from the only other account by swapping them', async () => {

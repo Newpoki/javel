@@ -144,6 +144,60 @@ describe('accountant routes', () => {
     ]);
   });
 
+  it('change and delete both sides of a transfer', async () => {
+    const source = await createAccount({ name: 'Current' });
+    const destination = await createAccount({ name: 'Savings' });
+    const read = async ({ id }: AccountDetail) =>
+      (await call('GET', `${ACCOUNTS}/${id}`)).json<AccountDetail>().transactions;
+    const transfer = async () => {
+      await call('POST', '/api/accountant/transfers', {
+        sourceAccountId: source.id,
+        destinationAccountId: destination.id,
+        amount: 5000,
+        date: '2026-12-20',
+        expenseLabel: 'Transfer to Savings',
+        incomeLabel: 'Transfer from Current',
+      });
+      const [expense] = await read(source);
+      return `${ACCOUNTS}/${source.id}/transactions/${expense?.id}`;
+    };
+    const ordinary = await addTransaction(destination.id);
+    const url = await transfer();
+
+    const updated = await call('PUT', url, {
+      kind: 'EXPENSE',
+      label: 'Savings',
+      amount: 100,
+      date: '2026-12-21',
+    });
+    expect(updated.json()).toMatchObject({
+      label: 'Savings',
+      transferAccount: { id: destination.id, name: 'Savings' },
+    });
+    expect(await read(destination)).toMatchObject([
+      {
+        kind: 'INCOME',
+        label: 'Transfer from Current',
+        amount: 100,
+        date: '2026-12-21',
+        transferAccount: { id: source.id, name: 'Current' },
+      },
+      ordinary,
+    ]);
+
+    expect((await call('DELETE', url)).statusCode).toBe(204);
+    expect(await read(source)).toEqual([]);
+    expect(await read(destination)).toEqual([ordinary]);
+
+    // The money did move: closing an account leaves the other side as an ordinary transaction.
+    await transfer();
+    await call('DELETE', `${ACCOUNTS}/${source.id}`);
+    expect(await read(destination)).toMatchObject([
+      { label: 'Transfer from Current', transferAccount: null },
+      ordinary,
+    ]);
+  });
+
   it('refuse what makes no sense', async () => {
     const { id } = await createAccount();
     const refused = [

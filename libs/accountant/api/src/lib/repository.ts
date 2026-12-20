@@ -33,12 +33,14 @@ export type AccountantRepository = {
   ): Promise<Transaction | null>;
   /** Adds the expense and the income of a transfer, or neither when an account is missing. */
   transfer(user: AccountantUser, body: TransferBody): Promise<boolean>;
+  /** Changes a transaction and, for a transfer, the amount and the date of its other side. */
   updateTransaction(
     user: AccountantUser,
     accountId: string,
     transactionId: string,
     body: TransactionBody,
   ): Promise<Transaction | null>;
+  /** Deletes a transaction and, for a transfer, its other side. */
   deleteTransaction(
     user: AccountantUser,
     accountId: string,

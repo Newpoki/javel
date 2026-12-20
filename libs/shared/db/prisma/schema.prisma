@@ -423,17 +423,21 @@ model AccountantAccount {
 
 /// Money going out of an account or coming in. Dated in the future, it is still to come.
 model AccountantTransaction {
-  id        String                    @id @default(uuid(7))
-  accountId String
-  account   AccountantAccount         @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  kind      AccountantTransactionKind
-  label     String
+  id            String                    @id @default(uuid(7))
+  accountId     String
+  account       AccountantAccount         @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  kind          AccountantTransactionKind
+  label         String
   /// In cents, always positive: `kind` tells its direction.
-  amount    Int
-  currency  AccountantCurrency        @default(EUR)
-  date      DateTime                  @db.Date
-  createdAt DateTime                  @default(now())
-  updatedAt DateTime                  @updatedAt
+  amount        Int
+  currency      AccountantCurrency        @default(EUR)
+  date          DateTime                  @db.Date
+  /// The other side of an internal transfer, which points back here; null once its account is gone.
+  counterpartId String?                   @unique
+  counterpart   AccountantTransaction?    @relation("AccountantTransfer", fields: [counterpartId], references: [id], onDelete: SetNull)
+  counterpartOf AccountantTransaction?    @relation("AccountantTransfer")
+  createdAt     DateTime                  @default(now())
+  updatedAt     DateTime                  @updatedAt
 
   @@index([accountId, date])
   @@map("accountant_transaction")

@@ -1,6 +1,6 @@
 import type { Person } from '@javel/shared-utils/sharing';
 
-import { balanceOn } from './lib/balance.ts';
+import { balanceOn, oppositeKind } from './lib/balance.ts';
 import type {
   AccountDetail,
   AccountInput,
@@ -33,6 +33,26 @@ export function createInMemoryAccountant({
   let accounts = structuredClone(initialAccounts);
   let sequence = 0;
   const nextId = (prefix: string) => `${prefix}-${++sequence}`;
+  /** The other side of each transaction of a transfer, by id. */
+  const counterparts = new Map<string, string>();
+  const locate = (transactionId: string | undefined) => {
+    for (const account of accounts) {
+      const transaction = account.transactions.find(({ id }) => id === transactionId);
+      if (transaction !== undefined) {
+        return { account, transaction };
+      }
+    }
+    return undefined;
+  };
+  const presentTransaction = (transaction: Transaction): Transaction => {
+    const other = locate(counterparts.get(transaction.id))?.account;
+    return {
+      ...transaction,
+      transferAccount: other === undefined ? null : { id: other.id, name: other.name },
+    };
+  };
+  const present = (account: AccountDetail): AccountDetail =>
+    structuredClone({ ...account, transactions: account.transactions.map(presentTransaction) });
   const find = (user: { id: string }, accountId: string) =>
     accounts.find(({ id, holder }) => id === accountId && holder.id === user.id);
 
@@ -64,7 +84,8 @@ export function createInMemoryAccountant({
     },
 
     async getAccount(user: { id: string }, accountId: string): Promise<AccountDetail | null> {
-      return structuredClone(find(user, accountId) ?? null);
+      const account = find(user, accountId);
+      return account === undefined ? null : present(account);
     },
 
     async updateAccount(
@@ -73,7 +94,7 @@ export function createInMemoryAccountant({
       input: AccountInput,
     ): Promise<AccountDetail | null> {
       const account = find(user, accountId);
-      return account === undefined ? null : structuredClone(Object.assign(account, input));
+      return account === undefined ? null : present(Object.assign(account, input));
     },
 
     async deleteAccount(user: { id: string }, accountId: string): Promise<boolean> {
@@ -91,7 +112,12 @@ export function createInMemoryAccountant({
       if (account === undefined) {
         return null;
       }
-      const transaction: Transaction = { id: nextId('transaction'), currency: 'EUR', ...body };
+      const transaction: Transaction = {
+        id: nextId('transaction'),
+        currency: 'EUR',
+        transferAccount: null,
+        ...body,
+      };
       account.transactions = sort([transaction, ...account.transactions]);
       return structuredClone(transaction);
     },
@@ -104,13 +130,16 @@ export function createInMemoryAccountant({
       }
       const { amount, date } = body;
       const add = (account: AccountDetail, kind: TransactionKind, label: string) => {
+        const id = nextId('transaction');
         account.transactions = sort([
-          { id: nextId('transaction'), kind, label, amount, currency: 'EUR', date },
+          { id, kind, label, amount, currency: 'EUR', date, transferAccount: null },
           ...account.transactions,
         ]);
+        return id;
       };
-      add(source, 'EXPENSE', body.expenseLabel);
-      add(destination, 'INCOME', body.incomeLabel);
+      const expense = add(source, 'EXPENSE', body.expenseLabel);
+      const income = add(destination, 'INCOME', body.incomeLabel);
+      counterparts.set(expense, income).set(income, expense);
       return true;
     },
 
@@ -127,7 +156,13 @@ export function createInMemoryAccountant({
       }
       Object.assign(transaction, body);
       account.transactions = sort(account.transactions);
-      return structuredClone(transaction);
+      const other = locate(counterparts.get(transactionId));
+      if (other !== undefined) {
+        const { kind, amount, date } = body;
+        Object.assign(other.transaction, { kind: oppositeKind(kind), amount, date });
+        other.account.transactions = sort(other.account.transactions);
+      }
+      return presentTransaction(transaction);
     },
 
     async deleteTransaction(
@@ -139,7 +174,13 @@ export function createInMemoryAccountant({
       if (account?.transactions.some(({ id }) => id === transactionId) !== true) {
         return false;
       }
+      const other = locate(counterparts.get(transactionId));
       account.transactions = account.transactions.filter(({ id }) => id !== transactionId);
+      if (other !== undefined) {
+        other.account.transactions = other.account.transactions.filter(
+          (transaction) => transaction !== other.transaction,
+        );
+      }
       return true;
     },
   };

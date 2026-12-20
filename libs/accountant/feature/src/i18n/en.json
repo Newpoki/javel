@@ -124,7 +124,9 @@
     "delete": "Delete the transaction",
     "deleteTitle": "Delete “{{label}}”?",
     "deleteDescription": "The transaction will no longer count in the balance of the account.",
-    "deleteFailed": "The transaction could not be deleted."
+    "deleteFailed": "The transaction could not be deleted.",
+    "transferHint": "Internal transfer: the amount and the date will also change in the account “{{name}}”.",
+    "deleteTransferDescription": "This transfer will also be deleted from the account “{{name}}”."
   },
   "transferForm": {
     "title": "New internal transfer",

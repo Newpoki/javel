@@ -55,6 +55,7 @@ export function TransactionForm({
   const [label, setLabel] = useState(transaction?.label ?? '');
   const [amount, setAmount] = useState(amountText(transaction?.amount ?? null, locale));
   const [date, setDate] = useState(transaction?.date ?? today);
+  const transferAccount = transaction?.transferAccount ?? null;
   const isExpense = kind === 'EXPENSE';
   const body = transactionBodySchema.safeParse({ kind, label, amount: readAmount(amount), date });
   const canSave = body.success && !addTransaction.isPending && !updateTransaction.isPending;
@@ -113,6 +114,11 @@ export function TransactionForm({
           }}
         />
       </Field>
+      {transferAccount !== null && (
+        <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+          {t('transactionForm.transferHint', { name: transferAccount.name })}
+        </p>
+      )}
       <AmountField label={t('transactionForm.amount')} value={amount} onChange={setAmount} />
       <DateField
         label={t('transactionForm.date')}
@@ -166,7 +172,13 @@ function DeleteTransactionButton({
       </Button>
       <ConfirmDeleteDialog
         title={t('transactionForm.deleteTitle', { label: transaction.label })}
-        description={t('transactionForm.deleteDescription')}
+        description={
+          transaction.transferAccount === null
+            ? t('transactionForm.deleteDescription')
+            : t('transactionForm.deleteTransferDescription', {
+                name: transaction.transferAccount.name,
+              })
+        }
         open={confirming}
         onOpenChange={setConfirming}
         pending={deleteTransaction.isPending}

@@ -1,4 +1,11 @@
-import type { Currency, Transaction, TransactionKind } from '@javel/accountant-utils';
+import { randomUUID } from 'node:crypto';
+
+import {
+  oppositeKind,
+  type Currency,
+  type Transaction,
+  type TransactionKind,
+} from '@javel/accountant-utils';
 import type { PrismaClient } from '@javel/shared-db';
 
 import type { AccountantRepository, AccountantUser } from './repository.ts';
@@ -19,6 +26,7 @@ const transactionSelect = {
   amount: true,
   currency: true,
   date: true,
+  counterpart: { select: { account: { select: { id: true, name: true } } } },
 } as const;
 
 const accountSelect = {
@@ -34,6 +42,7 @@ const accountSelect = {
 
 function toTransaction({
   date,
+  counterpart,
   ...transaction
 }: {
   id: string;
@@ -42,8 +51,13 @@ function toTransaction({
   amount: number;
   currency: Currency;
   date: Date;
+  counterpart: { account: { id: string; name: string } } | null;
 }): Transaction {
-  return { ...transaction, date: toDay(date) };
+  return {
+    ...transaction,
+    date: toDay(date),
+    transferAccount: counterpart?.account ?? null,
+  };
 }
 
 /** Accounts stored in PostgreSQL through Prisma. */
@@ -145,10 +159,14 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
         return false;
       }
       const date = toDate(body.date);
-      // A single statement: both are saved, or neither.
+      const expenseId = randomUUID();
+      const incomeId = randomUUID();
+      // A single statement: both are saved, or neither, and they can point to each other.
       await prisma.accountantTransaction.createMany({
         data: [
           {
+            id: expenseId,
+            counterpartId: incomeId,
             accountId: sourceAccountId,
             kind: 'EXPENSE',
             label: body.expenseLabel,
@@ -156,6 +174,8 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
             date,
           },
           {
+            id: incomeId,
+            counterpartId: expenseId,
             accountId: destinationAccountId,
             kind: 'INCOME',
             label: body.incomeLabel,
@@ -168,17 +188,31 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
     },
 
     async updateTransaction(user, accountId, transactionId, { date, ...body }) {
-      const [transaction] = await prisma.accountantTransaction.updateManyAndReturn({
-        where: { id: transactionId, accountId, account: ownedBy(user) },
-        data: { ...body, date: toDate(date) },
-        select: transactionSelect,
+      const { kind, amount } = body;
+      const day = toDate(date);
+      return prisma.$transaction(async (database) => {
+        const [transaction] = await database.accountantTransaction.updateManyAndReturn({
+          where: { id: transactionId, accountId, account: ownedBy(user) },
+          data: { ...body, date: day },
+          select: transactionSelect,
+        });
+        if (transaction === undefined) {
+          return null;
+        }
+        // The label is the only thing the two sides of a transfer do not share.
+        await database.accountantTransaction.updateMany({
+          where: { counterpartId: transactionId, account: ownedBy(user) },
+          data: { kind: oppositeKind(kind), amount, date: day },
+        });
+        return toTransaction(transaction);
       });
-      return transaction === undefined ? null : toTransaction(transaction);
     },
 
     async deleteTransaction(user, accountId, transactionId) {
+      const reached = { id: transactionId, accountId, account: ownedBy(user) };
+      // A single statement, for a transfer never to lose one side only.
       const { count } = await prisma.accountantTransaction.deleteMany({
-        where: { id: transactionId, accountId, account: ownedBy(user) },
+        where: { OR: [reached, { counterpart: reached, account: ownedBy(user) }] },
       });
       return count > 0;
     },
