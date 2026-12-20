@@ -92,7 +92,12 @@
   },
   "tagExpenses": {
     "title": "Expenses by tag",
-    "none": "No tag"
+    "none": "No tag",
+    "spent": "Spent",
+    "others_one": "{{count}} other tag",
+    "others_other": "{{count}} other tags",
+    "part": "{{label}}: {{amount}}",
+    "summary": "Expenses by tag: {{parts}}"
   },
   "chart": {
     "ALL": {

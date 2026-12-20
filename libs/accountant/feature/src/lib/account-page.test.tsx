@@ -84,7 +84,7 @@ describe('AccountPage', () => {
       'true',
     );
     expect(valueOf('Total dépensé')).toHaveTextContent(/^10,00\s€$/u);
-    expect(screen.getAllByRole('figure')).toHaveLength(4);
+    expect(screen.getAllByRole('figure')).toHaveLength(5);
     expect(screen.queryByRole('button', { name: /Timbres/u })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('tab', { name: 'Opérations' }));
@@ -239,25 +239,40 @@ describe('AccountPage', () => {
     server.use(...handlers);
     renderAccountantAt(DASHBOARD);
 
-    const bars = await screen.findByRole('list', { name: 'Dépenses par tag' });
     expect(
-      within(bars)
-        .getAllByRole('listitem')
-        .map(({ textContent }) => textContent),
-    ).toEqual([
-      expect.stringMatching(/^Poste10,00\s€$/u),
-      expect.stringMatching(/^Sans tag700,00\s€$/u),
-    ]);
+      await screen.findByRole('figure', {
+        name: /^Dépenses par tag : Sans tag : 700,00\s€, Poste : 10,00\s€$/u,
+      }),
+    ).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('combobox', { name: 'Filtrer par tags' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Travail' }));
     await userEvent.keyboard('{Escape}');
 
-    expect(
-      within(bars)
-        .getAllByRole('listitem')
-        .map(({ textContent }) => textContent),
-    ).toEqual([expect.stringMatching(/^Travail0,00\s€$/u)]);
+    expect(await screen.findByText('Aucune dépense sur cette période.')).toBeInTheDocument();
+  });
+
+  it('names the 4 tags most spent with, then puts the others together', async () => {
+    const names = ['Loyer', 'Courses', 'Essence', 'Sorties', 'Cadeaux', 'Livres'];
+    const tags = names.map((name) => mockTag({ id: name, name }));
+    const { handlers } = createAccountantMocks({
+      tags,
+      accounts: [
+        mockAccount({
+          transactions: tags.map((tag, index) =>
+            transaction({ id: tag.id, amount: (6 - index) * 1000, tags: [tag] }),
+          ),
+        }),
+      ],
+    });
+    server.use(...handlers);
+    renderAccountantAt(DASHBOARD);
+
+    const ring = await screen.findByRole('figure', { name: /^Dépenses par tag/u });
+    expect(ring).toHaveAccessibleName(
+      /^Dépenses par tag : Loyer : 60,00\s€, Courses : 50,00\s€, Essence : 40,00\s€, Sorties : 30,00\s€, 2 autres tags : 30,00\s€$/u,
+    );
+    expect(ring.closest('[data-slot="card"]')).toHaveTextContent(/2 autres tags30,00\s€14\s%/u);
   });
 
   it('filters the transactions by kind', async () => {

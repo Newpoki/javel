@@ -7,7 +7,7 @@ export type TagExpenses = { tag: Tag | null; total: number };
 /**
  * What was spent with each tag over a period, those to come included, the most first. An expense
  * counts for each of its tags. With tags chosen, those only, even when nothing was spent with them;
- * otherwise every tag something was spent with, then what was spent without any.
+ * otherwise what was spent without any tag first, then every tag something was spent with.
  */
 export function expensesByTag(
   transactions: readonly Pick<Transaction, 'kind' | 'amount' | 'date' | 'tags'>[],
@@ -39,5 +39,5 @@ export function expensesByTag(
   const byTag = [...totals.values()].toSorted(
     (a, b) => b.total - a.total || (a.tag?.name ?? '').localeCompare(b.tag?.name ?? ''),
   );
-  return tagIds.length === 0 && untagged > 0 ? [...byTag, { tag: null, total: untagged }] : byTag;
+  return tagIds.length === 0 && untagged > 0 ? [{ tag: null, total: untagged }, ...byTag] : byTag;
 }

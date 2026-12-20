@@ -1,15 +1,26 @@
 import {
   expensesByTag,
   formatCents,
+  isTagPreset,
+  matchesTags,
+  periodTotal,
   type AccountDetail,
   type Period,
   type Tag,
 } from '@javel/accountant-utils';
 import { useLocale, useTranslation } from '@javel/shared-i18n';
-import { Skeleton } from '@javel/shared-ui/components/skeleton';
-import { cn } from '@javel/shared-utils';
 
-import { TagChip, tagLook } from './tag-chip.tsx';
+import { RingChart, type RingLegendItem, type RingPart } from './ring-chart.tsx';
+
+/** How many parts the legend names; the others are put together. */
+const NAMED = 4;
+/** That of what was spent without any tag. */
+const UNTAGGED_COLOR = 'color-mix(in oklch, var(--muted-foreground) 45%, transparent)';
+
+/** The colour of a tag, as in its chip. */
+function colorOf({ color }: Tag): string {
+  return isTagPreset(color) ? `var(--pastel-${color.toLowerCase()})` : color;
+}
 
 export type TagExpensesChartProps = {
   account: AccountDetail;
@@ -18,68 +29,63 @@ export type TagExpensesChartProps = {
   /** The tags to show; all of them when empty. */
   tagIds: readonly string[];
   period: Period;
+  today: string;
 };
 
-/** The bar of what was spent without any tag. */
-const UNTAGGED = { className: 'bg-muted-foreground/40', style: undefined };
-
-/** What was spent with each tag over a period, as bars the length of the most spent. */
-export function TagExpensesChart({ account, tags, tagIds, period }: TagExpensesChartProps) {
+/**
+ * What was spent with each tag over a period, as the parts of a ring around the total spent: what
+ * has no tag first, then the tags, the most first. The legend names the biggest parts only.
+ */
+export function TagExpensesChart({ account, tags, tagIds, period, today }: TagExpensesChartProps) {
   const { t } = useTranslation('accountant');
   const { locale } = useLocale();
-  const rows = expensesByTag(account.transactions, period, tags, tagIds);
-  const most = Math.max(0, ...rows.map(({ total }) => total));
-
-  if (rows.length === 0) {
-    return (
-      <p className="py-6 text-center text-sm text-muted-foreground">
-        {t('transactions.empty.EXPENSE')}
-      </p>
-    );
-  }
-  return (
-    <ul aria-label={t('tagExpenses.title')} className="flex flex-col gap-3">
-      {rows.map(({ tag, total }) => {
-        const look = tag === null ? UNTAGGED : tagLook(tag.color);
-        return (
-          <li
-            key={tag?.id ?? 'none'}
-            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[6.5rem_minmax(0,1fr)_5.5rem]"
-          >
-            <span className="min-w-0">
-              {tag === null ? (
-                <span className="text-sm text-muted-foreground">{t('tagExpenses.none')}</span>
-              ) : (
-                <TagChip tag={tag} />
-              )}
-            </span>
-            <span className="text-right text-sm font-medium tabular-nums sm:order-last">
-              {formatCents(total, locale)}
-            </span>
-            <span className="col-span-2 h-2.5 rounded-[4px] bg-muted sm:col-span-1" aria-hidden>
-              {total > 0 && (
-                <span
-                  className={cn('block h-full min-w-1 rounded-[4px]', look.className)}
-                  style={{ ...look.style, width: `${(total / most) * 100}%` }}
-                />
-              )}
-            </span>
-          </li>
-        );
-      })}
-    </ul>
+  const parts: RingPart[] = expensesByTag(account.transactions, period, tags, tagIds).map(
+    ({ tag, total }) => ({
+      key: tag?.id ?? 'none',
+      label: tag?.name ?? t('tagExpenses.none'),
+      amount: total,
+      color: tag === null ? UNTAGGED_COLOR : colorOf(tag),
+    }),
   );
-}
+  const biggest = parts.filter(({ amount }) => amount > 0).toSorted((a, b) => b.amount - a.amount);
+  const others = biggest.slice(NAMED);
+  const legend: RingLegendItem[] = [
+    ...biggest.slice(0, NAMED),
+    ...(others.length === 0
+      ? []
+      : [
+          {
+            key: 'others',
+            label: t('tagExpenses.others', { count: others.length }),
+            amount: others.reduce((total, { amount }) => total + amount, 0),
+          },
+        ]),
+  ];
+  const spent = periodTotal(
+    account.transactions.filter((entry) => matchesTags(entry, tagIds)),
+    'EXPENSE',
+    period,
+    today,
+  ).total;
 
-const ROWS = ['first', 'second', 'third'] as const;
-
-/** Placeholder of {@link TagExpensesChart}. */
-export function TagExpensesChartSkeleton() {
   return (
-    <div className="flex flex-col gap-3">
-      {ROWS.map((row) => (
-        <Skeleton key={row} className="h-6 w-full" />
-      ))}
-    </div>
+    <RingChart
+      parts={parts}
+      legend={legend}
+      summary={t('tagExpenses.summary', {
+        parts: legend
+          .map(({ label, amount }) =>
+            t('tagExpenses.part', { label, amount: formatCents(amount, locale) }),
+          )
+          .join(', '),
+      })}
+      center={
+        <>
+          <span className="text-lg font-semibold tabular-nums">{formatCents(spent, locale)}</span>
+          <span className="text-xs text-muted-foreground">{t('tagExpenses.spent')}</span>
+        </>
+      }
+      empty={t('transactions.empty.EXPENSE')}
+    />
   );
 }

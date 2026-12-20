@@ -4,9 +4,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@javel/shared-ui/compo
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 
 import { BalanceChart, chartView } from './balance-chart.tsx';
-import { IncomeExpenseChart, IncomeExpenseChartSkeleton } from './income-expense-chart.tsx';
+import { IncomeExpenseChart } from './income-expense-chart.tsx';
 import { PeriodTotals, PeriodTotalsSkeleton } from './period-totals.tsx';
-import { TagExpensesChart, TagExpensesChartSkeleton } from './tag-expenses-chart.tsx';
+import { RingChartSkeleton } from './ring-chart.tsx';
+import { TagExpensesChart } from './tag-expenses-chart.tsx';
 
 export type AccountDashboardProps = {
   account: AccountDetail;
@@ -43,7 +44,13 @@ export function AccountDashboard({ account, tags, tagIds, period, today }: Accou
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <TagExpensesChart account={account} tags={tags} tagIds={tagIds} period={period} />
+            <TagExpensesChart
+              account={account}
+              tags={tags}
+              tagIds={tagIds}
+              period={period}
+              today={today}
+            />
           </CardContent>
         </Card>
       </div>
@@ -115,7 +122,7 @@ function IncomeExpenseCardSkeleton() {
         <Skeleton className="h-5 w-40" />
       </CardHeader>
       <CardContent>
-        <IncomeExpenseChartSkeleton />
+        <RingChartSkeleton />
       </CardContent>
     </Card>
   );
@@ -138,7 +145,7 @@ export function AccountDashboardSkeleton() {
             <Skeleton className="h-5 w-40" />
           </CardHeader>
           <CardContent>
-            <TagExpensesChartSkeleton />
+            <RingChartSkeleton />
           </CardContent>
         </Card>
       </div>

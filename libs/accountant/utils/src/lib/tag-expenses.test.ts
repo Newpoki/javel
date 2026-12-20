@@ -23,11 +23,11 @@ describe('expensesByTag', () => {
     entry('EXPENSE', 8000, '2026-11-30', trips),
   ];
 
-  it('adds up every tag spent with over the period, the most first, then what has none', () => {
+  it('adds up what has no tag, then every tag spent with over the period, the most first', () => {
     expect(expensesByTag(transactions, PERIOD, TAGS, [])).toEqual([
+      { tag: null, total: 700 },
       { tag: home, total: 3500 },
       { tag: food, total: 1500 },
-      { tag: null, total: 700 },
     ]);
   });
 
