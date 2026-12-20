@@ -41,6 +41,21 @@
     "received": "Already in",
     "upcoming": "Still to come"
   },
+  "period": {
+    "label": "Period",
+    "month": "This month",
+    "oneWeek": "1 week",
+    "twoWeeks": "2 weeks",
+    "threeMonths": "3 months",
+    "sixMonths": "6 months",
+    "oneYear": "1 year"
+  },
+  "chart": {
+    "title": "Balance over time",
+    "summary": "Balance over time, from {{start}} to {{end}}",
+    "actual": "Balance",
+    "expected": "Expected balance"
+  },
   "transactions": {
     "title": "Transactions",
     "empty": "No transactions in this period.",

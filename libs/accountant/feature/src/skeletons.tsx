@@ -1,3 +1,4 @@
+import { Card, CardContent, CardHeader } from '@javel/shared-ui/components/card';
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 
 import { AccountCardSkeleton } from './lib/account-card.tsx';
@@ -32,6 +33,18 @@ export function AccountPageSkeleton() {
         </div>
       </div>
       <BalanceSummarySkeleton />
+      <Card>
+        <CardHeader>
+          <Skeleton className="h-5 w-40" />
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-10 w-56" />
+            <Skeleton className="h-7 w-full max-w-md" />
+          </div>
+          <Skeleton className="h-60 w-full" />
+        </CardContent>
+      </Card>
       <TransactionListSkeleton />
     </div>
   );

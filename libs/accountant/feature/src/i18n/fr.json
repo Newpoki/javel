@@ -41,6 +41,21 @@
     "received": "Déjà rentré",
     "upcoming": "Pas encore rentré"
   },
+  "period": {
+    "label": "Période",
+    "month": "Ce mois-ci",
+    "oneWeek": "1 semaine",
+    "twoWeeks": "2 semaines",
+    "threeMonths": "3 mois",
+    "sixMonths": "6 mois",
+    "oneYear": "1 an"
+  },
+  "chart": {
+    "title": "Évolution du solde",
+    "summary": "Évolution du solde, de {{start}} à {{end}}",
+    "actual": "Solde",
+    "expected": "Solde prévu"
+  },
   "transactions": {
     "title": "Opérations",
     "empty": "Aucune opération sur cette période.",

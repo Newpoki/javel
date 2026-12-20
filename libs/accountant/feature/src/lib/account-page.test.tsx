@@ -72,6 +72,30 @@ describe('AccountPage', () => {
     expect(screen.queryByText('Ancien')).not.toBeInTheDocument();
   });
 
+  it('draws the balance over the period, dashed for the days to come', async () => {
+    renderAccount([transaction({ id: 'bonus', kind: 'INCOME', date: '2026-12-28' })]);
+
+    const figure = await screen.findByRole('figure', { name: /de 100,00\s€ à 110,00\s€$/u });
+    const lines = figure.querySelectorAll('path.recharts-line-curve');
+    expect(lines).toHaveLength(2);
+    expect(lines[1]).toHaveAttribute('stroke-dasharray', '4 4');
+    expect(screen.getByText('Solde prévu')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: '3 mois' }));
+
+    expect(screen.getByRole('figure', { name: /de 100,00\s€ à 100,00\s€$/u })).toBeInTheDocument();
+    expect(screen.queryByText('Solde prévu')).not.toBeInTheDocument();
+  });
+
+  it('shows older transactions once a longer period is chosen', async () => {
+    renderAccount([transaction({ date: '2026-10-02' })]);
+
+    expect(await screen.findByText('Aucune opération sur cette période.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: '3 mois' }));
+
+    expect(screen.getByRole('button', { name: /Timbres/u })).toBeInTheDocument();
+  });
+
   it('adds an expense, dated today', async () => {
     renderAccount();
 

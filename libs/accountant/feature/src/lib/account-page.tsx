@@ -1,25 +1,33 @@
 import { useAccount } from '@javel/accountant-data';
 import { getRouteApi, Link } from '@javel/accountant-router';
-import { monthOf } from '@javel/accountant-utils';
+import { monthOf, PERIOD_PRESETS, presetPeriod, type Period } from '@javel/accountant-utils';
 import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
+import { DateRangePicker } from '@javel/shared-ui/components/date-range-picker';
 import { ArrowLeftIcon } from 'lucide-react';
+import { useState } from 'react';
 
 import { AccountMenu } from './account-menu.tsx';
 import { AddTransactionBar } from './add-transaction-bar.tsx';
+import { BalanceChart } from './balance-chart.tsx';
 import { BalanceSummary } from './balance-summary.tsx';
 import { TransactionList } from './transaction-list.tsx';
 import { useToday } from './use-today.ts';
 
 const route = getRouteApi('/_authenticated/accounts/$accountId');
 
-/** An account at a glance: what it holds, then the money in and the transactions of the month. */
+/**
+ * An account at a glance: what it holds, the money in of the month, then how its balance went
+ * and its transactions over a period, the current month until another is chosen.
+ */
 export function AccountPage() {
   const { t } = useTranslation('accountant');
   const { accountId } = route.useParams();
   const account = useAccount(accountId);
   const today = useToday();
-  const period = monthOf(today);
+  const [chosenPeriod, setChosenPeriod] = useState<Period>();
+  const period = chosenPeriod ?? monthOf(today);
 
   return (
     <div className="flex flex-col gap-6 pb-24">
@@ -39,6 +47,27 @@ export function AccountPage() {
       </header>
 
       <BalanceSummary account={account} today={today} />
+
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <h2>{t('chart.title')}</h2>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <DateRangePicker
+            label={t('period.label')}
+            value={period}
+            onChange={setChosenPeriod}
+            presets={PERIOD_PRESETS.map((preset) => ({
+              key: preset,
+              label: t(`period.${preset}`),
+              range: presetPeriod(preset, today),
+            }))}
+          />
+          <BalanceChart account={account} period={period} today={today} />
+        </CardContent>
+      </Card>
 
       <TransactionList account={account} period={period} today={today} />
       <AddTransactionBar accountId={account.id} period={period} />
