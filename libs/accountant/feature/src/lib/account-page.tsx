@@ -20,6 +20,7 @@ import { AccountMenu } from './account-menu.tsx';
 import { AddTransactionMenu } from './add-transaction-menu.tsx';
 import { BalanceChart, chartView } from './balance-chart.tsx';
 import { CurrentBalance } from './current-balance.tsx';
+import { ExportButton } from './export-sheet.tsx';
 import { KindFilter } from './kind-filter.tsx';
 import { PeriodTotals } from './period-totals.tsx';
 import { TagFilter } from './tag-filter.tsx';
@@ -60,6 +61,8 @@ export function AccountPage() {
       </header>
 
       <CurrentBalance account={account} today={today} />
+
+      <ExportButton account={account} />
 
       {/* Above all that it filters: the totals, whatever the kind, the chart and the transactions. */}
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">

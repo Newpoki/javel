@@ -4,10 +4,25 @@ import {
   isAccountNotFound,
   tagsQueryOptions,
 } from '@javel/accountant-data';
+import { EXPORT_NAME_MAX_LENGTH, exportChoicesSchema } from '@javel/accountant-utils';
 import { localDay } from '@javel/shared-utils/days';
 import { createFileRoute, notFound } from '@tanstack/react-router';
+import { z } from 'zod';
+
+/**
+ * An export waiting for the user to come back from Google, who asked them for access: what they
+ * chose, then `error` if they refused. Anything else in the address is left out.
+ */
+const searchSchema = z.object({
+  export: exportChoicesSchema
+    .extend({ documentName: z.string().max(EXPORT_NAME_MAX_LENGTH).optional() })
+    .optional()
+    .catch(undefined),
+  error: z.string().optional().catch(undefined),
+});
 
 export const Route = createFileRoute('/_authenticated/accounts/$accountId')({
+  validateSearch: searchSchema,
   loader: async ({ context, params }) => {
     try {
       await Promise.all([
