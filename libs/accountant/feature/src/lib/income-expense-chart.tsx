@@ -60,6 +60,8 @@ export function IncomeExpenseChart({ account, tagIds, period, today }: IncomeExp
             {sum > 0 && (
               <Tooltip
                 isAnimationActive={false}
+                // Above the difference written in the middle of the ring.
+                wrapperStyle={{ zIndex: 10 }}
                 content={({ active, payload }) => {
                   const part = parts.find(({ kind }) => kind === payload[0]?.name);
                   return active && part !== undefined ? (
