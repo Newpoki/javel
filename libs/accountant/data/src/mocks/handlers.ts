@@ -1,0 +1,123 @@
+import {
+  accountBodySchema,
+  transactionBodySchema,
+  updateAccountBodySchema,
+  type AccountantErrorCode,
+  type AccountDetail,
+} from '@javel/accountant-utils';
+import {
+  createInMemoryAccountant,
+  type InMemoryAccountantOptions,
+} from '@javel/accountant-utils/testing';
+import { http, HttpResponse, type JsonBodyType } from 'msw';
+import type { z } from 'zod';
+
+const fail = (status: number, code: AccountantErrorCode) => HttpResponse.json({ code }, { status });
+
+const answer = (result: JsonBodyType | null, missing: AccountantErrorCode, status = 200) =>
+  result === null ? fail(404, missing) : HttpResponse.json(result, { status });
+
+const answerDeleted = (deleted: boolean, missing: AccountantErrorCode) =>
+  deleted ? new HttpResponse(null, { status: 204 }) : fail(404, missing);
+
+const read = async <T extends z.ZodType>(request: Request, schema: T): Promise<z.output<T>> =>
+  schema.parse(await request.json());
+
+const param = (value: string | readonly string[] | undefined) => String(value);
+
+/** The user whose accounts are mocked, as in the mocked session. */
+export const mockHolder = { id: 'mock-user', name: 'Ada Lovelace', image: null };
+
+/** An account of the mocked user, empty unless told otherwise. */
+export function mockAccount(changes: Partial<AccountDetail> = {}): AccountDetail {
+  return {
+    id: 'current',
+    name: 'Compte courant',
+    holder: mockHolder,
+    initialBalance: 0,
+    transactions: [],
+    ...changes,
+  };
+}
+
+/**
+ * Mocks of the Accountant API, for tests only (MSW `setupServer`), over accounts kept in memory:
+ * `accountant` gives tests what was saved.
+ */
+export function createAccountantMocks(options: InMemoryAccountantOptions = {}) {
+  const accountant = createInMemoryAccountant({ people: [mockHolder], ...options });
+  const accounts = '/api/accountant/accounts';
+
+  const handlers = [
+    http.get(accounts, async ({ request }) =>
+      HttpResponse.json(
+        await accountant.listAccounts(
+          mockHolder,
+          new URL(request.url).searchParams.get('today') ?? '',
+        ),
+      ),
+    ),
+    http.post(accounts, async ({ request }) =>
+      HttpResponse.json(
+        await accountant.createAccount(mockHolder, await read(request, accountBodySchema)),
+        { status: 201 },
+      ),
+    ),
+    http.get(`${accounts}/:accountId`, async ({ params }) =>
+      answer(
+        await accountant.getAccount(mockHolder, param(params['accountId'])),
+        'ACCOUNT_NOT_FOUND',
+      ),
+    ),
+    http.patch(`${accounts}/:accountId`, async ({ params, request }) =>
+      answer(
+        await accountant.updateAccount(
+          mockHolder,
+          param(params['accountId']),
+          await read(request, updateAccountBodySchema),
+        ),
+        'ACCOUNT_NOT_FOUND',
+      ),
+    ),
+    http.delete(`${accounts}/:accountId`, async ({ params }) =>
+      answerDeleted(
+        await accountant.deleteAccount(mockHolder, param(params['accountId'])),
+        'ACCOUNT_NOT_FOUND',
+      ),
+    ),
+    http.post(`${accounts}/:accountId/transactions`, async ({ params, request }) =>
+      answer(
+        await accountant.addTransaction(
+          mockHolder,
+          param(params['accountId']),
+          await read(request, transactionBodySchema),
+        ),
+        'ACCOUNT_NOT_FOUND',
+        201,
+      ),
+    ),
+    http.put(`${accounts}/:accountId/transactions/:transactionId`, async ({ params, request }) =>
+      answer(
+        await accountant.updateTransaction(
+          mockHolder,
+          param(params['accountId']),
+          param(params['transactionId']),
+          await read(request, transactionBodySchema),
+        ),
+        'TRANSACTION_NOT_FOUND',
+      ),
+    ),
+    http.delete(`${accounts}/:accountId/transactions/:transactionId`, async ({ params }) =>
+      answerDeleted(
+        await accountant.deleteTransaction(
+          mockHolder,
+          param(params['accountId']),
+          param(params['transactionId']),
+        ),
+        'TRANSACTION_NOT_FOUND',
+      ),
+    ),
+  ];
+
+  return { handlers, accountant };
+}

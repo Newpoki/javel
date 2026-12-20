@@ -1,0 +1,43 @@
+import { isHttpError } from '@javel/shared-data';
+import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
+
+import { fetchAccount, fetchAccounts } from './accountant-api.ts';
+
+export const accountantKeys = {
+  all: ['accountant'] as const,
+  accounts: () => [...accountantKeys.all, 'accounts'] as const,
+  account: (accountId: string) => [...accountantKeys.all, 'account', accountId] as const,
+};
+
+/** Whether a request failed because the account does not exist or is not the user's. */
+export function isAccountNotFound(error: unknown): boolean {
+  return isHttpError(error, 404);
+}
+
+/** The accounts of the user, with what they hold on the day `today`. */
+export function accountsQueryOptions(today: string) {
+  return queryOptions({
+    queryKey: [...accountantKeys.accounts(), today] as const,
+    queryFn: () => fetchAccounts(today),
+  });
+}
+
+/** An account with its transactions. */
+export function accountQueryOptions(accountId: string) {
+  return queryOptions({
+    queryKey: accountantKeys.account(accountId),
+    queryFn: () => fetchAccount(accountId),
+    // A missing account stays missing: no point in asking again.
+    retry: (failureCount, error) => !isAccountNotFound(error) && failureCount < 1,
+  });
+}
+
+/** The accounts of the user, loaded beforehand by their route. */
+export function useAccounts(today: string) {
+  return useSuspenseQuery(accountsQueryOptions(today)).data;
+}
+
+/** An account, loaded beforehand by its route. */
+export function useAccount(accountId: string) {
+  return useSuspenseQuery(accountQueryOptions(accountId)).data;
+}

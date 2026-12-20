@@ -82,6 +82,9 @@
       "path": "./libs/accountant/api"
     },
     {
+      "path": "./libs/accountant/data"
+    },
+    {
       "path": "./libs/accountant/feature"
     },
     {
