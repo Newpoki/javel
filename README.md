@@ -231,6 +231,10 @@ did not exist yet. No message is sent.
 - **Catalogue**: the rooms and tasks offered (`TidyRoomType`, `TidyTaskPreset`) come from a
   migration, then the administrator edits them at `/admin`. A task may belong to several rooms, and
   always to one at least. Users get copies: editing the catalogue never changes their rooms.
+- **Difficulty** (`TidyDifficulty`): easy, medium or hard, a task earns 1, 2 or 3 points each time it
+  is done (`DIFFICULTY_POINTS`). The catalogue suggests it, as it does the frequency, and users change
+  it for their own tasks. It is copied to the history with each cleaning: the points earned are kept
+  when the task is edited or deleted. Only deleting the entry takes them away.
 - **Names** are copied in every language, so that they follow the one of the user until renamed.
 - **History** (`TidyCompletion`): one entry per cleaning, with the names at that time: it outlives
   the tasks, rooms and houses. Adding a task fills its bar without writing any entry. Telling an earlier
