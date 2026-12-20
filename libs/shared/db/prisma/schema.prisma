@@ -12,21 +12,22 @@ datasource db {
 }
 
 model User {
-  id                   String           @id
+  id                   String              @id
   name                 String
-  email                String           @unique
-  emailVerified        Boolean          @default(false)
+  email                String              @unique
+  emailVerified        Boolean             @default(false)
   image                String?
-  createdAt            DateTime         @default(now())
-  updatedAt            DateTime         @updatedAt
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
   sessions             Session[]
   accounts             Account[]
   groceryLists         GroceryList[]
   groceryProductsAdded GroceryProduct[]
   tidyHouses           TidyHouse[]
   tidyRooms            TidyRoom[]
-  tidyHistory          TidyCompletion[] @relation("TidyCompletionOwner")
-  tidyCompletions      TidyCompletion[] @relation("TidyCompletionAuthor")
+  tidyHistory          TidyCompletion[]    @relation("TidyCompletionOwner")
+  tidyCompletions      TidyCompletion[]    @relation("TidyCompletionAuthor")
+  accountantAccounts   AccountantAccount[]
 
   @@map("user")
 }
@@ -391,4 +392,49 @@ model TidyCompletion {
   @@index([roomId])
   @@index([houseId, doneAt(sort: Desc), id(sort: Desc)])
   @@map("tidy_completion")
+}
+
+enum AccountantTransactionKind {
+  /// Money going out.
+  EXPENSE
+  /// Money coming in.
+  INCOME
+}
+
+enum AccountantCurrency {
+  EUR
+}
+
+/// A bank account, which only its holder sees: the user who created it.
+model AccountantAccount {
+  id             String                  @id @default(uuid(7))
+  ownerId        String
+  owner          User                    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name           String
+  /// The money there was before any of its transactions, in cents; may be negative.
+  initialBalance Int                     @default(0)
+  transactions   AccountantTransaction[]
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+
+  @@index([ownerId, createdAt])
+  @@map("accountant_account")
+}
+
+/// Money going out of an account or coming in. Dated in the future, it is still to come.
+model AccountantTransaction {
+  id        String                    @id @default(uuid(7))
+  accountId String
+  account   AccountantAccount         @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  kind      AccountantTransactionKind
+  label     String
+  /// In cents, always positive: `kind` tells its direction.
+  amount    Int
+  currency  AccountantCurrency        @default(EUR)
+  date      DateTime                  @db.Date
+  createdAt DateTime                  @default(now())
+  updatedAt DateTime                  @updatedAt
+
+  @@index([accountId, date])
+  @@map("accountant_transaction")
 }
