@@ -5,17 +5,28 @@ import { Suspense, type ReactNode } from 'react';
 
 import { createAccountantMocks, mockAccount } from '../mocks/handlers.ts';
 import { exportAccount } from './accountant-api.ts';
-import { useAddTransaction, useDeleteTransaction } from './accountant-mutations.ts';
+import {
+  useAddTransaction,
+  useCreateRecurrence,
+  useDeleteTransaction,
+  useStopRecurrence,
+  useUpdateRecurrence,
+} from './accountant-mutations.ts';
 import {
   accountQueryOptions,
   isAccountNotFound,
   useAccount,
   useAccounts,
+  useRecurrences,
 } from './accountant-queries.ts';
 
 const TODAY = '2026-12-20';
 const { handlers } = createAccountantMocks({
-  accounts: [mockAccount({ id: 'current', initialBalance: 10_000 })],
+  accounts: [
+    mockAccount({ id: 'current', initialBalance: 10_000 }),
+    mockAccount({ id: 'savings', name: 'Livret A' }),
+  ],
+  now: () => new Date(`${TODAY}T12:00:00Z`),
 });
 const server = setupServer(...handlers);
 
@@ -65,6 +76,64 @@ describe('the data of Accountant', () => {
     await waitFor(() => {
       expect(result.current.account.transactions).toEqual([]);
     });
+  });
+
+  it('follows recurrences, created, changed and stopped', async () => {
+    const queryClient = createQueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>
+        <Suspense>{children}</Suspense>
+      </QueryClientProvider>
+    );
+    const { result } = renderHook(
+      () => ({
+        account: useAccount('savings'),
+        recurrences: useRecurrences('savings'),
+        create: useCreateRecurrence('savings'),
+        update: useUpdateRecurrence(),
+        stop: useStopRecurrence(),
+      }),
+      { wrapper },
+    );
+    await waitFor(() => {
+      expect(result.current.recurrences).toEqual([]);
+    });
+
+    const recurrence = await act(() =>
+      result.current.create.mutateAsync({
+        kind: 'INCOME',
+        label: 'Interest',
+        amount: 300,
+        firstDate: '2026-11-25',
+        lastMonth: null,
+        tags: [],
+      }),
+    );
+    await waitFor(() => {
+      expect(result.current.recurrences).toEqual([recurrence]);
+    });
+    expect(result.current.account.transactions.map(({ date }) => date)).toEqual([
+      '2026-12-25',
+      '2026-11-25',
+    ]);
+
+    await act(() =>
+      result.current.update.mutateAsync({
+        recurrenceId: recurrence.id,
+        body: { label: 'Interest', amount: 400, day: 25, lastMonth: null, tags: [], today: TODAY },
+      }),
+    );
+    await waitFor(() => {
+      expect(result.current.account.transactions.map(({ amount }) => amount)).toEqual([400, 300]);
+    });
+
+    await act(() => result.current.stop.mutateAsync({ recurrenceId: recurrence.id, today: TODAY }));
+    await waitFor(() => {
+      expect(result.current.recurrences).toEqual([]);
+    });
+    expect(result.current.account.transactions).toMatchObject([
+      { date: '2026-11-25', recurrenceId: null },
+    ]);
   });
 
   it('tells an account that cannot be reached', async () => {

@@ -4,6 +4,8 @@ import {
   exportFailureSchema,
   exportRefusalSchema,
   exportResultSchema,
+  recurrenceListSchema,
+  recurrenceSchema,
   tagListSchema,
   tagSummarySchema,
   transactionSchema,
@@ -15,6 +17,9 @@ import {
   type ExportFailure,
   type ExportRefusal,
   type ExportResult,
+  type Recurrence,
+  type RecurrenceBody,
+  type RecurrenceUpdate,
   type TagBody,
   type TagSummary,
   type Transaction,
@@ -77,6 +82,35 @@ export async function updateTransaction(
 
 export async function deleteTransaction(accountId: string, transactionId: string): Promise<void> {
   await httpClient.delete(transactionUrl(accountId, transactionId));
+}
+
+export async function fetchRecurrences(accountId: string): Promise<Recurrence[]> {
+  const response = await httpClient.get<unknown>(`${accountUrl(accountId)}/recurrences`);
+  return recurrenceListSchema.parse(response.data);
+}
+
+export async function createRecurrence(
+  accountId: string,
+  body: RecurrenceBody,
+): Promise<Recurrence> {
+  const response = await httpClient.post<unknown>(`${accountUrl(accountId)}/recurrences`, body);
+  return recurrenceSchema.parse(response.data);
+}
+
+const recurrenceUrl = (recurrenceId: string) =>
+  `/accountant/recurrences/${encodeURIComponent(recurrenceId)}`;
+
+export async function updateRecurrence(
+  recurrenceId: string,
+  body: RecurrenceUpdate,
+): Promise<Recurrence> {
+  const response = await httpClient.put<unknown>(recurrenceUrl(recurrenceId), body);
+  return recurrenceSchema.parse(response.data);
+}
+
+/** Stops a recurrence, deleting its transactions after `today`. */
+export async function stopRecurrence(recurrenceId: string, today: string): Promise<void> {
+  await httpClient.delete(recurrenceUrl(recurrenceId), { params: { today } });
 }
 
 const TAGS = '/accountant/tags';

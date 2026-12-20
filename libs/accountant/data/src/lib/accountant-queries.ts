@@ -1,13 +1,14 @@
 import { isHttpError } from '@javel/shared-data';
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 
-import { fetchAccount, fetchAccounts, fetchTags } from './accountant-api.ts';
+import { fetchAccount, fetchAccounts, fetchRecurrences, fetchTags } from './accountant-api.ts';
 
 export const accountantKeys = {
   all: ['accountant'] as const,
   accounts: () => [...accountantKeys.all, 'accounts'] as const,
   tags: () => [...accountantKeys.all, 'tags'] as const,
   account: (accountId: string) => [...accountantKeys.all, 'account', accountId] as const,
+  recurrences: (accountId: string) => [...accountantKeys.all, 'recurrences', accountId] as const,
 };
 
 /** Whether a request failed because the account does not exist or is not the user's. */
@@ -33,6 +34,15 @@ export function accountQueryOptions(accountId: string) {
   });
 }
 
+/** The recurrences of an account, transfers coming in included, by day. */
+export function recurrencesQueryOptions(accountId: string) {
+  return queryOptions({
+    queryKey: accountantKeys.recurrences(accountId),
+    queryFn: () => fetchRecurrences(accountId),
+    retry: (failureCount, error) => !isAccountNotFound(error) && failureCount < 1,
+  });
+}
+
 /** The tags of the user, by name. */
 export const tagsQueryOptions = queryOptions({
   queryKey: accountantKeys.tags(),
@@ -47,6 +57,11 @@ export function useTags() {
 /** The accounts of the user, loaded beforehand by their route. */
 export function useAccounts(today: string) {
   return useSuspenseQuery(accountsQueryOptions(today)).data;
+}
+
+/** The recurrences of an account, loaded beforehand by their route. */
+export function useRecurrences(accountId: string) {
+  return useSuspenseQuery(recurrencesQueryOptions(accountId)).data;
 }
 
 /** An account, loaded beforehand by its route. */

@@ -1,6 +1,9 @@
 import {
   accountBodySchema,
   exportBodySchema,
+  latestMonth,
+  recurrenceBodySchema,
+  recurrenceUpdateSchema,
   tagBodySchema,
   transactionBodySchema,
   transferBodySchema,
@@ -31,6 +34,9 @@ const read = async <T extends z.ZodType>(request: Request, schema: T): Promise<z
   schema.parse(await request.json());
 
 const param = (value: string | readonly string[] | undefined) => String(value);
+
+/** The day the web application sent as `today`. */
+const today = (request: Request) => new URL(request.url).searchParams.get('today') ?? '';
 
 /** The user whose accounts are mocked, as in the mocked session. */
 export const mockHolder = { id: 'mock-user', name: 'Ada Lovelace', image: null };
@@ -70,8 +76,13 @@ const answerTag = (tag: TagSummary | 'TAKEN' | null, status = 200) =>
  */
 export function createAccountantMocks({
   google = {},
+  now = () => new Date(),
   ...options
-}: InMemoryAccountantOptions & { google?: MockGoogleOptions } = {}) {
+}: InMemoryAccountantOptions & {
+  google?: MockGoogleOptions;
+  /** The time it is, for recurrences to add their transactions up to its month. */
+  now?: () => Date;
+} = {}) {
   const accountant = createInMemoryAccountant({ people: [mockHolder], ...options });
   const { granted = true, documents = {} } = google;
   /** The months of the document of each account, with how many transactions. */
@@ -85,25 +96,57 @@ export function createAccountantMocks({
   const accounts = '/api/accountant/accounts';
   const tags = '/api/accountant/tags';
 
+  const catchUp = () => accountant.catchUp(mockHolder, latestMonth(now()));
+
   const handlers = [
-    http.get(accounts, async ({ request }) =>
-      HttpResponse.json(
-        await accountant.listAccounts(
-          mockHolder,
-          new URL(request.url).searchParams.get('today') ?? '',
-        ),
-      ),
-    ),
+    http.get(accounts, async ({ request }) => {
+      await catchUp();
+      return HttpResponse.json(await accountant.listAccounts(mockHolder, today(request)));
+    }),
     http.post(accounts, async ({ request }) =>
       HttpResponse.json(
         await accountant.createAccount(mockHolder, await read(request, accountBodySchema)),
         { status: 201 },
       ),
     ),
-    http.get(`${accounts}/:accountId`, async ({ params }) =>
-      answer(
+    http.get(`${accounts}/:accountId`, async ({ params }) => {
+      await catchUp();
+      return answer(
         await accountant.getAccount(mockHolder, param(params['accountId'])),
         'ACCOUNT_NOT_FOUND',
+      );
+    }),
+    http.get(`${accounts}/:accountId/recurrences`, async ({ params }) =>
+      answer(
+        await accountant.listRecurrences(mockHolder, param(params['accountId'])),
+        'ACCOUNT_NOT_FOUND',
+      ),
+    ),
+    http.post(`${accounts}/:accountId/recurrences`, async ({ params, request }) => {
+      const recurrence = await accountant.createRecurrence(
+        mockHolder,
+        param(params['accountId']),
+        await read(request, recurrenceBodySchema),
+      );
+      await catchUp();
+      return answer(recurrence, 'ACCOUNT_NOT_FOUND', 201);
+    }),
+    http.put('/api/accountant/recurrences/:recurrenceId', async ({ params, request }) => {
+      const recurrence = await accountant.updateRecurrence(
+        mockHolder,
+        param(params['recurrenceId']),
+        await read(request, recurrenceUpdateSchema),
+      );
+      if (recurrence === 'INVALID') {
+        return fail(400, 'INVALID_INPUT');
+      }
+      await catchUp();
+      return answer(recurrence, 'RECURRENCE_NOT_FOUND');
+    }),
+    http.delete('/api/accountant/recurrences/:recurrenceId', async ({ params, request }) =>
+      answerDone(
+        await accountant.stopRecurrence(mockHolder, param(params['recurrenceId']), today(request)),
+        'RECURRENCE_NOT_FOUND',
       ),
     ),
     http.patch(`${accounts}/:accountId`, async ({ params, request }) =>

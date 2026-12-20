@@ -1,16 +1,26 @@
-import type { AccountInput, ExportBody, TagBody, TransactionBody } from '@javel/accountant-utils';
+import type {
+  AccountInput,
+  ExportBody,
+  RecurrenceBody,
+  RecurrenceUpdate,
+  TagBody,
+  TransactionBody,
+} from '@javel/accountant-utils';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
   addTransaction,
   createAccount,
+  createRecurrence,
   createTag,
   deleteAccount,
   deleteTag,
   deleteTransaction,
   exportAccount,
+  stopRecurrence,
   transfer,
   updateAccount,
+  updateRecurrence,
   updateTag,
   updateTransaction,
 } from './accountant-api.ts';
@@ -89,6 +99,32 @@ export function useUpdateTransaction(accountId: string) {
 export function useDeleteTransaction(accountId: string) {
   return useMutation({
     mutationFn: (transactionId: string) => deleteTransaction(accountId, transactionId),
+    onSuccess: useRefresh(),
+  });
+}
+
+/** Creates a recurrence of an account, which adds its transactions up to the current month. */
+export function useCreateRecurrence(accountId: string) {
+  return useMutation({
+    mutationFn: (body: RecurrenceBody) => createRecurrence(accountId, body),
+    onSuccess: useRefresh(),
+  });
+}
+
+/** Changes a recurrence, its transactions to come included. */
+export function useUpdateRecurrence() {
+  return useMutation({
+    mutationFn: ({ recurrenceId, body }: { recurrenceId: string; body: RecurrenceUpdate }) =>
+      updateRecurrence(recurrenceId, body),
+    onSuccess: useRefresh(),
+  });
+}
+
+/** Stops a recurrence, deleting its transactions to come. */
+export function useStopRecurrence() {
+  return useMutation({
+    mutationFn: ({ recurrenceId, today }: { recurrenceId: string; today: string }) =>
+      stopRecurrence(recurrenceId, today),
     onSuccess: useRefresh(),
   });
 }
