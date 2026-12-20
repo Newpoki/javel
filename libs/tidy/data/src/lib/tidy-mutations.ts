@@ -1,15 +1,17 @@
 import { isHttpError } from '@javel/shared-data';
 import type { Sharing } from '@javel/shared-utils/sharing';
-import type {
-  AddTasksBody,
-  HistoryPage,
-  RoomTypeInput,
-  TaskPresetInput,
-  TidyHouse,
-  TidyRoom,
-  TidyTask,
-  UpdateHouseBody,
-  UpdateTaskBody,
+import {
+  earnsPoints,
+  pointsAgainAt,
+  type AddTasksBody,
+  type HistoryPage,
+  type RoomTypeInput,
+  type TaskPresetInput,
+  type TidyHouse,
+  type TidyRoom,
+  type TidyTask,
+  type UpdateHouseBody,
+  type UpdateTaskBody,
 } from '@javel/tidy-utils';
 import { useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 
@@ -230,7 +232,7 @@ export function useAddTasks() {
   });
 }
 
-/** Changes the name, the room and the frequency of a task. */
+/** Changes the name, the room, the frequency and the difficulty of a task. */
 export function useUpdateTask(taskId: string) {
   const { update, refresh } = useRoomsCache();
   return useMutation({
@@ -274,7 +276,17 @@ export function useCompleteTask() {
     mutationFn: ({ taskId, doneAt }: CompleteTaskVariables) =>
       completeTask(taskId, doneAt === undefined ? {} : { doneAt: doneAt.toISOString() }),
     onMutate: ({ taskId, doneAt = new Date() }) =>
-      optimistically(changeTask(taskId, (task) => [{ ...task, lastDoneAt: doneAt.toISOString() }])),
+      optimistically(
+        changeTask(taskId, (task) => [
+          {
+            ...task,
+            lastDoneAt: doneAt.toISOString(),
+            pointsFrom: earnsPoints(task, doneAt)
+              ? pointsAgainAt(doneAt, task.frequency).toISOString()
+              : task.pointsFrom,
+          },
+        ]),
+      ),
     onError: (_error, _variables, context) => {
       context?.undo();
     },

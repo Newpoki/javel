@@ -9,6 +9,7 @@ import { tidyNameSchema, type TidyTask } from '@javel/tidy-utils';
 import { Trash2Icon } from 'lucide-react';
 import { useId, useState } from 'react';
 
+import { DifficultyField } from './difficulty-field.tsx';
 import { draftFrequency, FrequencyFields, readFrequency } from './frequency-fields.tsx';
 import { NameField } from './name-field.tsx';
 import { Sheet, SheetForm } from './sheet.tsx';
@@ -24,8 +25,8 @@ export type EditTaskDrawerProps = {
 };
 
 /**
- * Changes a task of a room: its name, its room (in the same house) and its frequency, saved at once by the button
- * at the top. Its last button deletes the task. The catalogue it comes from stays as it is.
+ * Changes a task of a room: its name, its room (in the same house), its frequency and its
+ * difficulty, saved at once by the button at the top. What was done keeps the points it earned. Its last button deletes the task. The catalogue it comes from stays as it is.
  */
 export function EditTaskDrawer({ task, roomId, open, onOpenChange, onDone }: EditTaskDrawerProps) {
   return (
@@ -52,6 +53,7 @@ function TaskForm({
   const [name, setName] = useState(nameOf(task.name));
   const [roomId, setRoomId] = useState(currentRoomId);
   const [draft, setDraft] = useState(draftFrequency(task.frequency));
+  const [difficulty, setDifficulty] = useState(task.difficulty);
   const [deleting, setDeleting] = useState(false);
   const frequency = readFrequency(draft);
   const isValid = frequency !== null && tidyNameSchema.safeParse(name).success;
@@ -61,7 +63,7 @@ function TaskForm({
       return;
     }
     try {
-      await updateTask.mutateAsync({ name: name.trim(), locale, roomId, frequency });
+      await updateTask.mutateAsync({ name: name.trim(), locale, roomId, frequency, difficulty });
     } catch {
       toast.error(t('editTask.failed'));
       return;
@@ -107,6 +109,7 @@ function TaskForm({
         </span>
         <FrequencyFields value={draft} onChange={setDraft} label={t('frequency.label')} />
       </div>
+      <DifficultyField value={difficulty} onChange={setDifficulty} label={t('difficulty.label')} />
       <div className="pt-4 pb-[env(safe-area-inset-bottom)]">
         <Button
           type="button"

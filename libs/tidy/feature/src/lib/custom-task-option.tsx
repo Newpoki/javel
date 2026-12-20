@@ -3,11 +3,14 @@ import { Button } from '@javel/shared-ui/components/button';
 import {
   CUSTOM_TASK_NAME_MAX_LENGTH,
   customTaskSchema,
+  DEFAULT_DIFFICULTY,
   type CustomTask,
+  type Difficulty,
   type Frequency,
 } from '@javel/tidy-utils';
 import { useRef } from 'react';
 
+import { DifficultyField } from './difficulty-field.tsx';
 import {
   draftFrequency,
   FrequencyFields,
@@ -17,14 +20,23 @@ import {
 import { NameField } from './name-field.tsx';
 import { OptionCard } from './option-card.tsx';
 
-/** A task being named, with its frequency. */
-export type CustomTaskDraft = { name: string; frequency: FrequencyDraft };
+/** What users choose for a task, whose frequency may not be valid yet. */
+export type TaskSettings = { frequency: FrequencyDraft; difficulty: Difficulty };
+
+/** A task being named, with its settings. */
+export type CustomTaskDraft = TaskSettings & { name: string };
 
 const SUGGESTED_FREQUENCY: Frequency = { every: 1, unit: 'WEEK' };
 
+const newDraft = (): CustomTaskDraft => ({
+  name: '',
+  frequency: draftFrequency(SUGGESTED_FREQUENCY),
+  difficulty: DEFAULT_DIFFICULTY,
+});
+
 /** The task typed; null while its name or its frequency is not valid. */
-export function readCustomTask({ name, frequency }: CustomTaskDraft): CustomTask | null {
-  return customTaskSchema.safeParse({ name, frequency: readFrequency(frequency) }).data ?? null;
+export function readCustomTask({ frequency, ...draft }: CustomTaskDraft): CustomTask | null {
+  return customTaskSchema.safeParse({ ...draft, frequency: readFrequency(frequency) }).data ?? null;
 }
 
 export type CustomTaskOptionProps = {
@@ -55,9 +67,7 @@ export function CustomTaskOption({ draft, onChange, onAdd }: CustomTaskOptionPro
       checked={draft !== undefined}
       switchRef={switchRef}
       onCheckedChange={(checked) => {
-        onChange(
-          checked ? { name: '', frequency: draftFrequency(SUGGESTED_FREQUENCY) } : undefined,
-        );
+        onChange(checked ? newDraft() : undefined);
       }}
       action={
         <Button type="button" size="sm" disabled={!isValid} onClick={add}>
@@ -90,6 +100,14 @@ export function CustomTaskOption({ draft, onChange, onAdd }: CustomTaskOptionPro
               onChange({ ...draft, frequency });
             }}
             label={`${t('frequency.label')} – ${t('customTask.label')}`}
+          />
+          <DifficultyField
+            value={draft.difficulty}
+            onChange={(difficulty) => {
+              onChange({ ...draft, difficulty });
+            }}
+            label={t('difficulty.label')}
+            taskName={t('customTask.label')}
           />
         </div>
       )}

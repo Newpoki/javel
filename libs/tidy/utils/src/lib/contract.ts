@@ -27,6 +27,20 @@ export const frequencySchema = z.object({
 });
 export type Frequency = z.infer<typeof frequencySchema>;
 
+/** From the easiest to the hardest. */
+export const DIFFICULTIES = ['EASY', 'MEDIUM', 'HARD'] as const;
+export const difficultySchema = z.enum(DIFFICULTIES);
+export type Difficulty = z.infer<typeof difficultySchema>;
+
+export const DEFAULT_DIFFICULTY: Difficulty = 'MEDIUM';
+
+/** The points earned when a task is done, unless it is too early for them. */
+export const DIFFICULTY_POINTS = {
+  EASY: 1,
+  MEDIUM: 2,
+  HARD: 3,
+} as const satisfies Record<Difficulty, number>;
+
 /** A kind of room, chosen when adding one. */
 export const roomTypeSchema = z.object({
   id: z.string(),
@@ -42,6 +56,8 @@ export const taskPresetSchema = z.object({
   name: localizedNameSchema,
   /** Suggested frequency, which users change for themselves. */
   frequency: frequencySchema,
+  /** Suggested too. */
+  difficulty: difficultySchema,
   roomTypeIds: z.array(z.string()),
 });
 export type TaskPreset = z.infer<typeof taskPresetSchema>;
@@ -59,8 +75,11 @@ export const tidyTaskSchema = z.object({
   presetId: z.string().nullable(),
   name: localizedNameSchema,
   frequency: frequencySchema,
+  difficulty: difficultySchema,
   /** The last cleaning; when the task was added until there is one. */
   lastDoneAt: z.iso.datetime(),
+  /** Doing it from then on earns points; before, it is only recorded. */
+  pointsFrom: z.iso.datetime(),
 });
 export type TidyTask = z.infer<typeof tidyTaskSchema>;
 
@@ -128,15 +147,20 @@ export type RenameRoomBody = z.infer<typeof renameRoomBodySchema>;
 export const customTaskSchema = z.object({
   name: tidyNameSchema.max(CUSTOM_TASK_NAME_MAX_LENGTH),
   frequency: frequencySchema,
+  difficulty: difficultySchema,
 });
 export type CustomTask = z.infer<typeof customTaskSchema>;
 
-/** The tasks to add to a room, from presets or named by the user, each with its frequency. */
+/** The tasks to add to a room, from presets or named by the user, each with its frequency and difficulty. */
 export const addTasksBodySchema = z.object({
   tasks: z
     .array(
       z.union([
-        z.object({ presetId: z.string().min(1), frequency: frequencySchema }),
+        z.object({
+          presetId: z.string().min(1),
+          frequency: frequencySchema,
+          difficulty: difficultySchema,
+        }),
         customTaskSchema,
       ]),
     )
@@ -151,6 +175,8 @@ export const updateTaskBodySchema = z.object({
   /** A room of the same house. */
   roomId: z.string().min(1),
   frequency: frequencySchema,
+  /** For the next times: what was done keeps the points it earned. */
+  difficulty: difficultySchema,
 });
 export type UpdateTaskBody = z.infer<typeof updateTaskBodySchema>;
 
@@ -162,6 +188,10 @@ export type CompleteTaskBody = z.infer<typeof completeTaskBodySchema>;
 export const historyEntrySchema = z.object({
   id: z.string(),
   taskName: localizedNameSchema,
+  /** That of the task at that time, whatever became of it. */
+  difficulty: difficultySchema,
+  /** What it earned, kept too; 0 when the task was done again too early. */
+  points: z.number().int().min(0),
   /** Null once the room is deleted; its name stays. */
   roomId: z.string().nullable(),
   roomName: localizedNameSchema,
@@ -212,6 +242,7 @@ export type RoomTypeInput = z.infer<typeof roomTypeInputSchema>;
 export const taskPresetInputSchema = z.object({
   name: nameInputSchema,
   frequency: frequencySchema,
+  difficulty: difficultySchema,
   roomTypeIds: z.array(z.string().min(1)).min(1),
 });
 export type TaskPresetInput = z.infer<typeof taskPresetInputSchema>;

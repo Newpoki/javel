@@ -1,4 +1,4 @@
-import type { HistoryEntry } from './contract.ts';
+import { DIFFICULTY_POINTS, type HistoryEntry } from './contract.ts';
 import { groupHistory, localDay } from './history.ts';
 
 const ada = { id: 'ada', name: 'Ada', image: null };
@@ -13,9 +13,12 @@ const entry = (
   doneBy: HistoryEntry['doneBy'] = ada,
   roomId: string | null = room,
   house: HistoryEntry['house'] = { id: 'home', name: 'Home' },
+  difficulty: HistoryEntry['difficulty'] = 'EASY',
 ): HistoryEntry => ({
   id: String(++id),
   taskName: named(task),
+  difficulty,
+  points: DIFFICULTY_POINTS[difficulty],
   roomId,
   roomName: named(room),
   house,
@@ -72,6 +75,21 @@ describe('groupHistory', () => {
     const [day] = groupHistory([last, entry(new Date(2026, 11, 19, 9), 'Office', 'Dust')]);
 
     expect(day?.people[0]?.rooms[0]?.tasks).toMatchObject([{ count: 2, latest: last }]);
+  });
+
+  it('keeps the difficulties apart, adding up the points', () => {
+    const at = new Date(2026, 11, 19, 12);
+    const home = { id: 'home', name: 'Home' };
+    const [day] = groupHistory([
+      entry(at, 'Office', 'Dust', ada, 'office', home, 'MEDIUM'),
+      entry(at, 'Office', 'Dust', ada, 'office', home, 'HARD'),
+      entry(at, 'Office', 'Dust', ada, 'office', home, 'HARD'),
+    ]);
+
+    expect(day?.people[0]?.rooms[0]?.tasks).toMatchObject([
+      { difficulty: 'MEDIUM', count: 1, points: 2 },
+      { difficulty: 'HARD', count: 2, points: 6 },
+    ]);
   });
 
   it('splits the days at midnight where the user is', () => {

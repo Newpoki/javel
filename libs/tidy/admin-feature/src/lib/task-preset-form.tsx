@@ -3,12 +3,13 @@ import { MultiCombobox } from '@javel/shared-ui/components/combobox';
 import { Field, FieldLabel } from '@javel/shared-ui/components/field';
 import { useCatalog, useDeleteTaskPreset, useSaveTaskPreset } from '@javel/tidy-data';
 import {
+  DifficultyField,
   draftFrequency,
   FrequencyFields,
   readFrequency,
   useLocalizedName,
 } from '@javel/tidy-feature';
-import type { TaskPreset } from '@javel/tidy-utils';
+import { DEFAULT_DIFFICULTY, type TaskPreset } from '@javel/tidy-utils';
 import { useId, useState } from 'react';
 
 import { AdminForm, isValidName, trimName } from './admin-form.tsx';
@@ -33,6 +34,7 @@ export function TaskPresetForm({ preset, onDone }: TaskPresetFormProps) {
   const [draft, setDraft] = useState(
     draftFrequency(preset?.frequency ?? { every: 1, unit: 'WEEK' }),
   );
+  const [difficulty, setDifficulty] = useState(preset?.difficulty ?? DEFAULT_DIFFICULTY);
   const [error, setError] = useState<string | null>(null);
   const frequency = readFrequency(draft);
 
@@ -42,7 +44,7 @@ export function TaskPresetForm({ preset, onDone }: TaskPresetFormProps) {
     }
     setError(null);
     try {
-      await save.mutateAsync({ name: trimName(name), frequency, roomTypeIds });
+      await save.mutateAsync({ name: trimName(name), frequency, difficulty, roomTypeIds });
     } catch {
       setError(t('saveFailed'));
       return;
@@ -100,6 +102,7 @@ export function TaskPresetForm({ preset, onDone }: TaskPresetFormProps) {
         </span>
         <FrequencyFields value={draft} onChange={setDraft} label={t('tasks.frequency')} />
       </div>
+      <DifficultyField value={difficulty} onChange={setDifficulty} label={t('tasks.difficulty')} />
     </AdminForm>
   );
 }

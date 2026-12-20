@@ -4,7 +4,7 @@ import { throwConfetti } from '@javel/shared-ui/lib/confetti';
 import { CELEBRATION_VIBRATION, TAP_VIBRATION, vibrate } from '@javel/shared-ui/lib/haptics';
 import { cn } from '@javel/shared-utils';
 import { useCompleteTask } from '@javel/tidy-data';
-import { localDay, taskCleanliness, type TidyTask } from '@javel/tidy-utils';
+import { earnsPoints, localDay, taskCleanliness, type TidyTask } from '@javel/tidy-utils';
 import { ChevronLeftIcon, ClockIcon, SettingsIcon } from 'lucide-react';
 import { useRef, useState, type ComponentProps } from 'react';
 
@@ -32,6 +32,8 @@ export type TaskActionsProps = {
   roomId: string;
   /** Whether the task can be edited, which guests cannot do. */
   canEdit: boolean;
+  /** Called when doing the task deserves a celebration and earns points, before it shows again. */
+  onCelebrate: () => void;
   /** Shows the task again. */
   onClose: () => void;
 };
@@ -40,7 +42,7 @@ export type TaskActionsProps = {
  * What can be done with a task, in place of its card: go back to it, mark it as done now (the
  * largest, being the most common), tell when it was done, or edit it.
  */
-export function TaskActions({ task, roomId, canEdit, onClose }: TaskActionsProps) {
+export function TaskActions({ task, roomId, canEdit, onCelebrate, onClose }: TaskActionsProps) {
   const { t } = useTranslation('tidy');
   const name = useLocalizedName()(task.name);
   const completeTask = useCompleteTask();
@@ -49,10 +51,14 @@ export function TaskActions({ task, roomId, canEdit, onClose }: TaskActionsProps
   const [editing, setEditing] = useState(false);
 
   const complete = (doneAt?: Date) => {
-    const celebrate = deservesCelebration(task, doneAt ?? new Date());
+    const moment = doneAt ?? new Date();
+    const celebrate = deservesCelebration(task, moment);
     vibrate(celebrate ? CELEBRATION_VIBRATION : TAP_VIBRATION);
     if (celebrate && actions.current !== null) {
       throwConfetti(actions.current);
+    }
+    if (celebrate && earnsPoints(task, moment)) {
+      onCelebrate();
     }
     completeTask
       .mutateAsync({ taskId: task.id, ...(doneAt === undefined ? {} : { doneAt }) })

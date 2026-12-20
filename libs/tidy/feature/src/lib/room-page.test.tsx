@@ -42,6 +42,12 @@ function mockHome() {
   return mocks.tidy;
 }
 
+/** Whether the coin of the task is jumping, its card being in view. */
+const isCoinJumping = async () => {
+  const card = await screen.findByRole('button', { name: 'Nettoyer le four' });
+  return card.closest('[data-slot="card"]')?.querySelector('.animate-coin-jump') !== null;
+};
+
 const actions = () => screen.findByRole('group', { name: 'Actions pour « Nettoyer le four »' });
 
 async function openActions(): Promise<HTMLElement> {
@@ -66,6 +72,7 @@ describe('RoomPage', () => {
     ).toHaveAttribute('aria-valuetext', 'Au travail !');
     expect(screen.getByText(/^Dernier nettoyage : \S+ \d+ \S+/u)).toBeInTheDocument();
     expect(screen.getByText('Tous les 10 jours')).toBeInTheDocument();
+    expect(screen.getByText('Difficile')).toHaveTextContent('Difficile+33 points');
   });
 
   it.each([
@@ -118,6 +125,13 @@ describe('RoomPage', () => {
 
     expect(throwConfetti).toHaveBeenCalledOnce();
     expect(vibrate).toHaveBeenCalledExactlyOnceWith(CELEBRATION_VIBRATION);
+    expect(await isCoinJumping()).toBe(true);
+    expect(screen.getByText('Points de nouveau dans 5 jours')).toBeInTheDocument();
+    // Only once: not when coming back from its actions.
+    await userEvent.click(
+      within(await openActions()).getByRole('button', { name: 'Revenir à la tâche' }),
+    );
+    expect(await isCoinJumping()).toBe(false);
     await waitFor(() => {
       expect(tidy.history).toHaveLength(1);
     });
@@ -148,6 +162,23 @@ describe('RoomPage', () => {
       expect(tidy.history).toHaveLength(1);
     });
     expect(throwConfetti).toHaveBeenCalledTimes(celebrated ? 1 : 0);
+    expect(await isCoinJumping()).toBe(celebrated);
+  });
+
+  it('celebrates a task done again too early without its coin', async () => {
+    const { handlers, tidy } = createTidyMocks({
+      rooms: [testRoom({ tasks: [testTask({ pointsFrom: daysAgo(-1.5) })] })],
+    });
+    server.use(...handlers);
+    renderTidyAt('/houses/home/rooms/kitchen-1');
+    expect(await screen.findByText('Points de nouveau dans 2 jours')).toBeInTheDocument();
+    await userEvent.click(within(await openActions()).getByRole('button', { name: 'Fait' }));
+
+    expect(await isCoinJumping()).toBe(false);
+    expect(throwConfetti).toHaveBeenCalledOnce();
+    await waitFor(() => {
+      expect(tidy.history).toMatchObject([{ points: 0 }]);
+    });
   });
 
   it('gives its state back to a task that could not be marked as done', async () => {
@@ -226,6 +257,8 @@ describe('RoomPage', () => {
     const every = within(drawer).getByRole('textbox', { name: 'Nombre' });
     await userEvent.clear(every);
     await userEvent.type(every, '4');
+    within(drawer).getByRole('slider', { name: 'Difficulté' }).focus();
+    await userEvent.keyboard('{Home}');
     await userEvent.click(within(drawer).getByRole('combobox', { name: 'Pièce' }));
     const garageOption = await screen.findByRole('option', { name: 'Garage' });
     // The rooms of the other houses are left out.
@@ -238,7 +271,12 @@ describe('RoomPage', () => {
     ).toBeInTheDocument();
     const rooms = await tidy.listRooms(mockUser);
     expect(rooms[1]?.tasks).toMatchObject([
-      { id: 'oven', name: { fr: 'Four à pain' }, frequency: { every: 4, unit: 'DAY' } },
+      {
+        id: 'oven',
+        name: { fr: 'Four à pain' },
+        frequency: { every: 4, unit: 'DAY' },
+        difficulty: 'EASY',
+      },
     ]);
   });
 

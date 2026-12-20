@@ -100,6 +100,14 @@
     "failed": "The choices could not be loaded.",
     "retry": "Try again"
   },
+  "difficulty": {
+    "label": "Difficulty",
+    "EASY": "Easy",
+    "MEDIUM": "Medium",
+    "HARD": "Hard",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points"
+  },
   "frequency": {
     "label": "Frequency",
     "every": {
@@ -158,6 +166,7 @@
     }
   },
   "task": {
+    "pointsAgain": "Points again {{when}}",
     "lastDone": "Last cleanup: {{date}}",
     "actions": "Actions for “{{name}}”",
     "back": "Back to the task",
@@ -177,7 +186,7 @@
   },
   "editTask": {
     "title": "Edit the task",
-    "description": "Name, room and frequency of the task.",
+    "description": "Name, room, frequency and difficulty of the task.",
     "save": "Save",
     "name": "Name",
     "room": "Room",

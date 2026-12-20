@@ -23,6 +23,8 @@ afterAll(() => {
 const entry = (id: string, overrides: Partial<HistoryEntry> = {}): HistoryEntry => ({
   id,
   taskName: { fr: 'Nettoyer le four', en: 'Clean oven' },
+  difficulty: 'HARD',
+  points: 3,
   roomId: 'kitchen-1',
   roomName: { fr: 'Cuisine', en: 'Kitchen' },
   house: { id: 'home', name: 'Appartement' },
@@ -60,6 +62,7 @@ describe('HistoryPage', () => {
           }),
           entry('first', { doneAt }),
           entry('again', { doneAt }),
+          entry('easier', { doneAt, difficulty: 'EASY', points: 0 }),
         ],
       }).handlers,
     );
@@ -71,6 +74,10 @@ describe('HistoryPage', () => {
     expect(screen.getByText('Ada')).toBeInTheDocument();
     expect(screen.getByText('Compte supprimé')).toBeInTheDocument();
     expect(screen.getByText('× 2')).toBeInTheDocument();
+    expect(screen.getAllByText('Difficile')).toHaveLength(2);
+    // Earned all together, or none.
+    expect(screen.getAllByText('Difficile')[0]).toHaveTextContent('Difficile+66 points');
+    expect(screen.getByText('Facile')).toHaveTextContent(/^Facile0 point$/u);
   });
 
   it('names the house of each room, telling when it was deleted', async () => {

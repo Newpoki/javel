@@ -62,7 +62,7 @@ async function createRoom(
 async function createTask(user = 'ada'): Promise<{ room: TidyRoom; task: TidyTask }> {
   const { id } = await createRoom(user);
   const response = await call(user, 'POST', `/rooms/${id}/tasks`, {
-    tasks: [{ presetId: 'clean-oven', frequency: { every: 3, unit: 'WEEK' } }],
+    tasks: [{ presetId: 'clean-oven', frequency: { every: 3, unit: 'WEEK' }, difficulty: 'HARD' }],
   });
   const room = response.json<TidyRoom>();
   const [task] = room.tasks;
@@ -74,6 +74,19 @@ async function createTask(user = 'ada'): Promise<{ room: TidyRoom; task: TidyTas
 
 const historyOf = async (user = 'ada') =>
   (await call(user, 'GET', '/history')).json<HistoryPage>().items;
+
+/** How hard what was done was, the latest first. */
+const difficultiesDone = async () => (await historyOf()).map(({ difficulty }) => difficulty);
+
+const pointsEarned = async () => (await historyOf()).map(({ points }) => points);
+
+/** Starts again without any data, the tasks then being added at `date`. */
+async function restartAt(date: string) {
+  await app.close();
+  app = Fastify();
+  const repository = createInMemoryTidy({ now: () => new Date(date) });
+  await app.register(tidyRoutes, { repository, images, authenticate });
+}
 
 const complete = (taskId: string, doneAt?: string) =>
   call('ada', 'POST', `/tasks/${taskId}/completions`, { doneAt });
@@ -112,16 +125,16 @@ describe('the home of a user', () => {
     expect(unknown.statusCode).toBe(400);
   });
 
-  it('adds tasks with their frequency, once each', async () => {
+  it('adds tasks with their frequency and difficulty, once each', async () => {
     const { room, task } = await createTask();
     const again = await call('ada', 'POST', `/rooms/${room.id}/tasks`, {
       tasks: [
-        { presetId: 'clean-oven', frequency: { every: 1, unit: 'DAY' } },
-        { presetId: 'deleted', frequency: { every: 1, unit: 'DAY' } },
+        { presetId: 'clean-oven', frequency: { every: 1, unit: 'DAY' }, difficulty: 'EASY' },
+        { presetId: 'deleted', frequency: { every: 1, unit: 'DAY' }, difficulty: 'EASY' },
       ],
     });
 
-    expect(task.frequency).toEqual({ every: 3, unit: 'WEEK' });
+    expect(task).toMatchObject({ frequency: { every: 3, unit: 'WEEK' }, difficulty: 'HARD' });
     expect(again.json<TidyRoom>().tasks).toEqual([task]);
     // Adding a task is not cleaning.
     expect(await historyOf()).toEqual([]);
@@ -133,7 +146,9 @@ describe('the home of a user', () => {
     const catalog = (await call('ada', 'GET', '/catalog')).json<object>();
     const frequency = { every: 2, unit: 'MONTH' };
     const add = (name: string) =>
-      call('ada', 'POST', `/rooms/${id}/tasks`, { tasks: [{ name, frequency }] });
+      call('ada', 'POST', `/rooms/${id}/tasks`, {
+        tasks: [{ name, frequency, difficulty: 'EASY' }],
+      });
 
     const room = (await add('  Détartrer la cafetière ')).json<TidyRoom>();
     const rejected = await Promise.all([add(' '), add('a'.repeat(41))]);
@@ -143,6 +158,7 @@ describe('the home of a user', () => {
         presetId: null,
         name: { fr: 'Détartrer la cafetière', en: 'Détartrer la cafetière' },
         frequency,
+        difficulty: 'EASY',
       },
     ]);
     expect(rejected.map(({ statusCode }) => statusCode)).toEqual([400, 400]);
@@ -155,7 +171,17 @@ describe('the home of a user', () => {
     const { id } = await createRoom();
 
     const response = await call('ada', 'POST', `/rooms/${id}/tasks`, {
-      tasks: [{ presetId: 'clean-oven', frequency: { every, unit: 'DAY' } }],
+      tasks: [{ presetId: 'clean-oven', frequency: { every, unit: 'DAY' }, difficulty: 'EASY' }],
+    });
+
+    expect(response.statusCode).toBe(400);
+  });
+
+  it.each([undefined, 'IMPOSSIBLE'])('refuses the difficulty %s', async (difficulty) => {
+    const { id } = await createRoom();
+
+    const response = await call('ada', 'POST', `/rooms/${id}/tasks`, {
+      tasks: [{ presetId: 'clean-oven', frequency: { every: 1, unit: 'DAY' }, difficulty }],
     });
 
     expect(response.statusCode).toBe(400);
@@ -164,13 +190,20 @@ describe('the home of a user', () => {
   it('keeps the homes of the users apart', async () => {
     const { room, task } = await createTask();
     const other = await createRoom('grace');
-    const move = { name: 'Four', locale: 'fr', frequency: { every: 1, unit: 'DAY' } };
+    const move = {
+      name: 'Four',
+      locale: 'fr',
+      frequency: { every: 1, unit: 'DAY' },
+      difficulty: 'EASY',
+    };
 
     const refused = await Promise.all([
       call('grace', 'PATCH', `/rooms/${room.id}`, { name: 'Mine', locale: 'en' }),
       call('grace', 'DELETE', `/rooms/${room.id}`),
       call('grace', 'POST', `/rooms/${room.id}/tasks`, {
-        tasks: [{ presetId: 'vacuum-floor', frequency: { every: 1, unit: 'DAY' } }],
+        tasks: [
+          { presetId: 'vacuum-floor', frequency: { every: 1, unit: 'DAY' }, difficulty: 'EASY' },
+        ],
       }),
       call('grace', 'PUT', `/tasks/${task.id}`, { ...move, roomId: other.id }),
       call('grace', 'DELETE', `/tasks/${task.id}`),
@@ -229,13 +262,14 @@ describe('the home of a user', () => {
       locale: 'fr',
       roomId: garage.id,
       frequency: task.frequency,
+      difficulty: task.difficulty,
     });
 
     expect(response.statusCode).toBe(404);
     expect(response.json()).toEqual({ code: 'ROOM_NOT_FOUND' });
   });
 
-  it('renames a task, changes its frequency and moves it', async () => {
+  it('renames a task, changes its frequency and difficulty, and moves it', async () => {
     const { task } = await createTask();
     const garage = await createRoom('ada', 'garage', 'Garage');
 
@@ -244,11 +278,13 @@ describe('the home of a user', () => {
       locale: 'fr',
       roomId: garage.id,
       frequency: { every: 2, unit: 'DAY' },
+      difficulty: 'EASY',
     });
 
     expect(response.json()).toMatchObject({
       name: { fr: 'Four du garage', en: 'Four du garage' },
       frequency: { every: 2, unit: 'DAY' },
+      difficulty: 'EASY',
     });
     const rooms = (await call('ada', 'GET', '/rooms')).json<TidyRoom[]>();
     expect(rooms.map(({ tasks }) => tasks.length)).toEqual([0, 1]);
@@ -369,7 +405,7 @@ describe('the history', () => {
     const frequency = { every: 1, unit: 'DAY' };
     const { tasks } = (
       await call('ada', 'POST', `/rooms/${room.id}/tasks`, {
-        tasks: ['Sol', 'Vitres'].map((name) => ({ name, frequency })),
+        tasks: ['Sol', 'Vitres'].map((name) => ({ name, frequency, difficulty: 'EASY' })),
       })
     ).json<TidyRoom>();
     const doneAt = ago(1);
@@ -388,6 +424,73 @@ describe('the history', () => {
     expect((await call('ada', 'GET', '/history?cursor=nope')).json()).toEqual({
       code: 'INVALID_CURSOR',
     });
+  });
+
+  it('keeps the points earned, whatever becomes of the task', async () => {
+    const { room, task } = await createTask();
+    await complete(task.id, ago(2));
+
+    await call('ada', 'PUT', `/tasks/${task.id}`, {
+      name: 'Four',
+      locale: 'fr',
+      roomId: room.id,
+      frequency: task.frequency,
+      difficulty: 'MEDIUM',
+    });
+    expect(await difficultiesDone()).toEqual(['HARD']);
+    await complete(task.id);
+    expect(await difficultiesDone()).toEqual(['MEDIUM', 'HARD']);
+
+    for (const path of [`/tasks/${task.id}`, `/rooms/${room.id}`, `/houses/${room.houseId}`]) {
+      // oxlint-disable-next-line no-await-in-loop -- one after the other.
+      expect((await call('ada', 'DELETE', path)).statusCode).toBe(204);
+      // oxlint-disable-next-line no-await-in-loop
+      expect(await difficultiesDone()).toEqual(['MEDIUM', 'HARD']);
+    }
+  });
+
+  it('earns points again after half of the frequency only', async () => {
+    await restartAt(ago(60 * 24));
+    const { task } = await createTask();
+    // Every 3 weeks.
+    const first = await complete(task.id, ago(40 * 24));
+    await complete(task.id, ago(30 * 24));
+    await complete(task.id, ago(29 * 24));
+
+    expect(first.json<TidyTask>().pointsFrom).toBe(
+      new Date(Date.parse(first.json<TidyTask>().lastDoneAt) + 10.5 * 24 * HOUR).toISOString(),
+    );
+    expect(await pointsEarned()).toEqual([3, 0, 3]);
+  });
+
+  it('earns points once, however many times the task is done in a row', async () => {
+    const { task } = await createTask();
+    await complete(task.id);
+    // Nor by making room with an earlier date.
+    await complete(task.id, ago(24 * 100));
+    await complete(task.id);
+    await complete(task.id);
+
+    expect(await pointsEarned()).toEqual([0, 0, 3]);
+  });
+
+  it('earns nothing for what was done before the task was added', async () => {
+    const { task } = await createTask();
+    const before = await complete(task.id, ago(24));
+    await complete(task.id);
+
+    expect(before.json<TidyTask>().pointsFrom).toBe(task.pointsFrom);
+    expect(await pointsEarned()).toEqual([3, 0]);
+  });
+
+  it('can earn its points again once they are deleted', async () => {
+    const { task } = await createTask();
+    await complete(task.id);
+    const [entry] = await historyOf();
+    await call('ada', 'DELETE', `/history/${entry?.id ?? ''}`);
+    await complete(task.id);
+
+    expect(await pointsEarned()).toEqual([3]);
   });
 
   it('corrects the latest cleaning with an earlier date', async () => {
@@ -517,6 +620,7 @@ describe('the catalogue', () => {
   const preset = {
     name: { fr: 'Dégivrer', en: 'Defrost' },
     frequency: { every: 6, unit: 'MONTH' },
+    difficulty: 'HARD',
     roomTypeIds: ['kitchen', 'garage'],
   };
 
@@ -537,12 +641,13 @@ describe('the catalogue', () => {
     const { id } = created.json<{ id: string }>();
     const updated = await call('owner', 'PUT', `/admin/task-presets/${id}`, {
       ...preset,
+      difficulty: 'MEDIUM',
       roomTypeIds: ['garage'],
     });
     const deleted = await call('owner', 'DELETE', `/admin/task-presets/${id}`);
 
     expect(created.statusCode).toBe(201);
-    expect(updated.json()).toMatchObject({ roomTypeIds: ['garage'] });
+    expect(updated.json()).toMatchObject({ difficulty: 'MEDIUM', roomTypeIds: ['garage'] });
     expect(deleted.statusCode).toBe(204);
   });
 

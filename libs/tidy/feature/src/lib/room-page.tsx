@@ -43,6 +43,8 @@ export function RoomPage() {
   const { history } = useRouter();
   const now = useNow();
   const [adding, setAdding] = useState(false);
+  /** The task that just earned points, while its coin jumps. */
+  const [celebratedTaskId, setCelebratedTaskId] = useState<string>();
   /** Whether the address without actions is right behind in the history. */
   const openedHere = useRef(false);
 
@@ -51,6 +53,7 @@ export function RoomPage() {
   }
 
   const openTask = (taskId: string) => {
+    setCelebratedTaskId(undefined);
     void navigate({
       to: '/houses/$houseId/rooms/$roomId/tasks/$taskId',
       params: { houseId, roomId, taskId },
@@ -102,11 +105,23 @@ export function RoomPage() {
           {room.tasks.map((task) => (
             <li key={task.id}>
               {task.id === openTaskId ? (
-                <TaskActions task={task} roomId={roomId} canEdit={isOwner} onClose={closeTask} />
+                <TaskActions
+                  task={task}
+                  roomId={roomId}
+                  canEdit={isOwner}
+                  onCelebrate={() => {
+                    setCelebratedTaskId(task.id);
+                  }}
+                  onClose={closeTask}
+                />
               ) : (
                 <TaskCard
                   task={task}
                   now={now}
+                  celebrated={task.id === celebratedTaskId}
+                  onCelebrated={() => {
+                    setCelebratedTaskId(undefined);
+                  }}
                   onOpen={() => {
                     openTask(task.id);
                   }}

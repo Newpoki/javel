@@ -48,6 +48,30 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --animate-coin-jump: coin-jump 1.4s both;
+
+  /* A coin tossed up, landing, then bouncing once, always spinning on itself. */
+  @keyframes coin-jump {
+    0% {
+      transform: translateY(0) rotateY(0deg);
+      animation-timing-function: ease-out;
+    }
+    30% {
+      transform: translateY(-12px) rotateY(540deg);
+      animation-timing-function: ease-in;
+    }
+    60% {
+      transform: translateY(0) rotateY(1080deg);
+      animation-timing-function: ease-out;
+    }
+    80% {
+      transform: translateY(-5px) rotateY(1260deg);
+      animation-timing-function: ease-in;
+    }
+    100% {
+      transform: translateY(0) rotateY(1440deg);
+    }
+  }
 }
 
 /* Cream rather than white, softer on the eyes: every surface shares the same warm hue (85). */

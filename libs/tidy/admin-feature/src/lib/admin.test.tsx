@@ -93,6 +93,10 @@ describe('admin panel', () => {
     await fill('Nom en français', 'Vider la poubelle');
     await fill('Nom en anglais', 'Take out trash');
     await fill('Nombre', '2');
+    const difficulty = screen.getByRole('slider', { name: 'Difficulté par défaut' });
+    expect(difficulty).toHaveAttribute('aria-valuetext', 'Moyen');
+    difficulty.focus();
+    await userEvent.keyboard('{ArrowRight}');
     expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
     await userEvent.click(screen.getByRole('combobox', { name: 'Pièces' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Cuisine' }));
@@ -105,7 +109,22 @@ describe('admin panel', () => {
     expect(taskPresets.at(-1)).toMatchObject({
       name: { fr: 'Vider la poubelle', en: 'Take out trash' },
       frequency: { every: 2, unit: 'WEEK' },
+      difficulty: 'HARD',
       roomTypeIds: ['kitchen', 'garage'],
+    });
+  });
+
+  it('changes the default difficulty of a task', async () => {
+    const tidy = mockCatalog();
+    renderAdminAt('/admin/tasks');
+    await click('Nettoyer le four');
+    (await screen.findByRole('slider', { name: 'Difficulté par défaut' })).focus();
+    await userEvent.keyboard('{Home}');
+    await click('Enregistrer');
+
+    await waitFor(async () => {
+      const { taskPresets } = await tidy.getCatalog();
+      expect(taskPresets.find(({ id }) => id === 'clean-oven')?.difficulty).toBe('EASY');
     });
   });
 

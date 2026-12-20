@@ -1,13 +1,14 @@
 import { useTranslation } from '@javel/shared-i18n';
 import type { AddTasksBody, TaskPreset } from '@javel/tidy-utils';
 
-import { CustomTaskOption, readCustomTask, type CustomTaskDraft } from './custom-task-option.tsx';
 import {
-  draftFrequency,
-  FrequencyFields,
-  readFrequency,
-  type FrequencyDraft,
-} from './frequency-fields.tsx';
+  CustomTaskOption,
+  readCustomTask,
+  type CustomTaskDraft,
+  type TaskSettings,
+} from './custom-task-option.tsx';
+import { DifficultyField } from './difficulty-field.tsx';
+import { draftFrequency, FrequencyFields, readFrequency } from './frequency-fields.tsx';
 import { OptionCard } from './option-card.tsx';
 import { useLocalizedName } from './use-localized-name.ts';
 
@@ -15,15 +16,15 @@ import { useLocalizedName } from './use-localized-name.ts';
 type AddedTask = {
   key: string;
   name: string;
-  /** The frequency it was added with, which it starts again from once switched off. */
-  suggested: FrequencyDraft;
+  /** The settings it was added with, which it starts again from once switched off. */
+  suggested: TaskSettings;
   /** Undefined while the task is not chosen. */
-  frequency: FrequencyDraft | undefined;
+  settings: TaskSettings | undefined;
 };
 
-/** The tasks chosen, with the frequency of each; the others keep theirs out of it. */
+/** The tasks chosen, with the settings of each; the others keep theirs out of it. */
 export type TaskSelection = {
-  presets: Readonly<Record<string, FrequencyDraft>>;
+  presets: Readonly<Record<string, TaskSettings>>;
   added: readonly AddedTask[];
   /** The task being named; undefined while its card is closed. */
   draft: CustomTaskDraft | undefined;
@@ -41,12 +42,12 @@ export function readSelection({
   draft,
 }: TaskSelection): AddTasksBody['tasks'] | null {
   const tasks = [
-    ...Object.entries(presets).map(([presetId, typed]) => {
-      const frequency = readFrequency(typed);
-      return frequency === null ? null : { presetId, frequency };
+    ...Object.entries(presets).map(([presetId, { difficulty, ...typed }]) => {
+      const frequency = readFrequency(typed.frequency);
+      return frequency === null ? null : { presetId, frequency, difficulty };
     }),
-    ...added.flatMap(({ name, frequency }) =>
-      frequency === undefined ? [] : [readCustomTask({ name, frequency })],
+    ...added.flatMap(({ name, settings }) =>
+      settings === undefined ? [] : [readCustomTask({ name, ...settings })],
     ),
     ...(draft === undefined ? [] : [readCustomTask(draft)]),
   ];
@@ -61,8 +62,8 @@ export type TaskPickerProps = {
 };
 
 /**
- * Tasks to switch on, each opening on its frequency. Switching one off forgets what was typed:
- * it starts again from its suggested frequency. The first card names a task of one's own, which
+ * Tasks to switch on, each opening on its settings. Switching one off forgets what was
+ * chosen: it starts again from its suggested settings. The first card names a task of one's own, which
  * then joins the others.
  */
 export function TaskPicker({ presets, selection, onChange }: TaskPickerProps) {
@@ -75,12 +76,12 @@ export function TaskPicker({ presets, selection, onChange }: TaskPickerProps) {
         onChange={(draft) => {
           onChange({ ...selection, draft });
         }}
-        onAdd={({ name, frequency }) => {
+        onAdd={({ name, ...settings }) => {
           const task = {
             key: `added-${String(selection.added.length)}`,
             name: name.trim(),
-            suggested: frequency,
-            frequency,
+            suggested: settings,
+            settings,
           };
           onChange({ ...selection, added: [...selection.added, task], draft: undefined });
         }}
@@ -90,12 +91,12 @@ export function TaskPicker({ presets, selection, onChange }: TaskPickerProps) {
           key={task.key}
           name={task.name}
           suggested={task.suggested}
-          frequency={task.frequency}
-          onChange={(frequency) => {
+          settings={task.settings}
+          onChange={(settings) => {
             onChange({
               ...selection,
               added: selection.added.map((other) =>
-                other.key === task.key ? { ...other, frequency } : other,
+                other.key === task.key ? { ...other, settings } : other,
               ),
             });
           }}
@@ -105,13 +106,16 @@ export function TaskPicker({ presets, selection, onChange }: TaskPickerProps) {
         <TaskOption
           key={preset.id}
           name={nameOf(preset.name)}
-          suggested={draftFrequency(preset.frequency)}
-          frequency={selection.presets[preset.id]}
-          onChange={(frequency) => {
+          suggested={{
+            frequency: draftFrequency(preset.frequency),
+            difficulty: preset.difficulty,
+          }}
+          settings={selection.presets[preset.id]}
+          onChange={(settings) => {
             const { [preset.id]: _removed, ...others } = selection.presets;
             onChange({
               ...selection,
-              presets: frequency === undefined ? others : { ...others, [preset.id]: frequency },
+              presets: settings === undefined ? others : { ...others, [preset.id]: settings },
             });
           }}
         />
@@ -122,29 +126,41 @@ export function TaskPicker({ presets, selection, onChange }: TaskPickerProps) {
 
 type TaskOptionProps = {
   name: string;
-  suggested: FrequencyDraft;
+  suggested: TaskSettings;
   /** Undefined while the task is not chosen. */
-  frequency: FrequencyDraft | undefined;
-  onChange: (frequency: FrequencyDraft | undefined) => void;
+  settings: TaskSettings | undefined;
+  onChange: (settings: TaskSettings | undefined) => void;
 };
 
-function TaskOption({ name, suggested, frequency, onChange }: TaskOptionProps) {
+function TaskOption({ name, suggested, settings, onChange }: TaskOptionProps) {
   const { t } = useTranslation('tidy');
 
   return (
     <OptionCard
       label={name}
-      checked={frequency !== undefined}
+      checked={settings !== undefined}
       onCheckedChange={(checked) => {
         onChange(checked ? suggested : undefined);
       }}
     >
-      {frequency !== undefined && (
-        <FrequencyFields
-          value={frequency}
-          onChange={onChange}
-          label={`${t('frequency.label')} – ${name}`}
-        />
+      {settings !== undefined && (
+        <>
+          <FrequencyFields
+            value={settings.frequency}
+            onChange={(frequency) => {
+              onChange({ ...settings, frequency });
+            }}
+            label={`${t('frequency.label')} – ${name}`}
+          />
+          <DifficultyField
+            value={settings.difficulty}
+            onChange={(difficulty) => {
+              onChange({ ...settings, difficulty });
+            }}
+            label={t('difficulty.label')}
+            taskName={name}
+          />
+        </>
       )}
     </OptionCard>
   );

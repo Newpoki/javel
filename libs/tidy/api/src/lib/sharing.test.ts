@@ -70,7 +70,9 @@ beforeEach(async () => {
   });
   room = (
     await call('ada', 'POST', `/rooms/${created.json<TidyRoom>().id}/tasks`, {
-      tasks: [{ presetId: 'clean-oven', frequency: { every: 1, unit: 'WEEK' } }],
+      tasks: [
+        { presetId: 'clean-oven', frequency: { every: 1, unit: 'WEEK' }, difficulty: 'HARD' },
+      ],
     })
   ).json<TidyRoom>();
   const [added] = room.tasks;
@@ -170,14 +172,14 @@ describe('sharing a house', () => {
     expect((await call('grace', 'GET', '/rooms')).json()).toEqual([room]);
   });
 
-  it('names who corrected the date of a cleaning', async () => {
+  it('keeps the author of a cleaning whose date somebody else corrects', async () => {
     await share('grace@example.com');
     await complete('ada');
 
     await complete('grace', new Date('2026-01-01T10:00:00.000Z'));
 
     expect(await historyOf('ada')).toMatchObject([
-      { doneAt: '2026-01-01T10:00:00.000Z', doneBy: grace },
+      { doneAt: '2026-01-01T10:00:00.000Z', doneBy: ada, points: 3 },
     ]);
   });
 
@@ -185,7 +187,7 @@ describe('sharing a house', () => {
     const [member] = (await share('grace@example.com')).json<Sharing>().members;
     const home = `/houses/${house.id}`;
     const named = { name: 'Mine', locale: 'fr' };
-    const frequency = { every: 1, unit: 'DAY' };
+    const settings = { frequency: { every: 1, unit: 'DAY' }, difficulty: 'EASY' };
 
     const refused = await Promise.all([
       call('grace', 'PATCH', home, { name: 'Mine' }),
@@ -197,8 +199,8 @@ describe('sharing a house', () => {
       call('grace', 'POST', '/rooms', { ...named, houseId: house.id, roomTypeId: 'garage' }),
       call('grace', 'PATCH', `/rooms/${room.id}`, named),
       call('grace', 'DELETE', `/rooms/${room.id}`),
-      call('grace', 'POST', `/rooms/${room.id}/tasks`, { tasks: [{ name: 'Mine', frequency }] }),
-      call('grace', 'PUT', `/tasks/${task.id}`, { ...named, roomId: room.id, frequency }),
+      call('grace', 'POST', `/rooms/${room.id}/tasks`, { tasks: [{ name: 'Mine', ...settings }] }),
+      call('grace', 'PUT', `/tasks/${task.id}`, { ...named, roomId: room.id, ...settings }),
       call('grace', 'DELETE', `/tasks/${task.id}`),
     ]);
 
@@ -292,7 +294,7 @@ describe('live updates', () => {
       ['ada', 'grace', 'alan', 'unverified'].map(connect),
     );
     const named = { name: 'Four', locale: 'fr' };
-    const frequency = { every: 1, unit: 'DAY' };
+    const settings = { frequency: { every: 1, unit: 'DAY' }, difficulty: 'EASY' };
     const changes = [
       () => share('grace@example.com', 'unverified@example.com'),
       () => complete('grace'),
@@ -302,8 +304,9 @@ describe('live updates', () => {
       () => call('ada', 'DELETE', `/houses/${house.id}/image`),
       () => call('ada', 'POST', '/rooms', { ...named, houseId: house.id, roomTypeId: 'garage' }),
       () => call('ada', 'PATCH', `/rooms/${room.id}`, named),
-      () => call('ada', 'POST', `/rooms/${room.id}/tasks`, { tasks: [{ name: 'Sol', frequency }] }),
-      () => call('ada', 'PUT', `/tasks/${task.id}`, { ...named, roomId: room.id, frequency }),
+      () =>
+        call('ada', 'POST', `/rooms/${room.id}/tasks`, { tasks: [{ name: 'Sol', ...settings }] }),
+      () => call('ada', 'PUT', `/tasks/${task.id}`, { ...named, roomId: room.id, ...settings }),
       () => call('ada', 'DELETE', `/tasks/${task.id}`),
       () => call('ada', 'DELETE', `/rooms/${room.id}`),
       () => call('ada', 'DELETE', `/houses/${house.id}`),
