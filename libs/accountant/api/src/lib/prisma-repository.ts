@@ -1,10 +1,16 @@
 import { randomUUID } from 'node:crypto';
 
 import {
+  dayOfMonth,
   findTagByName,
+  monthOfDay,
+  monthsDue,
+  occurrenceDay,
   oppositeKind,
   sortTags,
   type Currency,
+  type Recurrence,
+  type RecurrenceKind,
   type Tag,
   type TagBody,
   type TagInput,
@@ -94,6 +100,94 @@ const toTagSummary = ({ _count: count, ...tag }: Tag & { _count: { transactions:
   ...tag,
   transactionCount: count.transactions,
 });
+
+const recurrenceSelect = {
+  id: true,
+  kind: true,
+  account: { select: { id: true, name: true } },
+  destinationAccount: { select: { id: true, name: true } },
+  label: true,
+  amount: true,
+  day: true,
+  firstMonth: true,
+  lastMonth: true,
+  tags: { select: { tag: { select: tagSelect } } },
+} as const;
+
+function toRecurrence({
+  destinationAccount,
+  tags,
+  ...recurrence
+}: {
+  id: string;
+  kind: RecurrenceKind;
+  account: { id: string; name: string };
+  destinationAccount: { id: string; name: string } | null;
+  label: string;
+  amount: number;
+  day: number;
+  firstMonth: string;
+  lastMonth: string | null;
+  tags: { tag: Tag }[];
+}): Recurrence {
+  return {
+    ...recurrence,
+    destination: destinationAccount,
+    tags: sortTags(tags.map(({ tag }) => tag)),
+  };
+}
+
+/** What a recurrence needs to add its transactions. */
+type DueRecurrence = {
+  id: string;
+  kind: RecurrenceKind;
+  accountId: string;
+  destinationAccountId: string | null;
+  label: string;
+  incomeLabel: string | null;
+  amount: number;
+  day: number;
+  firstMonth: string;
+  lastMonth: string | null;
+  generatedThrough: string | null;
+  tags: { tagId: string }[];
+};
+
+/** The transactions of a recurrence for months: one a month, two for a transfer. */
+function occurrencesOf(recurrence: DueRecurrence, months: readonly string[]) {
+  const { id: recurrenceId, kind, accountId, label, amount } = recurrence;
+  return months.flatMap((occurrence) => {
+    const date = toDate(occurrenceDay(occurrence, recurrence.day));
+    const shared = { recurrenceId, occurrence, amount, date };
+    if (kind !== 'TRANSFER' || recurrence.destinationAccountId === null) {
+      return [{ id: randomUUID(), accountId, kind: transactionKindOf(kind), label, ...shared }];
+    }
+    const expenseId = randomUUID();
+    const incomeId = randomUUID();
+    return [
+      {
+        id: expenseId,
+        counterpartId: incomeId,
+        accountId,
+        kind: 'EXPENSE' as const,
+        label,
+        ...shared,
+      },
+      {
+        id: incomeId,
+        counterpartId: expenseId,
+        accountId: recurrence.destinationAccountId,
+        kind: 'INCOME' as const,
+        label: recurrence.incomeLabel ?? label,
+        ...shared,
+      },
+    ];
+  });
+}
+
+/** The kind of the transactions of a recurrence that is not a transfer. */
+const transactionKindOf = (kind: RecurrenceKind): TransactionKind =>
+  kind === 'INCOME' ? 'INCOME' : 'EXPENSE';
 
 type TagTables = Pick<PrismaClient, 'accountantTag' | 'accountantTransactionTag'>;
 
@@ -345,6 +439,184 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
         where: { OR: [reached, { counterpart: reached, account: ownedBy(user) }] },
       });
       return count > 0;
+    },
+
+    async catchUp(user, through) {
+      const recurrences = await prisma.accountantRecurrence.findMany({
+        where: {
+          account: ownedBy(user),
+          firstMonth: { lte: through },
+          OR: [{ generatedThrough: null }, { generatedThrough: { lt: through } }],
+        },
+        select: {
+          id: true,
+          kind: true,
+          accountId: true,
+          destinationAccountId: true,
+          label: true,
+          incomeLabel: true,
+          amount: true,
+          day: true,
+          firstMonth: true,
+          lastMonth: true,
+          generatedThrough: true,
+          tags: { select: { tagId: true } },
+        },
+      });
+      await Promise.all(
+        recurrences.map((recurrence) =>
+          prisma.$transaction(async (database) => {
+            // Only one request goes through a month: the others wait for it, then find it done.
+            const { count } = await database.accountantRecurrence.updateMany({
+              where: { id: recurrence.id, generatedThrough: recurrence.generatedThrough },
+              data: { generatedThrough: through },
+            });
+            const added = occurrencesOf(recurrence, monthsDue(recurrence, through));
+            if (count === 0 || added.length === 0) {
+              return;
+            }
+            await database.accountantTransaction.createMany({ data: added });
+            await tagTransactions(
+              database,
+              added.map(({ id }) => id),
+              recurrence.tags.map(({ tagId }) => tagId),
+            );
+          }),
+        ),
+      );
+    },
+
+    async listRecurrences(user, accountId) {
+      const account = await prisma.accountantAccount.findFirst({
+        where: { id: accountId, ...ownedBy(user) },
+        select: { id: true },
+      });
+      if (account === null) {
+        return null;
+      }
+      const recurrences = await prisma.accountantRecurrence.findMany({
+        where: {
+          account: ownedBy(user),
+          OR: [{ accountId }, { destinationAccountId: accountId }],
+        },
+        select: recurrenceSelect,
+        orderBy: [{ day: 'asc' }, { label: 'asc' }, { id: 'asc' }],
+      });
+      return recurrences.map(toRecurrence);
+    },
+
+    async createRecurrence(user, accountId, { firstDate, tags, ...body }) {
+      const destinationAccountId = body.kind === 'TRANSFER' ? body.destinationAccountId : null;
+      const accountIds = [
+        accountId,
+        ...(destinationAccountId === null ? [] : [destinationAccountId]),
+      ];
+      const reachable = await prisma.accountantAccount.count({
+        where: { id: { in: accountIds }, ...ownedBy(user) },
+      });
+      if (reachable !== new Set(accountIds).size) {
+        return null;
+      }
+      return prisma.$transaction(async (database) => {
+        const tagIds = await resolveTags(database, user, tags);
+        return toRecurrence(
+          await database.accountantRecurrence.create({
+            data: {
+              accountId,
+              destinationAccountId,
+              kind: body.kind,
+              label: body.kind === 'TRANSFER' ? body.expenseLabel : body.label,
+              incomeLabel: body.kind === 'TRANSFER' ? body.incomeLabel : null,
+              amount: body.amount,
+              day: dayOfMonth(firstDate),
+              firstMonth: monthOfDay(firstDate),
+              lastMonth: body.lastMonth,
+              tags: { create: tagIds.map((tagId) => ({ tagId })) },
+            },
+            select: recurrenceSelect,
+          }),
+        );
+      });
+    },
+
+    async updateRecurrence(user, recurrenceId, { today, tags, ...body }) {
+      const recurrence = await prisma.accountantRecurrence.findFirst({
+        where: { id: recurrenceId, account: ownedBy(user) },
+        select: { kind: true, firstMonth: true, lastMonth: true, generatedThrough: true },
+      });
+      if (recurrence === null) {
+        return null;
+      }
+      if (body.lastMonth !== null && body.lastMonth < recurrence.firstMonth) {
+        return 'INVALID';
+      }
+      const { lastMonth, generatedThrough } = recurrence;
+      const isTransfer = recurrence.kind === 'TRANSFER';
+      return prisma.$transaction(async (database) => {
+        const tagIds = await resolveTags(database, user, tags);
+        await database.accountantRecurrenceTag.deleteMany({ where: { recurrenceId } });
+        const updated = await database.accountantRecurrence.update({
+          where: { id: recurrenceId },
+          data: {
+            ...(isTransfer ? {} : { label: body.label }),
+            amount: body.amount,
+            day: body.day,
+            lastMonth: body.lastMonth,
+            // Months after the old end were gone through without a transaction: they are due again.
+            ...(lastMonth !== null && generatedThrough !== null && generatedThrough > lastMonth
+              ? { generatedThrough: lastMonth }
+              : {}),
+            tags: { create: tagIds.map((tagId) => ({ tagId })) },
+          },
+          select: recurrenceSelect,
+        });
+
+        const upcoming = await database.accountantTransaction.findMany({
+          where: { recurrenceId, date: { gt: toDate(today) } },
+          select: { id: true, occurrence: true },
+        });
+        const ended = upcoming.filter(
+          ({ occurrence }) =>
+            body.lastMonth !== null && occurrence !== null && occurrence > body.lastMonth,
+        );
+        await database.accountantTransaction.deleteMany({
+          where: { id: { in: ended.map(({ id }) => id) } },
+        });
+        const kept = upcoming.filter((transaction) => !ended.includes(transaction));
+        for (const { id, occurrence } of kept) {
+          const day = occurrence === null ? null : occurrenceDay(occurrence, body.day);
+          // oxlint-disable-next-line no-await-in-loop -- a transaction runs its queries one by one.
+          await database.accountantTransaction.update({
+            where: { id },
+            data: {
+              ...(isTransfer ? {} : { label: body.label }),
+              amount: body.amount,
+              // Unless the new day is already past: it stays where it is.
+              ...(day !== null && day > today ? { date: toDate(day) } : {}),
+            },
+          });
+        }
+        const keptIds = kept.map(({ id }) => id);
+        await database.accountantTransactionTag.deleteMany({
+          where: { transactionId: { in: keptIds } },
+        });
+        await tagTransactions(database, keptIds, tagIds);
+        return toRecurrence(updated);
+      });
+    },
+
+    async stopRecurrence(user, recurrenceId, today) {
+      return prisma.$transaction(async (database) => {
+        const reached = { id: recurrenceId, account: ownedBy(user) };
+        if ((await database.accountantRecurrence.count({ where: reached })) === 0) {
+          return false;
+        }
+        await database.accountantTransaction.deleteMany({
+          where: { recurrenceId, date: { gt: toDate(today) } },
+        });
+        await database.accountantRecurrence.deleteMany({ where: reached });
+        return true;
+      });
     },
 
     async listTags(user) {

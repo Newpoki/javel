@@ -5,6 +5,10 @@ import type {
   AccountDetail,
   AccountInput,
   AccountSummary,
+  Recurrence,
+  RecurrenceBody,
+  RecurrenceKind,
+  RecurrenceUpdate,
   Tag,
   TagBody,
   TagInput,
@@ -14,6 +18,13 @@ import type {
   TransactionKind,
   TransferBody,
 } from './lib/contract.ts';
+import {
+  dayOfMonth,
+  monthOfDay,
+  monthsDue,
+  occurrenceDay,
+  type RecurrenceMonths,
+} from './lib/recurrences.ts';
 import { findTagByName, sortTags } from './lib/tags.ts';
 
 /** In Node.js and browsers alike, whose types this library does without. */
@@ -24,6 +35,18 @@ const sort = (transactions: Transaction[]) =>
   transactions.toSorted((a, b) => (a.date === b.date ? 0 : a.date < b.date ? 1 : -1));
 
 type StoredTag = Tag & { ownerId: string };
+
+type StoredRecurrence = RecurrenceMonths & {
+  id: string;
+  kind: RecurrenceKind;
+  accountId: string;
+  destinationAccountId: string | null;
+  label: string;
+  incomeLabel: string | null;
+  amount: number;
+  day: number;
+  tags: Tag[];
+};
 
 export type InMemoryAccountantOptions = {
   /** Accounts to start with, each belonging to its holder. */
@@ -48,6 +71,9 @@ export function createInMemoryAccountant({
   const nextId = (prefix: string) => `${prefix}-${++sequence}`;
   /** The other side of each transaction of a transfer, by id. */
   const counterparts = new Map<string, string>();
+  let recurrences: StoredRecurrence[] = [];
+  /** The month that a recurrence added each of its transactions for, by id. */
+  const occurrences = new Map<string, string>();
   /** The Google Sheets document of each account already exported, by id. */
   const documents = new Map(
     initialAccounts
@@ -109,6 +135,38 @@ export function createInMemoryAccountant({
     });
   const find = (user: { id: string }, accountId: string) =>
     accounts.find(({ id, holder }) => id === accountId && holder.id === user.id);
+  const findRecurrence = (user: { id: string }, recurrenceId: string) =>
+    recurrences.find(
+      ({ id, accountId }) => id === recurrenceId && find(user, accountId) !== undefined,
+    );
+  /** The id and name of an account, whoever holds it. */
+  const refer = (accountId: string | null) => {
+    const account = accounts.find(({ id }) => id === accountId);
+    return account === undefined ? null : { id: account.id, name: account.name };
+  };
+  const presentRecurrence = (recurrence: StoredRecurrence): Recurrence =>
+    structuredClone({
+      id: recurrence.id,
+      kind: recurrence.kind,
+      account: refer(recurrence.accountId) ?? { id: recurrence.accountId, name: '' },
+      destination: refer(recurrence.destinationAccountId),
+      label: recurrence.label,
+      amount: recurrence.amount,
+      day: recurrence.day,
+      firstMonth: recurrence.firstMonth,
+      lastMonth: recurrence.lastMonth,
+      tags: sortTags(
+        tags.filter(({ id }) => recurrence.tags.some((tag) => tag.id === id)).map(toTag),
+      ),
+    });
+  /** Makes the transactions of recurrences that are gone ordinary ones. */
+  const forget = (recurrenceIds: readonly string[]) => {
+    for (const transaction of accounts.flatMap(({ transactions }) => transactions)) {
+      if (transaction.recurrenceId !== null && recurrenceIds.includes(transaction.recurrenceId)) {
+        transaction.recurrenceId = null;
+      }
+    }
+  };
 
   return {
     async listAccounts(user: { id: string }, today: string): Promise<AccountSummary[]> {
@@ -154,8 +212,17 @@ export function createInMemoryAccountant({
 
     async deleteAccount(user: { id: string }, accountId: string): Promise<boolean> {
       const account = find(user, accountId);
+      if (account === undefined) {
+        return false;
+      }
       accounts = accounts.filter((other) => other !== account);
-      return account !== undefined;
+      const gone = recurrences.filter(
+        (recurrence) =>
+          recurrence.accountId === accountId || recurrence.destinationAccountId === accountId,
+      );
+      recurrences = recurrences.filter((recurrence) => !gone.includes(recurrence));
+      forget(gone.map(({ id }) => id));
+      return true;
     },
 
     async getExportDocument(
@@ -269,6 +336,163 @@ export function createInMemoryAccountant({
           (transaction) => transaction !== other.transaction,
         );
       }
+      return true;
+    },
+
+    async catchUp(user: { id: string }, through: string): Promise<void> {
+      for (const recurrence of recurrences) {
+        const account = find(user, recurrence.accountId);
+        if (account === undefined) {
+          continue;
+        }
+        const months = monthsDue(recurrence, through);
+        if (recurrence.generatedThrough === null || recurrence.generatedThrough < through) {
+          recurrence.generatedThrough = through;
+        }
+        for (const month of months) {
+          const date = occurrenceDay(month, recurrence.day);
+          const add = (into: AccountDetail, kind: TransactionKind, label: string) => {
+            const id = nextId('transaction');
+            into.transactions = sort([
+              {
+                id,
+                kind,
+                label,
+                amount: recurrence.amount,
+                currency: 'EUR',
+                date,
+                transferAccount: null,
+                recurrenceId: recurrence.id,
+                tags: [...recurrence.tags],
+              },
+              ...into.transactions,
+            ]);
+            occurrences.set(id, month);
+            return id;
+          };
+          const destination =
+            recurrence.destinationAccountId === null
+              ? undefined
+              : find(user, recurrence.destinationAccountId);
+          if (recurrence.kind === 'TRANSFER' && destination !== undefined) {
+            const expense = add(account, 'EXPENSE', recurrence.label);
+            const income = add(destination, 'INCOME', recurrence.incomeLabel ?? recurrence.label);
+            counterparts.set(expense, income).set(income, expense);
+          } else {
+            add(account, recurrence.kind === 'INCOME' ? 'INCOME' : 'EXPENSE', recurrence.label);
+          }
+        }
+      }
+    },
+
+    async listRecurrences(user: { id: string }, accountId: string): Promise<Recurrence[] | null> {
+      if (find(user, accountId) === undefined) {
+        return null;
+      }
+      return recurrences
+        .filter(
+          (recurrence) =>
+            find(user, recurrence.accountId) !== undefined &&
+            (recurrence.accountId === accountId || recurrence.destinationAccountId === accountId),
+        )
+        .toSorted((a, b) => a.day - b.day || a.label.localeCompare(b.label))
+        .map(presentRecurrence);
+    },
+
+    async createRecurrence(
+      user: { id: string },
+      accountId: string,
+      body: RecurrenceBody,
+    ): Promise<Recurrence | null> {
+      const destinationAccountId = body.kind === 'TRANSFER' ? body.destinationAccountId : null;
+      if (
+        find(user, accountId) === undefined ||
+        (destinationAccountId !== null && find(user, destinationAccountId) === undefined)
+      ) {
+        return null;
+      }
+      const recurrence: StoredRecurrence = {
+        id: nextId('recurrence'),
+        kind: body.kind,
+        accountId,
+        destinationAccountId,
+        label: body.kind === 'TRANSFER' ? body.expenseLabel : body.label,
+        incomeLabel: body.kind === 'TRANSFER' ? body.incomeLabel : null,
+        amount: body.amount,
+        day: dayOfMonth(body.firstDate),
+        firstMonth: monthOfDay(body.firstDate),
+        lastMonth: body.lastMonth,
+        generatedThrough: null,
+        tags: resolveTags(user, body.tags),
+      };
+      recurrences.push(recurrence);
+      return presentRecurrence(recurrence);
+    },
+
+    async updateRecurrence(
+      user: { id: string },
+      recurrenceId: string,
+      { today, tags: inputs, ...body }: RecurrenceUpdate,
+    ): Promise<Recurrence | 'INVALID' | null> {
+      const recurrence = findRecurrence(user, recurrenceId);
+      if (recurrence === undefined) {
+        return null;
+      }
+      if (body.lastMonth !== null && body.lastMonth < recurrence.firstMonth) {
+        return 'INVALID';
+      }
+      const isTransfer = recurrence.kind === 'TRANSFER';
+      const { lastMonth, generatedThrough } = recurrence;
+      if (lastMonth !== null && generatedThrough !== null && generatedThrough > lastMonth) {
+        recurrence.generatedThrough = lastMonth;
+      }
+      const tagged = resolveTags(user, inputs);
+      Object.assign(recurrence, {
+        ...(isTransfer ? {} : { label: body.label }),
+        amount: body.amount,
+        day: body.day,
+        lastMonth: body.lastMonth,
+        tags: tagged,
+      });
+      for (const account of accounts) {
+        const upcoming = account.transactions.filter(
+          (transaction) => transaction.recurrenceId === recurrenceId && transaction.date > today,
+        );
+        for (const transaction of upcoming) {
+          const month = occurrences.get(transaction.id) ?? monthOfDay(transaction.date);
+          if (body.lastMonth !== null && month > body.lastMonth) {
+            account.transactions = account.transactions.filter((other) => other !== transaction);
+            continue;
+          }
+          const day = occurrenceDay(month, body.day);
+          Object.assign(transaction, {
+            ...(isTransfer ? {} : { label: body.label }),
+            amount: body.amount,
+            ...(day > today ? { date: day } : {}),
+            tags: tagged,
+          });
+        }
+        account.transactions = sort(account.transactions);
+      }
+      return presentRecurrence(recurrence);
+    },
+
+    async stopRecurrence(
+      user: { id: string },
+      recurrenceId: string,
+      today: string,
+    ): Promise<boolean> {
+      const recurrence = findRecurrence(user, recurrenceId);
+      if (recurrence === undefined) {
+        return false;
+      }
+      for (const account of accounts) {
+        account.transactions = account.transactions.filter(
+          ({ recurrenceId: own, date }) => own !== recurrenceId || date <= today,
+        );
+      }
+      recurrences = recurrences.filter((other) => other !== recurrence);
+      forget([recurrenceId]);
       return true;
     },
 

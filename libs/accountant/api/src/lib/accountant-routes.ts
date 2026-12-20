@@ -10,6 +10,13 @@ import {
   exportRefusalSchema,
   exportResultSchema,
   GOOGLE_EXPORT_SCOPE,
+  latestMonth,
+  recurrenceBodySchema,
+  recurrenceListSchema,
+  recurrenceParamsSchema,
+  recurrenceSchema,
+  recurrenceUpdateSchema,
+  stopRecurrenceQuerySchema,
   tagBodySchema,
   tagListSchema,
   tagParamsSchema,
@@ -48,6 +55,8 @@ export type AccountantRoutesOptions = {
   fetchGoogle?: Fetch;
   /** Waits before each new try to write a document that Google still holds as locked. */
   googleRetryDelays?: readonly number[];
+  /** The time it is; tests set it. */
+  now?: () => Date;
 };
 
 /** Room for years of transactions in a single export, in bytes. */
@@ -76,6 +85,7 @@ export async function accountantRoutes(
     googleAccessToken,
     fetchGoogle = fetch,
     googleRetryDelays,
+    now = () => new Date(),
   }: AccountantRoutesOptions,
 ): Promise<void> {
   const app = fastify.withTypeProvider<ZodTypeProvider>();
@@ -106,13 +116,19 @@ export async function accountantRoutes(
     }
     return user;
   };
+  /** Adds the transactions that recurrences owe, before reading accounts. */
+  const catchUp = (request: FastifyRequest) =>
+    repository.catchUp(userOf(request), latestMonth(now()));
 
   app.get(
     '/api/accountant/accounts',
     {
       schema: { querystring: accountsQuerySchema, response: { 200: accountListSchema, ...errors } },
     },
-    (request) => repository.listAccounts(userOf(request), request.query.today),
+    async (request) => {
+      await catchUp(request);
+      return repository.listAccounts(userOf(request), request.query.today);
+    },
   );
 
   app.post(
@@ -125,9 +141,13 @@ export async function accountantRoutes(
   app.get(
     '/api/accountant/accounts/:accountId',
     { schema: { params: accountParamsSchema, response: { 200: accountDetailSchema, ...errors } } },
-    async (request, reply) =>
-      (await repository.getAccount(userOf(request), request.params.accountId)) ??
-      fail(reply, 404, 'ACCOUNT_NOT_FOUND'),
+    async (request, reply) => {
+      await catchUp(request);
+      return (
+        (await repository.getAccount(userOf(request), request.params.accountId)) ??
+        fail(reply, 404, 'ACCOUNT_NOT_FOUND')
+      );
+    },
   );
 
   app.patch(
@@ -268,6 +288,89 @@ export async function accountantRoutes(
       ))
         ? reply.status(204).send(null)
         : fail(reply, 404, 'TRANSACTION_NOT_FOUND'),
+  );
+
+  app.get(
+    '/api/accountant/accounts/:accountId/recurrences',
+    {
+      schema: {
+        params: accountParamsSchema,
+        response: { 200: recurrenceListSchema, ...errors },
+      },
+    },
+    async (request, reply) =>
+      (await repository.listRecurrences(userOf(request), request.params.accountId)) ??
+      fail(reply, 404, 'ACCOUNT_NOT_FOUND'),
+  );
+
+  app.post(
+    '/api/accountant/accounts/:accountId/recurrences',
+    {
+      schema: {
+        params: accountParamsSchema,
+        body: recurrenceBodySchema,
+        response: { 201: recurrenceSchema, ...errors },
+      },
+    },
+    async (request, reply) => {
+      const { accountId } = request.params;
+      const { body } = request;
+      if (body.kind === 'TRANSFER' && body.destinationAccountId === accountId) {
+        return fail(reply, 400, 'INVALID_INPUT');
+      }
+      const recurrence = await repository.createRecurrence(userOf(request), accountId, body);
+      if (recurrence === null) {
+        return fail(reply, 404, 'ACCOUNT_NOT_FOUND');
+      }
+      await catchUp(request);
+      return reply.status(201).send(recurrence);
+    },
+  );
+
+  app.put(
+    '/api/accountant/recurrences/:recurrenceId',
+    {
+      schema: {
+        params: recurrenceParamsSchema,
+        body: recurrenceUpdateSchema,
+        response: { 200: recurrenceSchema, ...errors },
+      },
+    },
+    async (request, reply) => {
+      const recurrence = await repository.updateRecurrence(
+        userOf(request),
+        request.params.recurrenceId,
+        request.body,
+      );
+      if (recurrence === 'INVALID') {
+        return fail(reply, 400, 'INVALID_INPUT');
+      }
+      if (recurrence === null) {
+        return fail(reply, 404, 'RECURRENCE_NOT_FOUND');
+      }
+      // A later last month makes months due again.
+      await catchUp(request);
+      return recurrence;
+    },
+  );
+
+  app.delete(
+    '/api/accountant/recurrences/:recurrenceId',
+    {
+      schema: {
+        params: recurrenceParamsSchema,
+        querystring: stopRecurrenceQuerySchema,
+        response: { 204: z.null(), ...errors },
+      },
+    },
+    async (request, reply) =>
+      (await repository.stopRecurrence(
+        userOf(request),
+        request.params.recurrenceId,
+        request.query.today,
+      ))
+        ? reply.status(204).send(null)
+        : fail(reply, 404, 'RECURRENCE_NOT_FOUND'),
   );
 
   app.get(

@@ -2,6 +2,9 @@ import type {
   AccountDetail,
   AccountInput,
   AccountSummary,
+  Recurrence,
+  RecurrenceBody,
+  RecurrenceUpdate,
   TagBody,
   TagSummary,
   Transaction,
@@ -54,6 +57,33 @@ export type AccountantRepository = {
     accountId: string,
     transactionId: string,
   ): Promise<boolean>;
+  /**
+   * Adds the transactions that the recurrences of the user owe up to the month `through`, included.
+   * Each month is gone through once: a transaction deleted afterwards is not added again.
+   */
+  catchUp(user: AccountantUser, through: string): Promise<void>;
+  /** The recurrences of an account, transfers coming in included, by day; null without it. */
+  listRecurrences(user: AccountantUser, accountId: string): Promise<Recurrence[] | null>;
+  /**
+   * Creates a recurrence of an account, the source of a transfer; null when an account is missing.
+   * Its transactions come with the next {@link AccountantRepository.catchUp}.
+   */
+  createRecurrence(
+    user: AccountantUser,
+    accountId: string,
+    body: RecurrenceBody,
+  ): Promise<Recurrence | null>;
+  /**
+   * Changes a recurrence and its transactions after `today`, deleting those after its new last
+   * month; `INVALID` when that month comes before its first.
+   */
+  updateRecurrence(
+    user: AccountantUser,
+    recurrenceId: string,
+    body: RecurrenceUpdate,
+  ): Promise<Recurrence | 'INVALID' | null>;
+  /** Deletes a recurrence and its transactions after `today`; the others stay, as ordinary ones. */
+  stopRecurrence(user: AccountantUser, recurrenceId: string, today: string): Promise<boolean>;
   /** The tags of the user, by name. */
   listTags(user: AccountantUser): Promise<TagSummary[]>;
   /** Creates a tag; `TAKEN` when the user has one of that name, whatever its case. */
