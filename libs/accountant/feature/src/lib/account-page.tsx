@@ -20,6 +20,7 @@ import { AddTransactionMenu } from './add-transaction-menu.tsx';
 import { BalanceChart } from './balance-chart.tsx';
 import { CurrentBalance } from './current-balance.tsx';
 import { KindFilter } from './kind-filter.tsx';
+import { PeriodTotals } from './period-totals.tsx';
 import { TransactionList } from './transaction-list.tsx';
 import { useToday } from './use-today.ts';
 
@@ -52,7 +53,7 @@ export function AccountPage() {
 
       <CurrentBalance account={account} today={today} />
 
-      {/* Above all that it filters: the chart and the transactions. */}
+      {/* Above all that it filters: the totals, for the period only, the chart and the transactions. */}
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <DateRangePicker
           label={t('period.label')}
@@ -66,6 +67,8 @@ export function AccountPage() {
         />
         <KindFilter value={filter} onChange={setFilter} />
       </div>
+
+      <PeriodTotals account={account} period={period} today={today} />
 
       <Card>
         <CardHeader>

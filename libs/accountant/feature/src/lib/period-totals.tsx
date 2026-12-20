@@ -1,0 +1,60 @@
+import {
+  formatCents,
+  periodTotal,
+  type AccountDetail,
+  type Period,
+  type TransactionKind,
+} from '@javel/accountant-utils';
+import { useLocale, useTranslation } from '@javel/shared-i18n';
+import { Card } from '@javel/shared-ui/components/card';
+import { Skeleton } from '@javel/shared-ui/components/skeleton';
+
+import { TransactionIcon } from './transaction-icon.tsx';
+
+const KINDS = ['EXPENSE', 'INCOME'] as const satisfies readonly TransactionKind[];
+
+export type PeriodTotalsProps = { account: AccountDetail; period: Period; today: string };
+
+/** All that went out of an account and all that came in over a period, side by side. */
+export function PeriodTotals({ account, period, today }: PeriodTotalsProps) {
+  const { t } = useTranslation('accountant');
+  const { locale } = useLocale();
+
+  return (
+    <dl className="grid grid-cols-2 gap-3">
+      {KINDS.map((kind) => {
+        const { total, upcoming } = periodTotal(account.transactions, kind, period, today);
+        return (
+          <Card key={kind} className="gap-1 p-3 sm:p-4">
+            <dt className="flex items-center gap-2 text-sm text-muted-foreground">
+              <TransactionIcon kind={kind} className="size-6" />
+              {t(`totals.${kind}`)}
+            </dt>
+            <dd className="text-xl font-semibold tabular-nums sm:text-2xl">
+              {formatCents(total, locale)}
+            </dd>
+            {upcoming > 0 && (
+              <dd className="text-xs text-muted-foreground">
+                {t('totals.upcoming', { amount: formatCents(upcoming, locale) })}
+              </dd>
+            )}
+          </Card>
+        );
+      })}
+    </dl>
+  );
+}
+
+/** Placeholder of {@link PeriodTotals}. */
+export function PeriodTotalsSkeleton() {
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      {KINDS.map((kind) => (
+        <Card key={kind} className="gap-1 p-3 sm:p-4">
+          <Skeleton className="h-6 w-28 max-w-full" />
+          <Skeleton className="h-7 w-24 sm:h-8" />
+        </Card>
+      ))}
+    </div>
+  );
+}

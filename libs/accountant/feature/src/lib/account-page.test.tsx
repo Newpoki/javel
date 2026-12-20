@@ -67,6 +67,27 @@ describe('AccountPage', () => {
     expect(screen.queryByText('Ancien')).not.toBeInTheDocument();
   });
 
+  it('adds up the expenses and the incomes of the period, whatever the kind shown', async () => {
+    renderAccount([
+      transaction({ id: 'gifts', amount: 500, date: '2026-12-28' }),
+      transaction({}),
+      transaction({ id: 'refund', kind: 'INCOME', amount: 2000, date: '2026-12-02' }),
+      transaction({ id: 'old', amount: 100, date: '2026-11-02' }),
+    ]);
+
+    expect(await screen.findByText('Total dépensé')).toBeInTheDocument();
+    expect(valueOf('Total dépensé')).toHaveTextContent(/^15,00\s€$/u);
+    expect(screen.getByText(/^dont 5,00\s€ à venir$/u)).toBeInTheDocument();
+    expect(valueOf('Total reçu')).toHaveTextContent(/^20,00\s€$/u);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Entrées' }));
+    expect(valueOf('Total dépensé')).toHaveTextContent(/^15,00\s€$/u);
+
+    await userEvent.click(screen.getByRole('button', { name: '3 mois' }));
+    expect(valueOf('Total dépensé')).toHaveTextContent(/^11,00\s€$/u);
+    expect(screen.queryByText(/^dont/u)).not.toBeInTheDocument();
+  });
+
   it('draws the balance over the period, dashed for the days to come', async () => {
     renderAccount([transaction({ id: 'bonus', kind: 'INCOME', date: '2026-12-28' })]);
 

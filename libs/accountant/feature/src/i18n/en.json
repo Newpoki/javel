@@ -51,6 +51,11 @@
     "INCOME": "Income",
     "EXPENSE": "Expenses"
   },
+  "totals": {
+    "EXPENSE": "Total spent",
+    "INCOME": "Total received",
+    "upcoming": "including {{amount}} to come"
+  },
   "chart": {
     "ALL": {
       "title": "Balance over time",

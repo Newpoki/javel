@@ -54,6 +54,24 @@ export function balanceSeries(
   return points;
 }
 
+/** What the transactions of a kind add up to over a period, and how much of it is still to come. */
+export function periodTotal(
+  transactions: readonly Entry[],
+  kind: TransactionKind,
+  period: Period,
+  today: string,
+): { total: number; upcoming: number } {
+  const sum = (entries: readonly Entry[]) =>
+    entries.reduce((total, { amount }) => total + amount, 0);
+  const entries = transactions.filter(
+    (entry) => entry.kind === kind && isWithin(entry.date, period),
+  );
+  return {
+    total: sum(entries),
+    upcoming: sum(entries.filter((entry) => isUpcoming(entry, today))),
+  };
+}
+
 /** Which transactions to look at: all of them, or those of a kind. */
 export const TRANSACTION_FILTERS = ['ALL', 'INCOME', 'EXPENSE'] as const;
 export type TransactionFilter = (typeof TRANSACTION_FILTERS)[number];

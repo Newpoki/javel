@@ -3,6 +3,7 @@ import { Skeleton } from '@javel/shared-ui/components/skeleton';
 
 import { AccountCardSkeleton } from './lib/account-card.tsx';
 import { CurrentBalanceSkeleton } from './lib/current-balance.tsx';
+import { PeriodTotalsSkeleton } from './lib/period-totals.tsx';
 import { TransactionListSkeleton } from './lib/transaction-list.tsx';
 
 const CARDS = ['first', 'second', 'third'] as const;
@@ -37,6 +38,7 @@ export function AccountPageSkeleton() {
         </div>
         <Skeleton className="h-10 md:w-72" />
       </div>
+      <PeriodTotalsSkeleton />
       <Card>
         <CardHeader>
           <Skeleton className="h-5 w-40" />

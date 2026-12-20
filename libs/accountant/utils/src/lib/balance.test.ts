@@ -1,4 +1,4 @@
-import { balanceOn, balanceSeries, filteredSeries } from './balance.ts';
+import { balanceOn, balanceSeries, filteredSeries, periodTotal } from './balance.ts';
 import type { TransactionKind } from './contract.ts';
 
 const TODAY = '2026-12-20';
@@ -64,6 +64,24 @@ describe('balanceSeries', () => {
     const points = balanceSeries(account, { from: '2026-11-01', to: '2026-11-02' }, TODAY);
 
     expect(points.map(({ actual }) => actual)).toEqual([100, 100]);
+  });
+});
+
+describe('periodTotal', () => {
+  it('adds up a kind over the period, its ends included, telling what is to come', () => {
+    const transactions = [
+      entry('EXPENSE', 1000, '2027-01-01'),
+      entry('EXPENSE', 7, '2026-12-31'),
+      entry('INCOME', 50, TODAY),
+      entry('EXPENSE', 30, TODAY),
+      entry('EXPENSE', 10, '2026-12-01'),
+      entry('EXPENSE', 1000, '2026-11-30'),
+    ];
+    const period = { from: '2026-12-01', to: '2026-12-31' };
+
+    expect(periodTotal(transactions, 'EXPENSE', period, TODAY)).toEqual({ total: 47, upcoming: 7 });
+    expect(periodTotal(transactions, 'INCOME', period, TODAY)).toEqual({ total: 50, upcoming: 0 });
+    expect(periodTotal([], 'INCOME', period, TODAY)).toEqual({ total: 0, upcoming: 0 });
   });
 });
 

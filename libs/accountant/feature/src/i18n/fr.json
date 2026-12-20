@@ -51,6 +51,11 @@
     "INCOME": "Entrées",
     "EXPENSE": "Dépenses"
   },
+  "totals": {
+    "EXPENSE": "Total dépensé",
+    "INCOME": "Total reçu",
+    "upcoming": "dont {{amount}} à venir"
+  },
   "chart": {
     "ALL": {
       "title": "Évolution du solde",
