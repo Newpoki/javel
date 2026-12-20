@@ -2,6 +2,7 @@ import {
   balanceOn,
   balanceSeries,
   filteredSeries,
+  matchesSearch,
   periodTotal,
   type TransactionFilters,
 } from './balance.ts';
@@ -150,5 +151,26 @@ describe('filteredSeries', () => {
     expect(amounts({ kind: 'ALL', tagIds: ['post'] })).toEqual([0, 50, 43]);
     expect(amounts({ kind: 'ALL', tagIds: ['post', 'work'] })).toEqual([-10, 40, 33]);
     expect(amounts({ kind: 'EXPENSE', tagIds: ['post', 'work'] })).toEqual([10, 10, 17]);
+  });
+});
+
+describe('matchesSearch', () => {
+  it('finds a label whatever its accents and case', () => {
+    expect(matchesSearch('Électricité EDF', 'electricite')).toBe(true);
+    expect(matchesSearch('Courses', 'COUR')).toBe(true);
+    expect(matchesSearch('Loyer', 'Lôyer')).toBe(true);
+  });
+
+  it('ignores the spaces around what is searched', () => {
+    expect(matchesSearch('Netflix', '  flix ')).toBe(true);
+  });
+
+  it('matches every label when nothing is searched', () => {
+    expect(matchesSearch('Netflix', '')).toBe(true);
+    expect(matchesSearch('Netflix', '   ')).toBe(true);
+  });
+
+  it('refuses a label that does not hold it', () => {
+    expect(matchesSearch('Netflix', 'spotify')).toBe(false);
   });
 });

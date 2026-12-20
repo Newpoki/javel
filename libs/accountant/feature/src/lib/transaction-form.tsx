@@ -33,7 +33,9 @@ import { TagField } from './tag-field.tsx';
 import { useToday } from './use-today.ts';
 
 /** What tells whether the filters show a transaction. */
-export type SavedTransaction = { kind: TransactionKind; tags: readonly { id: string }[] };
+export type SavedTransaction = Pick<Transaction, 'kind' | 'label'> & {
+  tags: readonly { id: string }[];
+};
 
 export type TransactionFormProps = {
   accountId: string;
@@ -106,7 +108,7 @@ export function TransactionForm({
           body: { ...rest, kind, firstDate, lastMonth: lastMonth ?? null },
         });
         toast.success(t('repeat.created'));
-        onDone({ kind, tags: recurrence.tags });
+        onDone({ kind, label: rest.label, tags: recurrence.tags });
       } catch {
         toast.error(t('repeat.failed'));
       }

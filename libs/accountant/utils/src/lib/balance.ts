@@ -116,6 +116,20 @@ export function matchesFilters(
   return (kind === 'ALL' || transaction.kind === kind) && matchesTags(transaction, tagIds);
 }
 
+/** A text as searched: without accents, case or spaces around it. */
+function searchKey(text: string): string {
+  return text
+    .normalize('NFD')
+    .replaceAll(/\p{Diacritic}/gu, '')
+    .toLocaleLowerCase()
+    .trim();
+}
+
+/** Whether a label holds what is searched, whatever its accents and case; any does for nothing. */
+export function matchesSearch(label: string, query: string): boolean {
+  return searchKey(label).includes(searchKey(query));
+}
+
 /**
  * What to draw over a period: the balance of the account or, once filtered, as a part of the
  * transactions makes no balance, what they add up to since the period started. Expenses then only

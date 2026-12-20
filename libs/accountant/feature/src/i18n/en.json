@@ -79,6 +79,11 @@
     "dashboard": "Dashboard",
     "operations": "Transactions"
   },
+  "search": {
+    "label": "Search transactions",
+    "placeholder": "Search by label",
+    "empty": "No transactions match “{{search}}”."
+  },
   "chart": {
     "ALL": {
       "title": "Balance over time",

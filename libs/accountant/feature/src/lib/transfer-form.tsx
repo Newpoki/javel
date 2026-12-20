@@ -118,7 +118,11 @@ export function TransferForm({
       addedKind === null
         ? null
         : // New tags are not in any filter yet.
-          { kind: addedKind, tags: tags.flatMap((tag) => ('id' in tag ? [tag] : [])) },
+          {
+            kind: addedKind,
+            label: addedKind === 'EXPENSE' ? body.data.expenseLabel : body.data.incomeLabel,
+            tags: tags.flatMap((tag) => ('id' in tag ? [tag] : [])),
+          },
     );
   };
 

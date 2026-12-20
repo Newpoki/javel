@@ -1,10 +1,16 @@
 import type { AccountDetail, KindFilter as Kind, Period } from '@javel/accountant-utils';
+import { useTranslation } from '@javel/shared-i18n';
+import { Input } from '@javel/shared-ui/components/input';
+import { SearchIcon } from 'lucide-react';
 
 import { KindFilter } from './kind-filter.tsx';
 import { TransactionList } from './transaction-list.tsx';
 
 export type OperationsViewProps = {
   account: AccountDetail;
+  /** What their labels are searched for. */
+  search: string;
+  onSearchChange: (search: string) => void;
   kind: Kind;
   onKindChange: (kind: Kind) => void;
   /** Only shows the transactions with any of these tags; all of them when empty. */
@@ -13,14 +19,41 @@ export type OperationsViewProps = {
   today: string;
 };
 
-/** The transactions of an account over a period, maybe of one kind only. */
-export function OperationsView({ kind, onKindChange, tagIds, ...list }: OperationsViewProps) {
+/** The transactions of an account over a period, maybe of one kind or with some label only. */
+export function OperationsView({
+  search,
+  onSearchChange,
+  kind,
+  onKindChange,
+  tagIds,
+  ...list
+}: OperationsViewProps) {
+  const { t } = useTranslation('accountant');
+
   return (
     <div className="flex flex-col gap-4">
-      <div className="md:w-72 md:self-end">
-        <KindFilter value={kind} onChange={onKindChange} />
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="relative md:max-w-sm md:flex-1">
+          <SearchIcon
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            type="search"
+            className="h-10 pl-9"
+            aria-label={t('search.label')}
+            placeholder={t('search.placeholder')}
+            value={search}
+            onChange={(event) => {
+              onSearchChange(event.target.value);
+            }}
+          />
+        </div>
+        <div className="md:w-72">
+          <KindFilter value={kind} onChange={onKindChange} />
+        </div>
       </div>
-      <TransactionList filters={{ kind, tagIds }} {...list} />
+      <TransactionList filters={{ kind, tagIds }} search={search} {...list} />
     </div>
   );
 }

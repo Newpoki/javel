@@ -79,6 +79,11 @@
     "dashboard": "Dashboard",
     "operations": "Opérations"
   },
+  "search": {
+    "label": "Rechercher une opération",
+    "placeholder": "Rechercher par libellé",
+    "empty": "Aucune opération ne correspond à « {{search}} »."
+  },
   "chart": {
     "ALL": {
       "title": "Évolution du solde",

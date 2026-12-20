@@ -2,6 +2,7 @@ import { useAccount, useTags } from '@javel/accountant-data';
 import { getRouteApi, Link } from '@javel/accountant-router';
 import {
   matchesFilters,
+  matchesSearch,
   matchesTags,
   monthOf,
   PERIOD_PRESETS,
@@ -42,6 +43,7 @@ export function AccountPage() {
   const today = useToday();
   const [chosenPeriod, setChosenPeriod] = useState<Period>();
   const [kind, setKind] = useState<Kind>('ALL');
+  const [search, setSearch] = useState('');
   const [chosenTagIds, setChosenTagIds] = useState<string[]>([]);
   const tags = useTags();
   // Without those deleted from another device.
@@ -86,7 +88,10 @@ export function AccountPage() {
         onValueChange={(chosen) => {
           void navigate({
             // The dashboard needs nothing in the address.
-            search: (search) => ({ ...search, view: chosen === 'operations' ? chosen : undefined }),
+            search: (previous) => ({
+              ...previous,
+              view: chosen === 'operations' ? chosen : undefined,
+            }),
             replace: true,
           });
         }}
@@ -104,6 +109,8 @@ export function AccountPage() {
         <TabsContent value="operations">
           <OperationsView
             account={account}
+            search={search}
+            onSearchChange={setSearch}
             kind={kind}
             onKindChange={setKind}
             tagIds={tagIds}
@@ -123,6 +130,9 @@ export function AccountPage() {
           }
           if (!matchesTags(added, tagIds)) {
             setChosenTagIds([]);
+          }
+          if (!matchesSearch(added.label, search)) {
+            setSearch('');
           }
         }}
       />

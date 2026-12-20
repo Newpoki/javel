@@ -2,6 +2,7 @@ import {
   isUpcoming,
   isWithin,
   matchesFilters,
+  matchesSearch,
   type AccountDetail,
   type Period,
   type Transaction,
@@ -34,17 +35,28 @@ function groupByDay(transactions: readonly Transaction[]) {
 export type TransactionListProps = {
   account: AccountDetail;
   filters: TransactionFilters;
+  /** Only shows the transactions whose label holds it; all of them when empty. */
+  search?: string;
   period: Period;
   today: string;
 };
 
 /** The transactions of an account over a period, latest first; clicking one changes it. */
-export function TransactionList({ account, filters, period, today }: TransactionListProps) {
+export function TransactionList({
+  account,
+  filters,
+  search = '',
+  period,
+  today,
+}: TransactionListProps) {
   const { t } = useTranslation('accountant');
   const { locale } = useLocale();
   const days = groupByDay(
     account.transactions.filter(
-      (transaction) => isWithin(transaction.date, period) && matchesFilters(transaction, filters),
+      (transaction) =>
+        isWithin(transaction.date, period) &&
+        matchesFilters(transaction, filters) &&
+        matchesSearch(transaction.label, search),
     ),
   );
 
@@ -54,11 +66,13 @@ export function TransactionList({ account, filters, period, today }: Transaction
       <h2 className="sr-only">{t('transactions.title')}</h2>
       {days.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">
-          {t(
-            filters.tagIds.length > 0
-              ? 'transactions.emptyTags'
-              : `transactions.empty.${filters.kind}`,
-          )}
+          {search.trim() === ''
+            ? t(
+                filters.tagIds.length > 0
+                  ? 'transactions.emptyTags'
+                  : `transactions.empty.${filters.kind}`,
+              )
+            : t('search.empty', { search: search.trim() })}
         </p>
       ) : (
         days.map(({ day, transactions }) => (

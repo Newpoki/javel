@@ -272,6 +272,33 @@ describe('AccountPage', () => {
     expect(screen.getByRole('button', { name: 'Entrées' })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('searches the transactions by label, whatever their accents and case', async () => {
+    renderAccount([
+      transaction({}),
+      transaction({ id: 'power', label: 'Électricité', amount: 4000, date: '2026-12-05' }),
+    ]);
+
+    await userEvent.type(
+      await screen.findByRole('searchbox', { name: 'Rechercher une opération' }),
+      'ELECTRI',
+    );
+
+    expect(screen.getByRole('button', { name: /Électricité/u })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Timbres/u })).not.toBeInTheDocument();
+
+    await userEvent.type(screen.getByRole('searchbox'), 'x');
+    expect(screen.getByText('Aucune opération ne correspond à « ELECTRIx ».')).toBeInTheDocument();
+
+    // What is added without it shows nonetheless.
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter une opération' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Dépense' }));
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Libellé' }), 'Pain');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Montant' }), '2');
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+    expect(await screen.findByRole('button', { name: /Pain/u })).toBeInTheDocument();
+    expect(screen.getByRole('searchbox')).toHaveValue('');
+  });
+
   it('shows everything again when what was added would be hidden', async () => {
     renderAccount();
 
