@@ -162,8 +162,8 @@
       "title": "No tags",
       "description": "Add a tag here, or directly while entering a transaction."
     },
-    "transactions_one": "{{count}} transaction",
-    "transactions_other": "{{count}} transactions",
+    "transactions_one": "Used by {{count}} transaction",
+    "transactions_other": "Used by {{count}} transactions",
     "menu": "Options of the tag {{name}}",
     "menuDescription": "Edit or delete this tag.",
     "edit": "Edit",

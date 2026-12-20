@@ -36,7 +36,10 @@ describe('TagsPage', () => {
     await renderTags();
 
     const rows = await screen.findAllByRole('listitem');
-    expect(rows.map((row) => row.textContent)).toEqual(['Poste2 opérations', 'Travail0 opération']);
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'PosteUtilisé par 2 opérations',
+      'TravailUtilisé par 0 opération',
+    ]);
   });
 
   it('creates a tag, whose name must be new', async () => {

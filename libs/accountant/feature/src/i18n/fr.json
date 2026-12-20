@@ -162,8 +162,8 @@
       "title": "Aucun tag",
       "description": "Ajoutez un tag ici, ou directement en saisissant une opération."
     },
-    "transactions_one": "{{count}} opération",
-    "transactions_other": "{{count}} opérations",
+    "transactions_one": "Utilisé par {{count}} opération",
+    "transactions_other": "Utilisé par {{count}} opérations",
     "menu": "Options du tag {{name}}",
     "menuDescription": "Modifier ou supprimer ce tag.",
     "edit": "Modifier",
