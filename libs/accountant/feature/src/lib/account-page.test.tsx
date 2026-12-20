@@ -1,0 +1,157 @@
+import { createAccountantMocks, mockAccount } from '@javel/accountant-data/mocks';
+import type { Transaction } from '@javel/accountant-utils';
+import { screen, waitFor, within } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { setupServer } from 'msw/node';
+
+import { renderAccountantAt } from '../testing.tsx';
+
+const USER = { id: 'mock-user' };
+const server = setupServer();
+
+beforeAll(() => {
+  server.listen({ onUnhandledFrame: 'error' });
+});
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 20, 12) });
+});
+afterEach(() => {
+  server.resetHandlers();
+  vi.useRealTimers();
+});
+afterAll(() => {
+  server.close();
+});
+
+const transaction = (changes: Partial<Transaction>): Transaction => ({
+  id: 'stamps',
+  kind: 'EXPENSE',
+  label: 'Timbres',
+  amount: 1000,
+  currency: 'EUR',
+  date: '2026-12-10',
+  ...changes,
+});
+
+function renderAccount(transactions: Transaction[] = []) {
+  const { handlers, accountant } = createAccountantMocks({
+    accounts: [mockAccount({ initialBalance: 10_000, transactions })],
+  });
+  server.use(...handlers);
+  return { router: renderAccountantAt('/accounts/current'), accountant };
+}
+
+/** The text beside a label of the dashboard. */
+const valueOf = (label: string) => screen.getByText(label).nextElementSibling;
+
+describe('AccountPage', () => {
+  it('shows the balance, the money in of the month and its transactions', async () => {
+    renderAccount([
+      transaction({
+        id: 'bonus',
+        kind: 'INCOME',
+        label: 'Prime',
+        amount: 5000,
+        date: '2026-12-28',
+      }),
+      transaction({}),
+      transaction({ id: 'refund', kind: 'INCOME', label: 'Ami', amount: 2000, date: '2026-12-02' }),
+      transaction({ id: 'old', label: 'Ancien', amount: 100, date: '2026-11-02' }),
+    ]);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Compte courant' }),
+    ).toBeInTheDocument();
+    expect(valueOf('Solde actuel')).toHaveTextContent(/^109,00\s€$/u);
+    expect(
+      screen.getByRole('heading', { name: 'Entrées d’argent en décembre' }),
+    ).toBeInTheDocument();
+    expect(valueOf('Déjà rentré')).toHaveTextContent(/^20,00\s€$/u);
+    expect(valueOf('Pas encore rentré')).toHaveTextContent(/^50,00\s€$/u);
+    expect(screen.getByText('À venir')).toBeInTheDocument();
+    expect(screen.queryByText('Ancien')).not.toBeInTheDocument();
+  });
+
+  it('adds an expense, dated today', async () => {
+    renderAccount();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Dépense' }));
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Libellé' }), 'Achat timbre');
+    const submit = screen.getByRole('button', { name: 'Ajouter' });
+    expect(submit).toBeDisabled();
+    await userEvent.type(screen.getByRole('textbox', { name: 'Montant' }), '75,56');
+    await userEvent.click(submit);
+
+    expect(
+      await screen.findByRole('button', { name: /Achat timbre.*-75,56/u }),
+    ).toBeInTheDocument();
+    expect(valueOf('Solde actuel')).toHaveTextContent(/^24,44\s€$/u);
+  });
+
+  it('keeps a salary to come out of the balance', async () => {
+    renderAccount();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Entrée d’argent' }));
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Libellé' }), 'Salaire');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Montant' }), '2000');
+    await userEvent.click(screen.getByRole('button', { name: 'Date' }));
+    await userEvent.click(await screen.findByRole('button', { name: /28 décembre 2026/u }));
+    expect(await screen.findByText(/^Cette date est à venir/u)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+
+    await waitFor(() => {
+      expect(valueOf('Pas encore rentré')).toHaveTextContent(/^2\s000,00\s€$/u);
+    });
+    expect(valueOf('Déjà rentré')).toHaveTextContent(/^0,00\s€$/u);
+    expect(valueOf('Solde actuel')).toHaveTextContent(/^100,00\s€$/u);
+  });
+
+  it('changes a transaction, then deletes it once confirmed', async () => {
+    const { accountant } = renderAccount([transaction({})]);
+
+    await userEvent.click(await screen.findByRole('button', { name: /Timbres/u }));
+    const amount = await screen.findByRole('textbox', { name: 'Montant' });
+    expect(amount).toHaveValue('10');
+    await userEvent.clear(amount);
+    await userEvent.type(amount, '12,30');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Timbres.*-12,30/u }));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer l’opération' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer' }));
+
+    expect(await screen.findByText('Aucune opération sur cette période.')).toBeInTheDocument();
+    expect((await accountant.getAccount(USER, 'current'))?.transactions).toEqual([]);
+  });
+
+  it('renames and deletes the account from its menu', async () => {
+    const { router, accountant } = renderAccount();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Options du compte' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifier' }));
+    const name = await screen.findByRole('textbox', { name: 'Nom' });
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Compte joint');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText('Compte joint')).toBeInTheDocument();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Options du compte' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer' }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/accounts');
+    });
+    expect(await screen.findByText('Aucun compte')).toBeInTheDocument();
+    expect(await accountant.getAccount(USER, 'current')).toBeNull();
+  });
+
+  it('tells when the account cannot be reached', async () => {
+    server.use(...createAccountantMocks().handlers);
+    renderAccountantAt('/accounts/missing');
+
+    expect(await screen.findByRole('heading', { name: 'Compte introuvable' })).toBeInTheDocument();
+  });
+});

@@ -135,6 +135,9 @@ importers:
 
   apps/accountant:
     dependencies:
+      '@javel/accountant-data':
+        specifier: workspace:*
+        version: link:../../libs/accountant/data
       '@javel/accountant-feature':
         specifier: workspace:*
         version: link:../../libs/accountant/feature
@@ -485,24 +488,54 @@ importers:
 
   libs/accountant/feature:
     dependencies:
+      '@javel/accountant-data':
+        specifier: workspace:*
+        version: link:../data
+      '@javel/accountant-router':
+        specifier: workspace:*
+        version: link:../router
+      '@javel/accountant-utils':
+        specifier: workspace:*
+        version: link:../utils
+      '@javel/auth-data':
+        specifier: workspace:*
+        version: link:../../auth/data
+      '@javel/shared-data':
+        specifier: workspace:*
+        version: link:../../shared/data
       '@javel/shared-i18n':
         specifier: workspace:*
         version: link:../../shared/i18n
       '@javel/shared-ui':
         specifier: workspace:*
         version: link:../../shared/ui
+      '@javel/shared-utils':
+        specifier: workspace:*
+        version: link:../../shared/utils
+      lucide-react:
+        specifier: ^1.93.0
+        version: 1.93.0(@types/react@19.3.4)(react@19.3.1)
+      msw:
+        specifier: ^3.0.11
+        version: 3.0.11(@types/node@24.19.5)(supports-color@8.1.1)(typescript@6.0.3)(vite@8.4.4(@types/node@24.19.5)(esbuild@0.27.7)(jiti@2.4.2)(yaml@2.9.0))
       react:
         specifier: ^19.3.1
         version: 19.3.1
 
   libs/accountant/router:
     dependencies:
+      '@javel/accountant-data':
+        specifier: workspace:*
+        version: link:../data
       '@javel/shared-data':
         specifier: workspace:*
         version: link:../../shared/data
       '@javel/shared-router':
         specifier: workspace:*
         version: link:../../shared/router
+      '@javel/shared-utils':
+        specifier: workspace:*
+        version: link:../../shared/utils
       '@tanstack/react-router':
         specifier: ^1.171.0
         version: 1.171.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

@@ -1,0 +1,60 @@
+import { useAccounts } from '@javel/accountant-data';
+import { useTranslation } from '@javel/shared-i18n';
+import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
+import { FloatingActionButton } from '@javel/shared-ui/components/floating-action-button';
+import { Sheet } from '@javel/shared-ui/components/sheet';
+import { PlusIcon, WalletIcon } from 'lucide-react';
+import { useState } from 'react';
+
+import { AccountCard } from './account-card.tsx';
+import { NewAccountForm } from './account-form.tsx';
+import { useToday } from './use-today.ts';
+
+/** The accounts of the user and what they hold today; the floating button adds one. */
+export function AccountsPage() {
+  const { t } = useTranslation('accountant');
+  const accounts = useAccounts(useToday());
+  const [adding, setAdding] = useState(false);
+
+  return (
+    <div className="flex flex-col gap-6 pb-24">
+      <h1 className="text-2xl font-semibold">{t('accounts.title')}</h1>
+
+      {accounts.length === 0 ? (
+        <Card className="items-center text-center">
+          <WalletIcon className="size-10 text-muted-foreground" aria-hidden />
+          <CardHeader className="w-full">
+            <CardTitle>
+              <h2>{t('accounts.empty.title')}</h2>
+            </CardTitle>
+            <CardDescription>{t('accounts.empty.description')}</CardDescription>
+          </CardHeader>
+        </Card>
+      ) : (
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {accounts.map((account) => (
+            <li key={account.id}>
+              <AccountCard account={account} />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <FloatingActionButton
+        aria-label={t('accounts.add')}
+        onClick={() => {
+          setAdding(true);
+        }}
+      >
+        <PlusIcon aria-hidden />
+      </FloatingActionButton>
+      <Sheet open={adding} onOpenChange={setAdding}>
+        <NewAccountForm
+          onDone={() => {
+            setAdding(false);
+          }}
+        />
+      </Sheet>
+    </div>
+  );
+}

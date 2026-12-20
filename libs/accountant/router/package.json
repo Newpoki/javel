@@ -8,8 +8,10 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
+    "@javel/accountant-data": "workspace:*",
     "@javel/shared-data": "workspace:*",
     "@javel/shared-router": "workspace:*",
+    "@javel/shared-utils": "workspace:*",
     "@tanstack/react-router": "^1.171.0",
     "react": "^19.3.1"
   },

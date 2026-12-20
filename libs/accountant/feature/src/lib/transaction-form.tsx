@@ -1,0 +1,179 @@
+import {
+  useAddTransaction,
+  useDeleteTransaction,
+  useUpdateTransaction,
+} from '@javel/accountant-data';
+import {
+  isUpcoming,
+  isWithin,
+  TRANSACTION_LABEL_MAX_LENGTH,
+  transactionBodySchema,
+  type Period,
+  type Transaction,
+  type TransactionKind,
+} from '@javel/accountant-utils';
+import { useLocale, useTranslation } from '@javel/shared-i18n';
+import { Button } from '@javel/shared-ui/components/button';
+import { ConfirmDeleteDialog } from '@javel/shared-ui/components/confirm-delete-dialog';
+import { Field, FieldLabel } from '@javel/shared-ui/components/field';
+import { Input } from '@javel/shared-ui/components/input';
+import { SheetForm } from '@javel/shared-ui/components/sheet';
+import { toast } from '@javel/shared-ui/components/sonner';
+import { dateOfDay, formatDay } from '@javel/shared-utils/days';
+import { Trash2Icon } from 'lucide-react';
+import { useId, useState } from 'react';
+
+import { AmountField, amountText, readAmount } from './amount-field.tsx';
+import { DateField } from './date-field.tsx';
+import { useToday } from './use-today.ts';
+
+export type TransactionFormProps = {
+  accountId: string;
+  kind: TransactionKind;
+  /** The transaction to change; a new one without it. */
+  transaction?: Transaction;
+  /** The days on screen: a transaction saved outside of them is told about, as it does not show. */
+  period: Period;
+  /** Called once it is saved or deleted. */
+  onDone: () => void;
+};
+
+/** Adds an expense or an income to an account, or changes one, which its last button deletes. */
+export function TransactionForm({
+  accountId,
+  kind,
+  transaction,
+  period,
+  onDone,
+}: TransactionFormProps) {
+  const { t } = useTranslation('accountant');
+  const { locale } = useLocale();
+  const today = useToday();
+  const addTransaction = useAddTransaction(accountId);
+  const updateTransaction = useUpdateTransaction(accountId);
+  const labelId = useId();
+  const [label, setLabel] = useState(transaction?.label ?? '');
+  const [amount, setAmount] = useState(amountText(transaction?.amount ?? null, locale));
+  const [date, setDate] = useState(transaction?.date ?? today);
+  const isExpense = kind === 'EXPENSE';
+  const body = transactionBodySchema.safeParse({ kind, label, amount: readAmount(amount), date });
+  const canSave = body.success && !addTransaction.isPending && !updateTransaction.isPending;
+
+  const title =
+    transaction === undefined
+      ? t(isExpense ? 'transactionForm.addExpense' : 'transactionForm.addIncome')
+      : t(isExpense ? 'transactionForm.editExpense' : 'transactionForm.editIncome');
+
+  const submit = async () => {
+    if (!canSave) {
+      return;
+    }
+    try {
+      await (transaction === undefined
+        ? addTransaction.mutateAsync(body.data)
+        : updateTransaction.mutateAsync({ transactionId: transaction.id, body: body.data }));
+    } catch {
+      toast.error(t('transactionForm.failed'));
+      return;
+    }
+    if (!isWithin(date, period)) {
+      toast.success(
+        t('transactionForm.outsidePeriod', { date: formatDay(dateOfDay(date), locale) }),
+      );
+    }
+    onDone();
+  };
+
+  return (
+    <SheetForm
+      title={title}
+      description={t('transactionForm.description')}
+      onSubmit={() => {
+        void submit();
+      }}
+      footer={
+        <Button type="submit" size="lg" className="w-full" disabled={!canSave}>
+          {t(transaction === undefined ? 'transactionForm.add' : 'transactionForm.save')}
+        </Button>
+      }
+    >
+      <Field>
+        <FieldLabel htmlFor={labelId}>{t('transactionForm.label')}</FieldLabel>
+        <Input
+          id={labelId}
+          className="h-10"
+          autoComplete="off"
+          maxLength={TRANSACTION_LABEL_MAX_LENGTH}
+          placeholder={t(
+            isExpense ? 'transactionForm.expensePlaceholder' : 'transactionForm.incomePlaceholder',
+          )}
+          value={label}
+          onChange={(event) => {
+            setLabel(event.target.value);
+          }}
+        />
+      </Field>
+      <AmountField label={t('transactionForm.amount')} value={amount} onChange={setAmount} />
+      <DateField
+        label={t('transactionForm.date')}
+        value={date}
+        onChange={setDate}
+        hint={isUpcoming({ date }, today) ? t('transactionForm.upcomingHint') : undefined}
+      />
+      {transaction !== undefined && (
+        <DeleteTransactionButton accountId={accountId} transaction={transaction} onDone={onDone} />
+      )}
+    </SheetForm>
+  );
+}
+
+function DeleteTransactionButton({
+  accountId,
+  transaction,
+  onDone,
+}: {
+  accountId: string;
+  transaction: Transaction;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation('accountant');
+  const deleteTransaction = useDeleteTransaction(accountId);
+  const [confirming, setConfirming] = useState(false);
+
+  const confirm = async () => {
+    try {
+      await deleteTransaction.mutateAsync(transaction.id);
+    } catch {
+      toast.error(t('transactionForm.deleteFailed'));
+      return;
+    }
+    onDone();
+  };
+
+  return (
+    <>
+      <Button
+        type="button"
+        variant="destructive"
+        size="lg"
+        className="w-full"
+        onClick={() => {
+          setConfirming(true);
+        }}
+      >
+        <Trash2Icon aria-hidden />
+        {t('transactionForm.delete')}
+      </Button>
+      <ConfirmDeleteDialog
+        title={t('transactionForm.deleteTitle', { label: transaction.label })}
+        description={t('transactionForm.deleteDescription')}
+        open={confirming}
+        onOpenChange={setConfirming}
+        pending={deleteTransaction.isPending}
+        onConfirm={() => {
+          void confirm();
+        }}
+      />
+    </>
+  );
+}

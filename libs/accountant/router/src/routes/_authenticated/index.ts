@@ -1,3 +1,8 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
-export const Route = createFileRoute('/_authenticated/')({});
+/** The application opens on the accounts. */
+export const Route = createFileRoute('/_authenticated/')({
+  beforeLoad: () => {
+    throw redirect({ to: '/accounts', replace: true });
+  },
+});

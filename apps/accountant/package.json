@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@javel/accountant-data": "workspace:*",
     "@javel/accountant-feature": "workspace:*",
     "@javel/accountant-router": "workspace:*",
     "@javel/auth-data": "workspace:*",

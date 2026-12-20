@@ -1,3 +1,72 @@
 {
-  "title": "Comptabilité"
+  "accounts": {
+    "title": "Comptes",
+    "add": "Ajouter un compte",
+    "empty": {
+      "title": "Aucun compte",
+      "description": "Ajoutez un premier compte, par exemple un compte courant ou un livret."
+    }
+  },
+  "accountForm": {
+    "addTitle": "Nouveau compte",
+    "addDescription": "Donnez un nom au compte et, si vous le souhaitez, ce qu’il contient déjà.",
+    "editTitle": "Modifier le compte",
+    "editDescription": "Changez le nom du compte ou son solde de départ.",
+    "name": "Nom",
+    "namePlaceholder": "Compte courant",
+    "initialBalance": "Solde de départ",
+    "initialBalanceHint": "Ce que contient le compte avant les opérations que vous y ajoutez. Il peut être négatif.",
+    "create": "Créer le compte",
+    "save": "Enregistrer",
+    "failed": "Le compte n’a pas pu être enregistré."
+  },
+  "account": {
+    "back": "Retour aux comptes",
+    "holder": "Titulaire : {{name}}",
+    "balance": "Solde actuel",
+    "menu": "Options du compte",
+    "menuDescription": "Modifier ou supprimer ce compte.",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "deleteTitle": "Supprimer « {{name}} » ?",
+    "deleteDescription": "Le compte et toutes ses opérations seront supprimés définitivement.",
+    "deleteFailed": "Le compte n’a pas pu être supprimé.",
+    "notFound": {
+      "title": "Compte introuvable",
+      "description": "Ce compte n’existe pas ou appartient à quelqu’un d’autre."
+    }
+  },
+  "income": {
+    "title": "Entrées d’argent en {{month}}",
+    "received": "Déjà rentré",
+    "upcoming": "Pas encore rentré"
+  },
+  "transactions": {
+    "title": "Opérations",
+    "empty": "Aucune opération sur cette période.",
+    "upcoming": "À venir",
+    "addExpense": "Dépense",
+    "addIncome": "Entrée d’argent"
+  },
+  "transactionForm": {
+    "addExpense": "Nouvelle dépense",
+    "addIncome": "Nouvelle entrée d’argent",
+    "editExpense": "Modifier la dépense",
+    "editIncome": "Modifier l’entrée d’argent",
+    "description": "Indiquez un libellé, un montant en euros et une date.",
+    "label": "Libellé",
+    "expensePlaceholder": "Achat timbre poste",
+    "incomePlaceholder": "Salaire",
+    "amount": "Montant",
+    "date": "Date",
+    "upcomingHint": "Cette date est à venir : l’opération comptera dans le solde ce jour-là.",
+    "add": "Ajouter",
+    "save": "Enregistrer",
+    "failed": "L’opération n’a pas pu être enregistrée.",
+    "outsidePeriod": "Enregistré au {{date}}, en dehors de la période affichée.",
+    "delete": "Supprimer l’opération",
+    "deleteTitle": "Supprimer « {{label}} » ?",
+    "deleteDescription": "L’opération ne comptera plus dans le solde du compte.",
+    "deleteFailed": "L’opération n’a pas pu être supprimée."
+  }
 }

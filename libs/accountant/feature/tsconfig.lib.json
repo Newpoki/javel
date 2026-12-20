@@ -10,10 +10,28 @@
   "exclude": ["src/test-setup.ts", "src/**/*.test.ts", "src/**/*.test.tsx"],
   "references": [
     {
+      "path": "../../shared/utils/tsconfig.lib.json"
+    },
+    {
       "path": "../../shared/ui/tsconfig.lib.json"
     },
     {
       "path": "../../shared/i18n/tsconfig.lib.json"
+    },
+    {
+      "path": "../../shared/data/tsconfig.lib.json"
+    },
+    {
+      "path": "../../auth/data/tsconfig.lib.json"
+    },
+    {
+      "path": "../utils/tsconfig.lib.json"
+    },
+    {
+      "path": "../router/tsconfig.lib.json"
+    },
+    {
+      "path": "../data/tsconfig.lib.json"
     }
   ]
 }

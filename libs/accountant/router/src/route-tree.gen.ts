@@ -14,6 +14,8 @@ import { Route as PublicRouteImport } from './routes/_public';
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index';
 import { Route as PublicLoginRouteImport } from './routes/_public/login';
 import { Route as PublicSettingsRouteImport } from './routes/_public/settings';
+import { Route as AuthenticatedAccountsIndexRouteImport } from './routes/_authenticated/accounts/index';
+import { Route as AuthenticatedAccountsAccountIdRouteImport } from './routes/_authenticated/accounts/$accountId';
 
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
@@ -38,16 +40,32 @@ const PublicSettingsRoute = PublicSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => PublicRoute,
 } as any);
+const AuthenticatedAccountsIndexRoute =
+  AuthenticatedAccountsIndexRouteImport.update({
+    id: '/accounts/',
+    path: '/accounts/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any);
+const AuthenticatedAccountsAccountIdRoute =
+  AuthenticatedAccountsAccountIdRouteImport.update({
+    id: '/accounts/$accountId',
+    path: '/accounts/$accountId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any);
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute;
   '/login': typeof PublicLoginRoute;
   '/settings': typeof PublicSettingsRoute;
+  '/accounts/$accountId': typeof AuthenticatedAccountsAccountIdRoute;
+  '/accounts/': typeof AuthenticatedAccountsIndexRoute;
 }
 export interface FileRoutesByTo {
   '/': typeof AuthenticatedIndexRoute;
   '/login': typeof PublicLoginRoute;
   '/settings': typeof PublicSettingsRoute;
+  '/accounts/$accountId': typeof AuthenticatedAccountsAccountIdRoute;
+  '/accounts': typeof AuthenticatedAccountsIndexRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
@@ -56,19 +74,24 @@ export interface FileRoutesById {
   '/_public/login': typeof PublicLoginRoute;
   '/_public/settings': typeof PublicSettingsRoute;
   '/_authenticated/': typeof AuthenticatedIndexRoute;
+  '/_authenticated/accounts/$accountId': typeof AuthenticatedAccountsAccountIdRoute;
+  '/_authenticated/accounts/': typeof AuthenticatedAccountsIndexRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
-  fullPaths: '/' | '/login' | '/settings';
+  fullPaths:
+    '/' | '/login' | '/settings' | '/accounts/$accountId' | '/accounts/';
   fileRoutesByTo: FileRoutesByTo;
-  to: '/' | '/login' | '/settings';
+  to: '/' | '/login' | '/settings' | '/accounts/$accountId' | '/accounts';
   id:
     | '__root__'
     | '/_authenticated'
     | '/_public'
     | '/_public/login'
     | '/_public/settings'
-    | '/_authenticated/';
+    | '/_authenticated/'
+    | '/_authenticated/accounts/$accountId'
+    | '/_authenticated/accounts/';
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
@@ -113,15 +136,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicSettingsRouteImport;
       parentRoute: typeof PublicRoute;
     };
+    '/_authenticated/accounts/': {
+      id: '/_authenticated/accounts/';
+      path: '/accounts';
+      fullPath: '/accounts/';
+      preLoaderRoute: typeof AuthenticatedAccountsIndexRouteImport;
+      parentRoute: typeof AuthenticatedRoute;
+    };
+    '/_authenticated/accounts/$accountId': {
+      id: '/_authenticated/accounts/$accountId';
+      path: '/accounts/$accountId';
+      fullPath: '/accounts/$accountId';
+      preLoaderRoute: typeof AuthenticatedAccountsAccountIdRouteImport;
+      parentRoute: typeof AuthenticatedRoute;
+    };
   }
 }
 
 interface AuthenticatedRouteChildren {
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute;
+  AuthenticatedAccountsAccountIdRoute: typeof AuthenticatedAccountsAccountIdRoute;
+  AuthenticatedAccountsIndexRoute: typeof AuthenticatedAccountsIndexRoute;
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedAccountsAccountIdRoute: AuthenticatedAccountsAccountIdRoute,
+  AuthenticatedAccountsIndexRoute: AuthenticatedAccountsIndexRoute,
 };
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(

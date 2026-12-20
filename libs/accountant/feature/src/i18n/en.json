@@ -1,3 +1,72 @@
 {
-  "title": "Accountant"
+  "accounts": {
+    "title": "Accounts",
+    "add": "Add an account",
+    "empty": {
+      "title": "No accounts",
+      "description": "Add a first account, such as a current or a savings account."
+    }
+  },
+  "accountForm": {
+    "addTitle": "New account",
+    "addDescription": "Name the account and, if you like, tell what it already holds.",
+    "editTitle": "Edit the account",
+    "editDescription": "Change the name of the account or its starting balance.",
+    "name": "Name",
+    "namePlaceholder": "Current account",
+    "initialBalance": "Starting balance",
+    "initialBalanceHint": "What the account holds before the transactions you add to it. It may be negative.",
+    "create": "Create the account",
+    "save": "Save",
+    "failed": "The account could not be saved."
+  },
+  "account": {
+    "back": "Back to the accounts",
+    "holder": "Holder: {{name}}",
+    "balance": "Current balance",
+    "menu": "Account options",
+    "menuDescription": "Edit or delete this account.",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteTitle": "Delete “{{name}}”?",
+    "deleteDescription": "The account and all its transactions will be deleted for good.",
+    "deleteFailed": "The account could not be deleted.",
+    "notFound": {
+      "title": "Account not found",
+      "description": "This account does not exist or belongs to someone else."
+    }
+  },
+  "income": {
+    "title": "Money coming in, {{month}}",
+    "received": "Already in",
+    "upcoming": "Still to come"
+  },
+  "transactions": {
+    "title": "Transactions",
+    "empty": "No transactions in this period.",
+    "upcoming": "To come",
+    "addExpense": "Expense",
+    "addIncome": "Money in"
+  },
+  "transactionForm": {
+    "addExpense": "New expense",
+    "addIncome": "New money in",
+    "editExpense": "Edit the expense",
+    "editIncome": "Edit the money in",
+    "description": "Give a label, an amount in euros and a date.",
+    "label": "Label",
+    "expensePlaceholder": "Postage stamps",
+    "incomePlaceholder": "Salary",
+    "amount": "Amount",
+    "date": "Date",
+    "upcomingHint": "This date is still to come: the transaction will count in the balance that day.",
+    "add": "Add",
+    "save": "Save",
+    "failed": "The transaction could not be saved.",
+    "outsidePeriod": "Saved on {{date}}, outside the period shown.",
+    "delete": "Delete the transaction",
+    "deleteTitle": "Delete “{{label}}”?",
+    "deleteDescription": "The transaction will no longer count in the balance of the account.",
+    "deleteFailed": "The transaction could not be deleted."
+  }
 }

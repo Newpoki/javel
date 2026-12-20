@@ -1,4 +1,4 @@
-import { AccountantPageSkeleton } from '@javel/accountant-feature/skeletons';
+import { AccountPageSkeleton, AccountsPageSkeleton } from '@javel/accountant-feature/skeletons';
 import {
   lazyRouteComponent,
   type AppRouter,
@@ -20,12 +20,14 @@ import {
 export type LoadNamespace = (namespace: keyof Namespaces) => Promise<unknown>;
 
 type LayoutId = '__root__' | '/_public' | '/_authenticated';
-type PageId = Exclude<RouterIds, LayoutId>;
+/** The home page only leads to the accounts. */
+type PageId = Exclude<RouterIds, LayoutId | '/_authenticated/'>;
 
-/** A page and the placeholder shown while it loads. */
+/** A page, the placeholder shown while it loads and, for pages of a resource, what to show when it is missing. */
 type PageView = {
   component: RouteComponent;
   pendingComponent: RouteComponent;
+  notFoundComponent?: RouteComponent;
 };
 
 const layouts = {
@@ -51,6 +53,11 @@ function createPages(loadNamespace: LoadNamespace): Record<PageId, PageView> {
       return module;
     };
 
+  const accountantFeature = withTranslations(
+    'accountant',
+    () => import('@javel/accountant-feature'),
+  );
+
   return {
     '/_public/login': {
       component: lazyRouteComponent(
@@ -66,12 +73,14 @@ function createPages(loadNamespace: LoadNamespace): Record<PageId, PageView> {
       ),
       pendingComponent: SettingsPageSkeleton,
     },
-    '/_authenticated/': {
-      component: lazyRouteComponent(
-        withTranslations('accountant', () => import('@javel/accountant-feature')),
-        'AccountantPage',
-      ),
-      pendingComponent: AccountantPageSkeleton,
+    '/_authenticated/accounts/': {
+      component: lazyRouteComponent(accountantFeature, 'AccountsPage'),
+      pendingComponent: AccountsPageSkeleton,
+    },
+    '/_authenticated/accounts/$accountId': {
+      component: lazyRouteComponent(accountantFeature, 'AccountPage'),
+      pendingComponent: AccountPageSkeleton,
+      notFoundComponent: lazyRouteComponent(accountantFeature, 'AccountNotFound'),
     },
   };
 }
