@@ -280,7 +280,7 @@ did not exist yet. No message is sent.
   thousands of them would need pages.
 - **Exports** (`POST /api/accountant/accounts/:accountId/export`) archive transactions in a Google
   Sheets document of the account, created on the first export under a name the user chooses, then
-  added to: a sheet per month, its incomes below the balance at the end of the month before (the
+  added to: a sheet per month, the latest at the left, its incomes below the balance at the end of the month before (the
   real one, whatever the filters), then its expenses above their total. Internal transfers count
   as incomes or expenses.
   - The browser works the months out (`libs/accountant/utils/src/lib/export.ts`) and sends exactly

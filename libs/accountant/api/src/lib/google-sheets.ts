@@ -120,89 +120,88 @@ function freeTitle(title: string, sheets: readonly SheetProperties[]): string {
 const isMonthSheet = ({ sheetId }: SheetProperties) =>
   sheetId >= 100_000 && sheetId <= 999_912 && sheetId % 100 >= 1 && sheetId % 100 <= 12;
 
-/** Where to add the sheet of a month, for them to follow the calendar. */
+/** Where to add the sheet of a month: before those of earlier months, the latest at the left. */
 function indexOf(sheetId: number, sheets: readonly SheetProperties[]): number {
-  const before = sheets.findLastIndex((sheet) => isMonthSheet(sheet) && sheet.sheetId < sheetId);
-  if (before !== -1) {
-    return before + 1;
+  const earlier = sheets.findIndex((sheet) => isMonthSheet(sheet) && sheet.sheetId < sheetId);
+  if (earlier !== -1) {
+    return earlier;
   }
-  const after = sheets.findIndex((sheet) => isMonthSheet(sheet) && sheet.sheetId > sheetId);
-  return after === -1 ? sheets.length : after;
+  const later = sheets.findLastIndex((sheet) => isMonthSheet(sheet) && sheet.sheetId > sheetId);
+  return later === -1 ? sheets.length : later + 1;
 }
+
+/** The latest month first, as their sheets go from left to right. */
+const latestFirst = (a: ExportMonth, b: ExportMonth) => sheetIdOf(b.month) - sheetIdOf(a.month);
 
 /** The changes writing months into a document: new sheets, or the whole content of theirs. */
 function toRequests({ months, labels, locale }: ExportBody, sheets: readonly SheetProperties[]) {
   const all = [...sheets];
-  return months
-    .toSorted((a, b) => sheetIdOf(a.month) - sheetIdOf(b.month))
-    .flatMap((month) => {
-      const sheetId = sheetIdOf(month.month);
-      const rows = exportRows(month, labels);
-      const gridProperties = { rowCount: rows.length, columnCount: COLUMN_WIDTHS.length };
-      const requests: object[] = [];
-      if (all.some((sheet) => sheet.sheetId === sheetId)) {
-        requests.push(
-          { unmergeCells: { range: { sheetId } } },
-          {
-            updateSheetProperties: {
-              properties: { sheetId, gridProperties },
-              fields: 'gridProperties',
-            },
-          },
-          // Without any row, empties every cell, their format included.
-          { updateCells: { range: { sheetId }, fields: '*' } },
-        );
-      } else {
-        const title = freeTitle(month.title, all);
-        const index = indexOf(sheetId, all);
-        all.splice(index, 0, { sheetId, title });
-        requests.push({ addSheet: { properties: { sheetId, title, index, gridProperties } } });
-      }
+  return months.toSorted(latestFirst).flatMap((month) => {
+    const sheetId = sheetIdOf(month.month);
+    const rows = exportRows(month, labels);
+    const gridProperties = { rowCount: rows.length, columnCount: COLUMN_WIDTHS.length };
+    const requests: object[] = [];
+    if (all.some((sheet) => sheet.sheetId === sheetId)) {
       requests.push(
+        { unmergeCells: { range: { sheetId } } },
         {
-          updateCells: {
-            start: { sheetId, rowIndex: 0, columnIndex: 0 },
-            rows: rows.map((row) => toCells(row, locale)),
-            fields: 'userEnteredValue,userEnteredFormat',
+          updateSheetProperties: {
+            properties: { sheetId, gridProperties },
+            fields: 'gridProperties',
           },
         },
-        ...COLUMN_WIDTHS.map((pixelSize, column) => ({
-          updateDimensionProperties: {
-            range: { sheetId, dimension: 'COLUMNS', startIndex: column, endIndex: column + 1 },
-            properties: { pixelSize },
-            fields: 'pixelSize',
-          },
-        })),
+        // Without any row, empties every cell, their format included.
+        { updateCells: { range: { sheetId }, fields: '*' } },
       );
-      return requests;
-    });
+    } else {
+      const title = freeTitle(month.title, all);
+      const index = indexOf(sheetId, all);
+      all.splice(index, 0, { sheetId, title });
+      requests.push({ addSheet: { properties: { sheetId, title, index, gridProperties } } });
+    }
+    requests.push(
+      {
+        updateCells: {
+          start: { sheetId, rowIndex: 0, columnIndex: 0 },
+          rows: rows.map((row) => toCells(row, locale)),
+          fields: 'userEnteredValue,userEnteredFormat',
+        },
+      },
+      ...COLUMN_WIDTHS.map((pixelSize, column) => ({
+        updateDimensionProperties: {
+          range: { sheetId, dimension: 'COLUMNS', startIndex: column, endIndex: column + 1 },
+          properties: { pixelSize },
+          fields: 'pixelSize',
+        },
+      })),
+    );
+    return requests;
+  });
 }
 
 /** Creates a document with its months at once: it never exists without them. */
 function createDocument(call: Call, title: string, { months, labels, locale }: ExportBody) {
   return call(documentSchema, 'POST', `${SHEETS}?${DOCUMENT_FIELDS}`, {
     properties: { title, locale: LOCALES[locale].locale },
-    sheets: months
-      .toSorted((a, b) => sheetIdOf(a.month) - sheetIdOf(b.month))
-      .map((month, index) => {
-        const rows = exportRows(month, labels);
-        return {
-          properties: {
-            sheetId: sheetIdOf(month.month),
-            title: month.title,
-            index,
-            gridProperties: { rowCount: rows.length, columnCount: COLUMN_WIDTHS.length },
+    sheets: months.toSorted(latestFirst).map((month, index) => {
+      const rows = exportRows(month, labels);
+      return {
+        properties: {
+          sheetId: sheetIdOf(month.month),
+          title: month.title,
+          index,
+          gridProperties: { rowCount: rows.length, columnCount: COLUMN_WIDTHS.length },
+        },
+        data: [
+          {
+            startRow: 0,
+            startColumn: 0,
+            rowData: rows.map((row) => toCells(row, locale)),
+            columnMetadata: COLUMN_WIDTHS.map((pixelSize) => ({ pixelSize })),
           },
-          data: [
-            {
-              startRow: 0,
-              startColumn: 0,
-              rowData: rows.map((row) => toCells(row, locale)),
-              columnMetadata: COLUMN_WIDTHS.map((pixelSize) => ({ pixelSize })),
-            },
-          ],
-        };
-      }),
+        ],
+      };
+    }),
   });
 }
 

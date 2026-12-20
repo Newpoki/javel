@@ -134,10 +134,11 @@ describe('export route', () => {
         [null, '**Sous total CB**', '**0**'],
       ],
     });
+    expect(Object.keys(google.contentOf(documentId))).toEqual(['Décembre 2026', 'Novembre 2026']);
     expect(await hasDocument()).toBe(true);
   });
 
-  it('adds later months to the same document, in the order of the calendar', async () => {
+  it('adds months to the same document, the latest at the left', async () => {
     await exported(body([month('2026-11')]));
     const later = await exported(
       body([month('2027-02'), month('2026-12'), month('2027-01')], { newDocumentName: 'Ignored' }),
@@ -151,11 +152,11 @@ describe('export route', () => {
     });
     expect(google.documents.size).toBe(1);
     expect(Object.keys(google.contentOf(documentId))).toEqual([
-      'Octobre 2026',
-      'Novembre 2026',
-      'Décembre 2026',
-      'Janvier 2027',
       'Février 2027',
+      'Janvier 2027',
+      'Décembre 2026',
+      'Novembre 2026',
+      'Octobre 2026',
     ]);
   });
 
@@ -208,8 +209,8 @@ describe('export route', () => {
     );
     expect(await exported(body([month('2026-12')]))).toMatchObject({ verified: true });
     expect(Object.keys(google.contentOf(documentId))).toEqual([
-      'Mon mois',
       'Décembre 2026 (2)',
+      'Mon mois',
       'Décembre 2026',
     ]);
   });

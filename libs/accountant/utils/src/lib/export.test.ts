@@ -82,25 +82,26 @@ describe('exportMonths', () => {
   it('puts every transaction of the period in its month, once, from the first day', () => {
     const months = exportMonths(account, choices(), 'fr');
 
+    // The latest month first, as their sheets go.
     expect(months.map(({ title }) => title)).toEqual([
-      'Janvier 2026',
-      'Février 2026',
-      'Mars 2026',
       'Avril 2026',
+      'Mars 2026',
+      'Février 2026',
+      'Janvier 2026',
     ]);
-    expect(months[0]?.expenses).toEqual([
+    expect(months[3]?.expenses).toEqual([
       { day: 12, label: 'Rent', amount: 9000 },
       { day: 31, label: 'First', amount: 20 },
       { day: 31, label: 'Second', amount: 10 },
     ]);
-    expect(months[1]).toMatchObject({ incomes: [], expenses: [] });
-    expect(months[2]?.incomes).toEqual([{ day: 2, label: 'Transfer from Savings', amount: 3000 }]);
+    expect(months[2]).toMatchObject({ incomes: [], expenses: [] });
+    expect(months[1]?.incomes).toEqual([{ day: 2, label: 'Transfer from Savings', amount: 3000 }]);
     expect(countLines(months)).toBe(5);
   });
 
   it('opens each month on what the account really held, whatever the filters', () => {
     // The rent overdraws the account.
-    const balances = [5000, -5030, -5030, -2030];
+    const balances = [-2030, -5030, -5030, 5000];
     expect(opening()).toEqual(balances);
     expect(opening({ kind: 'INCOME' })).toEqual(balances);
     expect(opening({ tagIds: ['home'] })).toEqual(balances);

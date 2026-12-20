@@ -39,8 +39,8 @@ const toLine = ({ date, label, amount }: Transaction): ExportLine => ({
 });
 
 /**
- * What to export of an account, month after month: the chosen transactions, from the first day, and
- * what the account really held before each month, whatever the filters.
+ * What to export of an account, month by month, the latest first: the chosen transactions, from the
+ * first day, and what the account really held before each month, whatever the filters.
  */
 export function exportMonths(
   account: Pick<AccountDetail, 'initialBalance' | 'transactions'>,
@@ -55,16 +55,18 @@ export function exportMonths(
     .toReversed()
     .toSorted((a, b) => (a.date === b.date ? 0 : a.date < b.date ? -1 : 1));
 
-  return monthsOf({ from, to }).map((month) => {
-    const entries = chosen.filter(({ date }) => monthKey(date) === month);
-    return {
-      month,
-      title: monthTitle(month, locale),
-      openingBalance: balanceOn(account, addDays(firstDay(month), -1)),
-      incomes: entries.filter((entry) => entry.kind === 'INCOME').map(toLine),
-      expenses: entries.filter((entry) => entry.kind === 'EXPENSE').map(toLine),
-    };
-  });
+  return monthsOf({ from, to })
+    .toReversed()
+    .map((month) => {
+      const entries = chosen.filter(({ date }) => monthKey(date) === month);
+      return {
+        month,
+        title: monthTitle(month, locale),
+        openingBalance: balanceOn(account, addDays(firstDay(month), -1)),
+        incomes: entries.filter((entry) => entry.kind === 'INCOME').map(toLine),
+        expenses: entries.filter((entry) => entry.kind === 'EXPENSE').map(toLine),
+      };
+    });
 }
 
 /** How many transactions are in exported months. */

@@ -184,6 +184,11 @@ describe('ExportSheet', () => {
     expect(
       within(preview).getByText(/2 opérations de ces mois ne sont pas dans l’export/u),
     ).toBeInTheDocument();
+    expect(
+      within(within(preview).getByRole('group', { name: 'Mois exportés' }))
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Décembre 2026', 'Novembre 2026', 'Octobre 2026', 'Septembre 2026']);
     await events.click(within(preview).getByRole('button', { name: 'Novembre 2026' }));
     expect(rowsOf(preview)).toEqual([
       ['', 'Solde M-1', '100,00 €'],
@@ -196,10 +201,10 @@ describe('ExportSheet', () => {
 
     await screen.findByRole('dialog', { name: 'Export terminé' });
     expect(exports[0]?.months.map(({ month }) => month)).toEqual([
-      '2026-09',
-      '2026-10',
-      '2026-11',
       '2026-12',
+      '2026-11',
+      '2026-10',
+      '2026-09',
     ]);
     expect(exports[0]?.newDocumentName).toBeUndefined();
   });
