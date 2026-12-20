@@ -2,7 +2,13 @@ import { useTranslation } from '@javel/shared-i18n';
 import { Command } from 'cmdk';
 import { cn } from 'cn';
 import { CheckIcon, ChevronsUpDownIcon, PlusIcon, SearchIcon } from 'lucide-react';
-import { useState, type ComponentProps, type MouseEvent, type ReactNode } from 'react';
+import {
+  useState,
+  type ComponentProps,
+  type CSSProperties,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 
 import { Popover, PopoverContent, PopoverTrigger } from './popover.tsx';
 
@@ -11,7 +17,9 @@ export type ComboboxOption = {
   /** Text shown for the option, and searched. */
   label: string;
   /** Shows the option as a chip with these classes, e.g. its colour, in the list as once chosen. */
-  chipClassName?: string;
+  chipClassName?: string | undefined;
+  /** The same for colours that no class has. */
+  chipStyle?: CSSProperties | undefined;
 };
 
 /** Offers to create the option typed when none has that name, whatever its case. */
@@ -102,7 +110,11 @@ export function MultiCombobox({ values, onValuesChange, options, ...props }: Mul
       {chosen.length === 0 ? undefined : (
         <span className="flex min-w-0 flex-wrap gap-1">
           {chosen.map((option) => (
-            <span key={option.value} className={cn(CHIP_CLASS, option.chipClassName)}>
+            <span
+              key={option.value}
+              className={cn(CHIP_CLASS, option.chipClassName)}
+              style={option.chipStyle}
+            >
               {option.label}
             </span>
           ))}
@@ -214,10 +226,12 @@ function ComboboxShell({
                 onMouseDown={keepFocus}
                 className={ITEM_CLASS}
               >
-                {option.chipClassName === undefined ? (
+                {option.chipClassName === undefined && option.chipStyle === undefined ? (
                   option.label
                 ) : (
-                  <span className={cn(CHIP_CLASS, option.chipClassName)}>{option.label}</span>
+                  <span className={cn(CHIP_CLASS, option.chipClassName)} style={option.chipStyle}>
+                    {option.label}
+                  </span>
                 )}
                 {isSelected(option.value) && (
                   <CheckIcon
