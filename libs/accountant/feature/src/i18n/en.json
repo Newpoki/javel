@@ -112,7 +112,8 @@
     "add": "Add a transaction",
     "addExpense": "Expense",
     "addIncome": "Income",
-    "addTransfer": "Internal transfer"
+    "addTransfer": "Internal transfer",
+    "recurring": "Recurring"
   },
   "transactionForm": {
     "addExpense": "New expense",
@@ -135,7 +136,9 @@
     "deleteDescription": "The transaction will no longer count in the balance of the account.",
     "deleteFailed": "The transaction could not be deleted.",
     "transferHint": "Internal transfer: the amount, the date and the tags will also change in the account “{{name}}”.",
-    "deleteTransferDescription": "This transfer will also be deleted from the account “{{name}}”."
+    "deleteTransferDescription": "This transfer will also be deleted from the account “{{name}}”.",
+    "recurrenceHint": "This transaction comes from a recurrence: changing it only changes this month.",
+    "deleteRecurrenceDescription": "This month only: the recurrence goes on the other months. To stop it, go to the recurrences of the account."
   },
   "transferForm": {
     "title": "New internal transfer",

@@ -1,6 +1,7 @@
 import { formatCents, signedAmount, type Tag, type Transaction } from '@javel/accountant-utils';
-import { useLocale } from '@javel/shared-i18n';
+import { useLocale, useTranslation } from '@javel/shared-i18n';
 import { cn } from '@javel/shared-utils';
+import { RepeatIcon } from 'lucide-react';
 
 import { TagChip } from './tag-chip.tsx';
 import { TransactionIcon } from './transaction-icon.tsx';
@@ -8,20 +9,34 @@ import { TransactionIcon } from './transaction-icon.tsx';
 export type TransactionSummaryProps = {
   transaction: Pick<Transaction, 'kind' | 'label' | 'amount'> & {
     tags: readonly Pick<Tag, 'name' | 'color'>[];
+    /** Whether a recurrence added it. */
+    recurrenceId?: string | null;
   };
 };
 
 /** A transaction on a line: its label, its tags and what it moves. */
 export function TransactionSummary({
-  transaction: { kind, label, amount, tags },
+  transaction: { kind, label, amount, tags, recurrenceId = null },
 }: TransactionSummaryProps) {
+  const { t } = useTranslation('accountant');
   const { locale } = useLocale();
 
   return (
     <span className="flex min-h-14 items-center gap-3 px-4 py-2">
       <TransactionIcon kind={kind} />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-sm font-medium break-words">{label}</span>
+        <span className="text-sm font-medium break-words">
+          {label}
+          {recurrenceId !== null && (
+            <>
+              <RepeatIcon
+                className="ml-1.5 inline size-3.5 align-[-2px] text-muted-foreground"
+                aria-hidden
+              />
+              <span className="sr-only">{` (${t('transactions.recurring')})`}</span>
+            </>
+          )}
+        </span>
         {tags.length > 0 && (
           <span className="flex flex-wrap gap-1">
             {tags.map((tag) => (

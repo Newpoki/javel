@@ -163,6 +163,11 @@ export function TransactionForm({
           {t('transactionForm.transferHint', { name: transferAccount.name })}
         </p>
       )}
+      {(transaction?.recurrenceId ?? null) !== null && (
+        <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+          {t('transactionForm.recurrenceHint')}
+        </p>
+      )}
       <AmountField label={t('transactionForm.amount')} value={amount} onChange={setAmount} />
       <DateField
         label={t('transactionForm.date')}
@@ -220,13 +225,16 @@ function DeleteTransactionButton({
       </Button>
       <ConfirmDeleteDialog
         title={t('transactionForm.deleteTitle', { label: transaction.label })}
-        description={
+        description={[
           transaction.transferAccount === null
             ? t('transactionForm.deleteDescription')
             : t('transactionForm.deleteTransferDescription', {
                 name: transaction.transferAccount.name,
-              })
-        }
+              }),
+          ...(transaction.recurrenceId === null
+            ? []
+            : [t('transactionForm.deleteRecurrenceDescription')]),
+        ].join(' ')}
         open={confirming}
         onOpenChange={setConfirming}
         pending={deleteTransaction.isPending}

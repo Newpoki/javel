@@ -320,6 +320,33 @@ describe('AccountPage', () => {
     ]);
   });
 
+  it('deletes the transaction of one month of a recurrence only', async () => {
+    const { handlers, accountant } = createAccountantMocks({ accounts: [mockAccount()] });
+    server.use(...handlers);
+    await accountant.createRecurrence(USER, 'current', {
+      kind: 'EXPENSE',
+      label: 'Netflix',
+      amount: 1399,
+      firstDate: '2026-11-05',
+      lastMonth: null,
+      tags: [],
+    });
+    renderAccountantAt('/accounts/current');
+
+    await userEvent.click(await screen.findByRole('button', { name: /Netflix\s*\(Récurrente\)/u }));
+    expect(await screen.findByText(/la modifier ne change que ce mois/u)).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer l’opération' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent(/Seulement ce mois-ci : la récurrence continue/u);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer' }));
+
+    expect(await screen.findByText('Aucune opération sur cette période.')).toBeInTheDocument();
+    expect(await accountant.listRecurrences(USER, 'current')).toHaveLength(1);
+    expect((await accountant.getAccount(USER, 'current'))?.transactions).toMatchObject([
+      { date: '2026-11-05' },
+    ]);
+  });
+
   it('keeps a salary to come out of the balance', async () => {
     renderAccount();
 
