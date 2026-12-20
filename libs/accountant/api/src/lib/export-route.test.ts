@@ -76,6 +76,7 @@ beforeEach(async () => {
     authenticate,
     googleAccessToken,
     fetchGoogle: google.fetchGoogle,
+    googleRetryDelays: [1, 1, 1],
   });
   ({ id: accountId } = await repository.createAccount(
     { id: 'ada' },
@@ -303,6 +304,28 @@ describe('export route', () => {
 
     expect(response.statusCode).toBe(502);
     expect(response.json()).toEqual({ code: 'EXPORT_FAILED' });
+    expect(google.documents.get(documentId)?.locked).toBe(true);
+    expect(Object.keys(google.contentOf(documentId))).toEqual(['Novembre 2026']);
+  });
+
+  it('writes once Google Sheets no longer holds the document as locked', async () => {
+    await exported(body([month('2026-11')]));
+    google.lingerLock(3);
+
+    const response = await exportMonths(body([month('2026-12')]));
+
+    expect(response.statusCode).toBe(200);
+    expect(Object.keys(google.contentOf(documentId))).toEqual(['Décembre 2026', 'Novembre 2026']);
+    expect(google.documents.get(documentId)?.locked).toBe(true);
+  });
+
+  it('gives up when Google goes on refusing to write, and locks the document again', async () => {
+    await exported(body([month('2026-11')]));
+    google.lingerLock(4);
+
+    const response = await exportMonths(body([month('2026-12')]));
+
+    expect(response.statusCode).toBe(502);
     expect(google.documents.get(documentId)?.locked).toBe(true);
     expect(Object.keys(google.contentOf(documentId))).toEqual(['Novembre 2026']);
   });

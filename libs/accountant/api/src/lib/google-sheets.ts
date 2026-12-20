@@ -29,6 +29,17 @@ class GoogleError extends Error {
   }
 }
 
+/**
+ * Waits between tries to write a document just unlocked: Google Sheets can go on refusing changes
+ * for a little while once Google Drive has lifted the lock.
+ */
+export const WRITE_RETRY_DELAYS: readonly number[] = [500, 1000, 2000, 4000];
+
+const wait = (milliseconds: number) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, milliseconds);
+  });
+
 const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets';
 const FILES = 'https://www.googleapis.com/drive/v3/files';
 const TIMEOUT = 30_000;
@@ -354,6 +365,8 @@ export type GoogleSheetsExport = {
   onCreated: (spreadsheetId: string) => Promise<void>;
   /** Told of what went wrong once everything was written. */
   onWarning: (error: unknown) => void;
+  /** Waits before each new try to write a document that Google still holds as locked. */
+  retryDelays?: readonly number[];
 };
 
 /**
@@ -368,6 +381,7 @@ export async function exportToGoogleSheets({
   body,
   onCreated,
   onWarning,
+  retryDelays = WRITE_RETRY_DELAYS,
 }: GoogleSheetsExport): Promise<
   ExportResult | Exclude<ExportRefusal, { code: 'GOOGLE_PERMISSION_REQUIRED' }>
 > {
@@ -432,17 +446,38 @@ export async function exportToGoogleSheets({
     };
   }
 
-  let locked = false;
-  try {
-    if (document.isLocked) {
-      await setLocked(call, document.spreadsheetId, false);
-    }
-    await call(
+  const write = () =>
+    call(
       ignoredSchema,
       'POST',
       `${SHEETS}/${encodeURIComponent(document.spreadsheetId)}:batchUpdate`,
-      { requests: toRequests(body, document.sheets) },
+      {
+        requests: toRequests(body, document.sheets),
+      },
     );
+  /** Writes, and tries again while Google still holds the document as locked. */
+  const writeUnlocked = async (delays: readonly number[]): Promise<unknown> => {
+    const [delay, ...later] = delays;
+    if (delay === undefined) {
+      return write();
+    }
+    try {
+      return await write();
+    } catch (error) {
+      // A batch of changes is applied in full or not at all: trying again is safe.
+      if (!(error instanceof GoogleError && error.status === 403)) {
+        throw error;
+      }
+      onWarning(error);
+      await wait(delay);
+      return writeUnlocked(later);
+    }
+  };
+  let locked = false;
+  try {
+    // Even when Google Drive said it was not: a lock can come back from another export.
+    await setLocked(call, document.spreadsheetId, false);
+    await writeUnlocked(retryDelays);
   } finally {
     locked = await lock(document.spreadsheetId);
   }

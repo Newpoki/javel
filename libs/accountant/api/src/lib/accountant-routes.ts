@@ -40,6 +40,8 @@ export type AccountantRoutesOptions = {
   googleAccessToken: GoogleAccessToken;
   /** Calls Google; tests replace it. */
   fetchGoogle?: Fetch;
+  /** Waits before each new try to write a document that Google still holds as locked. */
+  googleRetryDelays?: readonly number[];
 };
 
 /** Room for years of transactions in a single export, in bytes. */
@@ -62,7 +64,13 @@ const errors = {
 /** Fastify plugin serving the accounts of the signed-in user under `/api/accountant`. */
 export async function accountantRoutes(
   fastify: FastifyInstance,
-  { repository, authenticate, googleAccessToken, fetchGoogle = fetch }: AccountantRoutesOptions,
+  {
+    repository,
+    authenticate,
+    googleAccessToken,
+    fetchGoogle = fetch,
+    googleRetryDelays,
+  }: AccountantRoutesOptions,
 ): Promise<void> {
   const app = fastify.withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
@@ -177,6 +185,7 @@ export async function accountantRoutes(
           onWarning: (error) => {
             request.log.warn(error);
           },
+          ...(googleRetryDelays === undefined ? {} : { retryDelays: googleRetryDelays }),
         });
         return 'code' in outcome ? await reply.status(409).send(outcome) : outcome;
       } catch (error) {

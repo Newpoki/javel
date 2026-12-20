@@ -4,7 +4,15 @@ import type { Fetch } from './google-sheets.ts';
 
 type Cell = { value?: string | number; bold?: boolean; borders?: string };
 type Sheet = { sheetId: number; title: string; rows: Cell[][] };
-type Document = { id: string; title: string; sheets: Sheet[]; trashed: boolean; locked: boolean };
+type Document = {
+  id: string;
+  title: string;
+  sheets: Sheet[];
+  trashed: boolean;
+  locked: boolean;
+  /** Writes that Google Sheets still refuses, as if the document were locked. */
+  lingeringLock: number;
+};
 
 /** Calls to make fail, by what they do. */
 export type FakeGoogleFailure =
@@ -121,6 +129,8 @@ export function createFakeGoogle({ token = 'token' }: { token?: string } = {}) {
   const calls: string[] = [];
   let sequence = 0;
   let scopeRevoked = false;
+  /** How many writes Google Sheets refuses once Google Drive unlocks a document. */
+  let lockLingers = 0;
 
   /** Applies a batch of changes to a copy: the document only changes when all of them work. */
   function update(document: Document, body: unknown): Response {
@@ -174,6 +184,7 @@ export function createFakeGoogle({ token = 'token' }: { token?: string } = {}) {
       title: properties.title,
       trashed: false,
       locked: false,
+      lingeringLock: 0,
       sheets: sheets.map(({ properties: sheet, data }) => ({
         ...sheet,
         rows: rowsOf(data[0]?.rowData ?? []),
@@ -210,6 +221,9 @@ export function createFakeGoogle({ token = 'token' }: { token?: string } = {}) {
         if (failures.has(readOnly ? 'lock' : 'unlock')) {
           return failure(500, 'backendError');
         }
+        if (document.locked && !readOnly) {
+          document.lingeringLock = lockLingers;
+        }
         document.locked = readOnly;
         return json({ id: document.id });
       }
@@ -221,6 +235,10 @@ export function createFakeGoogle({ token = 'token' }: { token?: string } = {}) {
     if (suffix === ':batchUpdate') {
       if (failures.has('write')) {
         return failure(500, 'backendError');
+      }
+      if (document.lingeringLock > 0) {
+        document.lingeringLock--;
+        return failure(403, 'The caller does not have permission');
       }
       return document.locked ? failure(403, 'forbidden') : update(document, body);
     }
@@ -244,6 +262,10 @@ export function createFakeGoogle({ token = 'token' }: { token?: string } = {}) {
     calls,
     failures,
     documents,
+    /** Makes Google Sheets refuse that many writes once a document is unlocked, as it can. */
+    lingerLock: (writes: number) => {
+      lockLingers = writes;
+    },
     revokeScope: () => {
       scopeRevoked = true;
     },
