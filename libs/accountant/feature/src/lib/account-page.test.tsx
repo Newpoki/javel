@@ -45,7 +45,7 @@ function renderAccount(transactions: Transaction[] = []) {
 const valueOf = (label: string) => screen.getByText(label).nextElementSibling;
 
 describe('AccountPage', () => {
-  it('shows the balance, the money in of the month and its transactions', async () => {
+  it('shows the balance and the transactions of the month', async () => {
     renderAccount([
       transaction({
         id: 'bonus',
@@ -63,11 +63,6 @@ describe('AccountPage', () => {
       await screen.findByRole('heading', { level: 1, name: 'Compte courant' }),
     ).toBeInTheDocument();
     expect(valueOf('Solde actuel')).toHaveTextContent(/^109,00\s€$/u);
-    expect(
-      screen.getByRole('heading', { name: 'Entrées d’argent en décembre' }),
-    ).toBeInTheDocument();
-    expect(valueOf('Déjà rentré')).toHaveTextContent(/^20,00\s€$/u);
-    expect(valueOf('Pas encore rentré')).toHaveTextContent(/^50,00\s€$/u);
     expect(screen.getByText('À venir')).toBeInTheDocument();
     expect(screen.queryByText('Ancien')).not.toBeInTheDocument();
   });
@@ -94,6 +89,46 @@ describe('AccountPage', () => {
     await userEvent.click(screen.getByRole('button', { name: '3 mois' }));
 
     expect(screen.getByRole('button', { name: /Timbres/u })).toBeInTheDocument();
+  });
+
+  it('filters the transactions and the chart by kind', async () => {
+    renderAccount([
+      transaction({}),
+      transaction({ id: 'refund', kind: 'INCOME', label: 'Ami', amount: 2000, date: '2026-12-02' }),
+    ]);
+
+    expect(await screen.findByRole('button', { name: 'Tout' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Dépenses' }));
+
+    expect(screen.getByRole('button', { name: /Timbres/u })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Ami/u })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('figure', { name: /^Cumul des dépenses, de 0,00\s€ à 10,00\s€$/u }),
+    ).toBeInTheDocument();
+    // The balance stays that of the account.
+    expect(valueOf('Solde actuel')).toHaveTextContent(/^110,00\s€$/u);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Entrées' }));
+
+    expect(screen.getByRole('button', { name: /Ami/u })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Timbres/u })).not.toBeInTheDocument();
+  });
+
+  it('shows everything again when what was added would be hidden', async () => {
+    renderAccount();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Entrées' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter une opération' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Dépense' }));
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Libellé' }), 'Timbres');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Montant' }), '5');
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+
+    expect(await screen.findByRole('button', { name: /Timbres/u })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tout' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('adds an expense, dated today', async () => {
@@ -125,10 +160,8 @@ describe('AccountPage', () => {
     expect(await screen.findByText(/^Cette date est à venir/u)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
 
-    await waitFor(() => {
-      expect(valueOf('Pas encore rentré')).toHaveTextContent(/^2\s000,00\s€$/u);
-    });
-    expect(valueOf('Déjà rentré')).toHaveTextContent(/^0,00\s€$/u);
+    expect(await screen.findByRole('button', { name: /Salaire/u })).toBeInTheDocument();
+    expect(screen.getByText('À venir')).toBeInTheDocument();
     expect(valueOf('Solde actuel')).toHaveTextContent(/^100,00\s€$/u);
   });
 

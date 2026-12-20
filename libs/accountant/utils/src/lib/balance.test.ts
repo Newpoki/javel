@@ -1,4 +1,4 @@
-import { balanceOn, balanceSeries, monthIncome } from './balance.ts';
+import { balanceOn, balanceSeries, filteredSeries } from './balance.ts';
 import type { TransactionKind } from './contract.ts';
 
 const TODAY = '2026-12-20';
@@ -33,22 +33,6 @@ describe('balanceOn', () => {
   });
 });
 
-describe('monthIncome', () => {
-  it('tells what came in this month from what is still to come, expenses aside', () => {
-    const transactions = [
-      entry('INCOME', 1, '2026-11-30'),
-      entry('INCOME', 10, '2026-12-01'),
-      entry('INCOME', 100, TODAY),
-      entry('EXPENSE', 5, TODAY),
-      entry('INCOME', 1000, '2026-12-21'),
-      entry('INCOME', 10_000, '2026-12-31'),
-      entry('INCOME', 100_000, '2027-01-01'),
-    ];
-
-    expect(monthIncome(transactions, TODAY)).toEqual({ received: 110, upcoming: 11_000 });
-  });
-});
-
 describe('balanceSeries', () => {
   const account = {
     initialBalance: 100,
@@ -80,5 +64,38 @@ describe('balanceSeries', () => {
     const points = balanceSeries(account, { from: '2026-11-01', to: '2026-11-02' }, TODAY);
 
     expect(points.map(({ actual }) => actual)).toEqual([100, 100]);
+  });
+});
+
+describe('filteredSeries', () => {
+  const account = {
+    initialBalance: 100,
+    transactions: [
+      entry('EXPENSE', 7, '2026-12-21'),
+      entry('INCOME', 50, TODAY),
+      entry('EXPENSE', 30, TODAY),
+      entry('EXPENSE', 10, '2026-12-19'),
+      entry('EXPENSE', 1000, '2026-12-01'),
+    ],
+  };
+  const period = { from: '2026-12-19', to: '2026-12-21' };
+
+  it('is the balance without a filter', () => {
+    expect(filteredSeries(account, 'ALL', period, TODAY)).toEqual(
+      balanceSeries(account, period, TODAY),
+    );
+  });
+
+  it('adds up the transactions of a kind from the start of the period', () => {
+    expect(filteredSeries(account, 'EXPENSE', period, TODAY)).toEqual([
+      { day: '2026-12-19', actual: 10, expected: null },
+      { day: '2026-12-20', actual: 40, expected: 40 },
+      { day: '2026-12-21', actual: null, expected: 47 },
+    ]);
+    expect(filteredSeries(account, 'INCOME', period, TODAY).map(({ actual }) => actual)).toEqual([
+      0,
+      50,
+      null,
+    ]);
   });
 });

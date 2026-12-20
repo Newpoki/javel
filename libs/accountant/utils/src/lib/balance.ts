@@ -1,5 +1,5 @@
-import type { AccountDetail, Transaction } from './contract.ts';
-import { addDays, isWithin, monthOf, type Period } from './periods.ts';
+import type { AccountDetail, Transaction, TransactionKind } from './contract.ts';
+import { addDays, isWithin, type Period } from './periods.ts';
 
 type Entry = Pick<Transaction, 'kind' | 'amount' | 'date'>;
 type Balanced = Pick<AccountDetail, 'initialBalance'> & { transactions: readonly Entry[] };
@@ -20,21 +20,6 @@ export function balanceOn({ initialBalance, transactions }: Balanced, day: strin
     (balance, entry) => (entry.date <= day ? balance + signedAmount(entry) : balance),
     initialBalance,
   );
-}
-
-/** The money coming in during the month of `today`: already there, or still to come. */
-export function monthIncome(
-  transactions: readonly Entry[],
-  today: string,
-): { received: number; upcoming: number } {
-  const month = monthOf(today);
-  const income = { received: 0, upcoming: 0 };
-  for (const entry of transactions) {
-    if (entry.kind === 'INCOME' && isWithin(entry.date, month)) {
-      income[isUpcoming(entry, today) ? 'upcoming' : 'received'] += entry.amount;
-    }
-  }
-  return income;
 }
 
 /** The balance at the end of a day: the real one up to today, then the one expected. */
@@ -67,4 +52,35 @@ export function balanceSeries(
     });
   }
   return points;
+}
+
+/** Which transactions to look at: all of them, or those of a kind. */
+export const TRANSACTION_FILTERS = ['ALL', 'INCOME', 'EXPENSE'] as const;
+export type TransactionFilter = (typeof TRANSACTION_FILTERS)[number];
+
+export function matchesFilter(
+  { kind }: { kind: TransactionKind },
+  filter: TransactionFilter,
+): boolean {
+  return filter === 'ALL' || kind === filter;
+}
+
+/**
+ * What to draw over a period: the balance of the account or, for a kind of transactions, which
+ * make no balance alone, how much they add up to since the period started.
+ */
+export function filteredSeries(
+  account: Balanced,
+  filter: TransactionFilter,
+  period: Period,
+  today: string,
+): BalancePoint[] {
+  if (filter === 'ALL') {
+    return balanceSeries(account, period, today);
+  }
+  const transactions = account.transactions
+    .filter((entry) => entry.kind === filter && isWithin(entry.date, period))
+    // Expenses add up too.
+    .map(({ amount, date }) => ({ kind: 'INCOME' as const, amount, date }));
+  return balanceSeries({ initialBalance: 0, transactions }, period, today);
 }

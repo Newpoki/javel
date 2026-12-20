@@ -36,11 +36,6 @@
       "description": "This account does not exist or belongs to someone else."
     }
   },
-  "income": {
-    "title": "Money coming in, {{month}}",
-    "received": "Already in",
-    "upcoming": "Still to come"
-  },
   "period": {
     "label": "Period",
     "month": "This month",
@@ -50,15 +45,39 @@
     "sixMonths": "6 months",
     "oneYear": "1 year"
   },
+  "filter": {
+    "label": "Kind of transactions",
+    "ALL": "All",
+    "INCOME": "Income",
+    "EXPENSE": "Expenses"
+  },
   "chart": {
-    "title": "Balance over time",
-    "summary": "Balance over time, from {{start}} to {{end}}",
-    "actual": "Balance",
-    "expected": "Expected balance"
+    "ALL": {
+      "title": "Balance over time",
+      "summary": "Balance over time, from {{start}} to {{end}}",
+      "actual": "Balance",
+      "expected": "Expected balance"
+    },
+    "INCOME": {
+      "title": "Total income",
+      "summary": "Total income, from {{start}} to {{end}}",
+      "actual": "Income",
+      "expected": "Including income to come"
+    },
+    "EXPENSE": {
+      "title": "Total expenses",
+      "summary": "Total expenses, from {{start}} to {{end}}",
+      "actual": "Expenses",
+      "expected": "Including expenses to come"
+    }
   },
   "transactions": {
     "title": "Transactions",
-    "empty": "No transactions in this period.",
+    "empty": {
+      "ALL": "No transactions in this period.",
+      "INCOME": "No income in this period.",
+      "EXPENSE": "No expenses in this period."
+    },
     "upcoming": "To come",
     "add": "Add a transaction",
     "addExpense": "Expense",

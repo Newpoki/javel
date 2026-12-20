@@ -14,8 +14,15 @@ import { useState } from 'react';
 import { TransactionForm } from './transaction-form.tsx';
 import { TransactionIcon } from './transaction-icon.tsx';
 
+export type AddTransactionMenuProps = {
+  accountId: string;
+  period: Period;
+  /** Called with the kind of the transaction once it is saved. */
+  onAdded: (kind: TransactionKind) => void;
+};
+
 /** Floating button unfolding, above it, a smaller one to add an income and one for an expense. */
-export function AddTransactionMenu({ accountId, period }: { accountId: string; period: Period }) {
+export function AddTransactionMenu({ accountId, period, onAdded }: AddTransactionMenuProps) {
   const { t } = useTranslation('accountant');
   const [adding, setAdding] = useState(false);
   const [kind, setKind] = useState<TransactionKind>('EXPENSE');
@@ -70,6 +77,7 @@ export function AddTransactionMenu({ accountId, period }: { accountId: string; p
           period={period}
           onDone={() => {
             setAdding(false);
+            onAdded(kind);
           }}
         />
       </Sheet>

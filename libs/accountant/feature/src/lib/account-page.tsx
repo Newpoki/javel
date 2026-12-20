@@ -1,6 +1,13 @@
 import { useAccount } from '@javel/accountant-data';
 import { getRouteApi, Link } from '@javel/accountant-router';
-import { monthOf, PERIOD_PRESETS, presetPeriod, type Period } from '@javel/accountant-utils';
+import {
+  matchesFilter,
+  monthOf,
+  PERIOD_PRESETS,
+  presetPeriod,
+  type Period,
+  type TransactionFilter,
+} from '@javel/accountant-utils';
 import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
@@ -11,15 +18,16 @@ import { useState } from 'react';
 import { AccountMenu } from './account-menu.tsx';
 import { AddTransactionMenu } from './add-transaction-menu.tsx';
 import { BalanceChart } from './balance-chart.tsx';
-import { BalanceSummary } from './balance-summary.tsx';
+import { CurrentBalance } from './current-balance.tsx';
+import { KindFilter } from './kind-filter.tsx';
 import { TransactionList } from './transaction-list.tsx';
 import { useToday } from './use-today.ts';
 
 const route = getRouteApi('/_authenticated/accounts/$accountId');
 
 /**
- * An account at a glance: what it holds, the money in of the month, then how its balance went
- * and its transactions over a period, the current month until another is chosen.
+ * An account at a glance: what it holds, then how its balance went and its transactions, over a
+ * period (the current month until another is chosen) and maybe for a kind of transactions only.
  */
 export function AccountPage() {
   const { t } = useTranslation('accountant');
@@ -27,6 +35,7 @@ export function AccountPage() {
   const account = useAccount(accountId);
   const today = useToday();
   const [chosenPeriod, setChosenPeriod] = useState<Period>();
+  const [filter, setFilter] = useState<TransactionFilter>('ALL');
   const period = chosenPeriod ?? monthOf(today);
 
   return (
@@ -46,33 +55,43 @@ export function AccountPage() {
         <AccountMenu account={account} />
       </header>
 
-      <BalanceSummary account={account} today={today} />
+      <CurrentBalance account={account} today={today} />
 
       {/* Above all that it filters: the chart and the transactions. */}
-      <DateRangePicker
-        label={t('period.label')}
-        value={period}
-        onChange={setChosenPeriod}
-        presets={PERIOD_PRESETS.map((preset) => ({
-          key: preset,
-          label: t(`period.${preset}`),
-          range: presetPeriod(preset, today),
-        }))}
-      />
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <DateRangePicker
+          label={t('period.label')}
+          value={period}
+          onChange={setChosenPeriod}
+          presets={PERIOD_PRESETS.map((preset) => ({
+            key: preset,
+            label: t(`period.${preset}`),
+            range: presetPeriod(preset, today),
+          }))}
+        />
+        <KindFilter value={filter} onChange={setFilter} />
+      </div>
 
       <Card>
         <CardHeader>
           <CardTitle>
-            <h2>{t('chart.title')}</h2>
+            <h2>{t(`chart.${filter}.title`)}</h2>
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <BalanceChart account={account} period={period} today={today} />
+          <BalanceChart account={account} filter={filter} period={period} today={today} />
         </CardContent>
       </Card>
 
-      <TransactionList account={account} period={period} today={today} />
-      <AddTransactionMenu accountId={account.id} period={period} />
+      <TransactionList account={account} filter={filter} period={period} today={today} />
+      <AddTransactionMenu
+        accountId={account.id}
+        period={period}
+        onAdded={(kind) => {
+          // What was just added must show.
+          setFilter((current) => (matchesFilter({ kind }, current) ? current : 'ALL'));
+        }}
+      />
     </div>
   );
 }

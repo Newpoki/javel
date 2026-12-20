@@ -1,27 +1,36 @@
 import {
-  balanceSeries,
+  filteredSeries,
   formatCents,
   type AccountDetail,
   type BalancePoint,
   type Period,
+  type TransactionFilter,
 } from '@javel/accountant-utils';
 import { useLocale, useTranslation } from '@javel/shared-i18n';
 import { ChartContainer, ChartTooltipCard } from '@javel/shared-ui/components/chart';
 import { dateOfDay, formatDay, formatShortDay } from '@javel/shared-utils/days';
 import { CartesianGrid, Line, LineChart, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts';
 
-/** Both lines are the same balance: only their stroke tells what is expected from what is. */
+/** Both lines are the same amount: only their stroke tells what is expected from what is. */
 const COLORS = { balance: 'var(--highlight)' };
 const STROKE = 'var(--color-balance)';
 const EXPECTED_DASHES = '4 4';
 
-export type BalanceChartProps = { account: AccountDetail; period: Period; today: string };
+export type BalanceChartProps = {
+  account: AccountDetail;
+  filter: TransactionFilter;
+  period: Period;
+  today: string;
+};
 
-/** How the balance of an account goes over a period, dashed for the days to come. */
-export function BalanceChart({ account, period, today }: BalanceChartProps) {
+/**
+ * How the balance of an account goes over a period, or what a kind of transactions adds up to,
+ * dashed for the days to come.
+ */
+export function BalanceChart({ account, filter, period, today }: BalanceChartProps) {
   const { t } = useTranslation('accountant');
   const { locale } = useLocale();
-  const points = balanceSeries(account, period, today);
+  const points = filteredSeries(account, filter, period, today);
   const balances = points.map(({ actual, expected }) => actual ?? expected ?? 0);
   const hasActual = points.some(({ actual }) => actual !== null);
   const hasExpected = points.some(({ expected }) => expected !== null);
@@ -40,7 +49,7 @@ export function BalanceChart({ account, period, today }: BalanceChartProps) {
     <div className="flex flex-col gap-2">
       <ChartContainer
         role="figure"
-        aria-label={t('chart.summary', {
+        aria-label={t(`chart.${filter}.summary`, {
           start: formatCents(balances[0] ?? 0, locale),
           end: formatCents(balances.at(-1) ?? 0, locale),
         })}
@@ -71,7 +80,9 @@ export function BalanceChart({ account, period, today }: BalanceChartProps) {
             isAnimationActive={false}
             content={({ active, label }) => {
               const point = points.find(({ day }) => day === label);
-              return active && point !== undefined ? <BalanceTooltip point={point} /> : null;
+              return active && point !== undefined ? (
+                <BalanceTooltip point={point} filter={filter} />
+              ) : null;
             }}
           />
           <Line dataKey="actual" {...line} />
@@ -80,15 +91,21 @@ export function BalanceChart({ account, period, today }: BalanceChartProps) {
       </ChartContainer>
       {hasActual && hasExpected && (
         <ul className="flex justify-center gap-4 text-xs text-muted-foreground">
-          <LegendItem label={t('chart.actual')} />
-          <LegendItem label={t('chart.expected')} dashes={EXPECTED_DASHES} />
+          <LegendItem label={t(`chart.${filter}.actual`)} />
+          <LegendItem label={t(`chart.${filter}.expected`)} dashes={EXPECTED_DASHES} />
         </ul>
       )}
     </div>
   );
 }
 
-function BalanceTooltip({ point: { day, actual, expected } }: { point: BalancePoint }) {
+function BalanceTooltip({
+  point: { day, actual, expected },
+  filter,
+}: {
+  point: BalancePoint;
+  filter: TransactionFilter;
+}) {
   const { t } = useTranslation('accountant');
   const { locale } = useLocale();
 
@@ -98,7 +115,7 @@ function BalanceTooltip({ point: { day, actual, expected } }: { point: BalancePo
       items={[
         {
           key: 'balance',
-          label: t(actual === null ? 'chart.expected' : 'chart.actual'),
+          label: t(`chart.${filter}.${actual === null ? 'expected' : 'actual'}`),
           value: formatCents(actual ?? expected ?? 0, locale),
           color: STROKE,
         },

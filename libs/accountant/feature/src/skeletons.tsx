@@ -2,7 +2,7 @@ import { Card, CardContent, CardHeader } from '@javel/shared-ui/components/card'
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 
 import { AccountCardSkeleton } from './lib/account-card.tsx';
-import { BalanceSummarySkeleton } from './lib/balance-summary.tsx';
+import { CurrentBalanceSkeleton } from './lib/current-balance.tsx';
 import { TransactionListSkeleton } from './lib/transaction-list.tsx';
 
 const CARDS = ['first', 'second', 'third'] as const;
@@ -32,10 +32,13 @@ export function AccountPageSkeleton() {
           <Skeleton className="h-5 w-36" />
         </div>
       </div>
-      <BalanceSummarySkeleton />
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-10 w-56" />
-        <Skeleton className="h-7 w-full max-w-md" />
+      <CurrentBalanceSkeleton />
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div className="flex flex-1 flex-col gap-2">
+          <Skeleton className="h-10 sm:w-40" />
+          <Skeleton className="h-16 w-full max-w-md sm:h-7" />
+        </div>
+        <Skeleton className="h-10 md:w-72" />
       </div>
       <Card>
         <CardHeader>

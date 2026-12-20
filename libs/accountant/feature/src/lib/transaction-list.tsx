@@ -2,10 +2,12 @@ import {
   formatCents,
   isUpcoming,
   isWithin,
+  matchesFilter,
   signedAmount,
   type AccountDetail,
   type Period,
   type Transaction,
+  type TransactionFilter,
 } from '@javel/accountant-utils';
 import { useLocale, useTranslation } from '@javel/shared-i18n';
 import { Badge } from '@javel/shared-ui/components/badge';
@@ -32,19 +34,30 @@ function groupByDay(transactions: readonly Transaction[]) {
   return days;
 }
 
-export type TransactionListProps = { account: AccountDetail; period: Period; today: string };
+export type TransactionListProps = {
+  account: AccountDetail;
+  filter: TransactionFilter;
+  period: Period;
+  today: string;
+};
 
 /** The transactions of an account over a period, latest first; clicking one changes it. */
-export function TransactionList({ account, period, today }: TransactionListProps) {
+export function TransactionList({ account, filter, period, today }: TransactionListProps) {
   const { t } = useTranslation('accountant');
   const { locale } = useLocale();
-  const days = groupByDay(account.transactions.filter(({ date }) => isWithin(date, period)));
+  const days = groupByDay(
+    account.transactions.filter(
+      (transaction) => isWithin(transaction.date, period) && matchesFilter(transaction, filter),
+    ),
+  );
 
   return (
     <section className="flex flex-col gap-4">
       <h2 className="text-lg font-semibold">{t('transactions.title')}</h2>
       {days.length === 0 ? (
-        <p className="py-6 text-center text-sm text-muted-foreground">{t('transactions.empty')}</p>
+        <p className="py-6 text-center text-sm text-muted-foreground">
+          {t(`transactions.empty.${filter}`)}
+        </p>
       ) : (
         days.map(({ day, transactions }) => (
           <section key={day} className="flex flex-col gap-2">

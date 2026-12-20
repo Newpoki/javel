@@ -36,11 +36,6 @@
       "description": "Ce compte n’existe pas ou appartient à quelqu’un d’autre."
     }
   },
-  "income": {
-    "title": "Entrées d’argent en {{month}}",
-    "received": "Déjà rentré",
-    "upcoming": "Pas encore rentré"
-  },
   "period": {
     "label": "Période",
     "month": "Ce mois-ci",
@@ -50,15 +45,39 @@
     "sixMonths": "6 mois",
     "oneYear": "1 an"
   },
+  "filter": {
+    "label": "Type d’opérations",
+    "ALL": "Tout",
+    "INCOME": "Entrées",
+    "EXPENSE": "Dépenses"
+  },
   "chart": {
-    "title": "Évolution du solde",
-    "summary": "Évolution du solde, de {{start}} à {{end}}",
-    "actual": "Solde",
-    "expected": "Solde prévu"
+    "ALL": {
+      "title": "Évolution du solde",
+      "summary": "Évolution du solde, de {{start}} à {{end}}",
+      "actual": "Solde",
+      "expected": "Solde prévu"
+    },
+    "INCOME": {
+      "title": "Cumul des entrées d’argent",
+      "summary": "Cumul des entrées d’argent, de {{start}} à {{end}}",
+      "actual": "Entrées",
+      "expected": "Entrées à venir comprises"
+    },
+    "EXPENSE": {
+      "title": "Cumul des dépenses",
+      "summary": "Cumul des dépenses, de {{start}} à {{end}}",
+      "actual": "Dépenses",
+      "expected": "Dépenses à venir comprises"
+    }
   },
   "transactions": {
     "title": "Opérations",
-    "empty": "Aucune opération sur cette période.",
+    "empty": {
+      "ALL": "Aucune opération sur cette période.",
+      "INCOME": "Aucune entrée d’argent sur cette période.",
+      "EXPENSE": "Aucune dépense sur cette période."
+    },
     "upcoming": "À venir",
     "add": "Ajouter une opération",
     "addExpense": "Dépense",
