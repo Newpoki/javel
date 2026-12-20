@@ -2,6 +2,8 @@ import type {
   AccountDetail,
   AccountInput,
   AccountSummary,
+  TagBody,
+  TagSummary,
   Transaction,
   TransactionBody,
   TransferBody,
@@ -33,7 +35,7 @@ export type AccountantRepository = {
   ): Promise<Transaction | null>;
   /** Adds the expense and the income of a transfer, or neither when an account is missing. */
   transfer(user: AccountantUser, body: TransferBody): Promise<boolean>;
-  /** Changes a transaction and, for a transfer, the amount and the date of its other side. */
+  /** Changes a transaction and, for a transfer, the amount, the date and the tags of its other side. */
   updateTransaction(
     user: AccountantUser,
     accountId: string,
@@ -46,4 +48,15 @@ export type AccountantRepository = {
     accountId: string,
     transactionId: string,
   ): Promise<boolean>;
+  /** The tags of the user, by name. */
+  listTags(user: AccountantUser): Promise<TagSummary[]>;
+  /** Creates a tag; `TAKEN` when the user has one of that name, whatever its case. */
+  createTag(user: AccountantUser, body: TagBody): Promise<TagSummary | 'TAKEN'>;
+  updateTag(
+    user: AccountantUser,
+    tagId: string,
+    body: TagBody,
+  ): Promise<TagSummary | 'TAKEN' | null>;
+  /** Deletes a tag, and takes it off every transaction. */
+  deleteTag(user: AccountantUser, tagId: string): Promise<boolean>;
 };

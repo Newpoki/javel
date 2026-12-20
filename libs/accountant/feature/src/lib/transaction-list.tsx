@@ -17,6 +17,7 @@ import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { dateOfDay, formatDay } from '@javel/shared-utils/days';
 import { useState } from 'react';
 
+import { TagChip } from './tag-chip.tsx';
 import { TransactionForm } from './transaction-form.tsx';
 import { TransactionIcon } from './transaction-icon.tsx';
 
@@ -112,7 +113,16 @@ function TransactionRow({
         }}
       >
         <TransactionIcon kind={transaction.kind} />
-        <span className="min-w-0 flex-1 text-sm font-medium break-words">{transaction.label}</span>
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="text-sm font-medium break-words">{transaction.label}</span>
+          {transaction.tags.length > 0 && (
+            <span className="flex flex-wrap gap-1">
+              {transaction.tags.map((tag) => (
+                <TagChip key={tag.id} tag={tag} />
+              ))}
+            </span>
+          )}
+        </span>
         <span className="shrink-0 text-sm font-medium tabular-nums">{amount}</span>
       </button>
       <Sheet open={editing} onOpenChange={setEditing}>

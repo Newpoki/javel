@@ -5,6 +5,10 @@ import {
   accountListSchema,
   accountParamsSchema,
   accountsQuerySchema,
+  tagBodySchema,
+  tagListSchema,
+  tagParamsSchema,
+  tagSummarySchema,
   transactionBodySchema,
   transactionParamsSchema,
   transactionSchema,
@@ -29,7 +33,7 @@ export type AccountantRoutesOptions = {
   authenticate: Authenticate;
 };
 
-const fail = (reply: FastifyReply, status: 400 | 401 | 404, code: AccountantErrorCode) =>
+const fail = (reply: FastifyReply, status: 400 | 401 | 404 | 409, code: AccountantErrorCode) =>
   reply.status(status).send({ code });
 
 /** Answers every route may give, besides its own. */
@@ -37,6 +41,7 @@ const errors = {
   400: accountantErrorSchema,
   401: accountantErrorSchema,
   404: accountantErrorSchema,
+  409: accountantErrorSchema,
 };
 
 /** Fastify plugin serving the accounts of the signed-in user under `/api/accountant`. */
@@ -178,5 +183,47 @@ export async function accountantRoutes(
       ))
         ? reply.status(204).send(null)
         : fail(reply, 404, 'TRANSACTION_NOT_FOUND'),
+  );
+
+  app.get(
+    '/api/accountant/tags',
+    { schema: { response: { 200: tagListSchema, ...errors } } },
+    (request) => repository.listTags(userOf(request)),
+  );
+
+  app.post(
+    '/api/accountant/tags',
+    { schema: { body: tagBodySchema, response: { 201: tagSummarySchema, ...errors } } },
+    async (request, reply) => {
+      const tag = await repository.createTag(userOf(request), request.body);
+      return tag === 'TAKEN' ? fail(reply, 409, 'TAG_NAME_TAKEN') : reply.status(201).send(tag);
+    },
+  );
+
+  app.put(
+    '/api/accountant/tags/:tagId',
+    {
+      schema: {
+        params: tagParamsSchema,
+        body: tagBodySchema,
+        response: { 200: tagSummarySchema, ...errors },
+      },
+    },
+    async (request, reply) => {
+      const tag = await repository.updateTag(userOf(request), request.params.tagId, request.body);
+      if (tag === 'TAKEN') {
+        return fail(reply, 409, 'TAG_NAME_TAKEN');
+      }
+      return tag ?? fail(reply, 404, 'TAG_NOT_FOUND');
+    },
+  );
+
+  app.delete(
+    '/api/accountant/tags/:tagId',
+    { schema: { params: tagParamsSchema, response: { 204: z.null(), ...errors } } },
+    async (request, reply) =>
+      (await repository.deleteTag(userOf(request), request.params.tagId))
+        ? reply.status(204).send(null)
+        : fail(reply, 404, 'TAG_NOT_FOUND'),
   );
 }

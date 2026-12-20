@@ -1,11 +1,15 @@
 import {
   accountDetailSchema,
   accountListSchema,
+  tagListSchema,
+  tagSummarySchema,
   transactionSchema,
   type AccountBody,
   type AccountDetail,
   type AccountInput,
   type AccountSummary,
+  type TagBody,
+  type TagSummary,
   type Transaction,
   type TransactionBody,
   type TransferBody,
@@ -66,4 +70,26 @@ export async function updateTransaction(
 
 export async function deleteTransaction(accountId: string, transactionId: string): Promise<void> {
   await httpClient.delete(transactionUrl(accountId, transactionId));
+}
+
+const TAGS = '/accountant/tags';
+const tagUrl = (tagId: string) => `${TAGS}/${encodeURIComponent(tagId)}`;
+
+export async function fetchTags(): Promise<TagSummary[]> {
+  const response = await httpClient.get<unknown>(TAGS);
+  return tagListSchema.parse(response.data);
+}
+
+export async function createTag(body: TagBody): Promise<TagSummary> {
+  const response = await httpClient.post<unknown>(TAGS, body);
+  return tagSummarySchema.parse(response.data);
+}
+
+export async function updateTag(tagId: string, body: TagBody): Promise<TagSummary> {
+  const response = await httpClient.put<unknown>(tagUrl(tagId), body);
+  return tagSummarySchema.parse(response.data);
+}
+
+export async function deleteTag(tagId: string): Promise<void> {
+  await httpClient.delete(tagUrl(tagId));
 }

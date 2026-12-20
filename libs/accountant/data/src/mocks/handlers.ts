@@ -1,10 +1,13 @@
 import {
   accountBodySchema,
+  tagBodySchema,
   transactionBodySchema,
   transferBodySchema,
   updateAccountBodySchema,
   type AccountantErrorCode,
   type AccountDetail,
+  type Tag,
+  type TagSummary,
 } from '@javel/accountant-utils';
 import {
   createInMemoryAccountant,
@@ -41,6 +44,14 @@ export function mockAccount(changes: Partial<AccountDetail> = {}): AccountDetail
   };
 }
 
+/** A tag of the mocked user. */
+export function mockTag(changes: Partial<Tag> = {}): Tag & { ownerId: string } {
+  return { id: 'post', name: 'Poste', color: 'RED', ownerId: mockHolder.id, ...changes };
+}
+
+const answerTag = (tag: TagSummary | 'TAKEN' | null, status = 200) =>
+  tag === 'TAKEN' ? fail(409, 'TAG_NAME_TAKEN') : answer(tag, 'TAG_NOT_FOUND', status);
+
 /**
  * Mocks of the Accountant API, for tests only (MSW `setupServer`), over accounts kept in memory:
  * `accountant` gives tests what was saved.
@@ -48,6 +59,7 @@ export function mockAccount(changes: Partial<AccountDetail> = {}): AccountDetail
 export function createAccountantMocks(options: InMemoryAccountantOptions = {}) {
   const accountant = createInMemoryAccountant({ people: [mockHolder], ...options });
   const accounts = '/api/accountant/accounts';
+  const tags = '/api/accountant/tags';
 
   const handlers = [
     http.get(accounts, async ({ request }) =>
@@ -123,6 +135,22 @@ export function createAccountantMocks(options: InMemoryAccountantOptions = {}) {
         ),
         'TRANSACTION_NOT_FOUND',
       ),
+    ),
+    http.get(tags, async () => HttpResponse.json(await accountant.listTags(mockHolder))),
+    http.post(tags, async ({ request }) =>
+      answerTag(await accountant.createTag(mockHolder, await read(request, tagBodySchema)), 201),
+    ),
+    http.put(`${tags}/:tagId`, async ({ params, request }) =>
+      answerTag(
+        await accountant.updateTag(
+          mockHolder,
+          param(params['tagId']),
+          await read(request, tagBodySchema),
+        ),
+      ),
+    ),
+    http.delete(`${tags}/:tagId`, async ({ params }) =>
+      answerDone(await accountant.deleteTag(mockHolder, param(params['tagId'])), 'TAG_NOT_FOUND'),
     ),
   ];
 

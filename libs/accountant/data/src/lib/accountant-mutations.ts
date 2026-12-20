@@ -1,13 +1,16 @@
-import type { AccountInput, TransactionBody } from '@javel/accountant-utils';
+import type { AccountInput, TagBody, TransactionBody } from '@javel/accountant-utils';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
   addTransaction,
   createAccount,
+  createTag,
   deleteAccount,
+  deleteTag,
   deleteTransaction,
   transfer,
   updateAccount,
+  updateTag,
   updateTransaction,
 } from './accountant-api.ts';
 import { accountantKeys } from './accountant-queries.ts';
@@ -51,8 +54,11 @@ export function useDeleteAccount() {
   });
 }
 
-/** Loads the accounts again after a change in transactions: a transfer is in two of them. */
-function useRefreshAccounts() {
+/**
+ * Loads everything again: a transfer is in two accounts, transactions bring tags, and tags show on
+ * transactions.
+ */
+function useRefresh() {
   const queryClient = useQueryClient();
 
   return () => queryClient.invalidateQueries({ queryKey: accountantKeys.all });
@@ -62,26 +68,42 @@ function useRefreshAccounts() {
 export function useAddTransaction(accountId: string) {
   return useMutation({
     mutationFn: (body: TransactionBody) => addTransaction(accountId, body),
-    onSuccess: useRefreshAccounts(),
+    onSuccess: useRefresh(),
   });
 }
 
 /** Moves money from an account of the user to another. */
 export function useTransfer() {
-  return useMutation({ mutationFn: transfer, onSuccess: useRefreshAccounts() });
+  return useMutation({ mutationFn: transfer, onSuccess: useRefresh() });
 }
 
 export function useUpdateTransaction(accountId: string) {
   return useMutation({
     mutationFn: ({ transactionId, body }: { transactionId: string; body: TransactionBody }) =>
       updateTransaction(accountId, transactionId, body),
-    onSuccess: useRefreshAccounts(),
+    onSuccess: useRefresh(),
   });
 }
 
 export function useDeleteTransaction(accountId: string) {
   return useMutation({
     mutationFn: (transactionId: string) => deleteTransaction(accountId, transactionId),
-    onSuccess: useRefreshAccounts(),
+    onSuccess: useRefresh(),
   });
+}
+
+export function useCreateTag() {
+  return useMutation({ mutationFn: createTag, onSuccess: useRefresh() });
+}
+
+export function useUpdateTag(tagId: string) {
+  return useMutation({
+    mutationFn: (body: TagBody) => updateTag(tagId, body),
+    onSuccess: useRefresh(),
+  });
+}
+
+/** Deletes a tag, and takes it off every transaction. */
+export function useDeleteTag() {
+  return useMutation({ mutationFn: deleteTag, onSuccess: useRefresh() });
 }

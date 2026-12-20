@@ -125,7 +125,7 @@
     "deleteTitle": "Supprimer « {{label}} » ?",
     "deleteDescription": "L’opération ne comptera plus dans le solde du compte.",
     "deleteFailed": "L’opération n’a pas pu être supprimée.",
-    "transferHint": "Virement interne : le montant et la date changeront aussi dans le compte « {{name}} ».",
+    "transferHint": "Virement interne : le montant, la date et les tags changeront aussi dans le compte « {{name}} ».",
     "deleteTransferDescription": "Ce virement sera aussi supprimé du compte « {{name}} »."
   },
   "transferForm": {
@@ -141,5 +141,9 @@
     "incomeLabel": "Virement depuis {{name}}",
     "elsewhere": "Virement enregistré, de « {{source}} » vers « {{destination}} ».",
     "failed": "Le virement n’a pas pu être enregistré."
+  },
+  "tagField": {
+    "label": "Tags",
+    "placeholder": "Aucun tag"
   }
 }

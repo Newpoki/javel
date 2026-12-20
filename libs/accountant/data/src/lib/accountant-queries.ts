@@ -1,11 +1,12 @@
 import { isHttpError } from '@javel/shared-data';
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 
-import { fetchAccount, fetchAccounts } from './accountant-api.ts';
+import { fetchAccount, fetchAccounts, fetchTags } from './accountant-api.ts';
 
 export const accountantKeys = {
   all: ['accountant'] as const,
   accounts: () => [...accountantKeys.all, 'accounts'] as const,
+  tags: () => [...accountantKeys.all, 'tags'] as const,
   account: (accountId: string) => [...accountantKeys.all, 'account', accountId] as const,
 };
 
@@ -30,6 +31,17 @@ export function accountQueryOptions(accountId: string) {
     // A missing account stays missing: no point in asking again.
     retry: (failureCount, error) => !isAccountNotFound(error) && failureCount < 1,
   });
+}
+
+/** The tags of the user, by name. */
+export const tagsQueryOptions = queryOptions({
+  queryKey: accountantKeys.tags(),
+  queryFn: fetchTags,
+});
+
+/** The tags of the user, loaded beforehand by their route. */
+export function useTags() {
+  return useSuspenseQuery(tagsQueryOptions).data;
 }
 
 /** The accounts of the user, loaded beforehand by their route. */

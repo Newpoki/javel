@@ -1,4 +1,9 @@
-import type { AccountDetail, AccountSummary, Transaction } from '@javel/accountant-utils';
+import type {
+  AccountDetail,
+  AccountSummary,
+  TagSummary,
+  Transaction,
+} from '@javel/accountant-utils';
 import { createInMemoryAccountant } from '@javel/accountant-utils/testing';
 import type { Authenticate } from '@javel/auth-api';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -12,7 +17,8 @@ const authenticate: Authenticate = async (request) => {
 };
 
 const ACCOUNTS = '/api/accountant/accounts';
-const STAMP = { kind: 'EXPENSE', label: 'Stamps', amount: 7556, date: '2026-12-20' };
+const TAGS = '/api/accountant/tags';
+const STAMP = { kind: 'EXPENSE', label: 'Stamps', amount: 7556, date: '2026-12-20', tags: [] };
 
 let app: FastifyInstance;
 
@@ -117,6 +123,7 @@ describe('accountant routes', () => {
       date: '2026-12-20',
       expenseLabel: 'Transfer to Savings',
       incomeLabel: 'Transfer from Current',
+      tags: [],
     };
     const post = (changes: object = {}, user = 'ada') =>
       call('POST', '/api/accountant/transfers', { ...transfer, ...changes }, user);
@@ -157,6 +164,7 @@ describe('accountant routes', () => {
         date: '2026-12-20',
         expenseLabel: 'Transfer to Savings',
         incomeLabel: 'Transfer from Current',
+        tags: [{ name: 'Savings', color: 'GREEN' }],
       });
       const [expense] = await read(source);
       return `${ACCOUNTS}/${source.id}/transactions/${expense?.id}`;
@@ -169,9 +177,11 @@ describe('accountant routes', () => {
       label: 'Savings',
       amount: 100,
       date: '2026-12-21',
+      tags: [{ name: 'Holidays', color: 'BLUE' }],
     });
     expect(updated.json()).toMatchObject({
       label: 'Savings',
+      tags: [{ name: 'Holidays', color: 'BLUE' }],
       transferAccount: { id: destination.id, name: 'Savings' },
     });
     expect(await read(destination)).toMatchObject([
@@ -181,6 +191,7 @@ describe('accountant routes', () => {
         amount: 100,
         date: '2026-12-21',
         transferAccount: { id: source.id, name: 'Current' },
+        tags: [{ name: 'Holidays', color: 'BLUE' }],
       },
       ordinary,
     ]);
@@ -196,6 +207,87 @@ describe('accountant routes', () => {
       { label: 'Transfer from Current', transferAccount: null },
       ordinary,
     ]);
+  });
+
+  it('create the new tags of a transaction with it, and reuse the others', async () => {
+    const { id } = await createAccount();
+    const tags = async () => (await call('GET', TAGS)).json<TagSummary[]>();
+
+    const first = await addTransaction(id, { tags: [{ name: ' Post ', color: 'RED' }] });
+    expect(first.tags).toMatchObject([{ name: 'Post', color: 'RED' }]);
+    const [post] = first.tags;
+
+    const second = await addTransaction(id, {
+      tags: [
+        { name: 'Work', color: 'BLUE' },
+        { id: post?.id },
+        // The same tag again, and one deleted meanwhile.
+        { name: 'post', color: 'PINK' },
+        { id: 'gone' },
+      ],
+    });
+    expect(second.tags).toMatchObject([post ?? {}, { name: 'Work', color: 'BLUE' }]);
+    expect(await tags()).toMatchObject([
+      { name: 'Post', color: 'RED', transactionCount: 2 },
+      { name: 'Work', transactionCount: 1 },
+    ]);
+
+    await call('PUT', `${ACCOUNTS}/${id}/transactions/${second.id}`, { ...STAMP, tags: [] });
+    expect((await tags()).map(({ transactionCount }) => transactionCount)).toEqual([1, 0]);
+    expect(
+      (
+        await call('POST', `${ACCOUNTS}/${id}/transactions`, {
+          ...STAMP,
+          amount: 0,
+          tags: [{ name: 'Never', color: 'RED' }],
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(await tags()).toHaveLength(2);
+  });
+
+  it('create, change and delete tags, taken off every transaction', async () => {
+    const created = await call('POST', TAGS, { name: 'Post', color: 'RED' });
+    expect(created.statusCode).toBe(201);
+    const tag = created.json<TagSummary>();
+    expect(tag).toMatchObject({ name: 'Post', color: 'RED', transactionCount: 0 });
+    const taken = await call('POST', TAGS, { name: 'POST', color: 'BLUE' });
+    expect(taken.statusCode).toBe(409);
+    expect(taken.json()).toEqual({ code: 'TAG_NAME_TAKEN' });
+
+    const source = await createAccount({ name: 'Current' });
+    const destination = await createAccount({ name: 'Savings' });
+    await addTransaction(source.id, { tags: [{ id: tag.id }] });
+    await call('POST', '/api/accountant/transfers', {
+      sourceAccountId: source.id,
+      destinationAccountId: destination.id,
+      amount: 5000,
+      date: '2026-12-20',
+      expenseLabel: 'Out',
+      incomeLabel: 'In',
+      tags: [{ id: tag.id }],
+    });
+    // Its two sides count as one.
+    expect((await call('GET', TAGS)).json()).toMatchObject([{ transactionCount: 2 }]);
+
+    const url = `${TAGS}/${tag.id}`;
+    const renamed = { name: 'post', color: 'TEAL' };
+    expect((await call('PUT', url, renamed)).json()).toMatchObject(renamed);
+    await call('POST', TAGS, { name: 'Work', color: 'BLUE' });
+    expect((await call('PUT', url, { name: 'work', color: 'TEAL' })).statusCode).toBe(409);
+
+    for (const [method, payload] of [['PUT', renamed], ['DELETE']] as const) {
+      expect((await call(method, url, payload, 'grace')).statusCode).toBe(404);
+      expect((await call(method, url, payload, '')).statusCode).toBe(401);
+    }
+    expect((await call('GET', TAGS, undefined, 'grace')).json()).toEqual([]);
+
+    expect((await call('DELETE', url)).statusCode).toBe(204);
+    for (const { id } of [source, destination]) {
+      const { transactions } = (await call('GET', `${ACCOUNTS}/${id}`)).json<AccountDetail>();
+      expect(transactions.flatMap(({ tags }) => tags)).toEqual([]);
+      expect(transactions).not.toHaveLength(0);
+    }
   });
 
   it('refuse what makes no sense', async () => {

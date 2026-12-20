@@ -5,6 +5,7 @@ import {
   transferBodySchema,
   type AccountSummary,
   type Period,
+  type TagInput,
   type TransactionKind,
 } from '@javel/accountant-utils';
 import { useLocale, useTranslation } from '@javel/shared-i18n';
@@ -24,6 +25,7 @@ import { useId, useState } from 'react';
 
 import { AmountField, readAmount } from './amount-field.tsx';
 import { DateField } from './date-field.tsx';
+import { TagField } from './tag-field.tsx';
 import { useToday } from './use-today.ts';
 
 export type TransferFormProps = {
@@ -51,6 +53,7 @@ export function TransferForm({ accountId, accounts, period, onDone }: TransferFo
   );
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(today);
+  const [tags, setTags] = useState<TagInput[]>([]);
 
   const nameOf = (id: string) => accounts.find((account) => account.id === id)?.name ?? '';
   const source = nameOf(sourceId);
@@ -62,6 +65,7 @@ export function TransferForm({ accountId, accounts, period, onDone }: TransferFo
     date,
     expenseLabel: t('transferForm.expenseLabel', { name: destination }),
     incomeLabel: t('transferForm.incomeLabel', { name: source }),
+    tags,
   });
   const canSave = body.success && !transfer.isPending;
 
@@ -131,6 +135,7 @@ export function TransferForm({ accountId, accounts, period, onDone }: TransferFo
         onChange={setDate}
         hint={isUpcoming({ date }, today) ? t('transferForm.upcomingHint') : undefined}
       />
+      <TagField value={tags} onChange={setTags} />
     </SheetForm>
   );
 }

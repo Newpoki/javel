@@ -125,7 +125,7 @@
     "deleteTitle": "Delete “{{label}}”?",
     "deleteDescription": "The transaction will no longer count in the balance of the account.",
     "deleteFailed": "The transaction could not be deleted.",
-    "transferHint": "Internal transfer: the amount and the date will also change in the account “{{name}}”.",
+    "transferHint": "Internal transfer: the amount, the date and the tags will also change in the account “{{name}}”.",
     "deleteTransferDescription": "This transfer will also be deleted from the account “{{name}}”."
   },
   "transferForm": {
@@ -141,5 +141,9 @@
     "incomeLabel": "Transfer from {{name}}",
     "elsewhere": "Transfer saved, from “{{source}}” to “{{destination}}”.",
     "failed": "The transfer could not be saved."
+  },
+  "tagField": {
+    "label": "Tags",
+    "placeholder": "No tags"
   }
 }

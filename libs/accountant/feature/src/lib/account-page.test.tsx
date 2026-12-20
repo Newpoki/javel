@@ -1,4 +1,4 @@
-import { createAccountantMocks, mockAccount } from '@javel/accountant-data/mocks';
+import { createAccountantMocks, mockAccount, mockTag } from '@javel/accountant-data/mocks';
 import type { Transaction } from '@javel/accountant-utils';
 import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
@@ -30,6 +30,7 @@ const transaction = (changes: Partial<Transaction>): Transaction => ({
   amount: 1000,
   currency: 'EUR',
   transferAccount: null,
+  tags: [],
   date: '2026-12-10',
   ...changes,
 });
@@ -168,6 +169,37 @@ describe('AccountPage', () => {
     expect(screen.getByRole('button', { name: 'Tout' })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('tags an expense, a new tag being created with it only', async () => {
+    const { handlers, accountant } = createAccountantMocks({
+      accounts: [mockAccount()],
+      tags: [mockTag(), mockTag({ id: 'work', name: 'Travail', color: 'BLUE' })],
+    });
+    server.use(...handlers);
+    renderAccountantAt('/accounts/current');
+    const names = async () => (await accountant.listTags(USER)).map(({ name }) => name);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une opération' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Dépense' }));
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Libellé' }), 'Timbres');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Montant' }), '5');
+    const field = screen.getByRole('combobox', { name: 'Tags' });
+    await userEvent.click(field);
+    await userEvent.click(await screen.findByRole('option', { name: 'Poste' }));
+    await userEvent.keyboard('Cadeau');
+    await userEvent.click(await screen.findByRole('option', { name: 'Créer « Cadeau »' }));
+
+    expect(field).toHaveTextContent('PosteCadeau');
+    expect(screen.getByRole('option', { name: /^Cadeau/u })).toBeInTheDocument();
+    expect(await names()).toEqual(['Poste', 'Travail']);
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter' }));
+
+    expect(
+      await screen.findByRole('button', { name: /Timbres.*Cadeau.*Poste/u }),
+    ).toBeInTheDocument();
+    expect(await names()).toEqual(['Cadeau', 'Poste', 'Travail']);
+  });
+
   it('adds an expense, dated today', async () => {
     renderAccount();
 
@@ -247,6 +279,7 @@ describe('AccountPage', () => {
       date: '2026-12-20',
       expenseLabel: 'Virement vers Livret A',
       incomeLabel: 'Virement depuis Compte courant',
+      tags: [],
     });
     const savings = async () => (await accountant.getAccount(USER, 'savings'))?.transactions;
     renderAccountantAt('/accounts/current');

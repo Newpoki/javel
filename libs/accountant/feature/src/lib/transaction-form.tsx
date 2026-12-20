@@ -9,6 +9,7 @@ import {
   TRANSACTION_LABEL_MAX_LENGTH,
   transactionBodySchema,
   type Period,
+  type TagInput,
   type Transaction,
   type TransactionKind,
 } from '@javel/accountant-utils';
@@ -25,6 +26,7 @@ import { useId, useState } from 'react';
 
 import { AmountField, amountText, readAmount } from './amount-field.tsx';
 import { DateField } from './date-field.tsx';
+import { TagField } from './tag-field.tsx';
 import { useToday } from './use-today.ts';
 
 export type TransactionFormProps = {
@@ -55,9 +57,18 @@ export function TransactionForm({
   const [label, setLabel] = useState(transaction?.label ?? '');
   const [amount, setAmount] = useState(amountText(transaction?.amount ?? null, locale));
   const [date, setDate] = useState(transaction?.date ?? today);
+  const [tags, setTags] = useState<TagInput[]>(
+    () => transaction?.tags.map(({ id }) => ({ id })) ?? [],
+  );
   const transferAccount = transaction?.transferAccount ?? null;
   const isExpense = kind === 'EXPENSE';
-  const body = transactionBodySchema.safeParse({ kind, label, amount: readAmount(amount), date });
+  const body = transactionBodySchema.safeParse({
+    kind,
+    label,
+    amount: readAmount(amount),
+    date,
+    tags,
+  });
   const canSave = body.success && !addTransaction.isPending && !updateTransaction.isPending;
 
   const title =
@@ -126,6 +137,7 @@ export function TransactionForm({
         onChange={setDate}
         hint={isUpcoming({ date }, today) ? t('transactionForm.upcomingHint') : undefined}
       />
+      <TagField value={tags} onChange={setTags} />
       {transaction !== undefined && (
         <DeleteTransactionButton accountId={accountId} transaction={transaction} onDone={onDone} />
       )}

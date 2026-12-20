@@ -52,6 +52,7 @@ describe('the data of Accountant', () => {
         label: 'Stamps',
         amount: 7556,
         date: TODAY,
+        tags: [],
       }),
     );
     await waitFor(() => {
