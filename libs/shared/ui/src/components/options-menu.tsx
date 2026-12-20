@@ -18,6 +18,8 @@ export type OptionsMenuProps = {
   description: string;
   /** Changes it; not always offered. */
   edit?: MenuOption | undefined;
+  /** Other actions, between changing it and deleting it. */
+  options?: readonly (MenuOption & { icon: LucideIcon })[];
   /** Deletes or leaves it, at the bottom. */
   remove: MenuOption & { icon?: LucideIcon };
   /** Shown between the options. */
@@ -25,11 +27,12 @@ export type OptionsMenuProps = {
   className?: string | undefined;
 };
 
-/** Button opening the options of something: change it, delete it or leave it. */
+/** Button opening the options of something: change it, act on it, delete it or leave it. */
 export function OptionsMenu({
   label,
   description,
   edit,
+  options = [],
   remove: { icon: RemoveIcon = Trash2Icon, ...remove },
   children,
   className,
@@ -73,6 +76,18 @@ export function OptionsMenu({
               {edit.label}
             </Button>
           )}
+          {options.map(({ label: optionLabel, icon: Icon, onSelect }) => (
+            <Button
+              key={optionLabel}
+              variant="ghost"
+              size="lg"
+              className="w-full justify-start"
+              onClick={choose(onSelect)}
+            >
+              <Icon aria-hidden />
+              {optionLabel}
+            </Button>
+          ))}
           {children}
           <Button
             variant="ghost"
