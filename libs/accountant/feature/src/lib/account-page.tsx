@@ -48,23 +48,25 @@ export function AccountPage() {
 
       <BalanceSummary account={account} today={today} />
 
+      {/* Above all that it filters: the chart and the transactions. */}
+      <DateRangePicker
+        label={t('period.label')}
+        value={period}
+        onChange={setChosenPeriod}
+        presets={PERIOD_PRESETS.map((preset) => ({
+          key: preset,
+          label: t(`period.${preset}`),
+          range: presetPeriod(preset, today),
+        }))}
+      />
+
       <Card>
         <CardHeader>
           <CardTitle>
             <h2>{t('chart.title')}</h2>
           </CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <DateRangePicker
-            label={t('period.label')}
-            value={period}
-            onChange={setChosenPeriod}
-            presets={PERIOD_PRESETS.map((preset) => ({
-              key: preset,
-              label: t(`period.${preset}`),
-              range: presetPeriod(preset, today),
-            }))}
-          />
+        <CardContent>
           <BalanceChart account={account} period={period} today={today} />
         </CardContent>
       </Card>
