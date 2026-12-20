@@ -88,6 +88,19 @@ describe('API', () => {
     await app.close();
   });
 
+  it('needs a session to export an account to Google Sheets', async () => {
+    const app = await buildApp(createTestDependencies());
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/accountant/accounts/current/export',
+      payload: {},
+    });
+
+    expect(response.statusCode).toBe(401);
+    await app.close();
+  });
+
   it('serves the portfolio to everyone, and its admin routes to the owner', async () => {
     const app = await buildApp(createTestDependencies());
 

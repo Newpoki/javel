@@ -1,7 +1,12 @@
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import { accountantRoutes, type AccountantRepository } from '@javel/accountant-api';
-import { authRoutes, createAuthenticate, type Auth } from '@javel/auth-api';
+import {
+  authRoutes,
+  createAuthenticate,
+  createGoogleAccessToken,
+  type Auth,
+} from '@javel/auth-api';
 import { groceryRoutes, type GroceryRepository } from '@javel/groceries-api';
 import { portfolioRoutes, type PortfolioRepository } from '@javel/portfolio-api';
 import type { ImageStorage } from '@javel/shared-api';
@@ -53,7 +58,11 @@ export async function buildApp({
 
   const authenticate = createAuthenticate(auth);
   await app.register(authRoutes, { auth });
-  await app.register(accountantRoutes, { repository: accountantRepository, authenticate });
+  await app.register(accountantRoutes, {
+    repository: accountantRepository,
+    authenticate,
+    googleAccessToken: createGoogleAccessToken(auth),
+  });
   await app.register(groceryRoutes, {
     repository: groceryRepository,
     authenticate,

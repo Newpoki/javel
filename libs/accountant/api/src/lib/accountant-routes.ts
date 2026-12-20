@@ -5,6 +5,10 @@ import {
   accountListSchema,
   accountParamsSchema,
   accountsQuerySchema,
+  exportBodySchema,
+  exportRefusalSchema,
+  exportResultSchema,
+  GOOGLE_EXPORT_SCOPE,
   tagBodySchema,
   tagListSchema,
   tagParamsSchema,
@@ -16,7 +20,7 @@ import {
   updateAccountBodySchema,
   type AccountantErrorCode,
 } from '@javel/accountant-utils';
-import type { Authenticate } from '@javel/auth-api';
+import type { Authenticate, GoogleAccessToken } from '@javel/auth-api';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
   hasZodFastifySchemaValidationErrors,
@@ -26,15 +30,26 @@ import {
 } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
+import { exportToGoogleSheets, GooglePermissionError, type Fetch } from './google-sheets.ts';
 import type { AccountantRepository, AccountantUser } from './repository.ts';
 
 export type AccountantRoutesOptions = {
   repository: AccountantRepository;
   authenticate: Authenticate;
+  /** Gives access to the Google files of the user, for the exports. */
+  googleAccessToken: GoogleAccessToken;
+  /** Calls Google; tests replace it. */
+  fetchGoogle?: Fetch;
 };
 
-const fail = (reply: FastifyReply, status: 400 | 401 | 404 | 409, code: AccountantErrorCode) =>
-  reply.status(status).send({ code });
+/** Room for years of transactions in a single export, in bytes. */
+const EXPORT_BODY_LIMIT = 10 * 1024 * 1024;
+
+const fail = (
+  reply: FastifyReply,
+  status: 400 | 401 | 404 | 409 | 502,
+  code: AccountantErrorCode,
+) => reply.status(status).send({ code });
 
 /** Answers every route may give, besides its own. */
 const errors = {
@@ -47,7 +62,7 @@ const errors = {
 /** Fastify plugin serving the accounts of the signed-in user under `/api/accountant`. */
 export async function accountantRoutes(
   fastify: FastifyInstance,
-  { repository, authenticate }: AccountantRoutesOptions,
+  { repository, authenticate, googleAccessToken, fetchGoogle = fetch }: AccountantRoutesOptions,
 ): Promise<void> {
   const app = fastify.withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
@@ -122,6 +137,56 @@ export async function accountantRoutes(
       (await repository.deleteAccount(userOf(request), request.params.accountId))
         ? reply.status(204).send(null)
         : fail(reply, 404, 'ACCOUNT_NOT_FOUND'),
+  );
+
+  app.post(
+    '/api/accountant/accounts/:accountId/export',
+    {
+      bodyLimit: EXPORT_BODY_LIMIT,
+      schema: {
+        params: accountParamsSchema,
+        body: exportBodySchema,
+        response: {
+          200: exportResultSchema,
+          ...errors,
+          403: exportRefusalSchema,
+          409: exportRefusalSchema,
+          502: accountantErrorSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const user = userOf(request);
+      const { accountId } = request.params;
+      const document = await repository.getExportDocument(user, accountId);
+      if (document === null) {
+        return reply.status(404).send({ code: 'ACCOUNT_NOT_FOUND' as const });
+      }
+      try {
+        const token = await googleAccessToken(request, GOOGLE_EXPORT_SCOPE);
+        if (token === null) {
+          return await reply.status(403).send({ code: 'GOOGLE_PERMISSION_REQUIRED' as const });
+        }
+        const outcome = await exportToGoogleSheets({
+          fetchGoogle,
+          token,
+          spreadsheetId: document.spreadsheetId,
+          body: request.body,
+          onCreated: (spreadsheetId) =>
+            repository.setExportDocument(user, accountId, spreadsheetId),
+          onWarning: (error) => {
+            request.log.warn(error);
+          },
+        });
+        return 'code' in outcome ? await reply.status(409).send(outcome) : outcome;
+      } catch (error) {
+        if (error instanceof GooglePermissionError) {
+          return reply.status(403).send({ code: 'GOOGLE_PERMISSION_REQUIRED' as const });
+        }
+        request.log.error(error);
+        return reply.status(502).send({ code: 'EXPORT_FAILED' as const });
+      }
+    },
   );
 
   app.post(

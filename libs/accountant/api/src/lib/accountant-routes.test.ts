@@ -24,7 +24,11 @@ let app: FastifyInstance;
 
 beforeEach(async () => {
   app = Fastify();
-  await app.register(accountantRoutes, { repository: createInMemoryAccountant(), authenticate });
+  await app.register(accountantRoutes, {
+    repository: createInMemoryAccountant(),
+    authenticate,
+    googleAccessToken: async () => null,
+  });
 });
 
 afterEach(async () => {

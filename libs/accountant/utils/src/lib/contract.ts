@@ -162,6 +162,9 @@ export const transactionParamsSchema = accountParamsSchema.extend({
 
 export const tagParamsSchema = z.object({ tagId: z.string().min(1) });
 
+/** What users grant for exports: access to the Google files that Javel created, and no other. */
+export const GOOGLE_EXPORT_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+
 /** What to export of an account: the transactions of a period, maybe of a kind or with tags only. */
 export const exportChoicesSchema = z.object({
   from: daySchema,
