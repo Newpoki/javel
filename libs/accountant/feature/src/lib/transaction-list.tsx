@@ -12,12 +12,11 @@ import { Badge } from '@javel/shared-ui/components/badge';
 import { Card } from '@javel/shared-ui/components/card';
 import { Sheet } from '@javel/shared-ui/components/sheet';
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
-import { cn } from '@javel/shared-utils';
 import { dateOfDay, formatDay } from '@javel/shared-utils/days';
-import { ArrowDownLeftIcon, ArrowUpRightIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { TransactionForm } from './transaction-form.tsx';
+import { TransactionIcon } from './transaction-icon.tsx';
 
 /** Groups transactions, already sorted, by day. */
 function groupByDay(transactions: readonly Transaction[]) {
@@ -88,9 +87,7 @@ function TransactionRow({
 }) {
   const { locale } = useLocale();
   const [editing, setEditing] = useState(false);
-  const isIncome = transaction.kind === 'INCOME';
   const amount = formatCents(signedAmount(transaction), locale, { signDisplay: 'always' });
-  const Icon = isIncome ? ArrowDownLeftIcon : ArrowUpRightIcon;
 
   return (
     <>
@@ -101,15 +98,7 @@ function TransactionRow({
           setEditing(true);
         }}
       >
-        <span
-          className={cn(
-            'flex size-8 shrink-0 items-center justify-center rounded-full text-pastel-foreground',
-            isIncome ? 'bg-pastel-green' : 'bg-pastel-orange',
-          )}
-          aria-hidden
-        >
-          <Icon className="size-4" />
-        </span>
+        <TransactionIcon kind={transaction.kind} />
         <span className="min-w-0 flex-1 text-sm font-medium break-words">{transaction.label}</span>
         <span className="shrink-0 text-sm font-medium tabular-nums">{amount}</span>
       </button>

@@ -99,7 +99,8 @@ describe('AccountPage', () => {
   it('adds an expense, dated today', async () => {
     renderAccount();
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Dépense' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une opération' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Dépense' }));
     await userEvent.type(await screen.findByRole('textbox', { name: 'Libellé' }), 'Achat timbre');
     const submit = screen.getByRole('button', { name: 'Ajouter' });
     expect(submit).toBeDisabled();
@@ -115,7 +116,8 @@ describe('AccountPage', () => {
   it('keeps a salary to come out of the balance', async () => {
     renderAccount();
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Entrée d’argent' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une opération' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Entrée d’argent' }));
     await userEvent.type(await screen.findByRole('textbox', { name: 'Libellé' }), 'Salaire');
     await userEvent.type(screen.getByRole('textbox', { name: 'Montant' }), '2000');
     await userEvent.click(screen.getByRole('button', { name: 'Date' }));

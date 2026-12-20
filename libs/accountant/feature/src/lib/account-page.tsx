@@ -9,7 +9,7 @@ import { ArrowLeftIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { AccountMenu } from './account-menu.tsx';
-import { AddTransactionBar } from './add-transaction-bar.tsx';
+import { AddTransactionMenu } from './add-transaction-menu.tsx';
 import { BalanceChart } from './balance-chart.tsx';
 import { BalanceSummary } from './balance-summary.tsx';
 import { TransactionList } from './transaction-list.tsx';
@@ -72,7 +72,7 @@ export function AccountPage() {
       </Card>
 
       <TransactionList account={account} period={period} today={today} />
-      <AddTransactionBar accountId={account.id} period={period} />
+      <AddTransactionMenu accountId={account.id} period={period} />
     </div>
   );
 }

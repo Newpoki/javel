@@ -60,14 +60,15 @@
     "title": "Transactions",
     "empty": "No transactions in this period.",
     "upcoming": "To come",
+    "add": "Add a transaction",
     "addExpense": "Expense",
-    "addIncome": "Money in"
+    "addIncome": "Income"
   },
   "transactionForm": {
     "addExpense": "New expense",
-    "addIncome": "New money in",
+    "addIncome": "New income",
     "editExpense": "Edit the expense",
-    "editIncome": "Edit the money in",
+    "editIncome": "Edit the income",
     "description": "Give a label, an amount in euros and a date.",
     "label": "Label",
     "expensePlaceholder": "Postage stamps",

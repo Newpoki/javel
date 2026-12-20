@@ -60,6 +60,7 @@
     "title": "Opérations",
     "empty": "Aucune opération sur cette période.",
     "upcoming": "À venir",
+    "add": "Ajouter une opération",
     "addExpense": "Dépense",
     "addIncome": "Entrée d’argent"
   },
