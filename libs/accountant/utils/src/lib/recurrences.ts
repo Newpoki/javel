@@ -67,6 +67,20 @@ export function monthsDue(
   return months;
 }
 
+/** The month some months later, e.g. `2027-01` 2 months after `2026-11`. */
+export function addMonths(month: string, count: number): string {
+  const { year, index } = partsOf(month);
+  const total = year * 12 + index - 1 + count;
+  return `${pad(Math.floor(total / 12), 4)}-${pad((total % 12) + 1)}`;
+}
+
+/** How many months go from one to another, both included: 2 from `2026-12` to `2027-01`. */
+export function monthCount(first: string, last: string): number {
+  const a = partsOf(first);
+  const b = partsOf(last);
+  return (b.year - a.year) * 12 + b.index - a.index + 1;
+}
+
 /** Fourteen hours: the most that a time zone is ahead of UTC. */
 const LATEST_OFFSET = 14 * 60 * 60 * 1000;
 

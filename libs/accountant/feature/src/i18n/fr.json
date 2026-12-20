@@ -151,6 +151,18 @@
     "elsewhere": "Virement enregistré, de « {{source}} » vers « {{destination}} ».",
     "failed": "Le virement n’a pas pu être enregistré."
   },
+  "repeat": {
+    "label": "Répéter chaque mois",
+    "every": "Le {{day}} de chaque mois, à partir de {{month}}.",
+    "everyLastDays": "Le {{day}} de chaque mois, ou le dernier jour des mois plus courts, à partir de {{month}}.",
+    "months": "Nombre de mois",
+    "monthsPlaceholder": "Sans fin",
+    "noEnd": "Sans fin : jusqu’à ce que vous l’arrêtiez dans les récurrences du compte.",
+    "until": "Dernier mois : {{month}}.",
+    "monthsInvalid": "Indiquez un nombre de mois entre 1 et {{max}}, ou rien pour ne pas avoir de fin.",
+    "created": "Récurrence créée : l’opération reviendra chaque mois.",
+    "failed": "La récurrence n’a pas pu être enregistrée."
+  },
   "tagField": {
     "label": "Tags",
     "placeholder": "Aucun tag"

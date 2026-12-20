@@ -103,10 +103,14 @@ export function useDeleteTransaction(accountId: string) {
   });
 }
 
-/** Creates a recurrence of an account, which adds its transactions up to the current month. */
-export function useCreateRecurrence(accountId: string) {
+/**
+ * Creates a recurrence of an account, the source of a transfer, which adds its transactions up to
+ * the current month.
+ */
+export function useCreateRecurrence() {
   return useMutation({
-    mutationFn: (body: RecurrenceBody) => createRecurrence(accountId, body),
+    mutationFn: ({ accountId, body }: { accountId: string; body: RecurrenceBody }) =>
+      createRecurrence(accountId, body),
     onSuccess: useRefresh(),
   });
 }

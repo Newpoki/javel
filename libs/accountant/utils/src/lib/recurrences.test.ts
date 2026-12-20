@@ -1,4 +1,11 @@
-import { latestMonth, monthsDue, nextMonth, occurrenceDay } from './recurrences.ts';
+import {
+  addMonths,
+  latestMonth,
+  monthCount,
+  monthsDue,
+  nextMonth,
+  occurrenceDay,
+} from './recurrences.ts';
 
 describe('recurrences', () => {
   it('go from one month to the next, across years', () => {
@@ -42,6 +49,14 @@ describe('recurrences', () => {
         '2027-01',
       ),
     ).toEqual([]);
+  });
+
+  it('count months, across years', () => {
+    expect(addMonths('2026-11', 0)).toBe('2026-11');
+    expect(addMonths('2026-11', 2)).toBe('2027-01');
+    expect(addMonths('2026-11', 23)).toBe('2028-10');
+    expect(monthCount('2026-11', '2026-11')).toBe(1);
+    expect(monthCount('2026-11', '2028-10')).toBe(24);
   });
 
   it('take the month of the time zone furthest ahead', () => {

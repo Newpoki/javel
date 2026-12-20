@@ -151,6 +151,18 @@
     "elsewhere": "Transfer saved, from “{{source}}” to “{{destination}}”.",
     "failed": "The transfer could not be saved."
   },
+  "repeat": {
+    "label": "Repeat every month",
+    "every": "On the {{day}} of every month, from {{month}}.",
+    "everyLastDays": "On the {{day}} of every month, or the last day of shorter months, from {{month}}.",
+    "months": "Number of months",
+    "monthsPlaceholder": "No end",
+    "noEnd": "No end: until you stop it in the recurrences of the account.",
+    "until": "Last month: {{month}}.",
+    "monthsInvalid": "Type a number of months from 1 to {{max}}, or nothing for no end.",
+    "created": "Recurrence created: the transaction will come back every month.",
+    "failed": "The recurrence could not be saved."
+  },
   "tagField": {
     "label": "Tags",
     "placeholder": "No tags"

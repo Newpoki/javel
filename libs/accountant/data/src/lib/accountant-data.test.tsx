@@ -89,7 +89,7 @@ describe('the data of Accountant', () => {
       () => ({
         account: useAccount('savings'),
         recurrences: useRecurrences('savings'),
-        create: useCreateRecurrence('savings'),
+        create: useCreateRecurrence(),
         update: useUpdateRecurrence(),
         stop: useStopRecurrence(),
       }),
@@ -101,12 +101,15 @@ describe('the data of Accountant', () => {
 
     const recurrence = await act(() =>
       result.current.create.mutateAsync({
-        kind: 'INCOME',
-        label: 'Interest',
-        amount: 300,
-        firstDate: '2026-11-25',
-        lastMonth: null,
-        tags: [],
+        accountId: 'savings',
+        body: {
+          kind: 'INCOME',
+          label: 'Interest',
+          amount: 300,
+          firstDate: '2026-11-25',
+          lastMonth: null,
+          tags: [],
+        },
       }),
     );
     await waitFor(() => {

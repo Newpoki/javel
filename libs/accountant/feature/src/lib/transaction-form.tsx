@@ -1,5 +1,6 @@
 import {
   useAddTransaction,
+  useCreateRecurrence,
   useDeleteTransaction,
   useUpdateTransaction,
 } from '@javel/accountant-data';
@@ -26,6 +27,7 @@ import { useId, useState } from 'react';
 
 import { AmountField, amountText, readAmount } from './amount-field.tsx';
 import { DateField } from './date-field.tsx';
+import { lastMonthOf, NO_REPEAT, RepeatField, type Repeat } from './repeat-field.tsx';
 import { TagField } from './tag-field.tsx';
 import { useToday } from './use-today.ts';
 
@@ -56,6 +58,8 @@ export function TransactionForm({
   const today = useToday();
   const addTransaction = useAddTransaction(accountId);
   const updateTransaction = useUpdateTransaction(accountId);
+  const createRecurrence = useCreateRecurrence();
+  const [repeat, setRepeat] = useState<Repeat>(NO_REPEAT);
   const labelId = useId();
   const [label, setLabel] = useState(transaction?.label ?? '');
   const [amount, setAmount] = useState(amountText(transaction?.amount ?? null, locale));
@@ -72,7 +76,14 @@ export function TransactionForm({
     date,
     tags,
   });
-  const canSave = body.success && !addTransaction.isPending && !updateTransaction.isPending;
+  const repeats = transaction === undefined && repeat.repeats;
+  const lastMonth = lastMonthOf(date, repeat.months);
+  const canSave =
+    body.success &&
+    (!repeats || lastMonth !== undefined) &&
+    !addTransaction.isPending &&
+    !updateTransaction.isPending &&
+    !createRecurrence.isPending;
 
   const title =
     transaction === undefined
@@ -81,6 +92,20 @@ export function TransactionForm({
 
   const submit = async () => {
     if (!canSave) {
+      return;
+    }
+    if (repeats) {
+      const { date: firstDate, ...rest } = body.data;
+      try {
+        const recurrence = await createRecurrence.mutateAsync({
+          accountId,
+          body: { ...rest, kind, firstDate, lastMonth: lastMonth ?? null },
+        });
+        toast.success(t('repeat.created'));
+        onDone({ kind, tags: recurrence.tags });
+      } catch {
+        toast.error(t('repeat.failed'));
+      }
       return;
     }
     let saved: Transaction;
@@ -142,6 +167,9 @@ export function TransactionForm({
         hint={isUpcoming({ date }, today) ? t('transactionForm.upcomingHint') : undefined}
       />
       <TagField value={tags} onChange={setTags} />
+      {transaction === undefined && (
+        <RepeatField value={repeat} onChange={setRepeat} firstDate={date} />
+      )}
       {transaction !== undefined && (
         <DeleteTransactionButton accountId={accountId} transaction={transaction} onDone={onDone} />
       )}

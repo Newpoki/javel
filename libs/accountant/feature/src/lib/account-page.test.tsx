@@ -270,6 +270,56 @@ describe('AccountPage', () => {
     expect(valueOf('Solde actuel')).toHaveTextContent(/^24,44\s€$/u);
   });
 
+  it('repeats an expense every month, for a number of months', async () => {
+    const { accountant } = renderAccount();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une opération' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Dépense' }));
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Libellé' }), 'Crédit auto');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Montant' }), '250');
+    await userEvent.click(screen.getByRole('switch', { name: 'Répéter chaque mois' }));
+    expect(screen.getByText('Le 20 de chaque mois, à partir de décembre 2026.')).toBeVisible();
+    expect(screen.getByText(/^Sans fin/u)).toBeVisible();
+    await userEvent.type(screen.getByRole('textbox', { name: 'Nombre de mois' }), '0');
+    expect(screen.getByRole('button', { name: 'Ajouter' })).toBeDisabled();
+    await userEvent.type(screen.getByRole('textbox', { name: 'Nombre de mois' }), '{Backspace}24');
+    expect(screen.getByText('Dernier mois : novembre 2028.')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+
+    expect(
+      await screen.findByText('Récurrence créée : l’opération reviendra chaque mois.'),
+    ).toBeVisible();
+    expect(
+      await screen.findByRole('button', { name: /Crédit auto.*-250,00/u }),
+    ).toBeInTheDocument();
+    expect(await accountant.listRecurrences(USER, 'current')).toMatchObject([
+      { kind: 'EXPENSE', label: 'Crédit auto', amount: 25_000, day: 20, lastMonth: '2028-11' },
+    ]);
+  });
+
+  it('repeats a transfer every month', async () => {
+    const { handlers, accountant } = createAccountantMocks({
+      accounts: [mockAccount(), mockAccount({ id: 'savings', name: 'Livret A' })],
+    });
+    server.use(...handlers);
+    renderAccountantAt('/accounts/current');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une opération' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Virement interne' }));
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Montant' }), '200');
+    await userEvent.click(screen.getByRole('switch', { name: 'Répéter chaque mois' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Valider le virement' }));
+
+    expect(
+      await screen.findByRole('button', { name: /Virement vers Livret A.*-200,00/u }),
+    ).toBeInTheDocument();
+    const [recurrence] = (await accountant.listRecurrences(USER, 'current')) ?? [];
+    expect(recurrence).toMatchObject({ kind: 'TRANSFER', destination: { id: 'savings' } });
+    expect((await accountant.getAccount(USER, 'savings'))?.transactions).toMatchObject([
+      { kind: 'INCOME', label: 'Virement depuis Compte courant', recurrenceId: recurrence?.id },
+    ]);
+  });
+
   it('keeps a salary to come out of the balance', async () => {
     renderAccount();
 

@@ -1,4 +1,4 @@
-import { useTransfer } from '@javel/accountant-data';
+import { useCreateRecurrence, useTransfer } from '@javel/accountant-data';
 import {
   isUpcoming,
   isWithin,
@@ -24,6 +24,7 @@ import { useId, useState } from 'react';
 
 import { AmountField, readAmount } from './amount-field.tsx';
 import { DateField } from './date-field.tsx';
+import { lastMonthOf, NO_REPEAT, RepeatField, type Repeat } from './repeat-field.tsx';
 import { TagField } from './tag-field.tsx';
 import type { SavedTransaction } from './transaction-form.tsx';
 import { useToday } from './use-today.ts';
@@ -45,6 +46,8 @@ export function TransferForm({ accountId, accounts, period, onDone }: TransferFo
   const { locale } = useLocale();
   const today = useToday();
   const transfer = useTransfer();
+  const createRecurrence = useCreateRecurrence();
+  const [repeat, setRepeat] = useState<Repeat>(NO_REPEAT);
   const others = accounts.filter(({ id }) => id !== accountId);
   const [sourceId, setSourceId] = useState(accountId);
   // Empty until chosen, unless there is no choice.
@@ -67,16 +70,30 @@ export function TransferForm({ accountId, accounts, period, onDone }: TransferFo
     incomeLabel: t('transferForm.incomeLabel', { name: source }),
     tags,
   });
-  const canSave = body.success && !transfer.isPending;
+  const lastMonth = lastMonthOf(date, repeat.months);
+  const canSave =
+    body.success &&
+    (!repeat.repeats || lastMonth !== undefined) &&
+    !transfer.isPending &&
+    !createRecurrence.isPending;
 
   const submit = async () => {
     if (!canSave) {
       return;
     }
     try {
-      await transfer.mutateAsync(body.data);
+      if (repeat.repeats) {
+        const { sourceAccountId, date: firstDate, ...rest } = body.data;
+        await createRecurrence.mutateAsync({
+          accountId: sourceAccountId,
+          body: { ...rest, kind: 'TRANSFER', firstDate, lastMonth: lastMonth ?? null },
+        });
+        toast.success(t('repeat.created'));
+      } else {
+        await transfer.mutateAsync(body.data);
+      }
     } catch {
-      toast.error(t('transferForm.failed'));
+      toast.error(t(repeat.repeats ? 'repeat.failed' : 'transferForm.failed'));
       return;
     }
     const addedKind =
@@ -141,6 +158,7 @@ export function TransferForm({ accountId, accounts, period, onDone }: TransferFo
         hint={isUpcoming({ date }, today) ? t('transferForm.upcomingHint') : undefined}
       />
       <TagField value={tags} onChange={setTags} />
+      <RepeatField value={repeat} onChange={setRepeat} firstDate={date} />
     </SheetForm>
   );
 }
