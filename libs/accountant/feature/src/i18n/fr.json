@@ -25,7 +25,7 @@
     "holder": "Titulaire : {{name}}",
     "balance": "Solde actuel",
     "menu": "Options du compte",
-    "menuDescription": "Modifier, exporter ou supprimer ce compte.",
+    "menuDescription": "Modifier, gérer les récurrences, exporter ou supprimer ce compte.",
     "edit": "Modifier",
     "delete": "Supprimer",
     "deleteTitle": "Supprimer « {{name}} » ?",
@@ -162,6 +162,40 @@
     "monthsInvalid": "Indiquez un nombre de mois entre 1 et {{max}}, ou rien pour ne pas avoir de fin.",
     "created": "Récurrence créée : l’opération reviendra chaque mois.",
     "failed": "La récurrence n’a pas pu être enregistrée."
+  },
+  "recurrences": {
+    "title": "Récurrences",
+    "open": "Récurrences",
+    "back": "Retour au compte {{name}}",
+    "add": "Ajouter une récurrence",
+    "total": {
+      "EXPENSE": "Dépenses fixes",
+      "INCOME": "Entrées fixes"
+    },
+    "perMonth": "{{amount}} / mois",
+    "empty": {
+      "title": "Aucune récurrence",
+      "description": "Ajoutez une dépense, une entrée d’argent ou un virement qui revient chaque mois : ses opérations s’ajouteront toutes seules."
+    },
+    "every": "Le {{day}} de chaque mois",
+    "everyLastDays": "Le {{day}} de chaque mois, ou le dernier jour",
+    "from": "à partir de {{month}}",
+    "until": "jusqu’en {{month}}",
+    "ended": "terminée en {{month}}",
+    "menu": "Options de la récurrence {{label}}",
+    "menuDescription": "Modifier ou arrêter cette récurrence.",
+    "edit": "Modifier",
+    "stop": "Arrêter",
+    "stopTitle": "Arrêter « {{label}} » ?",
+    "stopDescription": "Ses opérations à venir seront supprimées. Celles déjà passées restent dans le compte.",
+    "stopConfirm": "Arrêter",
+    "stopFailed": "La récurrence n’a pas pu être arrêtée."
+  },
+  "recurrenceForm": {
+    "title": "Modifier la récurrence",
+    "description": "Les changements s’appliquent aux opérations à venir et aux mois suivants. Les opérations passées ne changent pas.",
+    "day": "Jour du mois",
+    "dayHint": "De 1 à 31 : le dernier jour des mois plus courts, au-delà de leur fin."
   },
   "tagField": {
     "label": "Tags",

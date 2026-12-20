@@ -1,6 +1,7 @@
 import {
   AccountPageSkeleton,
   AccountsPageSkeleton,
+  RecurrencesPageSkeleton,
   TagsPageSkeleton,
 } from '@javel/accountant-feature/skeletons';
 import {
@@ -86,6 +87,11 @@ function createPages(loadNamespace: LoadNamespace): Record<PageId, PageView> {
     '/_authenticated/accounts/$accountId': {
       component: lazyRouteComponent(accountantFeature, 'AccountPage'),
       pendingComponent: AccountPageSkeleton,
+      notFoundComponent: lazyRouteComponent(accountantFeature, 'AccountNotFound'),
+    },
+    '/_authenticated/accounts/$accountId_/recurrences': {
+      component: lazyRouteComponent(accountantFeature, 'RecurrencesPage'),
+      pendingComponent: RecurrencesPageSkeleton,
       notFoundComponent: lazyRouteComponent(accountantFeature, 'AccountNotFound'),
     },
     '/_authenticated/tags': {

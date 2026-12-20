@@ -7,6 +7,7 @@ import {
 import {
   isUpcoming,
   isWithin,
+  monthOfDay,
   TRANSACTION_LABEL_MAX_LENGTH,
   transactionBodySchema,
   type Period,
@@ -41,6 +42,8 @@ export type TransactionFormProps = {
   transaction?: Transaction;
   /** The days on screen: a transaction saved outside of them is told about, as it does not show. */
   period: Period;
+  /** Whether a new transaction starts out repeating every month. */
+  repeats?: boolean;
   /** Called once it is saved, or deleted: then without it. */
   onDone: (saved?: SavedTransaction) => void;
 };
@@ -51,6 +54,7 @@ export function TransactionForm({
   kind,
   transaction,
   period,
+  repeats: repeatsAtFirst = false,
   onDone,
 }: TransactionFormProps) {
   const { t } = useTranslation('accountant');
@@ -59,7 +63,7 @@ export function TransactionForm({
   const addTransaction = useAddTransaction(accountId);
   const updateTransaction = useUpdateTransaction(accountId);
   const createRecurrence = useCreateRecurrence();
-  const [repeat, setRepeat] = useState<Repeat>(NO_REPEAT);
+  const [repeat, setRepeat] = useState<Repeat>({ ...NO_REPEAT, repeats: repeatsAtFirst });
   const labelId = useId();
   const [label, setLabel] = useState(transaction?.label ?? '');
   const [amount, setAmount] = useState(amountText(transaction?.amount ?? null, locale));
@@ -77,7 +81,7 @@ export function TransactionForm({
     tags,
   });
   const repeats = transaction === undefined && repeat.repeats;
-  const lastMonth = lastMonthOf(date, repeat.months);
+  const lastMonth = lastMonthOf(monthOfDay(date), repeat.months);
   const canSave =
     body.success &&
     (!repeats || lastMonth !== undefined) &&

@@ -25,7 +25,7 @@
     "holder": "Holder: {{name}}",
     "balance": "Current balance",
     "menu": "Account options",
-    "menuDescription": "Edit, export or delete this account.",
+    "menuDescription": "Edit, manage the recurrences of, export or delete this account.",
     "edit": "Edit",
     "delete": "Delete",
     "deleteTitle": "Delete “{{name}}”?",
@@ -162,6 +162,40 @@
     "monthsInvalid": "Type a number of months from 1 to {{max}}, or nothing for no end.",
     "created": "Recurrence created: the transaction will come back every month.",
     "failed": "The recurrence could not be saved."
+  },
+  "recurrences": {
+    "title": "Recurrences",
+    "open": "Recurrences",
+    "back": "Back to the account {{name}}",
+    "add": "Add a recurrence",
+    "total": {
+      "EXPENSE": "Fixed expenses",
+      "INCOME": "Fixed income"
+    },
+    "perMonth": "{{amount}} / month",
+    "empty": {
+      "title": "No recurrence",
+      "description": "Add an expense, an income or a transfer that comes back every month: its transactions will add themselves."
+    },
+    "every": "On the {{day}} of every month",
+    "everyLastDays": "On the {{day}} of every month, or the last day",
+    "from": "from {{month}}",
+    "until": "until {{month}}",
+    "ended": "ended in {{month}}",
+    "menu": "Options of the recurrence {{label}}",
+    "menuDescription": "Edit or stop this recurrence.",
+    "edit": "Edit",
+    "stop": "Stop",
+    "stopTitle": "Stop “{{label}}”?",
+    "stopDescription": "Its transactions to come will be deleted. Those already past stay in the account.",
+    "stopConfirm": "Stop",
+    "stopFailed": "The recurrence could not be stopped."
+  },
+  "recurrenceForm": {
+    "title": "Edit the recurrence",
+    "description": "Changes apply to the transactions to come and to the months after. Past transactions do not change.",
+    "day": "Day of the month",
+    "dayHint": "From 1 to 31: the last day of shorter months, past their end."
   },
   "tagField": {
     "label": "Tags",

@@ -2,6 +2,7 @@ import { useCreateRecurrence, useTransfer } from '@javel/accountant-data';
 import {
   isUpcoming,
   isWithin,
+  monthOfDay,
   transferBodySchema,
   type AccountSummary,
   type Period,
@@ -36,18 +37,26 @@ export type TransferFormProps = {
   accounts: AccountSummary[];
   /** The days on screen: a transfer saved outside of them is told about, as it does not show. */
   period: Period;
+  /** Whether it starts out repeating every month. */
+  repeats?: boolean;
   /** Called once it is saved, with what it added to the account on screen, if anything. */
   onDone: (added: SavedTransaction | null) => void;
 };
 
 /** Moves money between two accounts: an expense of the first, an income of the second. */
-export function TransferForm({ accountId, accounts, period, onDone }: TransferFormProps) {
+export function TransferForm({
+  accountId,
+  accounts,
+  period,
+  repeats = false,
+  onDone,
+}: TransferFormProps) {
   const { t } = useTranslation('accountant');
   const { locale } = useLocale();
   const today = useToday();
   const transfer = useTransfer();
   const createRecurrence = useCreateRecurrence();
-  const [repeat, setRepeat] = useState<Repeat>(NO_REPEAT);
+  const [repeat, setRepeat] = useState<Repeat>({ ...NO_REPEAT, repeats });
   const others = accounts.filter(({ id }) => id !== accountId);
   const [sourceId, setSourceId] = useState(accountId);
   // Empty until chosen, unless there is no choice.
@@ -70,7 +79,7 @@ export function TransferForm({ accountId, accounts, period, onDone }: TransferFo
     incomeLabel: t('transferForm.incomeLabel', { name: source }),
     tags,
   });
-  const lastMonth = lastMonthOf(date, repeat.months);
+  const lastMonth = lastMonthOf(monthOfDay(date), repeat.months);
   const canSave =
     body.success &&
     (!repeat.repeats || lastMonth !== undefined) &&

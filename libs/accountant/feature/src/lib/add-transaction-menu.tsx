@@ -20,12 +20,19 @@ import { useToday } from './use-today.ts';
 export type AddTransactionMenuProps = {
   accountId: string;
   period: Period;
+  /** Whether what is added starts out repeating every month. */
+  repeats?: boolean;
   /** Called with what was added to the account, once it is saved. */
   onAdded: (added: SavedTransaction) => void;
 };
 
 /** Floating button unfolding, above it, a smaller one for a transfer, an income and an expense. */
-export function AddTransactionMenu({ accountId, period, onAdded }: AddTransactionMenuProps) {
+export function AddTransactionMenu({
+  accountId,
+  period,
+  repeats = false,
+  onAdded,
+}: AddTransactionMenuProps) {
   const { t } = useTranslation('accountant');
   const [adding, setAdding] = useState(false);
   const [kind, setKind] = useState<TransactionKind | 'TRANSFER'>('EXPENSE');
@@ -42,7 +49,7 @@ export function AddTransactionMenu({ accountId, period, onAdded }: AddTransactio
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <FloatingActionButton
-            aria-label={t('transactions.add')}
+            aria-label={t(repeats ? 'recurrences.add' : 'transactions.add')}
             className="[&_svg]:transition-transform data-[state=open]:[&_svg]:rotate-45"
           >
             <PlusIcon aria-hidden />
@@ -81,6 +88,7 @@ export function AddTransactionMenu({ accountId, period, onAdded }: AddTransactio
             accountId={accountId}
             accounts={accounts}
             period={period}
+            repeats={repeats}
             onDone={(added) => {
               setAdding(false);
               if (added !== null) {
@@ -93,6 +101,7 @@ export function AddTransactionMenu({ accountId, period, onAdded }: AddTransactio
             accountId={accountId}
             kind={kind}
             period={period}
+            repeats={repeats}
             onDone={(saved) => {
               setAdding(false);
               if (saved !== undefined) {

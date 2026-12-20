@@ -15,6 +15,7 @@ describe('createAppRouter', () => {
       '/_authenticated/',
       '/_authenticated/accounts/',
       '/_authenticated/accounts/$accountId',
+      '/_authenticated/accounts/$accountId_/recurrences',
       '/_authenticated/tags',
     ];
     expect(Object.keys(router.routesById).toSorted()).toEqual(expected.toSorted());

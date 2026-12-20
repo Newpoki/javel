@@ -6,13 +6,13 @@ import { ConfirmDeleteDialog } from '@javel/shared-ui/components/confirm-delete-
 import { OptionsMenu } from '@javel/shared-ui/components/options-menu';
 import { Sheet } from '@javel/shared-ui/components/sheet';
 import { toast } from '@javel/shared-ui/components/sonner';
-import { SheetIcon } from 'lucide-react';
+import { RepeatIcon, SheetIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { EditAccountForm } from './account-form.tsx';
 import { ExportSheet, useIsExportResumed } from './export-sheet.tsx';
 
-/** Button opening the options of an account: edit it, export it or delete it. */
+/** Button opening the options of an account: edit it, see its recurrences, export it or delete it. */
 export function AccountMenu({ account }: { account: AccountDetail }) {
   const { t } = useTranslation('accountant');
   const navigate = useNavigate();
@@ -43,6 +43,16 @@ export function AccountMenu({ account }: { account: AccountDetail }) {
           },
         }}
         options={[
+          {
+            label: t('recurrences.open'),
+            icon: RepeatIcon,
+            onSelect: () => {
+              void navigate({
+                to: '/accounts/$accountId/recurrences',
+                params: { accountId: account.id },
+              });
+            },
+          },
           {
             label: t('export.open'),
             icon: SheetIcon,
