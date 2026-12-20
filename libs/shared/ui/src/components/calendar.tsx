@@ -81,6 +81,13 @@ export function Calendar({
           'size-(--cell-size) p-0 font-normal in-data-[selected=true]:bg-primary in-data-[selected=true]:text-primary-foreground in-data-[today=true]:ring-1 in-data-[today=true]:ring-border',
           defaults.day_button,
         ),
+        // The days between both ends of a range join them with a band.
+        range_start: cn('rounded-l-lg bg-accent', defaults.range_start),
+        range_middle: cn(
+          'bg-accent *:bg-transparent! *:text-accent-foreground!',
+          defaults.range_middle,
+        ),
+        range_end: cn('rounded-r-lg bg-accent', defaults.range_end),
         outside: cn('text-muted-foreground', defaults.outside),
         disabled: cn('text-muted-foreground opacity-40', defaults.disabled),
         hidden: cn('invisible', defaults.hidden),
