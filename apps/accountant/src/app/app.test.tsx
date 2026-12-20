@@ -15,8 +15,10 @@ const server = setupServer(
   ...createAccountantMocks().handlers,
 );
 
-beforeAll(() => {
+beforeAll(async () => {
   server.listen({ onUnhandledFrame: 'error' });
+  // Pages load on demand; with its charts, this one may outlast the patience of a query.
+  await import('@javel/accountant-feature');
 });
 beforeEach(() => {
   writePreference('locale', 'fr');
