@@ -2,7 +2,7 @@ import { useTranslation } from '@javel/shared-i18n';
 import { Command } from 'cmdk';
 import { cn } from 'cn';
 import { CheckIcon, ChevronsUpDownIcon, PlusIcon, SearchIcon } from 'lucide-react';
-import { useState, type ComponentProps, type ReactNode } from 'react';
+import { useState, type ComponentProps, type MouseEvent, type ReactNode } from 'react';
 
 import { Popover, PopoverContent, PopoverTrigger } from './popover.tsx';
 
@@ -25,6 +25,10 @@ const CHIP_CLASS =
   'max-w-full truncate rounded-md bg-secondary px-1.5 py-0.5 text-xs text-secondary-foreground';
 const ITEM_CLASS =
   'flex min-h-9 cursor-default items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm select-none data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground';
+/** Leaves the focus in the search, to type again after a choice. */
+const keepFocus = (event: MouseEvent) => {
+  event.preventDefault();
+};
 /** The value, unlike any option's, of the one creating what is typed. */
 const CREATE = 'combobox:create';
 
@@ -207,6 +211,7 @@ function ComboboxShell({
                 onSelect={() => {
                   onSelect(option.value);
                 }}
+                onMouseDown={keepFocus}
                 className={ITEM_CLASS}
               >
                 {option.chipClassName === undefined ? (
@@ -230,6 +235,7 @@ function ComboboxShell({
                   creation.onCreate(typed);
                   setSearch('');
                 }}
+                onMouseDown={keepFocus}
                 className={ITEM_CLASS}
               >
                 <span className="flex min-w-0 items-center gap-2">

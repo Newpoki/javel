@@ -100,5 +100,8 @@ describe('MultiCombobox', () => {
     expect(screen.getByRole('listbox')).toBeInTheDocument();
     expect(trigger).toHaveTextContent('Chambre');
     expect(trigger).not.toHaveTextContent('Bureau');
+
+    await userEvent.keyboard('entr');
+    expect(screen.getAllByRole('option')).toHaveLength(1);
   });
 });
