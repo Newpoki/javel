@@ -30,7 +30,7 @@ export function PeriodTotals({ account, tagIds, period, today }: PeriodTotalsPro
   const transactions = account.transactions.filter((entry) => matchesTags(entry, tagIds));
 
   return (
-    <dl className="grid grid-cols-2 gap-3">
+    <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {KINDS.map((kind) => {
         const { total, upcoming } = periodTotal(transactions, kind, period, today);
         return (
@@ -62,7 +62,7 @@ export function PeriodTotals({ account, tagIds, period, today }: PeriodTotalsPro
 /** Placeholder of {@link PeriodTotals}. */
 export function PeriodTotalsSkeleton() {
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {KINDS.map((kind) => (
         <Card key={kind} className="gap-1 p-3 sm:p-4">
           <Skeleton className="h-6 w-28 max-w-full" />
