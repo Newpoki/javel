@@ -59,6 +59,9 @@ export type InMemoryAccountantOptions = {
 
 const toTag = ({ id, name, color }: StoredTag): Tag => ({ id, name, color });
 
+/** Identifies the document that a person exports an account to. */
+const documentKey = (accountId: string, userId: string) => `${accountId} ${userId}`;
+
 /** The accounts kept in memory: behind the API's tests and the mocks of the web application. */
 export function createInMemoryAccountant({
   accounts: initialAccounts = [],
@@ -74,11 +77,11 @@ export function createInMemoryAccountant({
   let recurrences: StoredRecurrence[] = [];
   /** The month that a recurrence added each of its transactions for, by id. */
   const occurrences = new Map<string, string>();
-  /** The Google Sheets document of each account already exported, by id. */
+  /** The Google Sheets document of each account that each person exported. */
   const documents = new Map(
     initialAccounts
       .filter(({ hasExportDocument }) => hasExportDocument)
-      .map(({ id }) => [id, `document-of-${id}`]),
+      .map(({ id, holder }) => [documentKey(id, holder.id), `document-of-${id}`]),
   );
   const locate = (transactionId: string | undefined) => {
     for (const account of accounts) {
@@ -131,11 +134,11 @@ export function createInMemoryAccountant({
       bodies.map((body) => findTagByName(tagsOf(accountId), body.name) ?? addTag(accountId, body)),
     ),
   ];
-  const present = (account: AccountDetail): AccountDetail =>
+  const present = (user: { id: string }, account: AccountDetail): AccountDetail =>
     structuredClone({
       ...account,
       transactions: account.transactions.map(presentTransaction),
-      hasExportDocument: documents.has(account.id),
+      hasExportDocument: documents.has(documentKey(account.id, user.id)),
     });
   const find = (user: { id: string }, accountId: string) =>
     accounts.find(({ id, holder }) => id === accountId && holder.id === user.id);
@@ -202,7 +205,7 @@ export function createInMemoryAccountant({
 
     async getAccount(user: { id: string }, accountId: string): Promise<AccountDetail | null> {
       const account = find(user, accountId);
-      return account === undefined ? null : present(account);
+      return account === undefined ? null : present(user, account);
     },
 
     async updateAccount(
@@ -211,7 +214,7 @@ export function createInMemoryAccountant({
       input: AccountInput,
     ): Promise<AccountDetail | null> {
       const account = find(user, accountId);
-      return account === undefined ? null : present(Object.assign(account, input));
+      return account === undefined ? null : present(user, Object.assign(account, input));
     },
 
     async deleteAccount(user: { id: string }, accountId: string): Promise<boolean> {
@@ -235,7 +238,7 @@ export function createInMemoryAccountant({
     ): Promise<{ spreadsheetId: string | null } | null> {
       return find(user, accountId) === undefined
         ? null
-        : { spreadsheetId: documents.get(accountId) ?? null };
+        : { spreadsheetId: documents.get(documentKey(accountId, user.id)) ?? null };
     },
 
     async setExportDocument(
@@ -244,7 +247,7 @@ export function createInMemoryAccountant({
       spreadsheetId: string,
     ): Promise<void> {
       if (find(user, accountId) !== undefined) {
-        documents.set(accountId, spreadsheetId);
+        documents.set(documentKey(accountId, user.id), spreadsheetId);
       }
     },
 

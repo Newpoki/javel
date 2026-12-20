@@ -12,22 +12,23 @@ datasource db {
 }
 
 model User {
-  id                   String              @id
+  id                   String                     @id
   name                 String
-  email                String              @unique
-  emailVerified        Boolean             @default(false)
+  email                String                     @unique
+  emailVerified        Boolean                    @default(false)
   image                String?
-  createdAt            DateTime            @default(now())
-  updatedAt            DateTime            @updatedAt
+  createdAt            DateTime                   @default(now())
+  updatedAt            DateTime                   @updatedAt
   sessions             Session[]
   accounts             Account[]
   groceryLists         GroceryList[]
   groceryProductsAdded GroceryProduct[]
   tidyHouses           TidyHouse[]
   tidyRooms            TidyRoom[]
-  tidyHistory          TidyCompletion[]    @relation("TidyCompletionOwner")
-  tidyCompletions      TidyCompletion[]    @relation("TidyCompletionAuthor")
+  tidyHistory          TidyCompletion[]           @relation("TidyCompletionOwner")
+  tidyCompletions      TidyCompletion[]           @relation("TidyCompletionAuthor")
   accountantAccounts   AccountantAccount[]
+  accountantExports    AccountantExportDocument[]
 
   @@map("user")
 }
@@ -415,24 +416,41 @@ enum AccountantCurrency {
 
 /// A bank account, which only its holder sees: the user who created it.
 model AccountantAccount {
-  id             String                  @id @default(uuid(7))
+  id             String                     @id @default(uuid(7))
   ownerId        String
-  owner          User                    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner          User                       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   name           String
   /// The money there was before any of its transactions, in cents; may be negative.
-  initialBalance Int                     @default(0)
-  /// The Google Sheets document it is exported to, from the first export.
-  spreadsheetId  String?
+  initialBalance Int                        @default(0)
+  /// Where each person exported it, in their own Google Drive.
+  exports        AccountantExportDocument[]
   transactions   AccountantTransaction[]
-  recurrences    AccountantRecurrence[]  @relation("AccountantRecurrenceAccount")
+  recurrences    AccountantRecurrence[]     @relation("AccountantRecurrenceAccount")
   /// Recurring transfers coming in from other accounts.
-  recurrencesIn  AccountantRecurrence[]  @relation("AccountantRecurrenceDestination")
+  recurrencesIn  AccountantRecurrence[]     @relation("AccountantRecurrenceDestination")
   tags           AccountantTag[]
-  createdAt      DateTime                @default(now())
-  updatedAt      DateTime                @updatedAt
+  createdAt      DateTime                   @default(now())
+  updatedAt      DateTime                   @updatedAt
 
   @@index([ownerId, createdAt])
   @@map("accountant_account")
+}
+
+/// The Google Sheets document that a person exports an account to, from their first export. It is
+/// in their own Google Drive, which Javel reaches with their consent only.
+model AccountantExportDocument {
+  id            String            @id @default(uuid(7))
+  accountId     String
+  account       AccountantAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  spreadsheetId String
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@unique([accountId, userId])
+  @@index([userId])
+  @@map("accountant_export_document")
 }
 
 /// Money going out of an account or coming in. Dated in the future, it is still to come.
@@ -527,7 +545,7 @@ model AccountantTag {
   @@map("accountant_tag")
 }
 
-/// Both sides of an internal transfer have the same tags.
+/// Both sides of an internal transfer have tags of the same names, each those of its own account.
 model AccountantTransactionTag {
   transactionId String
   transaction   AccountantTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)

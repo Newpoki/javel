@@ -31,7 +31,10 @@ export type AccountantRepository = {
   ): Promise<AccountDetail | null>;
   /** Deletes the account and its transactions. */
   deleteAccount(user: AccountantUser, accountId: string): Promise<boolean>;
-  /** The Google Sheets document of an account; its id is null before the first export. */
+  /**
+   * The Google Sheets document that `user` exports an account to, in their own Google Drive; its id
+   * is null before their first export.
+   */
   getExportDocument(
     user: AccountantUser,
     accountId: string,

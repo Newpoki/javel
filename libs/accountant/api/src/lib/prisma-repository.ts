@@ -44,17 +44,18 @@ const transactionSelect = {
   tags: { select: { tag: { select: tagSelect } } },
 } as const;
 
-const accountSelect = {
+/** What an account shows to `userId`, who exports it to their own document. */
+const accountSelect = (userId: string) => ({
   id: true,
   name: true,
   initialBalance: true,
-  spreadsheetId: true,
+  exports: { where: { userId }, select: { id: true } },
   owner: { select: { id: true, name: true, image: true } },
   transactions: {
     select: transactionSelect,
     orderBy: [{ date: 'desc' as const }, { createdAt: 'desc' as const }, { id: 'desc' as const }],
   },
-};
+});
 
 function toTransaction({
   date,
@@ -271,17 +272,17 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
   const getAccount: AccountantRepository['getAccount'] = async (user, accountId) => {
     const account = await prisma.accountantAccount.findFirst({
       where: { id: accountId, ...ownedBy(user) },
-      select: accountSelect,
+      select: accountSelect(user.id),
     });
     if (account === null) {
       return null;
     }
-    const { owner, transactions, spreadsheetId, ...rest } = account;
+    const { owner, transactions, exports, ...rest } = account;
     return {
       ...rest,
       holder: owner,
       transactions: transactions.map(toTransaction),
-      hasExportDocument: spreadsheetId !== null,
+      hasExportDocument: exports.length > 0,
     };
   };
 
@@ -346,17 +347,26 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
       return count > 0;
     },
 
-    getExportDocument(user, accountId) {
-      return prisma.accountantAccount.findFirst({
+    async getExportDocument(user, accountId) {
+      const account = await prisma.accountantAccount.findFirst({
         where: { id: accountId, ...ownedBy(user) },
-        select: { spreadsheetId: true },
+        select: { exports: { where: { userId: user.id }, select: { spreadsheetId: true } } },
       });
+      return account === null ? null : { spreadsheetId: account.exports[0]?.spreadsheetId ?? null };
     },
 
     async setExportDocument(user, accountId, spreadsheetId) {
-      await prisma.accountantAccount.updateMany({
+      const account = await prisma.accountantAccount.findFirst({
         where: { id: accountId, ...ownedBy(user) },
-        data: { spreadsheetId },
+        select: { id: true },
+      });
+      if (account === null) {
+        return;
+      }
+      await prisma.accountantExportDocument.upsert({
+        where: { accountId_userId: { accountId, userId: user.id } },
+        create: { accountId, userId: user.id, spreadsheetId },
+        update: { spreadsheetId },
       });
     },
 
