@@ -402,6 +402,14 @@ enum AccountantTransactionKind {
   INCOME
 }
 
+/// What a recurrence adds every month.
+enum AccountantRecurrenceKind {
+  EXPENSE
+  INCOME
+  /// Both sides of a transfer to another account of the holder.
+  TRANSFER
+}
+
 enum AccountantCurrency {
   EUR
 }
@@ -417,6 +425,9 @@ model AccountantAccount {
   /// The Google Sheets document it is exported to, from the first export.
   spreadsheetId  String?
   transactions   AccountantTransaction[]
+  recurrences    AccountantRecurrence[]  @relation("AccountantRecurrenceAccount")
+  /// Recurring transfers coming in from other accounts.
+  recurrencesIn  AccountantRecurrence[]  @relation("AccountantRecurrenceDestination")
   createdAt      DateTime                @default(now())
   updatedAt      DateTime                @updatedAt
 
@@ -439,12 +450,64 @@ model AccountantTransaction {
   counterpartId String?                    @unique
   counterpart   AccountantTransaction?     @relation("AccountantTransfer", fields: [counterpartId], references: [id], onDelete: SetNull)
   counterpartOf AccountantTransaction?     @relation("AccountantTransfer")
+  /// The recurrence that added it, both sides of a transfer alike; null once it is stopped.
+  recurrenceId  String?
+  recurrence    AccountantRecurrence?      @relation(fields: [recurrenceId], references: [id], onDelete: SetNull)
+  /// The month it was added for by its recurrence, e.g. `2026-11`.
+  occurrence    String?
   createdAt     DateTime                   @default(now())
   updatedAt     DateTime                   @updatedAt
   tags          AccountantTransactionTag[]
 
+  @@unique([recurrenceId, occurrence, accountId])
   @@index([accountId, date])
   @@map("accountant_transaction")
+}
+
+/// Adds a transaction, or a transfer, on the same day of every month.
+model AccountantRecurrence {
+  id                   String                    @id @default(uuid(7))
+  /// Where its money goes out, or comes in; the source of a transfer.
+  accountId            String
+  account              AccountantAccount         @relation("AccountantRecurrenceAccount", fields: [accountId], references: [id], onDelete: Cascade)
+  kind                 AccountantRecurrenceKind
+  /// Where a transfer goes; null for others.
+  destinationAccountId String?
+  destinationAccount   AccountantAccount?        @relation("AccountantRecurrenceDestination", fields: [destinationAccountId], references: [id], onDelete: Cascade)
+  /// That of its transactions; for a transfer, that of its expense.
+  label                String
+  /// That of the income of a transfer; null for others.
+  incomeLabel          String?
+  /// In cents, always positive.
+  amount               Int
+  /// The day of the month, 1 to 31; the last one of shorter months.
+  day                  Int
+  /// Months are written `2026-11`.
+  firstMonth           String
+  /// Null until it is stopped.
+  lastMonth            String?
+  /// The last month that it added transactions for: deleted ones are not added again.
+  generatedThrough     String?
+  transactions         AccountantTransaction[]
+  tags                 AccountantRecurrenceTag[]
+  createdAt            DateTime                  @default(now())
+  updatedAt            DateTime                  @updatedAt
+
+  @@index([accountId])
+  @@index([destinationAccountId])
+  @@map("accountant_recurrence")
+}
+
+/// Every transaction a recurrence adds has its tags.
+model AccountantRecurrenceTag {
+  recurrenceId String
+  recurrence   AccountantRecurrence @relation(fields: [recurrenceId], references: [id], onDelete: Cascade)
+  tagId        String
+  tag          AccountantTag        @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([recurrenceId, tagId])
+  @@index([tagId])
+  @@map("accountant_recurrence_tag")
 }
 
 /// A word of a user to sort their transactions by, whatever the account.
@@ -456,6 +519,7 @@ model AccountantTag {
   /// The name of a preset, which each theme shows its own way, or any colour, e.g. `#3b82f6`.
   color        String
   transactions AccountantTransactionTag[]
+  recurrences  AccountantRecurrenceTag[]
   createdAt    DateTime                   @default(now())
   updatedAt    DateTime                   @updatedAt
 

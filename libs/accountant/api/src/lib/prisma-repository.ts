@@ -33,6 +33,7 @@ const transactionSelect = {
   amount: true,
   currency: true,
   date: true,
+  recurrenceId: true,
   counterpart: { select: { account: { select: { id: true, name: true } } } },
   tags: { select: { tag: { select: tagSelect } } },
 } as const;
@@ -61,6 +62,7 @@ function toTransaction({
   amount: number;
   currency: Currency;
   date: Date;
+  recurrenceId: string | null;
   counterpart: { account: { id: string; name: string } } | null;
   tags: { tag: Tag }[];
 }): Transaction {

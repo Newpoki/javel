@@ -123,6 +123,8 @@ export const transactionSchema = z.object({
    * deleted, with this one. Null for any other transaction, and once that account is deleted.
    */
   transferAccount: z.object({ id: z.string(), name: z.string() }).nullable(),
+  /** The recurrence that added it, both sides of a transfer alike; null for others. */
+  recurrenceId: z.string().nullable(),
   /** By name. */
   tags: z.array(tagSchema),
 });
@@ -162,6 +164,94 @@ export const transactionParamsSchema = accountParamsSchema.extend({
 
 export const tagParamsSchema = z.object({ tagId: z.string().min(1) });
 
+/** A month, e.g. `2026-11`. */
+export const monthSchema = z.string().regex(/^\d{4}-(?:0[1-9]|1[0-2])$/u);
+
+/** What a recurrence adds every month: an expense, an income or a transfer to another account. */
+export const recurrenceKindSchema = z.enum(['EXPENSE', 'INCOME', 'TRANSFER']);
+export type RecurrenceKind = z.infer<typeof recurrenceKindSchema>;
+
+/** The day of the month; the last one of shorter months, past their end. */
+const recurrenceDaySchema = z.number().int().min(1).max(31);
+
+const recurrenceFields = {
+  amount: transactionBodySchema.shape.amount,
+  /** The first transaction is on that day, then every month on the same day. */
+  firstDate: daySchema,
+  /** Its last month; null to go on until it is stopped. */
+  lastMonth: monthSchema.nullable(),
+  tags: tagInputsSchema,
+};
+
+/** Whether a recurrence ends after it starts. */
+const endsAfterStart = ({
+  firstDate,
+  lastMonth,
+}: {
+  firstDate: string;
+  lastMonth: string | null;
+}) => lastMonth === null || lastMonth >= firstDate.slice(0, 7);
+
+/** A new recurrence of the account given in the path; the source of a transfer. */
+export const recurrenceBodySchema = z
+  .discriminatedUnion('kind', [
+    z.object({
+      kind: z.enum(['EXPENSE', 'INCOME']),
+      label: transactionBodySchema.shape.label,
+      ...recurrenceFields,
+    }),
+    z.object({
+      kind: z.literal('TRANSFER'),
+      destinationAccountId: z.string().min(1),
+      /** Labels of the expense and of the income, in the language of the user. */
+      expenseLabel: transactionBodySchema.shape.label,
+      incomeLabel: transactionBodySchema.shape.label,
+      ...recurrenceFields,
+    }),
+  ])
+  .refine(endsAfterStart);
+export type RecurrenceBody = z.infer<typeof recurrenceBodySchema>;
+
+/**
+ * Changes to a recurrence, sent as a whole. They apply to its transactions still to come, after
+ * `today`, and to the months that follow; past transactions never change.
+ */
+export const recurrenceUpdateSchema = z.object({
+  /** That of its expenses or incomes; transfers keep the labels of their accounts. */
+  label: transactionBodySchema.shape.label,
+  amount: transactionBodySchema.shape.amount,
+  day: recurrenceDaySchema,
+  lastMonth: monthSchema.nullable(),
+  tags: tagInputsSchema,
+  today: daySchema,
+});
+export type RecurrenceUpdate = z.infer<typeof recurrenceUpdateSchema>;
+
+const accountRefSchema = z.object({ id: z.string(), name: z.string() });
+
+export const recurrenceSchema = z.object({
+  id: z.string(),
+  kind: recurrenceKindSchema,
+  /** Where its money goes out, or comes in; the source of a transfer. */
+  account: accountRefSchema,
+  /** Where a transfer goes; null for others. */
+  destination: accountRefSchema.nullable(),
+  /** For a transfer, that of its expense. */
+  label: z.string(),
+  amount: z.number().int().positive(),
+  day: recurrenceDaySchema,
+  firstMonth: monthSchema,
+  lastMonth: monthSchema.nullable(),
+  /** By name. */
+  tags: z.array(tagSchema),
+});
+export type Recurrence = z.infer<typeof recurrenceSchema>;
+export const recurrenceListSchema = z.array(recurrenceSchema);
+
+export const recurrenceParamsSchema = z.object({ recurrenceId: z.string().min(1) });
+/** Stopping a recurrence deletes its transactions after that day. */
+export const stopRecurrenceQuerySchema = z.object({ today: daySchema });
+
 /** What users grant for exports: access to the Google files that Javel created, and no other. */
 export const GOOGLE_EXPORT_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 
@@ -174,9 +264,6 @@ export const exportChoicesSchema = z.object({
   tagIds: z.array(z.string()),
 });
 export type ExportChoices = z.infer<typeof exportChoicesSchema>;
-
-/** A month, e.g. `2026-11`. */
-export const monthSchema = z.string().regex(/^\d{4}-(?:0[1-9]|1[0-2])$/u);
 
 const exportLineSchema = z.object({
   day: z.number().int().min(1).max(31),
@@ -278,6 +365,7 @@ export const accountantErrorSchema = z.object({
     'TRANSACTION_NOT_FOUND',
     'TAG_NOT_FOUND',
     'TAG_NAME_TAKEN',
+    'RECURRENCE_NOT_FOUND',
     'EXPORT_FAILED',
   ]),
 });

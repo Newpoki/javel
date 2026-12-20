@@ -190,6 +190,7 @@ export function createInMemoryAccountant({
         id: nextId('transaction'),
         currency: 'EUR',
         transferAccount: null,
+        recurrenceId: null,
         ...body,
         tags: resolveTags(user, body.tags),
       };
@@ -208,7 +209,17 @@ export function createInMemoryAccountant({
       const add = (account: AccountDetail, kind: TransactionKind, label: string) => {
         const id = nextId('transaction');
         account.transactions = sort([
-          { id, kind, label, amount, currency: 'EUR', date, transferAccount: null, tags: shared },
+          {
+            id,
+            kind,
+            label,
+            amount,
+            currency: 'EUR',
+            date,
+            transferAccount: null,
+            recurrenceId: null,
+            tags: shared,
+          },
           ...account.transactions,
         ]);
         return id;

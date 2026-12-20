@@ -35,6 +35,7 @@ describe('AccountsPage', () => {
               amount: 200_000,
               currency: 'EUR',
               transferAccount: null,
+              recurrenceId: null,
               tags: [],
               date: '2026-12-28',
             },

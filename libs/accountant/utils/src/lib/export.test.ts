@@ -17,6 +17,7 @@ const transaction = (changes: Partial<Transaction>): Transaction => ({
   currency: 'EUR',
   date: '2026-01-15',
   transferAccount: null,
+  recurrenceId: null,
   tags: [],
   ...changes,
 });
