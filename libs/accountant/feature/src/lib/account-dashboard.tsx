@@ -1,4 +1,4 @@
-import type { AccountDetail, KindFilter, Period } from '@javel/accountant-utils';
+import type { AccountDetail, KindFilter, Period, Tag } from '@javel/accountant-utils';
 import { useTranslation } from '@javel/shared-i18n';
 import { Card, CardContent, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
@@ -6,9 +6,12 @@ import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { BalanceChart, chartView } from './balance-chart.tsx';
 import { IncomeExpenseChart, IncomeExpenseChartSkeleton } from './income-expense-chart.tsx';
 import { PeriodTotals, PeriodTotalsSkeleton } from './period-totals.tsx';
+import { TagExpensesChart, TagExpensesChartSkeleton } from './tag-expenses-chart.tsx';
 
 export type AccountDashboardProps = {
   account: AccountDetail;
+  /** Every tag of the user. */
+  tags: readonly Tag[];
   /** Only counts the transactions with any of these tags; all of them when empty. */
   tagIds: readonly string[];
   period: Period;
@@ -17,9 +20,10 @@ export type AccountDashboardProps = {
 
 /**
  * The totals of an account over a period, then how its balance, incomes and expenses went, and
- * how much more came in than went out.
+ * how much more came in than went out and what was spent with each tag.
  */
-export function AccountDashboard({ account, tagIds, period, today }: AccountDashboardProps) {
+export function AccountDashboard({ account, tags, tagIds, period, today }: AccountDashboardProps) {
+  const { t } = useTranslation('accountant');
   const chart = { account, period, today };
 
   return (
@@ -30,12 +34,24 @@ export function AccountDashboard({ account, tagIds, period, today }: AccountDash
         <ChartCard kind="INCOME" tagIds={tagIds} {...chart} />
         <ChartCard kind="EXPENSE" tagIds={tagIds} {...chart} />
       </div>
-      <IncomeExpenseCard tagIds={tagIds} {...chart} />
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <IncomeExpenseCard tagIds={tagIds} {...chart} />
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <h2>{t('tagExpenses.title')}</h2>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <TagExpensesChart account={account} tags={tags} tagIds={tagIds} period={period} />
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
 
-function IncomeExpenseCard(props: AccountDashboardProps) {
+function IncomeExpenseCard(props: Omit<AccountDashboardProps, 'tags'>) {
   const { t } = useTranslation('accountant');
 
   return (
@@ -56,7 +72,10 @@ function ChartCard({
   kind,
   tagIds,
   ...chart
-}: Omit<AccountDashboardProps, 'tagIds'> & { kind: KindFilter; tagIds: readonly string[] }) {
+}: Omit<AccountDashboardProps, 'tags' | 'tagIds'> & {
+  kind: KindFilter;
+  tagIds: readonly string[];
+}) {
   const { t } = useTranslation('accountant');
   const filters = { kind, tagIds };
 
@@ -112,7 +131,17 @@ export function AccountDashboardSkeleton() {
         <ChartCardSkeleton />
         <ChartCardSkeleton />
       </div>
-      <IncomeExpenseCardSkeleton />
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <IncomeExpenseCardSkeleton />
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-5 w-40" />
+          </CardHeader>
+          <CardContent>
+            <TagExpensesChartSkeleton />
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

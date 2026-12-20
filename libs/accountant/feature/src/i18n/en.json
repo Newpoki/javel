@@ -90,6 +90,10 @@
     "difference": "Income − expenses",
     "empty": "No transactions in this period"
   },
+  "tagExpenses": {
+    "title": "Expenses by tag",
+    "none": "No tag"
+  },
   "chart": {
     "ALL": {
       "title": "Balance over time",

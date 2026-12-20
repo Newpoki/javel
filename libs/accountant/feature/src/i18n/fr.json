@@ -90,6 +90,10 @@
     "difference": "Entrées − dépenses",
     "empty": "Aucune opération sur la période"
   },
+  "tagExpenses": {
+    "title": "Dépenses par tag",
+    "none": "Sans tag"
+  },
   "chart": {
     "ALL": {
       "title": "Évolution du solde",

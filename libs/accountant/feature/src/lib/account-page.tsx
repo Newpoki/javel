@@ -104,7 +104,13 @@ export function AccountPage() {
           ))}
         </TabsList>
         <TabsContent value="dashboard">
-          <AccountDashboard account={account} tagIds={tagIds} period={period} today={today} />
+          <AccountDashboard
+            account={account}
+            tags={tags}
+            tagIds={tagIds}
+            period={period}
+            today={today}
+          />
         </TabsContent>
         <TabsContent value="operations">
           <OperationsView

@@ -221,6 +221,45 @@ describe('AccountPage', () => {
     expect(screen.queryByText(/%/u)).not.toBeInTheDocument();
   });
 
+  it('shows what was spent with each tag, or with those chosen only', async () => {
+    const post = mockTag();
+    const work = mockTag({ id: 'work', name: 'Travail', color: 'BLUE' });
+    const { handlers } = createAccountantMocks({
+      tags: [post, work],
+      accounts: [
+        mockAccount({
+          transactions: [
+            transaction({ tags: [post] }),
+            transaction({ id: 'rent', label: 'Loyer', amount: 70_000 }),
+            transaction({ id: 'pay', kind: 'INCOME', label: 'Paie', amount: 5000, tags: [work] }),
+          ],
+        }),
+      ],
+    });
+    server.use(...handlers);
+    renderAccountantAt(DASHBOARD);
+
+    const bars = await screen.findByRole('list', { name: 'Dépenses par tag' });
+    expect(
+      within(bars)
+        .getAllByRole('listitem')
+        .map(({ textContent }) => textContent),
+    ).toEqual([
+      expect.stringMatching(/^Poste10,00\s€$/u),
+      expect.stringMatching(/^Sans tag700,00\s€$/u),
+    ]);
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Filtrer par tags' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Travail' }));
+    await userEvent.keyboard('{Escape}');
+
+    expect(
+      within(bars)
+        .getAllByRole('listitem')
+        .map(({ textContent }) => textContent),
+    ).toEqual([expect.stringMatching(/^Travail0,00\s€$/u)]);
+  });
+
   it('filters the transactions by kind', async () => {
     renderAccount([
       transaction({}),
