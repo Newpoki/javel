@@ -125,14 +125,21 @@ describe('ExportSheet', () => {
     expect(
       within(preview).getByText('3 opérations sur 1 mois. Dont 1 à venir.'),
     ).toBeInTheDocument();
-    expect(within(preview).getByRole('table', { name: 'Décembre 2026' })).toBeInTheDocument();
+    const sheet = within(preview).getByRole('region', { name: 'Décembre 2026' });
+    expect(
+      within(sheet)
+        .getAllByRole('table')
+        .map((table) => table.querySelector('caption')?.textContent ?? null),
+    ).toEqual(['Entrées d’argent', 'Dépenses', 'Virements sortants', null]);
     expect(rowsOf(preview)).toEqual([
       ['', 'Solde M-1', '95,00 €'],
       ['5', 'Salaire', '2 100,00 €'],
-      ['', '', ''],
+      ['', 'Sous total entrées', '2 100,00 €'],
       ['10', 'Timbres', '75,56 €'],
       ['23', 'Cadeaux', '30,00 €'],
       ['', 'Sous total CB', '105,56 €'],
+      ['', 'Sous total virements', '0,00 €'],
+      ['Total général', '', '2 089,44 €'],
     ]);
     expect(
       within(preview).getByText(/Un document « Compte courant - Export Accountant » sera créé/u),
@@ -158,10 +165,21 @@ describe('ExportSheet', () => {
               { day: 10, label: 'Timbres', amount: 7556 },
               { day: 23, label: 'Cadeaux', amount: 3000 },
             ],
+            transfers: [],
           },
         ],
         locale: 'fr',
-        labels: { openingBalance: 'Solde M-1', expenseTotal: 'Sous total CB' },
+        kind: 'ALL',
+        labels: {
+          incomeTitle: 'Entrées d’argent',
+          openingBalance: 'Solde M-1',
+          incomeTotal: 'Sous total entrées',
+          expenseTitle: 'Dépenses',
+          expenseTotal: 'Sous total CB',
+          transferTitle: 'Virements sortants',
+          transferTotal: 'Sous total virements',
+          grandTotal: 'Total général',
+        },
         overwrite: [],
         newDocumentName: 'Compte courant - Export Accountant',
       },
@@ -191,10 +209,9 @@ describe('ExportSheet', () => {
     ).toEqual(['Décembre 2026', 'Novembre 2026', 'Octobre 2026', 'Septembre 2026']);
     await events.click(within(preview).getByRole('button', { name: 'Novembre 2026' }));
     expect(rowsOf(preview)).toEqual([
-      ['', 'Solde M-1', '100,00 €'],
-      ['', '', ''],
       ['2', 'Ancien', '5,00 €'],
       ['', 'Sous total CB', '5,00 €'],
+      ['', 'Sous total virements', '0,00 €'],
     ]);
 
     await events.click(within(preview).getByRole('button', { name: 'Exporter' }));
@@ -280,7 +297,7 @@ describe('ExportSheet', () => {
 
     const preview = await screen.findByRole('dialog', { name: 'Aperçu de l’export' });
     expect(within(preview).getByText(/Accès à Google Drive accordé/u)).toBeInTheDocument();
-    expect(within(preview).getByRole('table', { name: 'Novembre 2026' })).toBeInTheDocument();
+    expect(within(preview).getByRole('region', { name: 'Novembre 2026' })).toBeInTheDocument();
 
     await events.click(within(preview).getByRole('button', { name: 'Exporter' }));
     await screen.findByRole('dialog', { name: 'Export terminé' });

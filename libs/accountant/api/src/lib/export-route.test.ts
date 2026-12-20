@@ -18,7 +18,16 @@ const authenticate: Authenticate = async (request) => {
   return typeof user === 'string' ? { id: user, email: null, isAdmin: false } : null;
 };
 
-const LABELS = { openingBalance: 'Solde M-1', expenseTotal: 'Sous total CB' };
+const LABELS = {
+  incomeTitle: 'Entrées d’argent',
+  openingBalance: 'Solde M-1',
+  incomeTotal: 'Sous total entrées',
+  expenseTitle: 'Dépenses',
+  expenseTotal: 'Sous total CB',
+  transferTitle: 'Virements sortants',
+  transferTotal: 'Sous total virements',
+  grandTotal: 'Total général',
+};
 const MONTH_NAMES: Record<string, string> = {
   '2026-10': 'Octobre 2026',
   '2026-11': 'Novembre 2026',
@@ -36,12 +45,14 @@ const month = (key: string, changes: Partial<ExportMonth> = {}): ExportMonth => 
     { day: 3, label: 'Courses', amount: 7556 },
     { day: 8, label: 'Essence', amount: 6000 },
   ],
+  transfers: [{ day: 9, label: 'Virement vers Livret A', amount: 20_000 }],
   ...changes,
 });
 
 const body = (months: ExportMonth[], changes: Partial<ExportBody> = {}): ExportBody => ({
   months,
   locale: 'fr',
+  kind: 'ALL',
   labels: LABELS,
   overwrite: [],
   newDocumentName: 'Courant - Export Accountant',
@@ -105,7 +116,7 @@ const documentId = 'spreadsheet-1';
 describe('export route', () => {
   it('creates a locked document with a sheet per month, as previewed', async () => {
     const result = await exported(
-      body([month('2026-11'), month('2026-12', { incomes: [], expenses: [] })]),
+      body([month('2026-11'), month('2026-12', { incomes: [], expenses: [], transfers: [] })]),
     );
 
     expect(result).toEqual({
@@ -121,19 +132,50 @@ describe('export route', () => {
     });
     expect(google.contentOf(documentId)).toEqual({
       'Novembre 2026': [
+        [null, '**Entrées d’argent**', null],
         [null, 'Solde M-1', 1000],
         [5, 'Salaire', 2100],
-        [null, null, null],
+        [null, '**Sous total entrées**', '**2100**'],
+        [],
+        [null, '**Dépenses**', null],
         [3, 'Courses', 75.56],
         [8, 'Essence', 60],
         [null, '**Sous total CB**', '**135.56**'],
+        [],
+        [null, '**Virements sortants**', null],
+        [9, 'Virement vers Livret A', 200],
+        [null, '**Sous total virements**', '**200**'],
+        [],
+        ['**Total général**', null, '**2764.44**'],
       ],
       'Décembre 2026': [
+        [null, '**Entrées d’argent**', null],
         [null, 'Solde M-1', 1000],
-        [null, null, null],
+        [null, '**Sous total entrées**', '**0**'],
+        [],
+        [null, '**Dépenses**', null],
         [null, '**Sous total CB**', '**0**'],
+        [],
+        [null, '**Virements sortants**', null],
+        [null, '**Sous total virements**', '**0**'],
+        [],
+        ['**Total général**', null, '**1000**'],
       ],
     });
+    // Each table in its own border.
+    expect(google.bordersOf(documentId, 'Décembre 2026')).toEqual([
+      ['tl', 't', 'tr'],
+      ['l', '', 'r'],
+      ['bl', 'b', 'br'],
+      [],
+      ['tl', 't', 'tr'],
+      ['bl', 'b', 'br'],
+      [],
+      ['tl', 't', 'tr'],
+      ['bl', 'b', 'br'],
+      [],
+      ['tbl', 'tb', 'tbr'],
+    ]);
     expect(Object.keys(google.contentOf(documentId))).toEqual(['Décembre 2026', 'Novembre 2026']);
     expect(await hasDocument()).toBe(true);
   });
@@ -170,7 +212,7 @@ describe('export route', () => {
     expect(refused.statusCode).toBe(409);
     expect(refused.json<ExportRefusal>()).toEqual({
       code: 'MONTHS_ALREADY_EXPORTED',
-      months: [{ month: '2026-11', count: 3 }],
+      months: [{ month: '2026-11', count: 4 }],
     });
     // Neither written nor unlocked.
     expect(google.calls.filter((call) => call.endsWith(':batchUpdate'))).toHaveLength(writesBefore);
@@ -186,13 +228,13 @@ describe('export route', () => {
       locked: true,
     });
     const content = google.contentOf(documentId);
-    expect(content['Novembre 2026']).toEqual([
-      [null, 'Solde M-1', 1000],
-      [5, 'Salaire', 2100],
-      [null, null, null],
+    expect(content['Novembre 2026']?.slice(4, 8)).toEqual([
+      [],
+      [null, '**Dépenses**', null],
       [null, '**Sous total CB**', '**0**'],
+      [],
     ]);
-    expect(content['Décembre 2026']).toHaveLength(6);
+    expect(content['Décembre 2026']).toHaveLength(15);
   });
 
   it('recognises renamed sheets, and never takes the title of another', async () => {
@@ -220,7 +262,7 @@ describe('export route', () => {
       body([month('2026-11', { expenses: [{ day: 1, label: '=1+1', amount: 100 }] })]),
     );
 
-    expect(google.contentOf(documentId)['Novembre 2026']?.[3]).toEqual([1, '=1+1', 1]);
+    expect(google.contentOf(documentId)['Novembre 2026']?.[6]).toEqual([1, '=1+1', 1]);
   });
 
   it('locks again a document that the user unlocked', async () => {
@@ -313,6 +355,23 @@ describe('export route', () => {
     expect((await exportMonths(body([month('2026-11')]), 'grace')).statusCode).toBe(404);
     expect((await exportMonths(body([month('2026-11')]), 'ada', 'missing')).statusCode).toBe(404);
     expect(google.calls).toEqual([]);
+  });
+
+  it('writes the tables of the kind exported only', async () => {
+    await exported(body([month('2026-11')], { kind: 'EXPENSE' }));
+
+    const sheet = google.contentOf(documentId)['Novembre 2026'] ?? [];
+    const firstCells = sheet.map(([day = null, label = null]) => day ?? label);
+    expect(firstCells).toEqual([
+      '**Dépenses**',
+      3,
+      8,
+      '**Sous total CB**',
+      null,
+      '**Virements sortants**',
+      9,
+      '**Sous total virements**',
+    ]);
   });
 
   it('refuses months given twice, or none', async () => {

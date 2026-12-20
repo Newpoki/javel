@@ -280,9 +280,11 @@ did not exist yet. No message is sent.
   thousands of them would need pages.
 - **Exports** (`POST /api/accountant/accounts/:accountId/export`) archive transactions in a Google
   Sheets document of the account, created on the first export under a name the user chooses, then
-  added to: a sheet per month, the latest at the left, its incomes below the balance at the end of the month before (the
-  real one, whatever the filters), then its expenses above their total. Internal transfers count
-  as incomes or expenses.
+  added to: a sheet per month, the latest at the left. Each sheet has a table of incomes
+  (transfers received included) below the balance at the end of the month before (the real one,
+  whatever the filters), one of expenses, then one of the transfers sent, each with its title, its
+  border and its total, and what is left once all of them are counted. An export of incomes has
+  their table only; one of expenses, those of expenses and transfers.
   - The browser works the months out (`libs/accountant/utils/src/lib/export.ts`) and sends exactly
     what the user previewed; the server writes them without working them out again.
   - Users grant access to the files that Javel creates (`drive.file`) on their first export, through

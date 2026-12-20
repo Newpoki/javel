@@ -4,6 +4,7 @@ import {
   exportMonths,
   exportNotes,
   exportRows,
+  exportTables,
   monthsOf,
   monthTitle,
 } from './export.ts';
@@ -28,7 +29,16 @@ const choices = (changes: Partial<ExportChoices> = {}): ExportChoices => ({
   ...changes,
 });
 
-const LABELS = { openingBalance: 'Solde M-1', expenseTotal: 'Sous total CB' };
+const LABELS = {
+  incomeTitle: 'Entrées',
+  openingBalance: 'Solde M-1',
+  incomeTotal: 'Sous total entrées',
+  expenseTitle: 'Dépenses',
+  expenseTotal: 'Sous total CB',
+  transferTitle: 'Virements sortants',
+  transferTotal: 'Sous total virements',
+  grandTotal: 'Total général',
+};
 
 /** As the API gives them: latest first. */
 const account = {
@@ -42,6 +52,13 @@ const account = {
       label: 'Transfer from Savings',
       amount: 3000,
       date: '2026-03-02',
+      transferAccount: { id: 'savings', name: 'Savings' },
+    }),
+    transaction({
+      id: 'saving',
+      label: 'Transfer to Savings',
+      amount: 1000,
+      date: '2026-03-03',
       transferAccount: { id: 'savings', name: 'Savings' },
     }),
     transaction({ id: 'second', label: 'Second', amount: 10, date: '2026-01-31' }),
@@ -95,13 +112,18 @@ describe('exportMonths', () => {
       { day: 31, label: 'Second', amount: 10 },
     ]);
     expect(months[2]).toMatchObject({ incomes: [], expenses: [] });
-    expect(months[1]?.incomes).toEqual([{ day: 2, label: 'Transfer from Savings', amount: 3000 }]);
-    expect(countLines(months)).toBe(5);
+    // Transfers received are incomes; those sent are apart from expenses.
+    expect(months[1]).toMatchObject({
+      incomes: [{ day: 2, label: 'Transfer from Savings', amount: 3000 }],
+      expenses: [],
+      transfers: [{ day: 3, label: 'Transfer to Savings', amount: 1000 }],
+    });
+    expect(countLines(months)).toBe(6);
   });
 
   it('opens each month on what the account really held, whatever the filters', () => {
     // The rent overdraws the account.
-    const balances = [-2030, -5030, -5030, 5000];
+    const balances = [-3030, -5030, -5030, 5000];
     expect(opening()).toEqual(balances);
     expect(opening({ kind: 'INCOME' })).toEqual(balances);
     expect(opening({ tagIds: ['home'] })).toEqual(balances);
@@ -109,44 +131,70 @@ describe('exportMonths', () => {
 
   it('keeps the chosen kind and tags only', () => {
     expect(countLines(exportMonths(account, choices({ kind: 'INCOME' }), 'fr'))).toBe(1);
+    expect(countLines(exportMonths(account, choices({ kind: 'EXPENSE' }), 'fr'))).toBe(5);
     expect(countLines(exportMonths(account, choices({ tagIds: ['home'] }), 'fr'))).toBe(1);
   });
 });
 
 describe('exportNotes', () => {
   it('counts what is still to come, and what the same months leave out', () => {
-    expect(exportNotes(account, choices(), '2026-03-01')).toEqual({ upcoming: 2, leftOut: 2 });
+    expect(exportNotes(account, choices(), '2026-03-01')).toEqual({ upcoming: 3, leftOut: 2 });
     expect(exportNotes(account, choices({ kind: 'INCOME' }), '2026-12-20')).toEqual({
       upcoming: 0,
-      leftOut: 6,
+      leftOut: 7,
     });
   });
 });
 
-describe('exportRows', () => {
-  it('lists the incomes below the opening balance, then the expenses above their total', () => {
-    const rows = exportRows(
-      {
-        month: '2026-01',
-        title: 'Janvier 2026',
-        openingBalance: -500,
-        incomes: [{ day: 5, label: 'Salary', amount: 210_000 }],
-        expenses: [
-          { day: 3, label: 'Groceries', amount: 7556 },
-          { day: 8, label: 'Fuel', amount: 6000 },
-        ],
-      },
-      LABELS,
-    );
+const MONTH = {
+  month: '2026-01',
+  title: 'Janvier 2026',
+  openingBalance: -500,
+  incomes: [{ day: 5, label: 'Salary', amount: 210_000 }],
+  expenses: [
+    { day: 3, label: 'Groceries', amount: 7556 },
+    { day: 8, label: 'Fuel', amount: 6000 },
+  ],
+  transfers: [{ day: 9, label: 'To Savings', amount: 20_000 }],
+};
 
-    expect(rows.map(({ day, label, amount }) => [day, label, amount])).toEqual([
-      [null, 'Solde M-1', -500],
-      [5, 'Salary', 210_000],
-      [null, null, null],
-      [3, 'Groceries', 7556],
-      [8, 'Fuel', 6000],
-      [null, 'Sous total CB', 13_556],
+const cells = (rows: ReturnType<typeof exportRows>) =>
+  rows.map((row) => (row === null ? null : [row.day, row.label, row.amount, row.style]));
+
+const titles = (kind: 'INCOME' | 'EXPENSE') =>
+  exportTables(MONTH, { kind, labels: LABELS }).map(([title]) => title?.label);
+
+describe('exportRows', () => {
+  it('lists the incomes, the expenses and the transfers sent, each with its total, then what is left', () => {
+    expect(cells(exportRows(MONTH, { kind: 'ALL', labels: LABELS }))).toEqual([
+      [null, 'Entrées', null, 'title'],
+      [null, 'Solde M-1', -500, 'line'],
+      [5, 'Salary', 210_000, 'line'],
+      [null, 'Sous total entrées', 210_000, 'total'],
+      null,
+      [null, 'Dépenses', null, 'title'],
+      [3, 'Groceries', 7556, 'line'],
+      [8, 'Fuel', 6000, 'line'],
+      [null, 'Sous total CB', 13_556, 'total'],
+      null,
+      [null, 'Virements sortants', null, 'title'],
+      [9, 'To Savings', 20_000, 'line'],
+      [null, 'Sous total virements', 20_000, 'total'],
+      null,
+      ['Total général', null, 175_944, 'grandTotal'],
     ]);
-    expect(rows.map(({ isTotal }) => isTotal).lastIndexOf(true)).toBe(rows.length - 1);
+  });
+
+  it('keeps the tables of the kind exported', () => {
+    expect(titles('INCOME')).toEqual(['Entrées']);
+    expect(titles('EXPENSE')).toEqual(['Dépenses', 'Virements sortants']);
+  });
+
+  it('adds up empty tables to nothing', () => {
+    const empty = { ...MONTH, incomes: [], expenses: [], transfers: [] };
+
+    expect(exportRows(empty, { kind: 'ALL', labels: LABELS }).at(-1)).toMatchObject({
+      amount: -500,
+    });
   });
 });

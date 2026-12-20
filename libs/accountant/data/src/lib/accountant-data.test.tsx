@@ -82,11 +82,22 @@ describe('the data of Accountant', () => {
       openingBalance: 10_000,
       incomes: [],
       expenses: [{ day: 3, label: 'Stamps', amount: 7556 }],
+      transfers: [],
     };
     const body = {
       months: [november],
       locale: 'fr' as const,
-      labels: { openingBalance: 'Solde M-1', expenseTotal: 'Sous total CB' },
+      kind: 'ALL' as const,
+      labels: {
+        incomeTitle: 'Entrées d’argent',
+        openingBalance: 'Solde M-1',
+        incomeTotal: 'Sous total entrées',
+        expenseTitle: 'Dépenses',
+        expenseTotal: 'Sous total CB',
+        transferTitle: 'Virements sortants',
+        transferTotal: 'Sous total virements',
+        grandTotal: 'Total général',
+      },
       overwrite: [],
     };
 

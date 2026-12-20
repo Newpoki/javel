@@ -64,15 +64,23 @@ export function exportMonths(
         title: monthTitle(month, locale),
         openingBalance: balanceOn(account, addDays(firstDay(month), -1)),
         incomes: entries.filter((entry) => entry.kind === 'INCOME').map(toLine),
-        expenses: entries.filter((entry) => entry.kind === 'EXPENSE').map(toLine),
+        expenses: entries
+          .filter((entry) => entry.kind === 'EXPENSE' && entry.transferAccount === null)
+          .map(toLine),
+        transfers: entries
+          .filter((entry) => entry.kind === 'EXPENSE' && entry.transferAccount !== null)
+          .map(toLine),
       };
     });
 }
 
 /** How many transactions are in exported months. */
-export function countLines(months: readonly Pick<ExportMonth, 'incomes' | 'expenses'>[]): number {
+export function countLines(
+  months: readonly Pick<ExportMonth, 'incomes' | 'expenses' | 'transfers'>[],
+): number {
   return months.reduce(
-    (count, { incomes, expenses }) => count + incomes.length + expenses.length,
+    (count, { incomes, expenses, transfers }) =>
+      count + incomes.length + expenses.length + transfers.length,
     0,
   );
 }
@@ -93,37 +101,82 @@ export function exportNotes(
   };
 }
 
+/** How a row of a sheet looks. */
+export type ExportRowStyle = 'title' | 'line' | 'total' | 'grandTotal';
+
 /** A row of a sheet; null cells are empty. */
 export type ExportRow = {
-  day: number | null;
+  /** The day of a transaction, or the name of the grand total. */
+  day: number | string | null;
   label: string | null;
   /** In cents. */
   amount: number | null;
-  isTotal: boolean;
+  style: ExportRowStyle;
 };
 
-const BLANK_ROW: ExportRow = { day: null, label: null, amount: null, isTotal: false };
+const sum = (lines: readonly ExportLine[]) =>
+  lines.reduce((total, { amount }) => total + amount, 0);
 
-const toRow = (line: ExportLine): ExportRow => ({ ...line, isTotal: false });
+/** A table: its title, its rows, then what they add up to. */
+function table(title: string, rows: readonly ExportRow[], total: string, amount: number) {
+  return [
+    { day: null, label: title, amount: null, style: 'title' as const },
+    ...rows,
+    { day: null, label: total, amount, style: 'total' as const },
+  ];
+}
+
+const toRow = (line: ExportLine): ExportRow => ({ ...line, style: 'line' });
 
 /**
- * The rows of the sheet of a month, both previewed and written: the incomes, below what the account
- * held before, then the expenses, above what they add up to.
+ * The tables of the sheet of a month, both previewed and written, from the first day: the incomes
+ * below what the account held before, the expenses, then the transfers sent, each with its total,
+ * and what is left once all of them are counted. An export of incomes has their table only, one of
+ * expenses those of expenses and transfers.
  */
+export function exportTables(
+  { openingBalance, incomes, expenses, transfers }: ExportMonth,
+  { kind, labels }: Pick<ExportBody, 'kind' | 'labels'>,
+): ExportRow[][] {
+  const tables: ExportRow[][] = [];
+  if (kind !== 'EXPENSE') {
+    tables.push(
+      table(
+        labels.incomeTitle,
+        [
+          { day: null, label: labels.openingBalance, amount: openingBalance, style: 'line' },
+          ...incomes.map(toRow),
+        ],
+        labels.incomeTotal,
+        sum(incomes),
+      ),
+    );
+  }
+  if (kind !== 'INCOME') {
+    tables.push(
+      table(labels.expenseTitle, expenses.map(toRow), labels.expenseTotal, sum(expenses)),
+      table(labels.transferTitle, transfers.map(toRow), labels.transferTotal, sum(transfers)),
+    );
+  }
+  if (kind === 'ALL') {
+    tables.push([
+      {
+        day: labels.grandTotal,
+        label: null,
+        amount: openingBalance + sum(incomes) - sum(expenses) - sum(transfers),
+        style: 'grandTotal',
+      },
+    ]);
+  }
+  return tables;
+}
+
+/** The rows of the sheet of a month: its tables, an empty row between two of them. */
 export function exportRows(
-  { openingBalance, incomes, expenses }: ExportMonth,
-  labels: ExportBody['labels'],
-): ExportRow[] {
-  return [
-    { ...BLANK_ROW, label: labels.openingBalance, amount: openingBalance },
-    ...incomes.map(toRow),
-    BLANK_ROW,
-    ...expenses.map(toRow),
-    {
-      day: null,
-      label: labels.expenseTotal,
-      amount: expenses.reduce((total, { amount }) => total + amount, 0),
-      isTotal: true,
-    },
-  ];
+  month: ExportMonth,
+  options: Pick<ExportBody, 'kind' | 'labels'>,
+): (ExportRow | null)[] {
+  return exportTables(month, options).flatMap((rows, index) =>
+    index === 0 ? rows : [null, ...rows],
+  );
 }

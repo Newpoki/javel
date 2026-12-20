@@ -118,8 +118,14 @@ function ExportFlow({ account, resumed, refused, onClose }: ExportFlowProps) {
   const exportAccount = useExportAccount(account.id);
   const consent = useGoogleConsent();
   const labels: ExportBody['labels'] = {
+    incomeTitle: t('export.sheet.incomeTitle'),
     openingBalance: t('export.sheet.openingBalance'),
+    incomeTotal: t('export.sheet.incomeTotal'),
+    expenseTitle: t('export.sheet.expenseTitle'),
     expenseTotal: t('export.sheet.expenseTotal'),
+    transferTitle: t('export.sheet.transferTitle'),
+    transferTotal: t('export.sheet.transferTotal'),
+    grandTotal: t('export.sheet.grandTotal'),
   };
 
   const [choices, setChoices] = useState<ExportChoices>(
@@ -174,6 +180,7 @@ function ExportFlow({ account, resumed, refused, onClose }: ExportFlowProps) {
       const outcome = await exportAccount.mutateAsync({
         months: [...sent],
         locale,
+        kind: choices.kind,
         labels,
         overwrite,
         ...(isNewDocument ? { newDocumentName: name } : {}),
@@ -288,7 +295,7 @@ function ExportFlow({ account, resumed, refused, onClose }: ExportFlowProps) {
           {notes.leftOut > 0 && (
             <Notice tone="info">{t('export.leftOut', { count: notes.leftOut })}</Notice>
           )}
-          <ExportPreview months={months} labels={labels} />
+          <ExportPreview months={months} kind={choices.kind} labels={labels} />
           <p className="text-sm text-muted-foreground">
             {isNewDocument ? t('export.createsDocument', { name }) : t('export.completesDocument')}
           </p>

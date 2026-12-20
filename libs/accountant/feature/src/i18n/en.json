@@ -237,8 +237,14 @@
     "openDocument": "Open in Google Sheets",
     "close": "Close",
     "sheet": {
+      "incomeTitle": "Income",
       "openingBalance": "Balance M-1",
-      "expenseTotal": "Card subtotal"
+      "incomeTotal": "Income subtotal",
+      "expenseTitle": "Expenses",
+      "expenseTotal": "Card subtotal",
+      "transferTitle": "Outgoing transfers",
+      "transferTotal": "Transfers subtotal",
+      "grandTotal": "Grand total"
     },
     "overwrite": {
       "title_one": "Replace a month already exported?",

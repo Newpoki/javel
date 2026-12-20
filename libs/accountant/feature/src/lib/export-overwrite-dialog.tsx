@@ -1,4 +1,4 @@
-import type { ExportMonth, ExportRefusal } from '@javel/accountant-utils';
+import { countLines, type ExportMonth, type ExportRefusal } from '@javel/accountant-utils';
 import { useTranslation } from '@javel/shared-i18n';
 import {
   AlertDialog,
@@ -39,7 +39,7 @@ export function ExportOverwriteDialog({
       month,
       title: sent?.title ?? month,
       before: count,
-      after: (sent?.incomes.length ?? 0) + (sent?.expenses.length ?? 0),
+      after: sent === undefined ? 0 : countLines([sent]),
     };
   });
 

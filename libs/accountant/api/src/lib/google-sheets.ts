@@ -1,5 +1,6 @@
 import {
   exportRows,
+  exportTables,
   toCents,
   toEuros,
   type ExportBody,
@@ -75,26 +76,51 @@ const LOCALES = {
   en: { locale: 'en_GB', amount: '"€"#,##0.00' },
 } as const;
 
-/** The cells of a row. Labels are written as texts: none is ever run as a formula. */
-function toCells({ day, label, amount, isTotal }: ExportRow, locale: ExportBody['locale']) {
-  const textFormat = { bold: isTotal };
+const BORDER = { style: 'SOLID', color: { red: 0.6, green: 0.6, blue: 0.6 } };
+const TITLE_BACKGROUND = { red: 0.93, green: 0.93, blue: 0.93 };
+
+/** A text or a number. Labels are written as texts: none is ever run as a formula. */
+const valueOf = (value: string | number) =>
+  typeof value === 'number' ? { numberValue: value } : { stringValue: value };
+
+/**
+ * The cells of a row of a table, its first and last rows closing its border. Totals are in bold,
+ * titles on a grey background.
+ */
+function toCells(
+  { day, label, amount, style }: ExportRow,
+  { isFirst, isLast }: { isFirst: boolean; isLast: boolean },
+  locale: ExportBody['locale'],
+) {
+  const values = [day, label, amount === null ? null : toEuros(amount)];
   return {
-    values: [
-      day === null ? {} : { userEnteredValue: { numberValue: day } },
-      label === null
-        ? {}
-        : { userEnteredValue: { stringValue: label }, userEnteredFormat: { textFormat } },
-      amount === null
-        ? {}
-        : {
-            userEnteredValue: { numberValue: toEuros(amount) },
-            userEnteredFormat: {
-              textFormat,
-              numberFormat: { type: 'CURRENCY', pattern: LOCALES[locale].amount },
-            },
-          },
-    ],
+    values: values.map((value, column) => ({
+      ...(value === null ? {} : { userEnteredValue: valueOf(value) }),
+      userEnteredFormat: {
+        textFormat: { bold: style !== 'line' },
+        ...(style === 'title' ? { backgroundColor: TITLE_BACKGROUND } : {}),
+        ...(column === 2 && amount !== null
+          ? { numberFormat: { type: 'CURRENCY', pattern: LOCALES[locale].amount } }
+          : {}),
+        borders: {
+          ...(isFirst ? { top: BORDER } : {}),
+          ...(isLast ? { bottom: BORDER } : {}),
+          ...(column === 0 ? { left: BORDER } : {}),
+          ...(column === values.length - 1 ? { right: BORDER } : {}),
+        },
+      },
+    })),
   };
+}
+
+/** The rows of the sheet of a month: its tables, each in a border, an empty row between them. */
+function toSheetRows(month: ExportMonth, body: ExportBody) {
+  return exportTables(month, body).flatMap((rows, index) => [
+    ...(index === 0 ? [] : [{ values: [] }]),
+    ...rows.map((row, position) =>
+      toCells(row, { isFirst: position === 0, isLast: position === rows.length - 1 }, body.locale),
+    ),
+  ]);
 }
 
 const sheetSchema = z.object({
@@ -134,11 +160,11 @@ function indexOf(sheetId: number, sheets: readonly SheetProperties[]): number {
 const latestFirst = (a: ExportMonth, b: ExportMonth) => sheetIdOf(b.month) - sheetIdOf(a.month);
 
 /** The changes writing months into a document: new sheets, or the whole content of theirs. */
-function toRequests({ months, labels, locale }: ExportBody, sheets: readonly SheetProperties[]) {
+function toRequests(body: ExportBody, sheets: readonly SheetProperties[]) {
   const all = [...sheets];
-  return months.toSorted(latestFirst).flatMap((month) => {
+  return body.months.toSorted(latestFirst).flatMap((month) => {
     const sheetId = sheetIdOf(month.month);
-    const rows = exportRows(month, labels);
+    const rows = toSheetRows(month, body);
     const gridProperties = { rowCount: rows.length, columnCount: COLUMN_WIDTHS.length };
     const requests: object[] = [];
     if (all.some((sheet) => sheet.sheetId === sheetId)) {
@@ -163,7 +189,7 @@ function toRequests({ months, labels, locale }: ExportBody, sheets: readonly She
       {
         updateCells: {
           start: { sheetId, rowIndex: 0, columnIndex: 0 },
-          rows: rows.map((row) => toCells(row, locale)),
+          rows,
           fields: 'userEnteredValue,userEnteredFormat',
         },
       },
@@ -180,11 +206,12 @@ function toRequests({ months, labels, locale }: ExportBody, sheets: readonly She
 }
 
 /** Creates a document with its months at once: it never exists without them. */
-function createDocument(call: Call, title: string, { months, labels, locale }: ExportBody) {
+function createDocument(call: Call, title: string, body: ExportBody) {
+  const { months, locale } = body;
   return call(documentSchema, 'POST', `${SHEETS}?${DOCUMENT_FIELDS}`, {
     properties: { title, locale: LOCALES[locale].locale },
     sheets: months.toSorted(latestFirst).map((month, index) => {
-      const rows = exportRows(month, labels);
+      const rows = toSheetRows(month, body);
       return {
         properties: {
           sheetId: sheetIdOf(month.month),
@@ -196,7 +223,7 @@ function createDocument(call: Call, title: string, { months, labels, locale }: E
           {
             startRow: 0,
             startColumn: 0,
-            rowData: rows.map((row) => toCells(row, locale)),
+            rowData: rows,
             columnMetadata: COLUMN_WIDTHS.map((pixelSize) => ({ pixelSize })),
           },
         ],
@@ -296,11 +323,18 @@ async function readMonths(
 }
 
 /** Whether the values of a sheet are the rows sent. */
-function holds(values: readonly (string | number | boolean)[][], rows: readonly ExportRow[]) {
+function holds(
+  values: readonly (string | number | boolean)[][],
+  rows: readonly (ExportRow | null)[],
+) {
   return (
     values.length === rows.length &&
-    rows.every(({ day, label, amount }, index) => {
+    rows.every((row, index) => {
       const [dayCell = '', labelCell = '', amountCell = ''] = values[index] ?? [];
+      if (row === null) {
+        return dayCell === '' && labelCell === '' && amountCell === '';
+      }
+      const { day, label, amount } = row;
       return (
         dayCell === (day ?? '') &&
         labelCell === (label ?? '') &&
@@ -367,7 +401,7 @@ export async function exportToGoogleSheets({
         body.months.map(({ month }) => month),
       );
       return body.months.every((month: ExportMonth, index) =>
-        holds(written[index] ?? [], exportRows(month, body.labels)),
+        holds(written[index] ?? [], exportRows(month, body)),
       );
     }),
     locked,

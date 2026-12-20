@@ -192,10 +192,16 @@ export const exportMonthSchema = z.object({
   title: z.string().min(1).max(50),
   /** What the account held at the end of the month before. */
   openingBalance: z.number().int(),
+  /** Internal transfers received included. */
   incomes: z.array(exportLineSchema),
+  /** Without the internal transfers sent. */
   expenses: z.array(exportLineSchema),
+  /** Internal transfers sent to other accounts of the user. */
+  transfers: z.array(exportLineSchema),
 });
 export type ExportMonth = z.infer<typeof exportMonthSchema>;
+
+const exportLabelSchema = z.string().min(1).max(50);
 
 /**
  * Months to write in the Google Sheets document of an account, exactly as the user previewed them:
@@ -208,10 +214,18 @@ export const exportBodySchema = z.object({
     .max(240)
     .refine((months) => new Set(months.map(({ month }) => month)).size === months.length),
   locale: z.enum(['fr', 'en']),
+  /** Which tables the sheets have: incomes, expenses with transfers sent, or all of them. */
+  kind: exportChoicesSchema.shape.kind,
   /** Texts of the sheets, in that language. */
   labels: z.object({
-    openingBalance: z.string().min(1).max(50),
-    expenseTotal: z.string().min(1).max(50),
+    incomeTitle: exportLabelSchema,
+    openingBalance: exportLabelSchema,
+    incomeTotal: exportLabelSchema,
+    expenseTitle: exportLabelSchema,
+    expenseTotal: exportLabelSchema,
+    transferTitle: exportLabelSchema,
+    transferTotal: exportLabelSchema,
+    grandTotal: exportLabelSchema,
   }),
   /** Months that the user agreed to replace in the document. */
   overwrite: z.array(monthSchema),

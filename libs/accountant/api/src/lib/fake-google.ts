@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import type { Fetch } from './google-sheets.ts';
 
-type Cell = { value?: string | number; bold?: boolean };
+type Cell = { value?: string | number; bold?: boolean; borders?: string };
 type Sheet = { sheetId: number; title: string; rows: Cell[][] };
 type Document = { id: string; title: string; sheets: Sheet[]; trashed: boolean; locked: boolean };
 
@@ -21,7 +21,17 @@ const cellSchema = z.object({
     .object({ stringValue: z.string().optional(), numberValue: z.number().optional() })
     .optional(),
   userEnteredFormat: z
-    .object({ textFormat: z.object({ bold: z.boolean().optional() }).optional() })
+    .object({
+      textFormat: z.object({ bold: z.boolean().optional() }).optional(),
+      borders: z
+        .object({
+          top: z.unknown().optional(),
+          bottom: z.unknown().optional(),
+          left: z.unknown().optional(),
+          right: z.unknown().optional(),
+        })
+        .optional(),
+    })
     .optional(),
 });
 const rowsSchema = z.array(z.object({ values: z.array(cellSchema) }));
@@ -69,6 +79,13 @@ const rowsOf = (rows: z.infer<typeof rowsSchema>): Cell[][] =>
       return {
         ...(content === undefined ? {} : { value: content }),
         ...(format?.textFormat?.bold === true ? { bold: true } : {}),
+        ...(format?.borders === undefined
+          ? {}
+          : {
+              borders: Object.keys(format.borders)
+                .map((side) => side[0])
+                .join(''),
+            }),
       };
     }),
   );
@@ -243,6 +260,14 @@ export function createFakeGoogle({ token = 'token' }: { token?: string } = {}) {
         document.trashed = true;
       }
     },
+    /**
+     * The borders of the cells of a sheet, by row: `t`, `b`, `l` and `r` for their top, bottom,
+     * left and right sides.
+     */
+    bordersOf: (id: string, title: string) =>
+      (documents.get(id)?.sheets.find((sheet) => sheet.title === title)?.rows ?? []).map((row) =>
+        row.map(({ borders = '' }) => borders),
+      ),
     /** The values of every sheet, by title; those of totals in bold, as `**135.56**`. */
     contentOf: (id: string) =>
       Object.fromEntries(

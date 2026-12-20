@@ -237,8 +237,14 @@
     "openDocument": "Ouvrir dans Google Sheets",
     "close": "Fermer",
     "sheet": {
+      "incomeTitle": "Entrées d’argent",
       "openingBalance": "Solde M-1",
-      "expenseTotal": "Sous total CB"
+      "incomeTotal": "Sous total entrées",
+      "expenseTitle": "Dépenses",
+      "expenseTotal": "Sous total CB",
+      "transferTitle": "Virements sortants",
+      "transferTotal": "Sous total virements",
+      "grandTotal": "Total général"
     },
     "overwrite": {
       "title_one": "Remplacer un mois déjà exporté ?",

@@ -184,8 +184,8 @@ export function createAccountantMocks({
       }
       exports.push(body);
       await accountant.setExportDocument(mockHolder, accountId, `document-of-${accountId}`);
-      for (const { month, incomes, expenses } of body.months) {
-        months.set(month, incomes.length + expenses.length);
+      for (const { month, incomes, expenses, transfers } of body.months) {
+        months.set(month, incomes.length + expenses.length + transfers.length);
       }
       sheets.set(accountId, months);
       return HttpResponse.json({
