@@ -33,7 +33,23 @@ export type BalancePoint = {
   actual: number | null;
   /** Starts from today, so that both lines meet; null in periods without any day to come. */
   expected: number | null;
+  /** What came in that day, and what went out, both positive. */
+  incomes: number;
+  expenses: number;
 };
+
+/** What came in and what went out each day, by day. */
+function dayTotals(entries: readonly Entry[]) {
+  const totals = new Map<string, { incomes: number; expenses: number }>();
+  for (const { kind, amount, date } of entries) {
+    const total = totals.get(date) ?? { incomes: 0, expenses: 0 };
+    totals.set(date, {
+      incomes: total.incomes + (kind === 'INCOME' ? amount : 0),
+      expenses: total.expenses + (kind === 'EXPENSE' ? amount : 0),
+    });
+  }
+  return totals;
+}
 
 /** How the balance of an account goes, day after day, over a period. */
 export function balanceSeries(
@@ -41,19 +57,18 @@ export function balanceSeries(
   { from, to }: Period,
   today: string,
 ): BalancePoint[] {
-  const changes = new Map<string, number>();
-  for (const entry of account.transactions) {
-    changes.set(entry.date, (changes.get(entry.date) ?? 0) + signedAmount(entry));
-  }
-
+  const totals = dayTotals(account.transactions);
   const points: BalancePoint[] = [];
   let balance = balanceOn(account, addDays(from, -1));
   for (let day = from; day <= to; day = addDays(day, 1)) {
-    balance += changes.get(day) ?? 0;
+    const { incomes, expenses } = totals.get(day) ?? { incomes: 0, expenses: 0 };
+    balance += incomes - expenses;
     points.push({
       day,
       actual: day <= today ? balance : null,
       expected: to > today && day >= today ? balance : null,
+      incomes,
+      expenses,
     });
   }
   return points;
@@ -115,12 +130,18 @@ export function filteredSeries(
   if (filters.kind === 'ALL' && filters.tagIds.length === 0) {
     return balanceSeries(account, period, today);
   }
-  const transactions = account.transactions
-    .filter((entry) => matchesFilters(entry, filters) && isWithin(entry.date, period))
-    .map(({ kind, amount, date }) => ({
-      kind: filters.kind === 'ALL' ? kind : ('INCOME' as const),
-      amount,
-      date,
-    }));
-  return balanceSeries({ initialBalance: 0, transactions }, period, today);
+  const shown = account.transactions.filter(
+    (entry) => matchesFilters(entry, filters) && isWithin(entry.date, period),
+  );
+  const transactions = shown.map(({ kind, amount, date }) => ({
+    kind: filters.kind === 'ALL' ? kind : ('INCOME' as const),
+    amount,
+    date,
+  }));
+  // What came in and went out each day, whatever the line adds up.
+  const totals = dayTotals(shown);
+  return balanceSeries({ initialBalance: 0, transactions }, period, today).map((point) => ({
+    ...point,
+    ...(totals.get(point.day) ?? { incomes: 0, expenses: 0 }),
+  }));
 }

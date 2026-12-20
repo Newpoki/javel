@@ -58,11 +58,11 @@ describe('balanceSeries', () => {
 
   it('gives the balance of every day, both lines meeting today', () => {
     expect(balanceSeries(account, { from: '2026-12-18', to: '2026-12-22' }, TODAY)).toEqual([
-      { day: '2026-12-18', actual: 105, expected: null },
-      { day: '2026-12-19', actual: 85, expected: null },
-      { day: '2026-12-20', actual: 85, expected: 85 },
-      { day: '2026-12-21', actual: null, expected: 85 },
-      { day: '2026-12-22', actual: null, expected: 135 },
+      { day: '2026-12-18', actual: 105, expected: null, incomes: 0, expenses: 0 },
+      { day: '2026-12-19', actual: 85, expected: null, incomes: 10, expenses: 30 },
+      { day: '2026-12-20', actual: 85, expected: 85, incomes: 0, expenses: 0 },
+      { day: '2026-12-21', actual: null, expected: 85, incomes: 0, expenses: 0 },
+      { day: '2026-12-22', actual: null, expected: 135, incomes: 50, expenses: 0 },
     ]);
   });
 
@@ -118,15 +118,27 @@ describe('filteredSeries', () => {
 
   it('adds up the transactions of a kind from the start of the period', () => {
     expect(filteredSeries(account, { kind: 'EXPENSE', tagIds: [] }, period, TODAY)).toEqual([
-      { day: '2026-12-19', actual: 10, expected: null },
-      { day: '2026-12-20', actual: 40, expected: 40 },
-      { day: '2026-12-21', actual: null, expected: 47 },
+      { day: '2026-12-19', actual: 10, expected: null, incomes: 0, expenses: 10 },
+      { day: '2026-12-20', actual: 40, expected: 40, incomes: 0, expenses: 30 },
+      { day: '2026-12-21', actual: null, expected: 47, incomes: 0, expenses: 7 },
     ]);
     expect(
       filteredSeries(account, { kind: 'INCOME', tagIds: [] }, period, TODAY).map(
         ({ actual }) => actual,
       ),
     ).toEqual([0, 50, null]);
+  });
+
+  it('tells what came in and went out each day among the transactions shown', () => {
+    expect(
+      filteredSeries(account, { kind: 'ALL', tagIds: ['post'] }, period, TODAY).map(
+        ({ incomes, expenses }) => [incomes, expenses],
+      ),
+    ).toEqual([
+      [0, 0],
+      [50, 0],
+      [0, 7],
+    ]);
   });
 
   const amounts = (filters: TransactionFilters) =>

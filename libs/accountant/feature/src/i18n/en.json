@@ -98,6 +98,10 @@
       "summary": "Income minus expenses, from {{start}} to {{end}}",
       "actual": "Total",
       "expected": "Total, including what is to come"
+    },
+    "day": {
+      "incomes": "Income of the day",
+      "expenses": "Expenses of the day"
     }
   },
   "transactions": {

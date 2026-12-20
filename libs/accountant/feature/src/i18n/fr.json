@@ -98,6 +98,10 @@
       "summary": "Entrées moins dépenses, de {{start}} à {{end}}",
       "actual": "Cumul",
       "expected": "Cumul, opérations à venir comprises"
+    },
+    "day": {
+      "incomes": "Entrées du jour",
+      "expenses": "Dépenses du jour"
     }
   },
   "transactions": {

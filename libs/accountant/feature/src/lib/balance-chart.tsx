@@ -15,6 +15,8 @@ import { CartesianGrid, Line, LineChart, ReferenceLine, Tooltip, XAxis, YAxis } 
 const COLORS = { balance: 'var(--highlight)' };
 const STROKE = 'var(--color-balance)';
 const EXPECTED_DASHES = '4 4';
+/** Those of the icons of incomes and expenses. */
+const DAY_COLORS = { incomes: 'var(--pastel-green)', expenses: 'var(--pastel-orange)' };
 
 export type BalanceChartProps = {
   account: AccountDetail;
@@ -105,8 +107,30 @@ export function BalanceChart({ account, filters, period, today }: BalanceChartPr
   );
 }
 
+/**
+ * The money that came in and went out on the day under the pointer: always beside the balance,
+ * only when there was some beside what a kind adds up to.
+ */
+function dayItems(
+  { incomes, expenses }: Pick<BalancePoint, 'incomes' | 'expenses'>,
+  view: ReturnType<typeof chartView>,
+): { key: keyof typeof DAY_COLORS; amount: number }[] {
+  const items: { key: keyof typeof DAY_COLORS; amount: number }[] = [];
+  if (view !== 'EXPENSE' && (view === 'ALL' || incomes > 0)) {
+    items.push({ key: 'incomes', amount: incomes });
+  }
+  if (view !== 'INCOME' && (view === 'ALL' || expenses > 0)) {
+    // Negative where incomes are beside them, as in the line; never "-0".
+    items.push({
+      key: 'expenses',
+      amount: view === 'EXPENSE' || expenses === 0 ? expenses : -expenses,
+    });
+  }
+  return items;
+}
+
 function BalanceTooltip({
-  point: { day, actual, expected },
+  point: { day, actual, expected, incomes, expenses },
   view,
 }: {
   point: BalancePoint;
@@ -125,6 +149,12 @@ function BalanceTooltip({
           value: formatCents(actual ?? expected ?? 0, locale),
           color: STROKE,
         },
+        ...dayItems({ incomes, expenses }, view).map(({ key, amount }) => ({
+          key,
+          label: t(`chart.day.${key}`),
+          value: formatCents(amount, locale),
+          color: DAY_COLORS[key],
+        })),
       ]}
     />
   );
