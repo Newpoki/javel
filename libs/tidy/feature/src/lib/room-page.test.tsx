@@ -42,6 +42,12 @@ function mockHome() {
   return mocks.tidy;
 }
 
+/** Whether the coin of the task is jumping, its card being in view. */
+const isCoinJumping = async () => {
+  const card = await screen.findByRole('button', { name: 'Nettoyer le four' });
+  return card.closest('[data-slot="card"]')?.querySelector('.animate-coin-jump') !== null;
+};
+
 const actions = () => screen.findByRole('group', { name: 'Actions pour « Nettoyer le four »' });
 
 async function openActions(): Promise<HTMLElement> {
@@ -119,6 +125,12 @@ describe('RoomPage', () => {
 
     expect(throwConfetti).toHaveBeenCalledOnce();
     expect(vibrate).toHaveBeenCalledExactlyOnceWith(CELEBRATION_VIBRATION);
+    expect(await isCoinJumping()).toBe(true);
+    // Only once: not when coming back from its actions.
+    await userEvent.click(
+      within(await openActions()).getByRole('button', { name: 'Revenir à la tâche' }),
+    );
+    expect(await isCoinJumping()).toBe(false);
     await waitFor(() => {
       expect(tidy.history).toHaveLength(1);
     });
@@ -149,6 +161,7 @@ describe('RoomPage', () => {
       expect(tidy.history).toHaveLength(1);
     });
     expect(throwConfetti).toHaveBeenCalledTimes(celebrated ? 1 : 0);
+    expect(await isCoinJumping()).toBe(celebrated);
   });
 
   it('gives its state back to a task that could not be marked as done', async () => {

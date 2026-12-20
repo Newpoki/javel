@@ -15,12 +15,14 @@ export const TASK_HEIGHT_CLASS = 'min-h-28';
 export type TaskCardProps = {
   task: TidyTask;
   now: Date;
+  /** Whether it was just done, which its coin celebrates. */
+  celebrated: boolean;
   /** Shows the actions of the task instead. */
   onOpen: () => void;
 };
 
 /** A task of a room: when it was last done, how often to do it, the points it earns, and how it is now. */
-export function TaskCard({ task, now, onOpen }: TaskCardProps) {
+export function TaskCard({ task, now, celebrated, onOpen }: TaskCardProps) {
   const { t } = useTranslation('tidy');
   const { locale } = useLocale();
   const name = useLocalizedName()(task.name);
@@ -43,7 +45,7 @@ export function TaskCard({ task, now, onOpen }: TaskCardProps) {
             </button>
           </h2>
         </CardTitle>
-        <DifficultyChip difficulty={task.difficulty} />
+        <DifficultyChip difficulty={task.difficulty} celebrated={celebrated} />
       </div>
       <div className="flex items-center gap-3">
         <div className="flex min-w-0 flex-1 flex-col gap-1">

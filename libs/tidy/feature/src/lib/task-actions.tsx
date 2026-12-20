@@ -32,6 +32,8 @@ export type TaskActionsProps = {
   roomId: string;
   /** Whether the task can be edited, which guests cannot do. */
   canEdit: boolean;
+  /** Called when the task is done and deserves a celebration, before it shows again. */
+  onCelebrate: () => void;
   /** Shows the task again. */
   onClose: () => void;
 };
@@ -40,7 +42,7 @@ export type TaskActionsProps = {
  * What can be done with a task, in place of its card: go back to it, mark it as done now (the
  * largest, being the most common), tell when it was done, or edit it.
  */
-export function TaskActions({ task, roomId, canEdit, onClose }: TaskActionsProps) {
+export function TaskActions({ task, roomId, canEdit, onCelebrate, onClose }: TaskActionsProps) {
   const { t } = useTranslation('tidy');
   const name = useLocalizedName()(task.name);
   const completeTask = useCompleteTask();
@@ -51,8 +53,11 @@ export function TaskActions({ task, roomId, canEdit, onClose }: TaskActionsProps
   const complete = (doneAt?: Date) => {
     const celebrate = deservesCelebration(task, doneAt ?? new Date());
     vibrate(celebrate ? CELEBRATION_VIBRATION : TAP_VIBRATION);
-    if (celebrate && actions.current !== null) {
-      throwConfetti(actions.current);
+    if (celebrate) {
+      onCelebrate();
+      if (actions.current !== null) {
+        throwConfetti(actions.current);
+      }
     }
     completeTask
       .mutateAsync({ taskId: task.id, ...(doneAt === undefined ? {} : { doneAt }) })
