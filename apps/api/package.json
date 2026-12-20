@@ -6,6 +6,8 @@
   "dependencies": {
     "@fastify/cors": "^11.4.3",
     "@fastify/helmet": "^13.2.1",
+    "@javel/accountant-api": "workspace:*",
+    "@javel/accountant-utils": "workspace:*",
     "@javel/auth-api": "workspace:*",
     "@javel/groceries-api": "workspace:*",
     "@javel/portfolio-api": "workspace:*",

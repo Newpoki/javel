@@ -1,5 +1,6 @@
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
+import { accountantRoutes, type AccountantRepository } from '@javel/accountant-api';
 import { authRoutes, createAuthenticate, type Auth } from '@javel/auth-api';
 import { groceryRoutes, type GroceryRepository } from '@javel/groceries-api';
 import { portfolioRoutes, type PortfolioRepository } from '@javel/portfolio-api';
@@ -18,6 +19,7 @@ import { webOrigins, type Env } from './env.ts';
 export type AppDependencies = {
   env: Env;
   auth: Auth;
+  accountantRepository: AccountantRepository;
   groceryRepository: GroceryRepository;
   portfolioRepository: PortfolioRepository;
   /** The images uploaded, whatever the application. */
@@ -29,6 +31,7 @@ export type AppDependencies = {
 export async function buildApp({
   env,
   auth,
+  accountantRepository,
   groceryRepository,
   portfolioRepository,
   images,
@@ -50,6 +53,7 @@ export async function buildApp({
 
   const authenticate = createAuthenticate(auth);
   await app.register(authRoutes, { auth });
+  await app.register(accountantRoutes, { repository: accountantRepository, authenticate });
   await app.register(groceryRoutes, {
     repository: groceryRepository,
     authenticate,

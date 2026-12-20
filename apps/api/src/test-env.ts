@@ -1,3 +1,4 @@
+import { createInMemoryAccountant } from '@javel/accountant-utils/testing';
 import { createAuth } from '@javel/auth-api';
 import { createInMemoryGroceryRepository } from '@javel/groceries-api';
 import { createInMemoryPortfolioRepository } from '@javel/portfolio-api';
@@ -32,6 +33,7 @@ export function createTestDependencies(): AppDependencies {
   return {
     env,
     auth,
+    accountantRepository: createInMemoryAccountant(),
     groceryRepository: createInMemoryGroceryRepository(),
     portfolioRepository: createInMemoryPortfolioRepository(),
     images: createInMemoryImageStorage(),
