@@ -361,4 +361,27 @@ describe('ExportSheet', () => {
     expect(await screen.findByText(/L’export a échoué/u)).toBeInTheDocument();
     expect(within(preview).getByRole('button', { name: 'Exporter' })).toBeEnabled();
   });
+
+  it('tells what Google refused', async () => {
+    renderExport();
+    server.use(
+      http.post('/api/accountant/accounts/:accountId/export', () =>
+        HttpResponse.json(
+          { code: 'EXPORT_FAILED', step: 'write', reason: 'The caller does not have permission' },
+          { status: 502 },
+        ),
+      ),
+    );
+    const events = user();
+    const preview = await openPreview(events);
+
+    await events.click(within(preview).getByRole('button', { name: 'Exporter' }));
+
+    expect(
+      await screen.findByText('Google a refusé d’écrire dans le document : rien n’a été exporté.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Réponse de Google : « The caller does not have permission »'),
+    ).toBeInTheDocument();
+  });
 });

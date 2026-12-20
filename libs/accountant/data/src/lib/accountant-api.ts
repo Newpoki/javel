@@ -1,6 +1,7 @@
 import {
   accountDetailSchema,
   accountListSchema,
+  exportFailureSchema,
   exportRefusalSchema,
   exportResultSchema,
   tagListSchema,
@@ -11,6 +12,7 @@ import {
   type AccountInput,
   type AccountSummary,
   type ExportBody,
+  type ExportFailure,
   type ExportRefusal,
   type ExportResult,
   type TagBody,
@@ -97,6 +99,12 @@ export async function updateTag(tagId: string, body: TagBody): Promise<TagSummar
 
 export async function deleteTag(tagId: string): Promise<void> {
   await httpClient.delete(tagUrl(tagId));
+}
+
+/** Why an export failed, as the API tells it; `null` for any other error. */
+export function exportFailureOf(error: unknown): ExportFailure | null {
+  const failure = exportFailureSchema.safeParse(httpErrorBody(error));
+  return failure.success ? failure.data : null;
 }
 
 /**

@@ -22,10 +22,57 @@ export class GooglePermissionError extends Error {
 class GoogleError extends Error {
   override name = 'GoogleError';
   readonly status: number;
+  /** What Google said, as it says it. */
+  readonly reason: string;
 
-  constructor(status: number, message: string) {
-    super(message);
+  constructor(status: number, reason: string) {
+    super(`Google answered ${status}: ${reason}`);
     this.status = status;
+    this.reason = reason;
+  }
+}
+
+/** What an export was doing when it failed. */
+export type ExportStep = 'read' | 'create' | 'unlock' | 'write';
+
+/** Google failed, or answered what Javel did not expect, while an export was at `step`. */
+export class ExportStepError extends Error {
+  override name = 'ExportStepError';
+  readonly step: ExportStep;
+  /** What Google said, when it said something. */
+  readonly reason: string | null;
+
+  constructor(step: ExportStep, cause: unknown) {
+    super(`The export failed at the ${step} step.`, { cause });
+    this.step = step;
+    this.reason = cause instanceof GoogleError ? cause.reason : null;
+  }
+}
+
+/** Runs a step of an export, telling which one failed. */
+async function during<T>(step: ExportStep, action: () => Promise<T>): Promise<T> {
+  try {
+    return await action();
+  } catch (error) {
+    throw error instanceof GooglePermissionError || error instanceof ExportStepError
+      ? error
+      : new ExportStepError(step, error);
+  }
+}
+
+/** The message of a refusal of Google, or its whole answer when it has none. */
+function reasonOf(text: string): string {
+  const parsed = z
+    .object({ error: z.object({ message: z.string().min(1) }) })
+    .safeParse(safeJson(text));
+  return (parsed.success ? parsed.data.error.message : text).slice(0, 500);
+}
+
+function safeJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
   }
 }
 
@@ -67,7 +114,7 @@ function createCall(fetchGoogle: Fetch, token: string): Call {
       throw new GooglePermissionError();
     }
     if (!response.ok) {
-      throw new GoogleError(response.status, `Google answered ${response.status}: ${text}`);
+      throw new GoogleError(response.status, reasonOf(text));
     }
     return schema.parse(JSON.parse(text));
   };
@@ -421,12 +468,13 @@ export async function exportToGoogleSheets({
     locked,
   });
 
-  const document = await findDocument(call, spreadsheetId);
+  const document = await during('read', () => findDocument(call, spreadsheetId));
   if (document === null) {
     if (body.newDocumentName === undefined) {
       return { code: 'DOCUMENT_MISSING' };
     }
-    const created = await createDocument(call, body.newDocumentName, body);
+    const { newDocumentName } = body;
+    const created = await during('create', () => createDocument(call, newDocumentName, body));
     await onCreated(created.spreadsheetId);
     return finish(created, await lock(created.spreadsheetId), []);
   }
@@ -435,7 +483,7 @@ export async function exportToGoogleSheets({
     .map(({ month }) => month)
     .filter((month) => document.sheets.some(({ sheetId }) => sheetId === sheetIdOf(month)));
   if (existing.some((month) => !body.overwrite.includes(month))) {
-    const values = await readMonths(call, document.spreadsheetId, existing);
+    const values = await during('read', () => readMonths(call, document.spreadsheetId, existing));
     return {
       code: 'MONTHS_ALREADY_EXPORTED',
       months: existing.map((month, index) => ({
@@ -476,8 +524,8 @@ export async function exportToGoogleSheets({
   let locked = false;
   try {
     // Even when Google Drive said it was not: a lock can come back from another export.
-    await setLocked(call, document.spreadsheetId, false);
-    await writeUnlocked(retryDelays);
+    await during('unlock', () => setLocked(call, document.spreadsheetId, false));
+    await during('write', () => writeUnlocked(retryDelays));
   } finally {
     locked = await lock(document.spreadsheetId);
   }

@@ -1,4 +1,4 @@
-import { useExportAccount, useTags } from '@javel/accountant-data';
+import { exportFailureOf, useExportAccount, useTags } from '@javel/accountant-data';
 import { getRouteApi, useRouter } from '@javel/accountant-router';
 import {
   countLines,
@@ -202,8 +202,14 @@ function ExportFlow({ account, resumed, refused, onClose }: ExportFlowProps) {
         setConflict(null);
         setResult(outcome);
       }
-    } catch {
-      toast.error(t('export.failed'));
+    } catch (error) {
+      const failure = exportFailureOf(error);
+      toast.error(
+        failure?.step === undefined ? t('export.failed') : t(`export.failedAt.${failure.step}`),
+        failure?.reason === undefined
+          ? {}
+          : { description: t('export.googleSaid', { reason: failure.reason }) },
+      );
     }
     setIsSending(false);
   };

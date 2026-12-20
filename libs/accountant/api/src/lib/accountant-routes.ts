@@ -6,6 +6,7 @@ import {
   accountParamsSchema,
   accountsQuerySchema,
   exportBodySchema,
+  exportFailureSchema,
   exportRefusalSchema,
   exportResultSchema,
   GOOGLE_EXPORT_SCOPE,
@@ -30,7 +31,12 @@ import {
 } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
-import { exportToGoogleSheets, GooglePermissionError, type Fetch } from './google-sheets.ts';
+import {
+  exportToGoogleSheets,
+  ExportStepError,
+  GooglePermissionError,
+  type Fetch,
+} from './google-sheets.ts';
 import type { AccountantRepository, AccountantUser } from './repository.ts';
 
 export type AccountantRoutesOptions = {
@@ -159,7 +165,7 @@ export async function accountantRoutes(
           ...errors,
           403: exportRefusalSchema,
           409: exportRefusalSchema,
-          502: accountantErrorSchema,
+          502: exportFailureSchema,
         },
       },
     },
@@ -193,7 +199,12 @@ export async function accountantRoutes(
           return reply.status(403).send({ code: 'GOOGLE_PERMISSION_REQUIRED' as const });
         }
         request.log.error(error);
-        return reply.status(502).send({ code: 'EXPORT_FAILED' as const });
+        return reply.status(502).send({
+          code: 'EXPORT_FAILED' as const,
+          ...(error instanceof ExportStepError
+            ? { step: error.step, ...(error.reason === null ? {} : { reason: error.reason }) }
+            : {}),
+        });
       }
     },
   );

@@ -259,6 +259,16 @@ export const exportRefusalSchema = z.discriminatedUnion('code', [
 ]);
 export type ExportRefusal = z.infer<typeof exportRefusalSchema>;
 
+/** Why an export failed, when it depends on Google: what it was doing and what Google said. */
+export const exportFailureSchema = z.object({
+  code: z.literal('EXPORT_FAILED'),
+  /** Reading the document, creating it, unlocking it or writing into it. */
+  step: z.enum(['read', 'create', 'unlock', 'write']).optional(),
+  /** The message of Google, in the language of Google. */
+  reason: z.string().max(500).optional(),
+});
+export type ExportFailure = z.infer<typeof exportFailureSchema>;
+
 /** Error bodies carry a code only: the web application translates it. */
 export const accountantErrorSchema = z.object({
   code: z.enum([

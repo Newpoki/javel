@@ -303,7 +303,11 @@ describe('export route', () => {
     const response = await exportMonths(body([month('2026-12')]));
 
     expect(response.statusCode).toBe(502);
-    expect(response.json()).toEqual({ code: 'EXPORT_FAILED' });
+    expect(response.json()).toEqual({
+      code: 'EXPORT_FAILED',
+      step: 'write',
+      reason: 'backendError',
+    });
     expect(google.documents.get(documentId)?.locked).toBe(true);
     expect(Object.keys(google.contentOf(documentId))).toEqual(['Novembre 2026']);
   });
@@ -319,21 +323,40 @@ describe('export route', () => {
     expect(google.documents.get(documentId)?.locked).toBe(true);
   });
 
-  it('gives up when Google goes on refusing to write, and locks the document again', async () => {
+  it('tells what Google said when it goes on refusing to write', async () => {
     await exported(body([month('2026-11')]));
     google.lingerLock(4);
 
     const response = await exportMonths(body([month('2026-12')]));
 
     expect(response.statusCode).toBe(502);
+    expect(response.json()).toEqual({
+      code: 'EXPORT_FAILED',
+      step: 'write',
+      reason: 'The caller does not have permission',
+    });
     expect(google.documents.get(documentId)?.locked).toBe(true);
+    expect(Object.keys(google.contentOf(documentId))).toEqual(['Novembre 2026']);
+  });
+
+  it('tells when the document could not be unlocked', async () => {
+    await exported(body([month('2026-11')]));
+    google.failures.add('unlock');
+
+    const response = await exportMonths(body([month('2026-12')]));
+
+    expect(response.statusCode).toBe(502);
+    expect(response.json()).toMatchObject({ code: 'EXPORT_FAILED', step: 'unlock' });
     expect(Object.keys(google.contentOf(documentId))).toEqual(['Novembre 2026']);
   });
 
   it('creates no document when Google fails, and remembers none', async () => {
     google.failures.add('create');
 
-    expect((await exportMonths(body([month('2026-11')]))).statusCode).toBe(502);
+    const response = await exportMonths(body([month('2026-11')]));
+
+    expect(response.statusCode).toBe(502);
+    expect(response.json()).toMatchObject({ code: 'EXPORT_FAILED', step: 'create' });
     expect(google.documents.size).toBe(0);
     expect(await hasDocument()).toBe(false);
   });

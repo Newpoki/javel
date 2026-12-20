@@ -1,3 +1,4 @@
+export { exportFailureOf } from './lib/accountant-api.ts';
 export {
   useAddTransaction,
   useCreateAccount,

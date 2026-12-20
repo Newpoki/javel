@@ -226,6 +226,13 @@
     "sending": "Exporting…",
     "redirecting": "Redirecting to Google…",
     "failed": "The export failed; nothing changed in Javel. Try again in a moment.",
+    "failedAt": {
+      "read": "Google could not read the document: nothing was exported.",
+      "create": "Google could not create the document: nothing was exported.",
+      "unlock": "Google could not unlock the document: nothing was exported.",
+      "write": "Google refused to write into the document: nothing was exported."
+    },
+    "googleSaid": "Google answered: “{{reason}}”",
     "doneTitle": "Export done",
     "doneDescription": "What was written in the Google Sheets document.",
     "added_one": "Month added: {{months}}.",
