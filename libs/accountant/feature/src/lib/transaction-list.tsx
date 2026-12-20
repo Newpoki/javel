@@ -1,9 +1,7 @@
 import {
-  formatCents,
   isUpcoming,
   isWithin,
   matchesFilters,
-  signedAmount,
   type AccountDetail,
   type Period,
   type Transaction,
@@ -17,9 +15,8 @@ import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { dateOfDay, formatDay } from '@javel/shared-utils/days';
 import { useState } from 'react';
 
-import { TagChip } from './tag-chip.tsx';
 import { TransactionForm } from './transaction-form.tsx';
-import { TransactionIcon } from './transaction-icon.tsx';
+import { TransactionSummary } from './transaction-summary.tsx';
 
 /** Groups transactions, already sorted, by day. */
 function groupByDay(transactions: readonly Transaction[]) {
@@ -103,31 +100,18 @@ function TransactionRow({
   transaction: Transaction;
   period: Period;
 }) {
-  const { locale } = useLocale();
   const [editing, setEditing] = useState(false);
-  const amount = formatCents(signedAmount(transaction), locale, { signDisplay: 'always' });
 
   return (
     <>
       <button
         type="button"
-        className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:bg-muted"
+        className="w-full text-left outline-none transition-colors hover:bg-muted/50 focus-visible:bg-muted"
         onClick={() => {
           setEditing(true);
         }}
       >
-        <TransactionIcon kind={transaction.kind} />
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="text-sm font-medium break-words">{transaction.label}</span>
-          {transaction.tags.length > 0 && (
-            <span className="flex flex-wrap gap-1">
-              {transaction.tags.map((tag) => (
-                <TagChip key={tag.id} tag={tag} />
-              ))}
-            </span>
-          )}
-        </span>
-        <span className="shrink-0 text-sm font-medium tabular-nums">{amount}</span>
+        <TransactionSummary transaction={transaction} />
       </button>
       <Sheet open={editing} onOpenChange={setEditing}>
         <TransactionForm

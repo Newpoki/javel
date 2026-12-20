@@ -61,6 +61,31 @@ describe('TagsPage', () => {
     ]);
   });
 
+  it('previews a tag of any colour before creating it', async () => {
+    const accountant = await renderTags();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter un tag' }));
+    const preview = await screen.findByRole('figure', { name: 'Aperçu' });
+    await userEvent.type(screen.getByRole('textbox', { name: 'Nom' }), 'Loisirs');
+    expect(within(preview).getByText('Loisirs')).toBeInTheDocument();
+
+    const custom = screen.getByRole('button', { name: 'Couleur personnalisée' });
+    await userEvent.click(custom);
+    const code = await screen.findByRole('textbox', { name: 'Code de la couleur' });
+    await userEvent.clear(code);
+    await userEvent.type(code, '#1e3a8a');
+    await userEvent.keyboard('{Escape}');
+
+    expect(custom).toHaveAttribute('aria-pressed', 'true');
+    expect(within(preview).getByText('Loisirs')).toHaveStyle({
+      backgroundColor: '#1e3a8a',
+      color: '#ffffff',
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Créer le tag' }));
+    expect(await screen.findByText('Loisirs')).toBeInTheDocument();
+    expect((await accountant.listTags(USER))[0]).toMatchObject({ color: '#1e3a8a' });
+  });
+
   it('renames a tag, then deletes it from its transactions', async () => {
     const accountant = await renderTags();
 

@@ -42,7 +42,8 @@ export const updateAccountBodySchema = z.object({
   initialBalance: initialBalanceSchema,
 });
 
-export const tagColorSchema = z.enum([
+/** Colours that each theme shows its own way. */
+export const tagPresetSchema = z.enum([
   'RED',
   'ORANGE',
   'YELLOW',
@@ -52,8 +53,11 @@ export const tagColorSchema = z.enum([
   'PURPLE',
   'PINK',
 ]);
-export type TagColor = z.infer<typeof tagColorSchema>;
-export const TAG_COLORS = tagColorSchema.options;
+export type TagPreset = z.infer<typeof tagPresetSchema>;
+export const TAG_PRESETS = tagPresetSchema.options;
+
+/** A preset, or any colour as `#3b82f6`, the same in every theme. */
+export const tagColorSchema = z.union([tagPresetSchema, z.string().regex(/^#[\da-f]{6}$/u)]);
 
 /** Everything that makes a tag; no two tags of a user have the same name, whatever its case. */
 export const tagBodySchema = z.object({

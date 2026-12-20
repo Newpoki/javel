@@ -265,7 +265,8 @@ did not exist yet. No message is sent.
   and an income to another, together or not at all. Each points to the other (`counterpartId`): the
   amount, the date and the tags change on both sides, and deleting one deletes the other. Only labels are
   apart. When an account is deleted, the other side stays, as an ordinary transaction.
-- **Tags** (`AccountantTag`) are a name and a colour of a user, for any of their transactions. A new
+- **Tags** (`AccountantTag`) are a name and a colour of a user, for any of their transactions. The
+  colour is a preset, which each theme shows its own way, or any code such as `#3b82f6`. A new
   one is sent with the transaction it is typed for, and created in the same database transaction;
   names are unique whatever their case. Deleting a tag takes it off every transaction.
 - **Balance** (`libs/accountant/utils/src/lib/balance.ts`): the starting balance of the account, as it

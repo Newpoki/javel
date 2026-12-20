@@ -1,7 +1,6 @@
 import { useCreateTag, useTags, useUpdateTag } from '@javel/accountant-data';
 import {
   findTagByName,
-  TAG_COLORS,
   TAG_NAME_MAX_LENGTH,
   tagBodySchema,
   type Tag,
@@ -9,15 +8,18 @@ import {
 } from '@javel/accountant-utils';
 import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
+import { Card } from '@javel/shared-ui/components/card';
 import { Field, FieldDescription, FieldLabel } from '@javel/shared-ui/components/field';
 import { Input } from '@javel/shared-ui/components/input';
 import { SheetForm } from '@javel/shared-ui/components/sheet';
 import { toast } from '@javel/shared-ui/components/sonner';
-import { cn } from '@javel/shared-utils';
-import { CheckIcon } from 'lucide-react';
 import { useId, useState } from 'react';
 
-import { TAG_CLASSES } from './tag-chip.tsx';
+import { TagColorField } from './tag-color-field.tsx';
+import { TransactionSummary } from './transaction-summary.tsx';
+
+/** Of the expense showing what the tag looks like, in cents. */
+const PREVIEW_AMOUNT = 7556;
 
 export function NewTagForm({ onDone }: { onDone: () => void }) {
   const createTag = useCreateTag();
@@ -43,7 +45,7 @@ function TagFields({ tag, onSave, onDone }: TagFieldsProps) {
   const id = useId();
   const tags = useTags();
   const [name, setName] = useState(tag?.name ?? '');
-  const [color, setColor] = useState(tag?.color ?? 'BLUE');
+  const [color, setColor] = useState<string>(tag?.color ?? 'BLUE');
   const [isSaving, setIsSaving] = useState(false);
   const isTaken =
     findTagByName(
@@ -98,32 +100,22 @@ function TagFields({ tag, onSave, onDone }: TagFieldsProps) {
         />
         {isTaken && <FieldDescription id={`${id}-taken`}>{t('tagForm.taken')}</FieldDescription>}
       </Field>
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-medium">{t('tagForm.color')}</legend>
-        <div className="flex flex-wrap gap-2">
-          {TAG_COLORS.map((option) => (
-            <label
-              key={option}
-              className={cn(
-                'flex size-9 cursor-pointer items-center justify-center rounded-full ring-offset-2 ring-offset-background has-checked:ring-2 has-checked:ring-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring',
-                TAG_CLASSES[option],
-              )}
-            >
-              <input
-                type="radio"
-                name={`${id}-color`}
-                className="sr-only"
-                aria-label={t(`tagForm.colors.${option}`)}
-                checked={option === color}
-                onChange={() => {
-                  setColor(option);
-                }}
-              />
-              {option === color && <CheckIcon className="size-5" aria-hidden />}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <TagColorField value={color} onChange={setColor} />
+      <figure aria-labelledby={`${id}-preview`} className="flex flex-col gap-2">
+        <figcaption id={`${id}-preview`} className="text-sm font-medium">
+          {t('tagForm.preview')}
+        </figcaption>
+        <Card className="gap-0 py-0">
+          <TransactionSummary
+            transaction={{
+              kind: 'EXPENSE',
+              label: t('transactionForm.expensePlaceholder'),
+              amount: PREVIEW_AMOUNT,
+              tags: [{ name: name.trim() || t('tagForm.namePlaceholder'), color }],
+            }}
+          />
+        </Card>
+      </figure>
     </SheetForm>
   );
 }

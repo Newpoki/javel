@@ -2,7 +2,7 @@ import type { Tag } from '@javel/accountant-utils';
 import { useTranslation } from '@javel/shared-i18n';
 import { MultiCombobox } from '@javel/shared-ui/components/combobox';
 
-import { TAG_CLASSES } from './tag-chip.tsx';
+import { tagOption } from './tag-chip.tsx';
 
 export type TagFilterProps = {
   tags: readonly Tag[];
@@ -19,11 +19,7 @@ export function TagFilter({ tags, value, onChange }: TagFilterProps) {
     <MultiCombobox
       aria-label={t('filter.tags')}
       placeholder={t('filter.allTags')}
-      options={tags.map(({ id, name, color }) => ({
-        value: id,
-        label: name,
-        chipClassName: TAG_CLASSES[color],
-      }))}
+      options={tags.map((tag) => tagOption(tag.id, tag))}
       values={value}
       onValuesChange={onChange}
     />

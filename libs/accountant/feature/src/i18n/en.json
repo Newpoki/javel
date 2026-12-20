@@ -194,6 +194,9 @@
     },
     "create": "Create the tag",
     "save": "Save",
-    "failed": "The tag could not be saved."
+    "failed": "The tag could not be saved.",
+    "customColor": "Custom colour",
+    "colorCode": "Code of the colour",
+    "preview": "Preview"
   }
 }

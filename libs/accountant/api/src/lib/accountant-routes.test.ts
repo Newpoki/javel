@@ -255,6 +255,10 @@ describe('accountant routes', () => {
     expect(taken.statusCode).toBe(409);
     expect(taken.json()).toEqual({ code: 'TAG_NAME_TAKEN' });
 
+    for (const color of ['#3b82f', 'blue', '#3B82F6', 'url(x)']) {
+      expect((await call('POST', TAGS, { name: 'Other', color })).statusCode, color).toBe(400);
+    }
+
     const source = await createAccount({ name: 'Current' });
     const destination = await createAccount({ name: 'Savings' });
     await addTransaction(source.id, { tags: [{ id: tag.id }] });
@@ -271,7 +275,7 @@ describe('accountant routes', () => {
     expect((await call('GET', TAGS)).json()).toMatchObject([{ transactionCount: 2 }]);
 
     const url = `${TAGS}/${tag.id}`;
-    const renamed = { name: 'post', color: 'TEAL' };
+    const renamed = { name: 'post', color: '#3b82f6' };
     expect((await call('PUT', url, renamed)).json()).toMatchObject(renamed);
     await call('POST', TAGS, { name: 'Work', color: 'BLUE' });
     expect((await call('PUT', url, { name: 'work', color: 'TEAL' })).statusCode).toBe(409);

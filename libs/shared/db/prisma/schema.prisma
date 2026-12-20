@@ -445,24 +445,14 @@ model AccountantTransaction {
   @@map("accountant_transaction")
 }
 
-enum AccountantTagColor {
-  RED
-  ORANGE
-  YELLOW
-  GREEN
-  TEAL
-  BLUE
-  PURPLE
-  PINK
-}
-
 /// A word of a user to sort their transactions by, whatever the account.
 model AccountantTag {
   id           String                     @id @default(uuid(7))
   ownerId      String
   owner        User                       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   name         String
-  color        AccountantTagColor
+  /// The name of a preset, which each theme shows its own way, or any colour, e.g. `#3b82f6`.
+  color        String
   transactions AccountantTransactionTag[]
   createdAt    DateTime                   @default(now())
   updatedAt    DateTime                   @updatedAt

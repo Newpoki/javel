@@ -194,6 +194,9 @@
     },
     "create": "Créer le tag",
     "save": "Enregistrer",
-    "failed": "Le tag n’a pas pu être enregistré."
+    "failed": "Le tag n’a pas pu être enregistré.",
+    "customColor": "Couleur personnalisée",
+    "colorCode": "Code de la couleur",
+    "preview": "Aperçu"
   }
 }

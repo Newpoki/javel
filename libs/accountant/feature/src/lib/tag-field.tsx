@@ -1,8 +1,8 @@
 import { useTags } from '@javel/accountant-data';
 import {
-  TAG_COLORS,
+  TAG_PRESETS,
   TAG_NAME_MAX_LENGTH,
-  type TagColor,
+  type TagPreset,
   type TagInput,
 } from '@javel/accountant-utils';
 import { useTranslation } from '@javel/shared-i18n';
@@ -10,15 +10,15 @@ import { MultiCombobox } from '@javel/shared-ui/components/combobox';
 import { Field, FieldLabel } from '@javel/shared-ui/components/field';
 import { useId } from 'react';
 
-import { TAG_CLASSES } from './tag-chip.tsx';
+import { tagOption } from './tag-chip.tsx';
 
 export type TagFieldProps = {
   value: readonly TagInput[];
   onChange: (tags: TagInput[]) => void;
 };
 
-const randomColor = (): TagColor =>
-  TAG_COLORS[Math.floor(Math.random() * TAG_COLORS.length)] ?? 'BLUE';
+const randomColor = (): TagPreset =>
+  TAG_PRESETS[Math.floor(Math.random() * TAG_PRESETS.length)] ?? 'BLUE';
 
 /** An option stands for a tag by its id or, for a new one, by its name. */
 const optionOf = (tag: TagInput) => ('id' in tag ? `id:${tag.id}` : `new:${tag.name}`);
@@ -42,11 +42,7 @@ export function TagField({ value, onChange }: TagFieldProps) {
       <MultiCombobox
         id={id}
         placeholder={t('tagField.placeholder')}
-        options={[...tags, ...drafts].map((tag) => ({
-          value: optionOf(tag),
-          label: tag.name,
-          chipClassName: TAG_CLASSES[tag.color],
-        }))}
+        options={[...tags, ...drafts].map((tag) => tagOption(optionOf(tag), tag))}
         values={value.map(optionOf)}
         onValuesChange={(options) => {
           onChange(options.flatMap((option) => inputs.get(option) ?? []));

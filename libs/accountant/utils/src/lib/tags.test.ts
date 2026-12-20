@@ -1,4 +1,4 @@
-import { findTagByName, sortTags } from './tags.ts';
+import { findTagByName, isLightColor, isTagPreset, sortTags } from './tags.ts';
 
 const tags = [{ name: 'Voiture' }, { name: 'épicerie' }, { name: 'Loisirs' }];
 
@@ -13,5 +13,17 @@ describe('findTagByName', () => {
 describe('sortTags', () => {
   it('lists tags by name, accents aside', () => {
     expect(sortTags(tags).map(({ name }) => name)).toEqual(['épicerie', 'Loisirs', 'Voiture']);
+  });
+});
+
+describe('the colour of a tag', () => {
+  it('is a preset or a code', () => {
+    expect(isTagPreset('TEAL')).toBe(true);
+    expect(isTagPreset('#3b82f6')).toBe(false);
+  });
+
+  it('tells whether its text must be dark', () => {
+    expect(['#ffffff', '#ffe600', '#00ff00'].map(isLightColor)).toEqual([true, true, true]);
+    expect(['#000000', '#1e3a8a', '#b00020'].map(isLightColor)).toEqual([false, false, false]);
   });
 });
