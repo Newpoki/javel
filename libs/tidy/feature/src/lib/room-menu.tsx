@@ -1,6 +1,8 @@
 import { useLocale, useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
 import { ConfirmDeleteDialog } from '@javel/shared-ui/components/confirm-delete-dialog';
+import { OptionsMenu } from '@javel/shared-ui/components/options-menu';
+import { Sheet, SheetForm } from '@javel/shared-ui/components/sheet';
 import { toast } from '@javel/shared-ui/components/sonner';
 import { useDeleteRoom, useRenameRoom } from '@javel/tidy-data';
 import { useNavigate } from '@javel/tidy-router';
@@ -8,8 +10,6 @@ import { tidyNameSchema, type TidyRoom } from '@javel/tidy-utils';
 import { useState } from 'react';
 
 import { NameField } from './name-field.tsx';
-import { OptionsMenu } from './options-menu.tsx';
-import { Sheet, SheetForm } from './sheet.tsx';
 import { useLocalizedName } from './use-localized-name.ts';
 
 /** Button opening the options of a room: rename or delete it. */

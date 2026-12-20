@@ -13,6 +13,5 @@ export { RoomPage, TaskRoute } from './lib/room-page.tsx';
 export { HouseNotFound } from './lib/house-not-found.tsx';
 export { HousePage } from './lib/house-page.tsx';
 export { HousesPage } from './lib/houses-page.tsx';
-export { Sheet, SheetForm, type SheetFormProps, type SheetProps } from './lib/sheet.tsx';
 export { useFrequencyText } from './lib/use-frequency-text.ts';
 export { useLocalizedName } from './lib/use-localized-name.ts';

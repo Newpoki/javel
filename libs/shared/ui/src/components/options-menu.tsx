@@ -1,13 +1,13 @@
-import { Button } from '@javel/shared-ui/components/button';
+import { cn } from 'cn';
+import { EllipsisVerticalIcon, PencilIcon, Trash2Icon, type LucideIcon } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+
+import { Button } from './button.tsx';
 import {
   ResponsiveDialogDescription,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-} from '@javel/shared-ui/components/responsive-dialog';
-import { cn } from '@javel/shared-utils';
-import { EllipsisVerticalIcon, PencilIcon, Trash2Icon, type LucideIcon } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
-
+} from './responsive-dialog.tsx';
 import { Sheet } from './sheet.tsx';
 
 type MenuOption = { label: string; onSelect: () => void };
@@ -16,7 +16,7 @@ export type OptionsMenuProps = {
   label: string;
   /** Told to screen readers. */
   description: string;
-  /** Changes it; not offered to guests. */
+  /** Changes it; not always offered. */
   edit?: MenuOption | undefined;
   /** Deletes or leaves it, at the bottom. */
   remove: MenuOption & { icon?: LucideIcon };
@@ -25,7 +25,7 @@ export type OptionsMenuProps = {
   className?: string | undefined;
 };
 
-/** Button opening the options of a house or of a room: change it, delete it or leave it. */
+/** Button opening the options of something: change it, delete it or leave it. */
 export function OptionsMenu({
   label,
   description,

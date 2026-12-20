@@ -1,7 +1,8 @@
 import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
 import { ConfirmDeleteDialog } from '@javel/shared-ui/components/confirm-delete-dialog';
-import { NameField, SheetForm } from '@javel/tidy-feature';
+import { SheetForm } from '@javel/shared-ui/components/sheet';
+import { NameField } from '@javel/tidy-feature';
 import { tidyNameSchema, type LocalizedName } from '@javel/tidy-utils';
 import { Trash2Icon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';

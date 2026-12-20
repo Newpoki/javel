@@ -2,6 +2,8 @@ import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
 import { FloatingActionButton } from '@javel/shared-ui/components/floating-action-button';
+import { Sheet } from '@javel/shared-ui/components/sheet';
+import { useNow } from '@javel/shared-ui/hooks/use-now';
 import { useHouses, useRooms, useTidyEvents } from '@javel/tidy-data';
 import { getRouteApi, Link, useNavigate, useRouter, useRouterState } from '@javel/tidy-router';
 import { ArrowLeftIcon, PlusIcon, SparklesIcon } from 'lucide-react';
@@ -10,11 +12,9 @@ import { useRef, useState } from 'react';
 import { AddTasksForm } from './add-tasks-form.tsx';
 import { RoomMenu } from './room-menu.tsx';
 import { RoomNotFound } from './room-not-found.tsx';
-import { Sheet } from './sheet.tsx';
 import { TaskActions } from './task-actions.tsx';
 import { TaskCard } from './task-card.tsx';
 import { useLocalizedName } from './use-localized-name.ts';
-import { useNow } from './use-now.ts';
 
 const route = getRouteApi('/_authenticated/houses/$houseId/rooms/$roomId');
 

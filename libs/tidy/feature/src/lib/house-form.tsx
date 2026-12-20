@@ -3,6 +3,7 @@ import { Button } from '@javel/shared-ui/components/button';
 import { Field, FieldLabel } from '@javel/shared-ui/components/field';
 import { ImagePicker } from '@javel/shared-ui/components/image-picker';
 import { ImagePositioner } from '@javel/shared-ui/components/image-positioner';
+import { SheetForm } from '@javel/shared-ui/components/sheet';
 import { toast } from '@javel/shared-ui/components/sonner';
 import { shrinkImage } from '@javel/shared-ui/lib/shrink-image';
 import { useCreateHouse, useSetHouseImage, useUpdateHouse } from '@javel/tidy-data';
@@ -11,7 +12,6 @@ import { useEffect, useId, useState } from 'react';
 
 import { COVER_ASPECT_RATIO } from './house-cover.tsx';
 import { NameField } from './name-field.tsx';
-import { SheetForm } from './sheet.tsx';
 
 /** Longest side of the images sent, in pixels: enough for the top of a page. */
 const IMAGE_SIDE = 1600;

@@ -1,12 +1,13 @@
+import type { ComponentProps, ReactNode } from 'react';
+
+import { FITTED_DRAWER_CLASS } from '../lib/tall-drawer.ts';
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
   ResponsiveDialogDescription,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-} from '@javel/shared-ui/components/responsive-dialog';
-import { FITTED_DRAWER_CLASS } from '@javel/shared-ui/lib/tall-drawer';
-import type { ComponentProps, ReactNode } from 'react';
+} from './responsive-dialog.tsx';
 
 export type SheetProps = {
   open: boolean;

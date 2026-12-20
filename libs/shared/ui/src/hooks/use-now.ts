@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 const MINUTE = 60 * 1000;
 
-/** The current time, kept up to date: the bars empty while a page stays open. */
+/** The current time, kept up to date: a page may stay open for long. */
 export function useNow(): Date {
   const [now, setNow] = useState(() => new Date());
 
