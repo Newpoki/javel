@@ -129,6 +129,16 @@ describe('HousePage', () => {
     expect(every).toHaveValue('3');
     await userEvent.click(within(drawer).getByRole('combobox', { name: 'Unité' }));
     await userEvent.click(await screen.findByRole('option', { name: 'semaines' }));
+    const difficulty = within(drawer).getByRole('slider', {
+      name: 'Difficulté – Nettoyer le four',
+    });
+    expect(difficulty).toHaveAttribute('aria-valuetext', 'Difficile');
+    difficulty.focus();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(difficulty).toHaveAttribute('aria-valuetext', 'Moyen');
+    for (const name of ['Facile', 'Moyen', 'Difficile']) {
+      expect(within(drawer).getByText(name)).toBeInTheDocument();
+    }
     await userEvent.click(within(drawer).getByRole('button', { name: 'Terminer' }));
 
     await waitFor(() => {
@@ -137,7 +147,7 @@ describe('HousePage', () => {
     expect(await screen.findByText('1 tâche')).toBeInTheDocument();
     const [room] = await tidy.listRooms(mockUser);
     expect(room?.tasks).toMatchObject([
-      { presetId: 'clean-oven', frequency: { every: 3, unit: 'WEEK' } },
+      { presetId: 'clean-oven', frequency: { every: 3, unit: 'WEEK' }, difficulty: 'MEDIUM' },
     ]);
   });
 
@@ -197,7 +207,7 @@ describe('HousePage', () => {
     const [room] = await tidy.listRooms(mockUser);
     expect(room?.tasks).toMatchObject([
       { presetId: null, name: { fr: 'Détartrer la cafetière', en: 'Détartrer la cafetière' } },
-      { presetId: null, frequency: { every: 1, unit: 'WEEK' } },
+      { presetId: null, frequency: { every: 1, unit: 'WEEK' }, difficulty: 'MEDIUM' },
     ]);
   });
 

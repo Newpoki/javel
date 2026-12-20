@@ -106,6 +106,7 @@ export const testTask = (overrides: Partial<TidyTask> = {}): TidyTask => ({
   presetId: 'clean-oven',
   name: { fr: 'Nettoyer le four', en: 'Clean oven' },
   frequency: { every: 10, unit: 'DAY' },
+  difficulty: 'HARD',
   lastDoneAt: daysAgo(0),
   ...overrides,
 });

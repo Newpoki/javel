@@ -1,3 +1,4 @@
+export { DifficultyField, type DifficultyFieldProps } from './lib/difficulty-field.tsx';
 export {
   draftFrequency,
   FrequencyFields,

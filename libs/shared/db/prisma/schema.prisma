@@ -228,6 +228,13 @@ enum TidyFrequencyUnit {
   YEAR
 }
 
+/// How hard a task is, which sets the points it earns.
+enum TidyDifficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
 /// A kind of room offered when adding one to Tidy, edited from its admin panel.
 model TidyRoomType {
   id        String           @id @default(uuid(7))
@@ -247,17 +254,19 @@ model TidyRoomType {
 
 /// A task offered for some kinds of rooms (one at least), edited from the admin panel.
 model TidyTaskPreset {
-  id        String            @id @default(uuid(7))
-  nameFr    String
-  nameEn    String
+  id         String            @id @default(uuid(7))
+  nameFr     String
+  nameEn     String
   /// Suggested frequency: every `every` `unit`.
-  every     Int
-  unit      TidyFrequencyUnit
-  position  Int
-  roomTypes TidyRoomType[]
-  tasks     TidyTask[]
-  createdAt DateTime          @default(now())
-  updatedAt DateTime          @updatedAt
+  every      Int
+  unit       TidyFrequencyUnit
+  /// Suggested too.
+  difficulty TidyDifficulty    @default(MEDIUM)
+  position   Int
+  roomTypes  TidyRoomType[]
+  tasks      TidyTask[]
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
 
   @@map("tidy_task_preset")
 }
@@ -332,6 +341,7 @@ model TidyTask {
   nameEn      String
   every       Int
   unit        TidyFrequencyUnit
+  difficulty  TidyDifficulty    @default(MEDIUM)
   /// The last cleaning; when the task was added until there is one.
   lastDoneAt  DateTime          @default(now())
   completions TidyCompletion[]
@@ -345,29 +355,31 @@ model TidyTask {
 
 /// A cleaning done: the history of a home, which outlives its tasks and rooms.
 model TidyCompletion {
-  id         String     @id @default(uuid(7))
+  id         String         @id @default(uuid(7))
   /// Whose home it is: the owner of the house.
   ownerId    String
-  owner      User       @relation("TidyCompletionOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  owner      User           @relation("TidyCompletionOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   /// Who did it; null once their account is deleted.
   doneById   String?
-  doneBy     User?      @relation("TidyCompletionAuthor", fields: [doneById], references: [id], onDelete: SetNull)
+  doneBy     User?          @relation("TidyCompletionAuthor", fields: [doneById], references: [id], onDelete: SetNull)
   taskId     String?
-  task       TidyTask?  @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  task       TidyTask?      @relation(fields: [taskId], references: [id], onDelete: SetNull)
   /// The room the task was in at that time.
   roomId     String?
-  room       TidyRoom?  @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  room       TidyRoom?      @relation(fields: [roomId], references: [id], onDelete: SetNull)
   /// The house of that room; null with a name once it is deleted.
   houseId    String?
-  house      TidyHouse? @relation(fields: [houseId], references: [id], onDelete: SetNull)
+  house      TidyHouse?     @relation(fields: [houseId], references: [id], onDelete: SetNull)
   houseName  String?
   /// The names follow those of the task and of the room as long as these exist.
   taskNameFr String
   taskNameEn String
   roomNameFr String
   roomNameEn String
+  /// That of the task when it was done: the points earned then never change.
+  difficulty TidyDifficulty @default(MEDIUM)
   doneAt     DateTime
-  createdAt  DateTime   @default(now())
+  createdAt  DateTime       @default(now())
 
   @@index([ownerId, doneAt(sort: Desc), id(sort: Desc)])
   @@index([doneById])

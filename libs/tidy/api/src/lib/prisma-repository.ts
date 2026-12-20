@@ -11,6 +11,7 @@ import {
   CENTERED_IMAGE,
   nameRoom,
   rename,
+  type Difficulty,
   type FrequencyUnit,
   type LocalizedName,
   type RoomType,
@@ -50,6 +51,7 @@ const taskSelect = {
   nameEn: true,
   every: true,
   unit: true,
+  difficulty: true,
   lastDoneAt: true,
 } as const;
 
@@ -59,6 +61,7 @@ function toTask(
     presetId: string | null;
     every: number;
     unit: FrequencyUnit;
+    difficulty: Difficulty;
     lastDoneAt: Date;
   },
 ): TidyTask {
@@ -67,6 +70,7 @@ function toTask(
     presetId: task.presetId,
     name: toName(task),
     frequency: { every: task.every, unit: task.unit },
+    difficulty: task.difficulty,
     lastDoneAt: task.lastDoneAt.toISOString(),
   };
 }
@@ -159,23 +163,31 @@ const presetSelect = {
   nameEn: true,
   every: true,
   unit: true,
+  difficulty: true,
   roomTypes: { select: { id: true } },
 } as const;
 
 function toPreset(
-  preset: Names & { id: string; every: number; unit: FrequencyUnit; roomTypes: { id: string }[] },
+  preset: Names & {
+    id: string;
+    every: number;
+    unit: FrequencyUnit;
+    difficulty: Difficulty;
+    roomTypes: { id: string }[];
+  },
 ): TaskPreset {
   return {
     id: preset.id,
     name: toName(preset),
     frequency: { every: preset.every, unit: preset.unit },
+    difficulty: preset.difficulty,
     roomTypeIds: preset.roomTypes.map(({ id }) => id),
   };
 }
 
 /** What a preset stores, and the kinds of rooms it is linked to. */
-const presetData = ({ name, frequency, roomTypeIds }: TaskPresetInput) => ({
-  data: { ...toNames(name), ...frequency },
+const presetData = ({ name, frequency, difficulty, roomTypeIds }: TaskPresetInput) => ({
+  data: { ...toNames(name), ...frequency, difficulty },
   roomTypes: roomTypeIds.map((id) => ({ id })),
 });
 
@@ -479,30 +491,31 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
         return null;
       }
       const taken = new Set(room.tasks.map(({ presetId }) => presetId));
-      const frequencies = new Map(
+      const chosen = new Map(
         tasks
           .filter((task) => 'presetId' in task)
           .filter(({ presetId }) => !taken.has(presetId))
-          .map(({ presetId, frequency }) => [presetId, frequency]),
+          .map(({ presetId, frequency, difficulty }) => [presetId, { ...frequency, difficulty }]),
       );
       const presets = await prisma.tidyTaskPreset.findMany({
-        where: { id: { in: [...frequencies.keys()] } },
+        where: { id: { in: [...chosen.keys()] } },
         select: presetSelect,
         orderBy: [{ position: 'asc' }, { id: 'asc' }],
       });
       const added = [
         ...presets.map(({ id, nameFr, nameEn, ...suggested }) => {
-          const { every, unit } = frequencies.get(id) ?? suggested;
-          return { presetId: id, nameFr, nameEn, every, unit };
+          const { every, unit, difficulty } = chosen.get(id) ?? suggested;
+          return { presetId: id, nameFr, nameEn, every, unit, difficulty };
         }),
         ...tasks
           .filter((task) => 'name' in task)
-          .map(({ name, frequency: { every, unit } }) => ({
+          .map(({ name, frequency: { every, unit }, difficulty }) => ({
             presetId: null,
             nameFr: name,
             nameEn: name,
             every,
             unit,
+            difficulty,
           })),
       ];
       const now = Date.now();
@@ -519,7 +532,7 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
       return findRoom(user, roomId);
     },
 
-    async updateTask(user, taskId, { roomId, frequency, ...typed }) {
+    async updateTask(user, taskId, { roomId, frequency, difficulty, ...typed }) {
       return prisma.$transaction(async (tx) => {
         const task = await tx.tidyTask.findFirst({
           where: { id: taskId, room: ownedBy(user) },
@@ -543,7 +556,7 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
         return toTask(
           await tx.tidyTask.update({
             where: { id: taskId },
-            data: { ...names, ...frequency, roomId },
+            data: { ...names, ...frequency, difficulty, roomId },
             select: taskSelect,
           }),
         );
@@ -594,6 +607,7 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
               taskId,
               taskNameFr: task.nameFr,
               taskNameEn: task.nameEn,
+              difficulty: task.difficulty,
               roomId: task.room.id,
               roomNameFr: task.room.nameFr,
               roomNameEn: task.room.nameEn,
@@ -642,6 +656,7 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
         items: items.map((entry) => ({
           id: entry.id,
           taskName: { fr: entry.taskNameFr, en: entry.taskNameEn },
+          difficulty: entry.difficulty,
           roomId: entry.roomId,
           roomName: { fr: entry.roomNameFr, en: entry.roomNameEn },
           house: entry.houseName === null ? null : { id: entry.houseId, name: entry.houseName },

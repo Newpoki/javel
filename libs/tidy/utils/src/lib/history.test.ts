@@ -13,9 +13,11 @@ const entry = (
   doneBy: HistoryEntry['doneBy'] = ada,
   roomId: string | null = room,
   house: HistoryEntry['house'] = { id: 'home', name: 'Home' },
+  difficulty: HistoryEntry['difficulty'] = 'EASY',
 ): HistoryEntry => ({
   id: String(++id),
   taskName: named(task),
+  difficulty,
   roomId,
   roomName: named(room),
   house,
@@ -72,6 +74,21 @@ describe('groupHistory', () => {
     const [day] = groupHistory([last, entry(new Date(2026, 11, 19, 9), 'Office', 'Dust')]);
 
     expect(day?.people[0]?.rooms[0]?.tasks).toMatchObject([{ count: 2, latest: last }]);
+  });
+
+  it('keeps apart what did not earn the same points', () => {
+    const at = new Date(2026, 11, 19, 12);
+    const home = { id: 'home', name: 'Home' };
+    const [day] = groupHistory([
+      entry(at, 'Office', 'Dust', ada, 'office', home, 'MEDIUM'),
+      entry(at, 'Office', 'Dust', ada, 'office', home, 'HARD'),
+      entry(at, 'Office', 'Dust', ada, 'office', home, 'HARD'),
+    ]);
+
+    expect(day?.people[0]?.rooms[0]?.tasks).toMatchObject([
+      { difficulty: 'MEDIUM', count: 1 },
+      { difficulty: 'HARD', count: 2 },
+    ]);
   });
 
   it('splits the days at midnight where the user is', () => {

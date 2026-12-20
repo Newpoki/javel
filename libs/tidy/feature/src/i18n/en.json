@@ -100,6 +100,12 @@
     "failed": "The choices could not be loaded.",
     "retry": "Try again"
   },
+  "difficulty": {
+    "label": "Difficulty",
+    "EASY": "Easy",
+    "MEDIUM": "Medium",
+    "HARD": "Hard"
+  },
   "frequency": {
     "label": "Frequency",
     "every": {
@@ -177,7 +183,7 @@
   },
   "editTask": {
     "title": "Edit the task",
-    "description": "Name, room and frequency of the task.",
+    "description": "Name, room, frequency and difficulty of the task.",
     "save": "Save",
     "name": "Name",
     "room": "Room",

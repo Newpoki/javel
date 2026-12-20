@@ -100,6 +100,12 @@
     "failed": "Les choix n’ont pas pu être chargés.",
     "retry": "Réessayer"
   },
+  "difficulty": {
+    "label": "Difficulté",
+    "EASY": "Facile",
+    "MEDIUM": "Moyen",
+    "HARD": "Difficile"
+  },
   "frequency": {
     "label": "Fréquence",
     "every": {
@@ -177,7 +183,7 @@
   },
   "editTask": {
     "title": "Modifier la tâche",
-    "description": "Nom, pièce et fréquence de la tâche.",
+    "description": "Nom, pièce, fréquence et difficulté de la tâche.",
     "save": "Enregistrer",
     "name": "Nom",
     "room": "Pièce",

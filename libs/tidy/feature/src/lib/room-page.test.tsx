@@ -226,6 +226,8 @@ describe('RoomPage', () => {
     const every = within(drawer).getByRole('textbox', { name: 'Nombre' });
     await userEvent.clear(every);
     await userEvent.type(every, '4');
+    within(drawer).getByRole('slider', { name: 'Difficulté' }).focus();
+    await userEvent.keyboard('{Home}');
     await userEvent.click(within(drawer).getByRole('combobox', { name: 'Pièce' }));
     const garageOption = await screen.findByRole('option', { name: 'Garage' });
     // The rooms of the other houses are left out.
@@ -238,7 +240,12 @@ describe('RoomPage', () => {
     ).toBeInTheDocument();
     const rooms = await tidy.listRooms(mockUser);
     expect(rooms[1]?.tasks).toMatchObject([
-      { id: 'oven', name: { fr: 'Four à pain' }, frequency: { every: 4, unit: 'DAY' } },
+      {
+        id: 'oven',
+        name: { fr: 'Four à pain' },
+        frequency: { every: 4, unit: 'DAY' },
+        difficulty: 'EASY',
+      },
     ]);
   });
 

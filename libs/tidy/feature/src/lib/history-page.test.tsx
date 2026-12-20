@@ -23,6 +23,7 @@ afterAll(() => {
 const entry = (id: string, overrides: Partial<HistoryEntry> = {}): HistoryEntry => ({
   id,
   taskName: { fr: 'Nettoyer le four', en: 'Clean oven' },
+  difficulty: 'HARD',
   roomId: 'kitchen-1',
   roomName: { fr: 'Cuisine', en: 'Kitchen' },
   house: { id: 'home', name: 'Appartement' },

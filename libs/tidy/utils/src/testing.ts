@@ -48,18 +48,21 @@ export const TEST_CATALOG: Catalog = {
       id: 'clean-oven',
       name: { fr: 'Nettoyer le four', en: 'Clean oven' },
       frequency: { every: 1, unit: 'MONTH' },
+      difficulty: 'HARD',
       roomTypeIds: ['kitchen'],
     },
     {
       id: 'clean-car',
       name: { fr: 'Laver la voiture', en: 'Clean car' },
       frequency: { every: 2, unit: 'MONTH' },
+      difficulty: 'HARD',
       roomTypeIds: ['garage'],
     },
     {
       id: 'vacuum-floor',
       name: { fr: 'Passer l’aspirateur', en: 'Vacuum floor' },
       frequency: { every: 1, unit: 'WEEK' },
+      difficulty: 'MEDIUM',
       roomTypeIds: ['kitchen', 'custom'],
     },
   ],
@@ -437,11 +440,12 @@ export function createInMemoryTidy({
             presetId: null,
             name: { fr: task.name, en: task.name },
             frequency: task.frequency,
+            difficulty: task.difficulty,
             lastDoneAt: now().toISOString(),
           });
           continue;
         }
-        const { presetId, frequency } = task;
+        const { presetId, frequency, difficulty } = task;
         const preset = catalog.taskPresets.find(({ id }) => id === presetId);
         if (preset !== undefined && !room.tasks.some((added) => added.presetId === presetId)) {
           room.tasks.push({
@@ -449,6 +453,7 @@ export function createInMemoryTidy({
             presetId,
             name: preset.name,
             frequency,
+            difficulty,
             lastDoneAt: now().toISOString(),
           });
         }
@@ -464,7 +469,7 @@ export function createInMemoryTidy({
     async updateTask(
       user: SharingUser,
       taskId: string,
-      { roomId, frequency, ...typed }: UpdateTaskBody,
+      { roomId, frequency, difficulty, ...typed }: UpdateTaskBody,
     ): Promise<TidyTask | 'ROOM_NOT_FOUND' | null> {
       const found = findOwnTask(user, taskId);
       const destination = findRoom(user, roomId);
@@ -475,7 +480,7 @@ export function createInMemoryTidy({
       if (destination === undefined || destination.houseId !== room.houseId) {
         return 'ROOM_NOT_FOUND';
       }
-      Object.assign(task, { name: rename(task.name, typed), frequency });
+      Object.assign(task, { name: rename(task.name, typed), frequency, difficulty });
       if (room !== destination) {
         room.tasks = room.tasks.filter(({ id }) => id !== taskId);
         destination.tasks.push(task);
@@ -516,6 +521,7 @@ export function createInMemoryTidy({
           ownerId: room.ownerId,
           taskId,
           taskName: task.name,
+          difficulty: task.difficulty,
           roomId: room.id,
           roomName: room.name,
           house: house === undefined ? null : { id: house.id, name: house.name },

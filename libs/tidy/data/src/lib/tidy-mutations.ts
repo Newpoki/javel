@@ -230,7 +230,7 @@ export function useAddTasks() {
   });
 }
 
-/** Changes the name, the room and the frequency of a task. */
+/** Changes the name, the room, the frequency and the difficulty of a task. */
 export function useUpdateTask(taskId: string) {
   const { update, refresh } = useRoomsCache();
   return useMutation({

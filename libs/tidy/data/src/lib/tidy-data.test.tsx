@@ -34,6 +34,7 @@ const rooms: TidyRoom[] = [
         presetId: 'clean-oven',
         name: { fr: 'Four', en: 'Oven' },
         frequency: { every: 1, unit: 'MONTH' },
+        difficulty: 'HARD',
         lastDoneAt: LAST,
       },
     ],
@@ -96,6 +97,7 @@ describe('useUpdateTask', () => {
         locale: 'fr',
         roomId: 'garage-1',
         frequency: { every: 2, unit: 'DAY' },
+        difficulty: 'HARD',
       }),
     );
 
@@ -121,6 +123,7 @@ describe('useHistory', () => {
     const history = Array.from({ length: 150 }, (_, index): HistoryEntry => ({
       id: `entry-${String(index).padStart(3, '0')}`,
       taskName: { fr: 'Four', en: 'Oven' },
+      difficulty: 'EASY' as const,
       roomId: null,
       roomName: { fr: 'Cuisine', en: 'Kitchen' },
       house: null,

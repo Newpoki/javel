@@ -1,9 +1,10 @@
-import type { HistoryEntry, LocalizedName } from './contract.ts';
+import type { Difficulty, HistoryEntry, LocalizedName } from './contract.ts';
 
-/** A task done once or several times. */
+/** A task done once or several times, as hard each time. */
 export type HistoryTask = {
   key: string;
   name: LocalizedName;
+  difficulty: Difficulty;
   count: number;
   /** The last time. */
   latest: HistoryEntry;
@@ -52,7 +53,7 @@ function findOrAdd<T extends { key: string }>(items: T[], key: string, create: (
 export function groupHistory(entries: readonly HistoryEntry[]): HistoryDay[] {
   const days: HistoryDay[] = [];
   for (const entry of entries) {
-    const { taskName, roomId, roomName, house, doneAt, doneBy } = entry;
+    const { taskName, difficulty, roomId, roomName, house, doneAt, doneBy } = entry;
     const day = localDay(new Date(doneAt));
     let group = days.at(-1);
     if (group?.day !== day) {
@@ -72,10 +73,11 @@ export function groupHistory(entries: readonly HistoryEntry[]): HistoryDay[] {
       house,
       tasks: [],
     }));
-    const taskKey = `${taskName.fr}/${taskName.en}`;
+    const taskKey = `${taskName.fr}/${taskName.en}/${difficulty}`;
     findOrAdd(room.tasks, taskKey, () => ({
       key: taskKey,
       name: taskName,
+      difficulty,
       count: 0,
       latest: entry,
     })).count += 1;
