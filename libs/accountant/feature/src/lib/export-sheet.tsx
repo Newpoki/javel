@@ -135,7 +135,10 @@ function ExportFlow({ account, resumed, refused, onClose }: ExportFlowProps) {
     () => resumed ?? { ...monthOf(today), kind: 'ALL', tagIds: [] },
   );
   const [documentName, setDocumentName] = useState(
-    resumed?.documentName ?? t('export.defaultName', { name: account.name }),
+    resumed?.documentName ??
+      (account.role === 'owner'
+        ? t('export.defaultName', { name: account.name })
+        : t('export.defaultNameOfOwner', { name: account.name, owner: account.holder.name })),
   );
   /** Whether a document is to be created: before the first export, or once it was deleted. */
   const [isNewDocument, setIsNewDocument] = useState(!account.hasExportDocument);

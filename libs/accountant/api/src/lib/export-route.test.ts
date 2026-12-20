@@ -15,7 +15,9 @@ import { createFakeGoogle } from './fake-google.ts';
 
 const authenticate: Authenticate = async (request) => {
   const user = request.headers['x-user'];
-  return typeof user === 'string' ? { id: user, email: null, isAdmin: false } : null;
+  return typeof user === 'string'
+    ? { id: user, email: `${user}@example.com`, isAdmin: false }
+    : null;
 };
 
 const LABELS = {
@@ -62,6 +64,7 @@ const body = (months: ExportMonth[], changes: Partial<ExportBody> = {}): ExportB
 let app: FastifyInstance;
 let google: ReturnType<typeof createFakeGoogle>;
 let accountId: string;
+let repository: ReturnType<typeof createInMemoryAccountant>;
 let scopes: string[];
 
 beforeEach(async () => {
@@ -69,7 +72,7 @@ beforeEach(async () => {
   scopes = [GOOGLE_EXPORT_SCOPE];
   const googleAccessToken: GoogleAccessToken = async (_request, scope) =>
     scopes.includes(scope) ? 'token' : null;
-  const repository = createInMemoryAccountant();
+  repository = createInMemoryAccountant();
   app = Fastify();
   await app.register(accountantRoutes, {
     repository,
@@ -102,12 +105,12 @@ async function exported(payload: ExportBody) {
   return response.json<ExportResult>();
 }
 
-const hasDocument = async () =>
+const hasDocument = async (user = 'ada') =>
   (
     await app.inject({
       method: 'GET',
       url: `/api/accountant/accounts/${accountId}`,
-      headers: { 'x-user': 'ada' },
+      headers: { 'x-user': user },
     })
   ).json<AccountDetail>().hasExportDocument;
 
@@ -201,6 +204,26 @@ describe('export route', () => {
       'Novembre 2026',
       'Octobre 2026',
     ]);
+  });
+
+  it('exports an account shared with the user to a document of their own', async () => {
+    await repository.shareAccount({ id: 'ada', email: 'ada@example.com' }, accountId, [
+      'grace@example.com',
+    ]);
+    await exported(body([month('2026-11')]));
+
+    expect(await hasDocument('grace')).toBe(false);
+    const refused = await exportMonths(
+      body([month('2026-12')], { newDocumentName: undefined }),
+      'grace',
+    );
+    expect(refused.json()).toEqual({ code: 'DOCUMENT_MISSING' });
+    const theirs = await exportMonths(body([month('2026-12')]), 'grace');
+
+    expect(theirs.json<ExportResult>().url).toContain('spreadsheet-2');
+    expect(await hasDocument('grace')).toBe(true);
+    expect(Object.keys(google.contentOf(documentId))).toEqual(['Novembre 2026']);
+    expect(Object.keys(google.contentOf('spreadsheet-2'))).toEqual(['Décembre 2026']);
   });
 
   it('asks before replacing a month, then replaces it only', async () => {

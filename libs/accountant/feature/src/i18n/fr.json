@@ -25,7 +25,7 @@
     "holder": "Titulaire : {{name}}",
     "balance": "Solde actuel",
     "menu": "Options du compte",
-    "menuDescription": "Modifier, gérer les récurrences, exporter ou supprimer ce compte.",
+    "menuDescription": "Modifier, gérer les récurrences et les tags, partager, exporter ou supprimer ce compte.",
     "edit": "Modifier",
     "delete": "Supprimer",
     "deleteTitle": "Supprimer « {{name}} » ?",
@@ -33,8 +33,11 @@
     "deleteFailed": "Le compte n’a pas pu être supprimé.",
     "notFound": {
       "title": "Compte introuvable",
-      "description": "Ce compte n’existe pas ou appartient à quelqu’un d’autre."
-    }
+      "description": "Ce compte n’existe pas, ou n’est pas partagé avec vous."
+    },
+    "menuDescriptionGuest": "Modifier, gérer les récurrences et les tags, exporter ou quitter ce compte.",
+    "sharedBy": "Partagé par {{name}}",
+    "shared": "Partagé"
   },
   "period": {
     "label": "Période",
@@ -342,6 +345,24 @@
       "fewer": "Certaines feuilles auront moins d’opérations qu’avant : vérifiez la période et les filtres.",
       "cancel": "Annuler",
       "confirm": "Remplacer"
-    }
+    },
+    "defaultNameOfOwner": "{{name}} - Export Accountant (Compte de {{owner}})"
+  },
+  "share": {
+    "open": "Partager",
+    "title": "Partager le compte",
+    "description": "Chaque personne retrouvera le compte en se connectant avec cet email, et pourra tout y faire sauf le supprimer ou le partager. Aucun message ne lui est envoyé : pensez à la prévenir.",
+    "failed": "Le compte n’a pas pu être partagé avec {{email}}. Réessayez.",
+    "tooMany": "Un compte se partage avec {{max}} personnes au plus.",
+    "owner": "Titulaire du compte",
+    "removeDescription": "Cette personne n’aura plus accès au compte. Les opérations qu’elle a ajoutées y restent."
+  },
+  "leave": {
+    "open": "Quitter le compte",
+    "title": "Quitter « {{name}} » ?",
+    "description": "Vous n’aurez plus accès à ce compte, sauf si son titulaire le partage de nouveau avec vous. Ses opérations restent.",
+    "confirm": "Quitter",
+    "left": "Vous avez quitté le compte",
+    "failed": "Vous n’avez pas pu quitter le compte. Réessayez."
   }
 }

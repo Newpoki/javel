@@ -18,13 +18,23 @@ import {
   type TransactionKind,
 } from '@javel/accountant-utils';
 import type { PrismaClient } from '@javel/shared-db';
+import { presentSharing, roleOf, SHARE_MAX_MEMBERS } from '@javel/shared-utils/sharing';
 
 import type { AccountantRepository, AccountantUser } from './repository.ts';
 
-/** The accounts a user can reach: those they created. Every query goes through it. */
+/** The accounts a user can reach: their own and those shared with their email. */
+function accessibleBy({ id, email }: AccountantUser) {
+  return {
+    OR: [{ ownerId: id }, ...(email === null ? [] : [{ shares: { some: { email } } }])],
+  };
+}
+
+/** The accounts a user can delete and share. */
 function ownedBy({ id }: AccountantUser) {
   return { ownerId: id };
 }
+
+const personSelect = { id: true, name: true, image: true } as const;
 
 /** Days are stored without a time, which Prisma reads and writes at midnight UTC. */
 const toDate = (day: string) => new Date(`${day}T00:00:00Z`);
@@ -50,7 +60,11 @@ const accountSelect = (userId: string) => ({
   name: true,
   initialBalance: true,
   exports: { where: { userId }, select: { id: true } },
-  owner: { select: { id: true, name: true, image: true } },
+  shares: {
+    select: { id: true, email: true },
+    orderBy: [{ createdAt: 'asc' as const }, { id: 'asc' as const }],
+  },
+  owner: { select: personSelect },
   transactions: {
     select: transactionSelect,
     orderBy: [{ date: 'desc' as const }, { createdAt: 'desc' as const }, { id: 'desc' as const }],
@@ -271,15 +285,20 @@ async function tagTransactions(
 export function createPrismaAccountantRepository(prisma: PrismaClient): AccountantRepository {
   const getAccount: AccountantRepository['getAccount'] = async (user, accountId) => {
     const account = await prisma.accountantAccount.findFirst({
-      where: { id: accountId, ...ownedBy(user) },
+      where: { id: accountId, ...accessibleBy(user) },
       select: accountSelect(user.id),
     });
     if (account === null) {
       return null;
     }
-    const { owner, transactions, exports, ...rest } = account;
+    const { owner, transactions, exports, shares, ...rest } = account;
+    const people = await prisma.user.findMany({
+      where: { email: { in: shares.map(({ email }) => email) }, emailVerified: true },
+      select: { ...personSelect, email: true },
+    });
     return {
       ...rest,
+      ...presentSharing({ user, ownerId: owner.id, shares, people }),
       holder: owner,
       transactions: transactions.map(toTransaction),
       hasExportDocument: exports.length > 0,
@@ -292,24 +311,27 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
     async listAccounts(user, today) {
       const [accounts, totals] = await Promise.all([
         prisma.accountantAccount.findMany({
-          where: ownedBy(user),
+          where: accessibleBy(user),
           select: {
             id: true,
             name: true,
             initialBalance: true,
-            owner: { select: { id: true, name: true, image: true } },
+            owner: { select: personSelect },
+            _count: { select: { shares: true } },
           },
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         }),
         prisma.accountantTransaction.groupBy({
           by: ['accountId', 'kind'],
-          where: { account: ownedBy(user), date: { lte: toDate(today) } },
+          where: { account: accessibleBy(user), date: { lte: toDate(today) } },
           _sum: { amount: true },
         }),
       ]);
-      return accounts.map(({ owner, initialBalance, ...account }) => ({
+      return accounts.map(({ owner, initialBalance, _count: count, ...account }) => ({
         ...account,
         holder: owner,
+        role: roleOf(user, owner.id),
+        shared: count.shares > 0,
         balance: totals
           .filter(({ accountId }) => accountId === account.id)
           .reduce((balance, { kind, _sum: sum }) => {
@@ -321,20 +343,28 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
 
     async createAccount(user, input) {
       const { owner, ...account } = await prisma.accountantAccount.create({
-        data: { ...input, ...ownedBy(user) },
+        data: { ...input, ownerId: user.id },
         select: {
           id: true,
           name: true,
           initialBalance: true,
-          owner: { select: { id: true, name: true, image: true } },
+          owner: { select: personSelect },
         },
       });
-      return { ...account, holder: owner, transactions: [], hasExportDocument: false };
+      return {
+        ...account,
+        holder: owner,
+        role: 'owner',
+        shared: false,
+        members: [],
+        transactions: [],
+        hasExportDocument: false,
+      };
     },
 
     async updateAccount(user, accountId, input) {
       const { count } = await prisma.accountantAccount.updateMany({
-        where: { id: accountId, ...ownedBy(user) },
+        where: { id: accountId, ...accessibleBy(user) },
         data: input,
       });
       return count === 0 ? null : getAccount(user, accountId);
@@ -347,9 +377,54 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
       return count > 0;
     },
 
+    async shareAccount(user, accountId, emails) {
+      const refusal = await prisma.$transaction(async (database) => {
+        const account = await database.accountantAccount.findFirst({
+          where: { id: accountId, ...ownedBy(user) },
+          select: { owner: { select: { email: true } }, shares: { select: { email: true } } },
+        });
+        if (account === null) {
+          return 'NOT_FOUND';
+        }
+        if (emails.includes(account.owner.email.toLowerCase())) {
+          return 'OWN_EMAIL';
+        }
+        const all = new Set([...account.shares.map(({ email }) => email), ...emails]);
+        if (all.size > SHARE_MAX_MEMBERS) {
+          return 'TOO_MANY_MEMBERS';
+        }
+        await database.accountantAccountShare.createMany({
+          data: emails.map((email) => ({ accountId, email })),
+          skipDuplicates: true,
+        });
+        return undefined;
+      });
+      if (refusal === undefined) {
+        return getAccount(user, accountId);
+      }
+      return refusal === 'NOT_FOUND' ? null : refusal;
+    },
+
+    async removeAccountShare(user, accountId, shareId) {
+      const { count } = await prisma.accountantAccountShare.deleteMany({
+        where: { id: shareId, accountId, account: ownedBy(user) },
+      });
+      return count === 0 ? null : getAccount(user, accountId);
+    },
+
+    async leaveAccount({ email }, accountId) {
+      if (email === null) {
+        return false;
+      }
+      const { count } = await prisma.accountantAccountShare.deleteMany({
+        where: { accountId, email },
+      });
+      return count > 0;
+    },
+
     async getExportDocument(user, accountId) {
       const account = await prisma.accountantAccount.findFirst({
-        where: { id: accountId, ...ownedBy(user) },
+        where: { id: accountId, ...accessibleBy(user) },
         select: { exports: { where: { userId: user.id }, select: { spreadsheetId: true } } },
       });
       return account === null ? null : { spreadsheetId: account.exports[0]?.spreadsheetId ?? null };
@@ -357,7 +432,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
 
     async setExportDocument(user, accountId, spreadsheetId) {
       const account = await prisma.accountantAccount.findFirst({
-        where: { id: accountId, ...ownedBy(user) },
+        where: { id: accountId, ...accessibleBy(user) },
         select: { id: true },
       });
       if (account === null) {
@@ -372,7 +447,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
 
     async addTransaction(user, accountId, { date, tags, ...body }) {
       const account = await prisma.accountantAccount.findFirst({
-        where: { id: accountId, ...ownedBy(user) },
+        where: { id: accountId, ...accessibleBy(user) },
         select: { id: true },
       });
       if (account === null) {
@@ -400,7 +475,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
 
     async transfer(user, { sourceAccountId, destinationAccountId, amount, ...body }) {
       const reachable = await prisma.accountantAccount.count({
-        where: { id: { in: [sourceAccountId, destinationAccountId] }, ...ownedBy(user) },
+        where: { id: { in: [sourceAccountId, destinationAccountId] }, ...accessibleBy(user) },
       });
       if (reachable !== 2) {
         return false;
@@ -450,16 +525,17 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
       const day = toDate(date);
       return prisma.$transaction(async (database) => {
         const [transaction] = await database.accountantTransaction.updateManyAndReturn({
-          where: { id: transactionId, accountId, account: ownedBy(user) },
+          where: { id: transactionId, accountId, account: accessibleBy(user) },
           data: { ...body, date: day },
           select: { id: true, accountId: true },
         });
         if (transaction === undefined) {
           return null;
         }
-        // The label is the only thing the two sides of a transfer do not share.
+        // The label is the only thing the two sides of a transfer do not share. The other side
+        // changes too, even in an account that the user does not reach.
         const counterparts = await database.accountantTransaction.updateManyAndReturn({
-          where: { counterpartId: transactionId, account: ownedBy(user) },
+          where: { counterpartId: transactionId },
           data: { kind: oppositeKind(kind), amount, date: day },
           select: { id: true, accountId: true },
         });
@@ -483,10 +559,10 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
     },
 
     async deleteTransaction(user, accountId, transactionId) {
-      const reached = { id: transactionId, accountId, account: ownedBy(user) };
-      // A single statement, for a transfer never to lose one side only.
+      const reached = { id: transactionId, accountId, account: accessibleBy(user) };
+      // A single statement, for a transfer never to lose one side only, wherever it is.
       const { count } = await prisma.accountantTransaction.deleteMany({
-        where: { OR: [reached, { counterpart: reached, account: ownedBy(user) }] },
+        where: { OR: [reached, { counterpart: reached }] },
       });
       return count > 0;
     },
@@ -494,7 +570,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
     async catchUp(user, through) {
       const recurrences = await prisma.accountantRecurrence.findMany({
         where: {
-          account: ownedBy(user),
+          account: accessibleBy(user),
           firstMonth: { lte: through },
           OR: [{ generatedThrough: null }, { generatedThrough: { lt: through } }],
         },
@@ -538,7 +614,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
 
     async listRecurrences(user, accountId) {
       const account = await prisma.accountantAccount.findFirst({
-        where: { id: accountId, ...ownedBy(user) },
+        where: { id: accountId, ...accessibleBy(user) },
         select: { id: true },
       });
       if (account === null) {
@@ -546,7 +622,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
       }
       const recurrences = await prisma.accountantRecurrence.findMany({
         where: {
-          account: ownedBy(user),
+          account: accessibleBy(user),
           OR: [{ accountId }, { destinationAccountId: accountId }],
         },
         select: recurrenceSelect,
@@ -562,7 +638,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
         ...(destinationAccountId === null ? [] : [destinationAccountId]),
       ];
       const reachable = await prisma.accountantAccount.count({
-        where: { id: { in: accountIds }, ...ownedBy(user) },
+        where: { id: { in: accountIds }, ...accessibleBy(user) },
       });
       if (reachable !== new Set(accountIds).size) {
         return null;
@@ -595,7 +671,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
 
     async updateRecurrence(user, recurrenceId, { today, tags, ...body }) {
       const recurrence = await prisma.accountantRecurrence.findFirst({
-        where: { id: recurrenceId, account: ownedBy(user) },
+        where: { id: recurrenceId, account: accessibleBy(user) },
         select: {
           kind: true,
           accountId: true,
@@ -674,7 +750,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
 
     async stopRecurrence(user, recurrenceId, today) {
       return prisma.$transaction(async (database) => {
-        const reached = { id: recurrenceId, account: ownedBy(user) };
+        const reached = { id: recurrenceId, account: accessibleBy(user) };
         if ((await database.accountantRecurrence.count({ where: reached })) === 0) {
           return false;
         }
@@ -688,7 +764,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
 
     async listTags(user, accountId) {
       const account = await prisma.accountantAccount.findFirst({
-        where: { id: accountId, ...ownedBy(user) },
+        where: { id: accountId, ...accessibleBy(user) },
         select: { tags: { select: tagSummarySelect } },
       });
       return account === null ? null : sortTags(account.tags.map(toTagSummary));
@@ -696,7 +772,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
 
     async createTag(user, accountId, body) {
       const account = await prisma.accountantAccount.findFirst({
-        where: { id: accountId, ...ownedBy(user) },
+        where: { id: accountId, ...accessibleBy(user) },
         select: { tags: { select: { name: true } } },
       });
       if (account === null) {
@@ -714,7 +790,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
 
     async updateTag(user, accountId, tagId, body) {
       const account = await prisma.accountantAccount.findFirst({
-        where: { id: accountId, ...ownedBy(user) },
+        where: { id: accountId, ...accessibleBy(user) },
         select: { tags: { select: { id: true, name: true } } },
       });
       if (account?.tags.some(({ id }) => id === tagId) !== true) {
@@ -734,7 +810,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
 
     async deleteTag(user, accountId, tagId) {
       const { count } = await prisma.accountantTag.deleteMany({
-        where: { id: tagId, accountId, account: ownedBy(user) },
+        where: { id: tagId, accountId, account: accessibleBy(user) },
       });
       return count > 0;
     },

@@ -1,4 +1,9 @@
-import { createAccountantMocks, mockAccount, mockTag } from '@javel/accountant-data/mocks';
+import {
+  createAccountantMocks,
+  mockAccount,
+  mockGuest,
+  mockTag,
+} from '@javel/accountant-data/mocks';
 import type { MockGoogleOptions } from '@javel/accountant-data/mocks';
 import type { Transaction } from '@javel/accountant-utils';
 import { authHandlers } from '@javel/auth-data/mocks';
@@ -107,7 +112,22 @@ describe('ExportSheet', () => {
       within(menu)
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual(['Modifier', 'Récurrences', 'Tags', 'Exporter', 'Supprimer']);
+    ).toEqual(['Modifier', 'Récurrences', 'Tags', 'Partager', 'Exporter', 'Supprimer']);
+  });
+
+  it('names the document of a guest after the holder of the account', async () => {
+    const mocks = createAccountantMocks({
+      accounts: [mockAccount({ holder: mockGuest })],
+      shares: [{ accountId: 'current', email: 'ada@example.com' }],
+    });
+    server.use(...mocks.handlers, ...authHandlers);
+    renderAccountantAt('/accounts/current');
+    await openExport(user());
+
+    const drawer = await screen.findByRole('dialog', { name: 'Exporter vers Google Sheets' });
+    expect(within(drawer).getByLabelText('Nom du document')).toHaveValue(
+      'Compte courant - Export Accountant (Compte de Grace Hopper)',
+    );
   });
 
   it('previews the current month, then creates a document named after the account', async () => {

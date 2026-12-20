@@ -1,4 +1,10 @@
-import type { Person } from '@javel/shared-utils/sharing';
+import {
+  presentSharing,
+  roleOf,
+  SHARE_MAX_MEMBERS,
+  type Person,
+  type ShareRefusal,
+} from '@javel/shared-utils/sharing';
 
 import { balanceOn, oppositeKind } from './lib/balance.ts';
 import type {
@@ -34,7 +40,12 @@ declare function structuredClone<T>(value: T): T;
 const sort = (transactions: Transaction[]) =>
   transactions.toSorted((a, b) => (a.date === b.date ? 0 : a.date < b.date ? 1 : -1));
 
+/** A signed-in user; without a verified email, nothing is shared with them. */
+type User = { id: string; email?: string | null };
+
 type StoredTag = Tag & { accountId: string };
+
+type StoredShare = { id: string; accountId: string; email: string };
 
 type StoredRecurrence = RecurrenceMonths & {
   id: string;
@@ -53,8 +64,10 @@ export type InMemoryAccountantOptions = {
   accounts?: AccountDetail[];
   /** Each belonging to an account, those of its transactions included. */
   tags?: StoredTag[];
-  /** The users known to the application; others are named after their id. */
-  people?: readonly Person[];
+  /** The users known to the application, with their verified email; others are named after their id. */
+  people?: readonly (Person & { email?: string })[];
+  /** The emails each account is shared with, in lower case. */
+  shares?: readonly { accountId: string; email: string }[];
 };
 
 const toTag = ({ id, name, color }: StoredTag): Tag => ({ id, name, color });
@@ -67,11 +80,17 @@ export function createInMemoryAccountant({
   accounts: initialAccounts = [],
   tags: initialTags = [],
   people = [],
+  shares: initialShares = [],
 }: InMemoryAccountantOptions = {}) {
   let accounts = structuredClone(initialAccounts);
   let tags = structuredClone(initialTags);
   let sequence = 0;
   const nextId = (prefix: string) => `${prefix}-${++sequence}`;
+  let shares: StoredShare[] = initialShares.map((share) => ({ id: nextId('share'), ...share }));
+  const sharesOf = (accountId: string) => shares.filter((share) => share.accountId === accountId);
+  const verified = people.flatMap(({ email, ...person }) =>
+    email === undefined ? [] : [{ ...person, email }],
+  );
   /** The other side of each transaction of a transfer, by id. */
   const counterparts = new Map<string, string>();
   let recurrences: StoredRecurrence[] = [];
@@ -134,15 +153,27 @@ export function createInMemoryAccountant({
       bodies.map((body) => findTagByName(tagsOf(accountId), body.name) ?? addTag(accountId, body)),
     ),
   ];
-  const present = (user: { id: string }, account: AccountDetail): AccountDetail =>
+  const present = (user: User, account: AccountDetail): AccountDetail =>
     structuredClone({
       ...account,
+      ...presentSharing({
+        user: { id: user.id, email: user.email ?? null },
+        ownerId: account.holder.id,
+        shares: sharesOf(account.id),
+        people: verified,
+      }),
       transactions: account.transactions.map(presentTransaction),
       hasExportDocument: documents.has(documentKey(account.id, user.id)),
     });
-  const find = (user: { id: string }, accountId: string) =>
+  const canAccess = (user: User, account: AccountDetail) =>
+    account.holder.id === user.id || sharesOf(account.id).some(({ email }) => email === user.email);
+  /** An account that the user reaches. */
+  const find = (user: User, accountId: string) =>
+    accounts.find((account) => account.id === accountId && canAccess(user, account));
+  /** An account that the user owns. */
+  const findOwned = (user: User, accountId: string) =>
     accounts.find(({ id, holder }) => id === accountId && holder.id === user.id);
-  const findRecurrence = (user: { id: string }, recurrenceId: string) =>
+  const findRecurrence = (user: User, recurrenceId: string) =>
     recurrences.find(
       ({ id, accountId }) => id === recurrenceId && find(user, accountId) !== undefined,
     );
@@ -176,18 +207,20 @@ export function createInMemoryAccountant({
   };
 
   return {
-    async listAccounts(user: { id: string }, today: string): Promise<AccountSummary[]> {
+    async listAccounts(user: User, today: string): Promise<AccountSummary[]> {
       return accounts
-        .filter(({ holder }) => holder.id === user.id)
+        .filter((account) => canAccess(user, account))
         .map((account) => ({
           id: account.id,
           name: account.name,
           holder: account.holder,
+          role: roleOf({ id: user.id, email: user.email ?? null }, account.holder.id),
+          shared: sharesOf(account.id).length > 0,
           balance: balanceOn(account, today),
         }));
     },
 
-    async createAccount(user: { id: string }, input: AccountInput): Promise<AccountDetail> {
+    async createAccount(user: User, input: AccountInput): Promise<AccountDetail> {
       const account: AccountDetail = {
         id: nextId('account'),
         ...input,
@@ -196,6 +229,9 @@ export function createInMemoryAccountant({
           name: user.id,
           image: null,
         },
+        role: 'owner',
+        shared: false,
+        members: [],
         transactions: [],
         hasExportDocument: false,
       };
@@ -203,13 +239,13 @@ export function createInMemoryAccountant({
       return structuredClone(account);
     },
 
-    async getAccount(user: { id: string }, accountId: string): Promise<AccountDetail | null> {
+    async getAccount(user: User, accountId: string): Promise<AccountDetail | null> {
       const account = find(user, accountId);
       return account === undefined ? null : present(user, account);
     },
 
     async updateAccount(
-      user: { id: string },
+      user: User,
       accountId: string,
       input: AccountInput,
     ): Promise<AccountDetail | null> {
@@ -217,12 +253,13 @@ export function createInMemoryAccountant({
       return account === undefined ? null : present(user, Object.assign(account, input));
     },
 
-    async deleteAccount(user: { id: string }, accountId: string): Promise<boolean> {
-      const account = find(user, accountId);
+    async deleteAccount(user: User, accountId: string): Promise<boolean> {
+      const account = findOwned(user, accountId);
       if (account === undefined) {
         return false;
       }
       accounts = accounts.filter((other) => other !== account);
+      shares = shares.filter((share) => share.accountId !== accountId);
       const gone = recurrences.filter(
         (recurrence) =>
           recurrence.accountId === accountId || recurrence.destinationAccountId === accountId,
@@ -232,8 +269,50 @@ export function createInMemoryAccountant({
       return true;
     },
 
+    async shareAccount(
+      user: User,
+      accountId: string,
+      emails: readonly string[],
+    ): Promise<AccountDetail | ShareRefusal | null> {
+      const account = findOwned(user, accountId);
+      if (account === undefined) {
+        return null;
+      }
+      if (typeof user.email === 'string' && emails.includes(user.email)) {
+        return 'OWN_EMAIL';
+      }
+      const added = [...new Set(emails)].filter(
+        (email) => !sharesOf(accountId).some((share) => share.email === email),
+      );
+      if (sharesOf(accountId).length + added.length > SHARE_MAX_MEMBERS) {
+        return 'TOO_MANY_MEMBERS';
+      }
+      shares.push(...added.map((email) => ({ id: nextId('share'), accountId, email })));
+      return present(user, account);
+    },
+
+    async removeAccountShare(
+      user: User,
+      accountId: string,
+      shareId: string,
+    ): Promise<AccountDetail | null> {
+      const account = findOwned(user, accountId);
+      const share = sharesOf(accountId).find(({ id }) => id === shareId);
+      if (account === undefined || share === undefined) {
+        return null;
+      }
+      shares = shares.filter((other) => other !== share);
+      return present(user, account);
+    },
+
+    async leaveAccount(user: User, accountId: string): Promise<boolean> {
+      const share = sharesOf(accountId).find(({ email }) => email === user.email);
+      shares = shares.filter((other) => other !== share);
+      return share !== undefined;
+    },
+
     async getExportDocument(
-      user: { id: string },
+      user: User,
       accountId: string,
     ): Promise<{ spreadsheetId: string | null } | null> {
       return find(user, accountId) === undefined
@@ -241,18 +320,14 @@ export function createInMemoryAccountant({
         : { spreadsheetId: documents.get(documentKey(accountId, user.id)) ?? null };
     },
 
-    async setExportDocument(
-      user: { id: string },
-      accountId: string,
-      spreadsheetId: string,
-    ): Promise<void> {
+    async setExportDocument(user: User, accountId: string, spreadsheetId: string): Promise<void> {
       if (find(user, accountId) !== undefined) {
         documents.set(documentKey(accountId, user.id), spreadsheetId);
       }
     },
 
     async addTransaction(
-      user: { id: string },
+      user: User,
       accountId: string,
       body: TransactionBody,
     ): Promise<Transaction | null> {
@@ -272,7 +347,7 @@ export function createInMemoryAccountant({
       return presentTransaction(transaction);
     },
 
-    async transfer(user: { id: string }, body: TransferBody): Promise<boolean> {
+    async transfer(user: User, body: TransferBody): Promise<boolean> {
       const source = find(user, body.sourceAccountId);
       const destination = find(user, body.destinationAccountId);
       if (source === undefined || destination === undefined) {
@@ -305,7 +380,7 @@ export function createInMemoryAccountant({
     },
 
     async updateTransaction(
-      user: { id: string },
+      user: User,
       accountId: string,
       transactionId: string,
       body: TransactionBody,
@@ -333,7 +408,7 @@ export function createInMemoryAccountant({
     },
 
     async deleteTransaction(
-      user: { id: string },
+      user: User,
       accountId: string,
       transactionId: string,
     ): Promise<boolean> {
@@ -351,7 +426,7 @@ export function createInMemoryAccountant({
       return true;
     },
 
-    async catchUp(user: { id: string }, through: string): Promise<void> {
+    async catchUp(user: User, through: string): Promise<void> {
       for (const recurrence of recurrences) {
         const account = find(user, recurrence.accountId);
         if (account === undefined) {
@@ -401,7 +476,7 @@ export function createInMemoryAccountant({
       }
     },
 
-    async listRecurrences(user: { id: string }, accountId: string): Promise<Recurrence[] | null> {
+    async listRecurrences(user: User, accountId: string): Promise<Recurrence[] | null> {
       if (find(user, accountId) === undefined) {
         return null;
       }
@@ -416,7 +491,7 @@ export function createInMemoryAccountant({
     },
 
     async createRecurrence(
-      user: { id: string },
+      user: User,
       accountId: string,
       body: RecurrenceBody,
     ): Promise<Recurrence | null> {
@@ -449,7 +524,7 @@ export function createInMemoryAccountant({
     },
 
     async updateRecurrence(
-      user: { id: string },
+      user: User,
       recurrenceId: string,
       { today, tags: inputs, ...body }: RecurrenceUpdate,
     ): Promise<Recurrence | 'INVALID' | null> {
@@ -500,11 +575,7 @@ export function createInMemoryAccountant({
       return presentRecurrence(recurrence);
     },
 
-    async stopRecurrence(
-      user: { id: string },
-      recurrenceId: string,
-      today: string,
-    ): Promise<boolean> {
+    async stopRecurrence(user: User, recurrenceId: string, today: string): Promise<boolean> {
       const recurrence = findRecurrence(user, recurrenceId);
       if (recurrence === undefined) {
         return false;
@@ -519,14 +590,14 @@ export function createInMemoryAccountant({
       return true;
     },
 
-    async listTags(user: { id: string }, accountId: string): Promise<TagSummary[] | null> {
+    async listTags(user: User, accountId: string): Promise<TagSummary[] | null> {
       return find(user, accountId) === undefined
         ? null
         : sortTags(tagsOf(accountId)).map(summarize);
     },
 
     async createTag(
-      user: { id: string },
+      user: User,
       accountId: string,
       body: TagBody,
     ): Promise<TagSummary | 'TAKEN' | null> {
@@ -539,7 +610,7 @@ export function createInMemoryAccountant({
     },
 
     async updateTag(
-      user: { id: string },
+      user: User,
       accountId: string,
       tagId: string,
       body: TagBody,
@@ -557,7 +628,7 @@ export function createInMemoryAccountant({
         : 'TAKEN';
     },
 
-    async deleteTag(user: { id: string }, accountId: string, tagId: string): Promise<boolean> {
+    async deleteTag(user: User, accountId: string, tagId: string): Promise<boolean> {
       const tag =
         find(user, accountId) === undefined
           ? undefined

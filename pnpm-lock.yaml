@@ -458,6 +458,9 @@ importers:
       '@javel/shared-db':
         specifier: workspace:*
         version: link:../../shared/db
+      '@javel/shared-utils':
+        specifier: workspace:*
+        version: link:../../shared/utils
       fastify:
         specifier: ^5.12.10
         version: 5.12.10
@@ -476,6 +479,9 @@ importers:
       '@javel/shared-data':
         specifier: workspace:*
         version: link:../../shared/data
+      '@javel/shared-utils':
+        specifier: workspace:*
+        version: link:../../shared/utils
       '@tanstack/react-query':
         specifier: ^5.108.7
         version: 5.108.7(@types/react@19.3.4)(react@19.3.1)
@@ -500,6 +506,9 @@ importers:
       '@javel/auth-data':
         specifier: workspace:*
         version: link:../../auth/data
+      '@javel/auth-feature':
+        specifier: workspace:*
+        version: link:../../auth/feature
       '@javel/shared-data':
         specifier: workspace:*
         version: link:../../shared/data

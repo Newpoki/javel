@@ -6,7 +6,7 @@ import type {
   TagBody,
   TransactionBody,
 } from '@javel/accountant-utils';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { mutationOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
   addTransaction,
@@ -17,6 +17,9 @@ import {
   deleteTag,
   deleteTransaction,
   exportAccount,
+  leaveAccount,
+  removeAccountShare,
+  shareAccount,
   stopRecurrence,
   transfer,
   updateAccount,
@@ -54,12 +57,48 @@ export function useUpdateAccount(accountId: string) {
 
 /** Deletes an account with its transactions. */
 export function useDeleteAccount() {
+  return useMutation(useRemoval(deleteAccount));
+}
+
+/** Leaves an account shared with the user. */
+export function useLeaveAccount() {
+  return useMutation(useRemoval(leaveAccount));
+}
+
+/** Options of a mutation taking an account, given its id, away from the user. */
+function useRemoval(remove: (accountId: string) => Promise<void>) {
+  const queryClient = useQueryClient();
+
+  return mutationOptions({
+    mutationFn: remove,
+    onSuccess: async (_data, accountId) => {
+      queryClient.removeQueries({ queryKey: accountantKeys.account(accountId), exact: true });
+      await queryClient.invalidateQueries({ queryKey: accountantKeys.accounts() });
+    },
+  });
+}
+
+/** Shares an account with more people, known by their emails. */
+export function useShareAccount(accountId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: deleteAccount,
-    onSuccess: async (_data, accountId) => {
-      queryClient.removeQueries({ queryKey: accountantKeys.account(accountId), exact: true });
+    mutationFn: (emails: string[]) => shareAccount(accountId, { emails }),
+    onSuccess: async (account) => {
+      queryClient.setQueryData(accountantKeys.account(accountId), account);
+      await queryClient.invalidateQueries({ queryKey: accountantKeys.accounts() });
+    },
+  });
+}
+
+/** Stops sharing an account with a person, given the id of their share. */
+export function useRemoveAccountShare(accountId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (shareId: string) => removeAccountShare(accountId, shareId),
+    onSuccess: async (account) => {
+      queryClient.setQueryData(accountantKeys.account(accountId), account);
       await queryClient.invalidateQueries({ queryKey: accountantKeys.accounts() });
     },
   });

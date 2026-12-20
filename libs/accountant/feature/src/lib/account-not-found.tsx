@@ -9,7 +9,7 @@ import {
   CardTitle,
 } from '@javel/shared-ui/components/card';
 
-/** Shown for an account that does not exist or belongs to someone else. */
+/** Shown for an account that does not exist, or that is not shared with the user. */
 export function AccountNotFound() {
   const { t } = useTranslation('accountant');
 

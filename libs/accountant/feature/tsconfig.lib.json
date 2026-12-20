@@ -22,6 +22,9 @@
       "path": "../../shared/data/tsconfig.lib.json"
     },
     {
+      "path": "../../auth/feature/tsconfig.lib.json"
+    },
+    {
       "path": "../../auth/data/tsconfig.lib.json"
     },
     {

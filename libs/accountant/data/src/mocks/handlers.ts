@@ -19,6 +19,7 @@ import {
   createInMemoryAccountant,
   type InMemoryAccountantOptions,
 } from '@javel/accountant-utils/testing';
+import { shareBodySchema } from '@javel/shared-utils/sharing';
 import { http, HttpResponse, type JsonBodyType } from 'msw';
 import type { z } from 'zod';
 
@@ -40,6 +41,11 @@ const today = (request: Request) => new URL(request.url).searchParams.get('today
 
 /** The user whose accounts are mocked, as in the mocked session. */
 export const mockHolder = { id: 'mock-user', name: 'Ada Lovelace', image: null };
+/** The mocked user as the API knows them, with their verified email. */
+const mockUser = { id: mockHolder.id, email: 'ada@example.com' };
+
+/** Somebody else, who may share an account with the mocked user. */
+export const mockGuest = { id: 'grace', name: 'Grace Hopper', image: null };
 
 /** An account of the mocked user, empty unless told otherwise. */
 export function mockAccount(changes: Partial<AccountDetail> = {}): AccountDetail {
@@ -47,6 +53,9 @@ export function mockAccount(changes: Partial<AccountDetail> = {}): AccountDetail
     id: 'current',
     name: 'Compte courant',
     holder: mockHolder,
+    role: 'owner',
+    shared: false,
+    members: [],
     initialBalance: 0,
     transactions: [],
     hasExportDocument: false,
@@ -85,7 +94,13 @@ export function createAccountantMocks({
   /** The time it is, for recurrences to add their transactions up to its month. */
   now?: () => Date;
 } = {}) {
-  const accountant = createInMemoryAccountant({ people: [mockHolder], ...options });
+  const accountant = createInMemoryAccountant({
+    people: [
+      { ...mockHolder, email: mockUser.email },
+      { ...mockGuest, email: 'grace@example.com' },
+    ],
+    ...options,
+  });
   const { granted = true, documents = {} } = google;
   /** The months of the document of each account, with how many transactions. */
   const sheets = new Map(
@@ -98,35 +113,35 @@ export function createAccountantMocks({
   const accounts = '/api/accountant/accounts';
   const tags = '/api/accountant/accounts/:accountId/tags';
 
-  const catchUp = () => accountant.catchUp(mockHolder, latestMonth(now()));
+  const catchUp = () => accountant.catchUp(mockUser, latestMonth(now()));
 
   const handlers = [
     http.get(accounts, async ({ request }) => {
       await catchUp();
-      return HttpResponse.json(await accountant.listAccounts(mockHolder, today(request)));
+      return HttpResponse.json(await accountant.listAccounts(mockUser, today(request)));
     }),
     http.post(accounts, async ({ request }) =>
       HttpResponse.json(
-        await accountant.createAccount(mockHolder, await read(request, accountBodySchema)),
+        await accountant.createAccount(mockUser, await read(request, accountBodySchema)),
         { status: 201 },
       ),
     ),
     http.get(`${accounts}/:accountId`, async ({ params }) => {
       await catchUp();
       return answer(
-        await accountant.getAccount(mockHolder, param(params['accountId'])),
+        await accountant.getAccount(mockUser, param(params['accountId'])),
         'ACCOUNT_NOT_FOUND',
       );
     }),
     http.get(`${accounts}/:accountId/recurrences`, async ({ params }) =>
       answer(
-        await accountant.listRecurrences(mockHolder, param(params['accountId'])),
+        await accountant.listRecurrences(mockUser, param(params['accountId'])),
         'ACCOUNT_NOT_FOUND',
       ),
     ),
     http.post(`${accounts}/:accountId/recurrences`, async ({ params, request }) => {
       const recurrence = await accountant.createRecurrence(
-        mockHolder,
+        mockUser,
         param(params['accountId']),
         await read(request, recurrenceBodySchema),
       );
@@ -135,7 +150,7 @@ export function createAccountantMocks({
     }),
     http.put('/api/accountant/recurrences/:recurrenceId', async ({ params, request }) => {
       const recurrence = await accountant.updateRecurrence(
-        mockHolder,
+        mockUser,
         param(params['recurrenceId']),
         await read(request, recurrenceUpdateSchema),
       );
@@ -147,30 +162,56 @@ export function createAccountantMocks({
     }),
     http.delete('/api/accountant/recurrences/:recurrenceId', async ({ params, request }) =>
       answerDone(
-        await accountant.stopRecurrence(mockHolder, param(params['recurrenceId']), today(request)),
+        await accountant.stopRecurrence(mockUser, param(params['recurrenceId']), today(request)),
         'RECURRENCE_NOT_FOUND',
       ),
     ),
     http.patch(`${accounts}/:accountId`, async ({ params, request }) =>
       answer(
         await accountant.updateAccount(
-          mockHolder,
+          mockUser,
           param(params['accountId']),
           await read(request, updateAccountBodySchema),
         ),
         'ACCOUNT_NOT_FOUND',
       ),
     ),
+    http.post(`${accounts}/:accountId/shares`, async ({ params, request }) => {
+      const account = await accountant.shareAccount(
+        mockUser,
+        param(params['accountId']),
+        (await read(request, shareBodySchema)).emails,
+      );
+      return typeof account === 'string'
+        ? fail(409, account)
+        : answer(account, 'ACCOUNT_NOT_FOUND');
+    }),
+    http.delete(`${accounts}/:accountId/shares/:shareId`, async ({ params }) =>
+      answer(
+        await accountant.removeAccountShare(
+          mockUser,
+          param(params['accountId']),
+          param(params['shareId']),
+        ),
+        'SHARE_NOT_FOUND',
+      ),
+    ),
+    http.delete(`${accounts}/:accountId/membership`, async ({ params }) =>
+      answerDone(
+        await accountant.leaveAccount(mockUser, param(params['accountId'])),
+        'ACCOUNT_NOT_FOUND',
+      ),
+    ),
     http.delete(`${accounts}/:accountId`, async ({ params }) =>
       answerDone(
-        await accountant.deleteAccount(mockHolder, param(params['accountId'])),
+        await accountant.deleteAccount(mockUser, param(params['accountId'])),
         'ACCOUNT_NOT_FOUND',
       ),
     ),
     http.post(`${accounts}/:accountId/transactions`, async ({ params, request }) =>
       answer(
         await accountant.addTransaction(
-          mockHolder,
+          mockUser,
           param(params['accountId']),
           await read(request, transactionBodySchema),
         ),
@@ -180,14 +221,14 @@ export function createAccountantMocks({
     ),
     http.post('/api/accountant/transfers', async ({ request }) =>
       answerDone(
-        await accountant.transfer(mockHolder, await read(request, transferBodySchema)),
+        await accountant.transfer(mockUser, await read(request, transferBodySchema)),
         'ACCOUNT_NOT_FOUND',
       ),
     ),
     http.put(`${accounts}/:accountId/transactions/:transactionId`, async ({ params, request }) =>
       answer(
         await accountant.updateTransaction(
-          mockHolder,
+          mockUser,
           param(params['accountId']),
           param(params['transactionId']),
           await read(request, transactionBodySchema),
@@ -198,7 +239,7 @@ export function createAccountantMocks({
     http.delete(`${accounts}/:accountId/transactions/:transactionId`, async ({ params }) =>
       answerDone(
         await accountant.deleteTransaction(
-          mockHolder,
+          mockUser,
           param(params['accountId']),
           param(params['transactionId']),
         ),
@@ -207,7 +248,7 @@ export function createAccountantMocks({
     ),
     http.post(`${accounts}/:accountId/export`, async ({ params, request }) => {
       const accountId = param(params['accountId']);
-      const document = await accountant.getExportDocument(mockHolder, accountId);
+      const document = await accountant.getExportDocument(mockUser, accountId);
       if (document === null) {
         return fail(404, 'ACCOUNT_NOT_FOUND');
       }
@@ -228,7 +269,7 @@ export function createAccountantMocks({
         return HttpResponse.json(refusal, { status: 409 });
       }
       exports.push(body);
-      await accountant.setExportDocument(mockHolder, accountId, `document-of-${accountId}`);
+      await accountant.setExportDocument(mockUser, accountId, `document-of-${accountId}`);
       for (const { month, incomes, expenses, transfers } of body.months) {
         months.set(month, incomes.length + expenses.length + transfers.length);
       }
@@ -242,15 +283,12 @@ export function createAccountantMocks({
       });
     }),
     http.get(tags, async ({ params }) =>
-      answer(
-        await accountant.listTags(mockHolder, param(params['accountId'])),
-        'ACCOUNT_NOT_FOUND',
-      ),
+      answer(await accountant.listTags(mockUser, param(params['accountId'])), 'ACCOUNT_NOT_FOUND'),
     ),
     http.post(tags, async ({ params, request }) =>
       answerTag(
         await accountant.createTag(
-          mockHolder,
+          mockUser,
           param(params['accountId']),
           await read(request, tagBodySchema),
         ),
@@ -260,7 +298,7 @@ export function createAccountantMocks({
     http.put(`${tags}/:tagId`, async ({ params, request }) =>
       answerTag(
         await accountant.updateTag(
-          mockHolder,
+          mockUser,
           param(params['accountId']),
           param(params['tagId']),
           await read(request, tagBodySchema),
@@ -269,7 +307,7 @@ export function createAccountantMocks({
     ),
     http.delete(`${tags}/:tagId`, async ({ params }) =>
       answerDone(
-        await accountant.deleteTag(mockHolder, param(params['accountId']), param(params['tagId'])),
+        await accountant.deleteTag(mockUser, param(params['accountId']), param(params['tagId'])),
         'TAG_NOT_FOUND',
       ),
     ),

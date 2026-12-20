@@ -27,6 +27,7 @@ import {
   type TransferBody,
 } from '@javel/accountant-utils';
 import { httpClient, httpErrorBody } from '@javel/shared-data';
+import type { ShareBody } from '@javel/shared-utils/sharing';
 
 /** Calls of the Accountant API; responses are checked against the shared contract. */
 
@@ -57,6 +58,26 @@ export async function updateAccount(accountId: string, body: AccountInput): Prom
 
 export async function deleteAccount(accountId: string): Promise<void> {
   await httpClient.delete(accountUrl(accountId));
+}
+
+export async function shareAccount(accountId: string, body: ShareBody): Promise<AccountDetail> {
+  const response = await httpClient.post<unknown>(`${accountUrl(accountId)}/shares`, body);
+  return accountDetailSchema.parse(response.data);
+}
+
+export async function removeAccountShare(
+  accountId: string,
+  shareId: string,
+): Promise<AccountDetail> {
+  const response = await httpClient.delete<unknown>(
+    `${accountUrl(accountId)}/shares/${encodeURIComponent(shareId)}`,
+  );
+  return accountDetailSchema.parse(response.data);
+}
+
+/** Takes the user out of an account shared with them. */
+export async function leaveAccount(accountId: string): Promise<void> {
+  await httpClient.delete(`${accountUrl(accountId)}/membership`);
 }
 
 export async function addTransaction(

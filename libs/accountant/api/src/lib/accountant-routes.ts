@@ -4,6 +4,7 @@ import {
   accountDetailSchema,
   accountListSchema,
   accountParamsSchema,
+  accountShareParamsSchema,
   accountsQuerySchema,
   exportBodySchema,
   exportFailureSchema,
@@ -29,6 +30,7 @@ import {
   type AccountantErrorCode,
 } from '@javel/accountant-utils';
 import type { Authenticate, GoogleAccessToken } from '@javel/auth-api';
+import { shareBodySchema } from '@javel/shared-utils/sharing';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
   hasZodFastifySchemaValidationErrors,
@@ -76,7 +78,10 @@ const errors = {
   409: accountantErrorSchema,
 };
 
-/** Fastify plugin serving the accounts of the signed-in user under `/api/accountant`. */
+/**
+ * Fastify plugin serving the accounts of the signed-in user, and those shared with them, under
+ * `/api/accountant`.
+ */
 export async function accountantRoutes(
   fastify: FastifyInstance,
   {
@@ -106,7 +111,7 @@ export async function accountantRoutes(
     if (user === null) {
       return fail(reply, 401, 'AUTH_REQUIRED');
     }
-    users.set(request, { id: user.id });
+    users.set(request, { id: user.id, email: user.email });
     return undefined;
   });
   const userOf = (request: FastifyRequest): AccountantUser => {
@@ -169,6 +174,54 @@ export async function accountantRoutes(
     { schema: { params: accountParamsSchema, response: { 204: z.null(), ...errors } } },
     async (request, reply) =>
       (await repository.deleteAccount(userOf(request), request.params.accountId))
+        ? reply.status(204).send(null)
+        : fail(reply, 404, 'ACCOUNT_NOT_FOUND'),
+  );
+
+  app.post(
+    '/api/accountant/accounts/:accountId/shares',
+    {
+      schema: {
+        params: accountParamsSchema,
+        body: shareBodySchema,
+        response: { 200: accountDetailSchema, ...errors },
+      },
+    },
+    async (request, reply) => {
+      const account = await repository.shareAccount(
+        userOf(request),
+        request.params.accountId,
+        request.body.emails,
+      );
+      if (typeof account === 'string') {
+        return fail(reply, 409, account);
+      }
+      return account ?? fail(reply, 404, 'ACCOUNT_NOT_FOUND');
+    },
+  );
+
+  app.delete(
+    '/api/accountant/accounts/:accountId/shares/:shareId',
+    {
+      schema: {
+        params: accountShareParamsSchema,
+        response: { 200: accountDetailSchema, ...errors },
+      },
+    },
+    async (request, reply) =>
+      (await repository.removeAccountShare(
+        userOf(request),
+        request.params.accountId,
+        request.params.shareId,
+      )) ?? fail(reply, 404, 'SHARE_NOT_FOUND'),
+  );
+
+  // The user leaves an account shared with them.
+  app.delete(
+    '/api/accountant/accounts/:accountId/membership',
+    { schema: { params: accountParamsSchema, response: { 204: z.null(), ...errors } } },
+    async (request, reply) =>
+      (await repository.leaveAccount(userOf(request), request.params.accountId))
         ? reply.status(204).send(null)
         : fail(reply, 404, 'ACCOUNT_NOT_FOUND'),
   );

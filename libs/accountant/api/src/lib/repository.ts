@@ -11,13 +11,15 @@ import type {
   TransactionBody,
   TransferBody,
 } from '@javel/accountant-utils';
+import type { ShareRefusal, SharingUser } from '@javel/shared-utils/sharing';
 
 /** The signed-in user, as far as the accounts need to know. */
-export type AccountantUser = { id: string };
+export type AccountantUser = SharingUser;
 
 /**
- * Storage of the accounts. Every method only reaches those `user` created, and answers `null` or
- * `false` for any other, as if it did not exist.
+ * Storage of the accounts. Every method only reaches those `user` created or that are shared with
+ * their verified email, and answers `null` or `false` for any other, as if it did not exist. Those
+ * marked "owner only" do the same for the accounts shared with them.
  */
 export type AccountantRepository = {
   /** The accounts, oldest first, with what they hold at the end of `today`. */
@@ -29,8 +31,22 @@ export type AccountantRepository = {
     accountId: string,
     input: AccountInput,
   ): Promise<AccountDetail | null>;
-  /** Deletes the account and its transactions. */
+  /** Owner only. Deletes the account and its transactions. */
   deleteAccount(user: AccountantUser, accountId: string): Promise<boolean>;
+  /** Owner only. Shares the account with `emails`, besides those it already is shared with. */
+  shareAccount(
+    user: AccountantUser,
+    accountId: string,
+    emails: readonly string[],
+  ): Promise<AccountDetail | ShareRefusal | null>;
+  /** Owner only. Stops sharing the account with a person; null when the share does not exist. */
+  removeAccountShare(
+    user: AccountantUser,
+    accountId: string,
+    shareId: string,
+  ): Promise<AccountDetail | null>;
+  /** Takes the user out of an account shared with them; false when it is not. */
+  leaveAccount(user: AccountantUser, accountId: string): Promise<boolean>;
   /**
    * The Google Sheets document that `user` exports an account to, in their own Google Drive; its id
    * is null before their first export.

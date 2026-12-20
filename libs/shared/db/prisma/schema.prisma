@@ -422,6 +422,8 @@ model AccountantAccount {
   name           String
   /// The money there was before any of its transactions, in cents; may be negative.
   initialBalance Int                        @default(0)
+  /// The people it is shared with, who do anything with it but delete it and share it.
+  shares         AccountantAccountShare[]
   /// Where each person exported it, in their own Google Drive.
   exports        AccountantExportDocument[]
   transactions   AccountantTransaction[]
@@ -434,6 +436,20 @@ model AccountantAccount {
 
   @@index([ownerId, createdAt])
   @@map("accountant_account")
+}
+
+/// An account shared with whoever signs in with an email.
+model AccountantAccountShare {
+  id        String            @id @default(uuid(7))
+  accountId String
+  account   AccountantAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  /// In lower case, as Better Auth stores those of the users.
+  email     String
+  createdAt DateTime          @default(now())
+
+  @@unique([accountId, email])
+  @@index([email])
+  @@map("accountant_account_share")
 }
 
 /// The Google Sheets document that a person exports an account to, from their first export. It is

@@ -25,7 +25,7 @@
     "holder": "Holder: {{name}}",
     "balance": "Current balance",
     "menu": "Account options",
-    "menuDescription": "Edit, manage the recurrences of, export or delete this account.",
+    "menuDescription": "Edit, manage the recurrences and tags, share, export or delete this account.",
     "edit": "Edit",
     "delete": "Delete",
     "deleteTitle": "Delete “{{name}}”?",
@@ -33,8 +33,11 @@
     "deleteFailed": "The account could not be deleted.",
     "notFound": {
       "title": "Account not found",
-      "description": "This account does not exist or belongs to someone else."
-    }
+      "description": "This account does not exist, or is not shared with you."
+    },
+    "menuDescriptionGuest": "Edit, manage the recurrences and tags, export or leave this account.",
+    "sharedBy": "Shared by {{name}}",
+    "shared": "Shared"
   },
   "period": {
     "label": "Period",
@@ -342,6 +345,24 @@
       "fewer": "Some sheets will have fewer transactions than before: check the period and the filters.",
       "cancel": "Cancel",
       "confirm": "Replace"
-    }
+    },
+    "defaultNameOfOwner": "{{name}} - Export Accountant ({{owner}}’s account)"
+  },
+  "share": {
+    "open": "Share",
+    "title": "Share the account",
+    "description": "Each person will find the account by signing in with this email, and can do anything with it but delete it or share it. No message is sent to them: remember to let them know.",
+    "failed": "The account could not be shared with {{email}}. Please try again.",
+    "tooMany": "An account can be shared with {{max}} people at most.",
+    "owner": "Holder of the account",
+    "removeDescription": "They will no longer have access to the account. The transactions they added stay in it."
+  },
+  "leave": {
+    "open": "Leave the account",
+    "title": "Leave “{{name}}”?",
+    "description": "You will no longer have access to this account, unless its holder shares it with you again. Its transactions stay.",
+    "confirm": "Leave",
+    "left": "You left the account",
+    "failed": "You could not leave the account. Please try again."
   }
 }

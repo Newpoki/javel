@@ -1,4 +1,4 @@
-import { personSchema } from '@javel/shared-utils/sharing';
+import { personSchema, shareAccessSchema, shareMemberSchema } from '@javel/shared-utils/sharing';
 import { z } from 'zod';
 
 /**
@@ -133,10 +133,10 @@ export type Transaction = z.infer<typeof transactionSchema>;
 /** The server cannot tell which day it is where the user is. */
 export const accountsQuerySchema = z.object({ today: daySchema });
 
-export const accountSummarySchema = z.object({
+export const accountSummarySchema = shareAccessSchema.extend({
   id: z.string(),
   name: z.string(),
-  /** Who created the account. */
+  /** Who created the account, the only one to delete it and share it. */
   holder: personSchema,
   /** What it holds today, without what is still to come. */
   balance: z.number().int(),
@@ -145,10 +145,12 @@ export type AccountSummary = z.infer<typeof accountSummarySchema>;
 
 export const accountListSchema = z.array(accountSummarySchema);
 
-export const accountDetailSchema = z.object({
+export const accountDetailSchema = shareAccessSchema.extend({
   id: z.string(),
   name: z.string(),
   holder: personSchema,
+  /** The people it is shared with, besides its holder. */
+  members: z.array(shareMemberSchema),
   initialBalance: z.number().int(),
   /** Every transaction, those to come included, latest first. */
   transactions: z.array(transactionSchema),
@@ -162,6 +164,7 @@ export const transactionParamsSchema = accountParamsSchema.extend({
   transactionId: z.string().min(1),
 });
 
+export const accountShareParamsSchema = accountParamsSchema.extend({ shareId: z.string().min(1) });
 export const tagParamsSchema = accountParamsSchema.extend({ tagId: z.string().min(1) });
 
 /** A month, e.g. `2026-11`. */
@@ -367,6 +370,9 @@ export const accountantErrorSchema = z.object({
     'TAG_NAME_TAKEN',
     'RECURRENCE_NOT_FOUND',
     'EXPORT_FAILED',
+    'OWN_EMAIL',
+    'TOO_MANY_MEMBERS',
+    'SHARE_NOT_FOUND',
   ]),
 });
 export type AccountantErrorCode = z.infer<typeof accountantErrorSchema>['code'];

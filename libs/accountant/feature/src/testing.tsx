@@ -7,6 +7,7 @@ import {
 } from '@javel/accountant-router';
 import { sessionQueryOptions } from '@javel/auth-data';
 import { mockSession } from '@javel/auth-data/mocks';
+import authFr from '@javel/auth-feature/i18n/fr.json';
 import { createQueryClient, QueryClientProvider } from '@javel/shared-data';
 import { I18nProvider } from '@javel/shared-i18n';
 import { createTestI18n } from '@javel/shared-i18n/testing';
@@ -70,7 +71,7 @@ export function renderAccountantAt(path: string): AppRouter {
 
   render(
     <QueryClientProvider client={queryClient}>
-      <I18nProvider i18n={createTestI18n({ accountant: fr, common: commonFr })}>
+      <I18nProvider i18n={createTestI18n({ accountant: fr, auth: authFr, common: commonFr })}>
         <RouterProvider router={router} />
       </I18nProvider>
     </QueryClientProvider>,
