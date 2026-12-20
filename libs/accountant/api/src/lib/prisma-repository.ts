@@ -137,6 +137,36 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
       );
     },
 
+    async transfer(user, { sourceAccountId, destinationAccountId, amount, ...body }) {
+      const reachable = await prisma.accountantAccount.count({
+        where: { id: { in: [sourceAccountId, destinationAccountId] }, ...ownedBy(user) },
+      });
+      if (reachable !== 2) {
+        return false;
+      }
+      const date = toDate(body.date);
+      // A single statement: both are saved, or neither.
+      await prisma.accountantTransaction.createMany({
+        data: [
+          {
+            accountId: sourceAccountId,
+            kind: 'EXPENSE',
+            label: body.expenseLabel,
+            amount,
+            date,
+          },
+          {
+            accountId: destinationAccountId,
+            kind: 'INCOME',
+            label: body.incomeLabel,
+            amount,
+            date,
+          },
+        ],
+      });
+      return true;
+    },
+
     async updateTransaction(user, accountId, transactionId, { date, ...body }) {
       const [transaction] = await prisma.accountantTransaction.updateManyAndReturn({
         where: { id: transactionId, accountId, account: ownedBy(user) },

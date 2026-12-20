@@ -107,6 +107,43 @@ describe('accountant routes', () => {
     expect((await call('GET', `${ACCOUNTS}/${id}`)).statusCode).toBe(404);
   });
 
+  it('transfer money between two accounts, as an expense and an income', async () => {
+    const source = await createAccount({ name: 'Current' });
+    const destination = await createAccount({ name: 'Savings' });
+    const transfer = {
+      sourceAccountId: source.id,
+      destinationAccountId: destination.id,
+      amount: 5000,
+      date: '2026-12-20',
+      expenseLabel: 'Transfer to Savings',
+      incomeLabel: 'Transfer from Current',
+    };
+    const post = (changes: object = {}, user = 'ada') =>
+      call('POST', '/api/accountant/transfers', { ...transfer, ...changes }, user);
+    const transactionsOf = async ({ id }: AccountDetail) =>
+      (await call('GET', `${ACCOUNTS}/${id}`)).json<AccountDetail>().transactions;
+
+    expect((await post({ amount: 0 })).statusCode).toBe(400);
+    expect((await post({ amount: -5000 })).statusCode).toBe(400);
+    expect((await post({ destinationAccountId: source.id })).statusCode).toBe(400);
+    expect((await post({}, 'grace')).statusCode).toBe(404);
+    expect((await post({}, '')).statusCode).toBe(401);
+    // Towards the account of someone else: nothing leaves the source.
+    const foreign = (await call('POST', ACCOUNTS, { name: 'Hers' }, 'grace')).json<AccountDetail>();
+    expect((await post({ destinationAccountId: foreign.id })).statusCode).toBe(404);
+    expect(await transactionsOf(source)).toEqual([]);
+
+    expect((await post()).statusCode).toBe(204);
+
+    const common = { amount: 5000, date: '2026-12-20', currency: 'EUR' };
+    expect(await transactionsOf(source)).toMatchObject([
+      { ...common, kind: 'EXPENSE', label: 'Transfer to Savings' },
+    ]);
+    expect(await transactionsOf(destination)).toMatchObject([
+      { ...common, kind: 'INCOME', label: 'Transfer from Current' },
+    ]);
+  });
+
   it('refuse what makes no sense', async () => {
     const { id } = await createAccount();
     const refused = [

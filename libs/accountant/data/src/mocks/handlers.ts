@@ -1,6 +1,7 @@
 import {
   accountBodySchema,
   transactionBodySchema,
+  transferBodySchema,
   updateAccountBodySchema,
   type AccountantErrorCode,
   type AccountDetail,
@@ -17,8 +18,8 @@ const fail = (status: number, code: AccountantErrorCode) => HttpResponse.json({ 
 const answer = (result: JsonBodyType | null, missing: AccountantErrorCode, status = 200) =>
   result === null ? fail(404, missing) : HttpResponse.json(result, { status });
 
-const answerDeleted = (deleted: boolean, missing: AccountantErrorCode) =>
-  deleted ? new HttpResponse(null, { status: 204 }) : fail(404, missing);
+const answerDone = (done: boolean, missing: AccountantErrorCode) =>
+  done ? new HttpResponse(null, { status: 204 }) : fail(404, missing);
 
 const read = async <T extends z.ZodType>(request: Request, schema: T): Promise<z.output<T>> =>
   schema.parse(await request.json());
@@ -80,7 +81,7 @@ export function createAccountantMocks(options: InMemoryAccountantOptions = {}) {
       ),
     ),
     http.delete(`${accounts}/:accountId`, async ({ params }) =>
-      answerDeleted(
+      answerDone(
         await accountant.deleteAccount(mockHolder, param(params['accountId'])),
         'ACCOUNT_NOT_FOUND',
       ),
@@ -96,6 +97,12 @@ export function createAccountantMocks(options: InMemoryAccountantOptions = {}) {
         201,
       ),
     ),
+    http.post('/api/accountant/transfers', async ({ request }) =>
+      answerDone(
+        await accountant.transfer(mockHolder, await read(request, transferBodySchema)),
+        'ACCOUNT_NOT_FOUND',
+      ),
+    ),
     http.put(`${accounts}/:accountId/transactions/:transactionId`, async ({ params, request }) =>
       answer(
         await accountant.updateTransaction(
@@ -108,7 +115,7 @@ export function createAccountantMocks(options: InMemoryAccountantOptions = {}) {
       ),
     ),
     http.delete(`${accounts}/:accountId/transactions/:transactionId`, async ({ params }) =>
-      answerDeleted(
+      answerDone(
         await accountant.deleteTransaction(
           mockHolder,
           param(params['accountId']),

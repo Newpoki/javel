@@ -8,6 +8,7 @@ import {
   transactionBodySchema,
   transactionParamsSchema,
   transactionSchema,
+  transferBodySchema,
   updateAccountBodySchema,
   type AccountantErrorCode,
 } from '@javel/accountant-utils';
@@ -137,6 +138,15 @@ export async function accountantRoutes(
         ? fail(reply, 404, 'ACCOUNT_NOT_FOUND')
         : reply.status(201).send(transaction);
     },
+  );
+
+  app.post(
+    '/api/accountant/transfers',
+    { schema: { body: transferBodySchema, response: { 204: z.null(), ...errors } } },
+    async (request, reply) =>
+      (await repository.transfer(userOf(request), request.body))
+        ? reply.status(204).send(null)
+        : fail(reply, 404, 'ACCOUNT_NOT_FOUND'),
   );
 
   app.put(

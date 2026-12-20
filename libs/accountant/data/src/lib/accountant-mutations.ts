@@ -6,6 +6,7 @@ import {
   createAccount,
   deleteAccount,
   deleteTransaction,
+  transfer,
   updateAccount,
   updateTransaction,
 } from './accountant-api.ts';
@@ -67,6 +68,16 @@ export function useAddTransaction(accountId: string) {
   return useMutation({
     mutationFn: (body: TransactionBody) => addTransaction(accountId, body),
     onSuccess: useRefreshAccount(accountId),
+  });
+}
+
+/** Moves money from an account of the user to another. */
+export function useTransfer() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: transfer,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: accountantKeys.all }),
   });
 }
 

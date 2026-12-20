@@ -165,6 +165,73 @@ describe('AccountPage', () => {
     expect(valueOf('Solde actuel')).toHaveTextContent(/^100,00\s€$/u);
   });
 
+  it('transfers money to another account', async () => {
+    const { handlers, accountant } = createAccountantMocks({
+      accounts: [
+        mockAccount({ initialBalance: 10_000 }),
+        mockAccount({ id: 'savings', name: 'Livret A & co' }),
+        mockAccount({ id: 'joint', name: 'Compte joint' }),
+      ],
+    });
+    server.use(...handlers);
+    renderAccountantAt('/accounts/current');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une opération' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Virement interne' }));
+    expect(await screen.findByRole('combobox', { name: 'Compte source' })).toHaveTextContent(
+      'Compte courant',
+    );
+    await userEvent.type(screen.getByRole('textbox', { name: 'Montant' }), '-25,50');
+    expect(screen.getByRole('textbox', { name: 'Montant' })).toHaveValue('25,50');
+    const submit = screen.getByRole('button', { name: 'Valider le virement' });
+    expect(submit).toBeDisabled();
+    await userEvent.click(screen.getByRole('combobox', { name: 'Compte destination' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Livret A & co' }));
+    await userEvent.click(submit);
+
+    expect(
+      await screen.findByRole('button', { name: /Virement vers Livret A & co.*-25,50/u }),
+    ).toBeInTheDocument();
+    expect(valueOf('Solde actuel')).toHaveTextContent(/^74,50\s€$/u);
+    expect((await accountant.getAccount(USER, 'savings'))?.transactions).toMatchObject([
+      { kind: 'INCOME', label: 'Virement depuis Compte courant', amount: 2550, date: '2026-12-20' },
+    ]);
+  });
+
+  it('receives money from the only other account by swapping them', async () => {
+    const { handlers } = createAccountantMocks({
+      accounts: [mockAccount(), mockAccount({ id: 'savings', name: 'Livret A' })],
+    });
+    server.use(...handlers);
+    renderAccountantAt('/accounts/current');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une opération' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Virement interne' }));
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Compte source' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Livret A' }));
+    expect(screen.getByRole('combobox', { name: 'Compte destination' })).toHaveTextContent(
+      'Compte courant',
+    );
+    await userEvent.type(screen.getByRole('textbox', { name: 'Montant' }), '10');
+    await userEvent.click(screen.getByRole('button', { name: 'Valider le virement' }));
+
+    expect(
+      await screen.findByRole('button', { name: /Virement depuis Livret A.*\+10,00/u }),
+    ).toBeInTheDocument();
+  });
+
+  it('asks for a second account before any transfer', async () => {
+    renderAccount();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une opération' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Virement interne' }));
+
+    expect(
+      await screen.findByText('Ajoutez un deuxième compte pour faire un virement.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Valider le virement' })).toBeDisabled();
+  });
+
   it('changes a transaction, then deletes it once confirmed', async () => {
     const { accountant } = renderAccount([transaction({})]);
 

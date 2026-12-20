@@ -8,6 +8,7 @@ import {
   type AccountSummary,
   type Transaction,
   type TransactionBody,
+  type TransferBody,
 } from '@javel/accountant-utils';
 import { httpClient } from '@javel/shared-data';
 
@@ -48,6 +49,10 @@ export async function addTransaction(
 ): Promise<Transaction> {
   const response = await httpClient.post<unknown>(`${accountUrl(accountId)}/transactions`, body);
   return transactionSchema.parse(response.data);
+}
+
+export async function transfer(body: TransferBody): Promise<void> {
+  await httpClient.post('/accountant/transfers', body);
 }
 
 export async function updateTransaction(

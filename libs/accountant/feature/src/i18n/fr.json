@@ -81,7 +81,8 @@
     "upcoming": "À venir",
     "add": "Ajouter une opération",
     "addExpense": "Dépense",
-    "addIncome": "Entrée d’argent"
+    "addIncome": "Entrée d’argent",
+    "addTransfer": "Virement interne"
   },
   "transactionForm": {
     "addExpense": "Nouvelle dépense",
@@ -103,5 +104,19 @@
     "deleteTitle": "Supprimer « {{label}} » ?",
     "deleteDescription": "L’opération ne comptera plus dans le solde du compte.",
     "deleteFailed": "L’opération n’a pas pu être supprimée."
+  },
+  "transferForm": {
+    "title": "Nouveau virement interne",
+    "description": "Déplacez de l’argent d’un de vos comptes vers un autre.",
+    "source": "Compte source",
+    "destination": "Compte destination",
+    "choose": "Choisir un compte",
+    "noOtherAccount": "Ajoutez un deuxième compte pour faire un virement.",
+    "upcomingHint": "Cette date est à venir : le virement comptera dans les deux soldes ce jour-là.",
+    "submit": "Valider le virement",
+    "expenseLabel": "Virement vers {{name}}",
+    "incomeLabel": "Virement depuis {{name}}",
+    "elsewhere": "Virement enregistré, de « {{source}} » vers « {{destination}} ».",
+    "failed": "Le virement n’a pas pu être enregistré."
   }
 }

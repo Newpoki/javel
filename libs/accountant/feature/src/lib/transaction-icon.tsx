@@ -1,23 +1,28 @@
 import type { TransactionKind } from '@javel/accountant-utils';
 import { cn } from '@javel/shared-utils';
-import { TrendingDownIcon, TrendingUpIcon } from 'lucide-react';
+import { ArrowRightLeftIcon, TrendingDownIcon, TrendingUpIcon } from 'lucide-react';
 
-/** Whether money comes in or goes out, as a round icon; decorative, next to a text. */
+const LOOKS = {
+  INCOME: { Icon: TrendingUpIcon, className: 'bg-pastel-green' },
+  EXPENSE: { Icon: TrendingDownIcon, className: 'bg-pastel-orange' },
+  TRANSFER: { Icon: ArrowRightLeftIcon, className: 'bg-pastel-blue' },
+} as const;
+
+/** Whether money comes in, goes out or moves between accounts; decorative, next to a text. */
 export function TransactionIcon({
   kind,
   className,
 }: {
-  kind: TransactionKind;
+  kind: TransactionKind | 'TRANSFER';
   className?: string;
 }) {
-  const isIncome = kind === 'INCOME';
-  const Icon = isIncome ? TrendingUpIcon : TrendingDownIcon;
+  const { Icon, className: color } = LOOKS[kind];
 
   return (
     <span
       className={cn(
         'flex size-8 shrink-0 items-center justify-center rounded-full text-pastel-foreground',
-        isIncome ? 'bg-pastel-green' : 'bg-pastel-orange',
+        color,
         className,
       )}
       aria-hidden

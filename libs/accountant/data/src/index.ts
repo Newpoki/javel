@@ -3,6 +3,7 @@ export {
   useCreateAccount,
   useDeleteAccount,
   useDeleteTransaction,
+  useTransfer,
   useUpdateAccount,
   useUpdateTransaction,
 } from './lib/accountant-mutations.ts';

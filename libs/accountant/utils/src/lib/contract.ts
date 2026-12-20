@@ -50,6 +50,20 @@ export const transactionBodySchema = z.object({
 });
 export type TransactionBody = z.infer<typeof transactionBodySchema>;
 
+/** Money moved between two accounts of the user: an expense of one, an income of the other. */
+export const transferBodySchema = z
+  .object({
+    sourceAccountId: z.string().min(1),
+    destinationAccountId: z.string().min(1),
+    amount: transactionBodySchema.shape.amount,
+    date: daySchema,
+    /** Labels of the expense and of the income, in the language of the user. */
+    expenseLabel: transactionBodySchema.shape.label,
+    incomeLabel: transactionBodySchema.shape.label,
+  })
+  .refine(({ sourceAccountId, destinationAccountId }) => sourceAccountId !== destinationAccountId);
+export type TransferBody = z.infer<typeof transferBodySchema>;
+
 export const transactionSchema = z.object({
   id: z.string(),
   kind: transactionKindSchema,

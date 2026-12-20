@@ -1,3 +1,4 @@
+import { useAccounts } from '@javel/accountant-data';
 import type { Period, TransactionKind } from '@javel/accountant-utils';
 import { useTranslation } from '@javel/shared-i18n';
 import {
@@ -13,21 +14,25 @@ import { useState } from 'react';
 
 import { TransactionForm } from './transaction-form.tsx';
 import { TransactionIcon } from './transaction-icon.tsx';
+import { TransferForm } from './transfer-form.tsx';
+import { useToday } from './use-today.ts';
 
 export type AddTransactionMenuProps = {
   accountId: string;
   period: Period;
-  /** Called with the kind of the transaction once it is saved. */
+  /** Called with the kind of the transaction added to the account once it is saved. */
   onAdded: (kind: TransactionKind) => void;
 };
 
-/** Floating button unfolding, above it, a smaller one to add an income and one for an expense. */
+/** Floating button unfolding, above it, a smaller one for a transfer, an income and an expense. */
 export function AddTransactionMenu({ accountId, period, onAdded }: AddTransactionMenuProps) {
   const { t } = useTranslation('accountant');
   const [adding, setAdding] = useState(false);
-  const [kind, setKind] = useState<TransactionKind>('EXPENSE');
+  const [kind, setKind] = useState<TransactionKind | 'TRANSFER'>('EXPENSE');
+  const accounts = useAccounts(useToday());
   // The expense, added most often, is the closest to the thumb.
   const options = [
+    { optionKind: 'TRANSFER', label: t('transactions.addTransfer') },
     { optionKind: 'INCOME', label: t('transactions.addIncome') },
     { optionKind: 'EXPENSE', label: t('transactions.addExpense') },
   ] as const;
@@ -71,15 +76,29 @@ export function AddTransactionMenu({ accountId, period, onAdded }: AddTransactio
         </DropdownMenuContent>
       </DropdownMenu>
       <Sheet open={adding} onOpenChange={setAdding}>
-        <TransactionForm
-          accountId={accountId}
-          kind={kind}
-          period={period}
-          onDone={() => {
-            setAdding(false);
-            onAdded(kind);
-          }}
-        />
+        {kind === 'TRANSFER' ? (
+          <TransferForm
+            accountId={accountId}
+            accounts={accounts}
+            period={period}
+            onDone={(addedKind) => {
+              setAdding(false);
+              if (addedKind !== null) {
+                onAdded(addedKind);
+              }
+            }}
+          />
+        ) : (
+          <TransactionForm
+            accountId={accountId}
+            kind={kind}
+            period={period}
+            onDone={() => {
+              setAdding(false);
+              onAdded(kind);
+            }}
+          />
+        )}
       </Sheet>
     </>
   );

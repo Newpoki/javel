@@ -7,6 +7,8 @@ import type {
   AccountSummary,
   Transaction,
   TransactionBody,
+  TransactionKind,
+  TransferBody,
 } from './lib/contract.ts';
 
 /** In Node.js and browsers alike, whose types this library does without. */
@@ -92,6 +94,24 @@ export function createInMemoryAccountant({
       const transaction: Transaction = { id: nextId('transaction'), currency: 'EUR', ...body };
       account.transactions = sort([transaction, ...account.transactions]);
       return structuredClone(transaction);
+    },
+
+    async transfer(user: { id: string }, body: TransferBody): Promise<boolean> {
+      const source = find(user, body.sourceAccountId);
+      const destination = find(user, body.destinationAccountId);
+      if (source === undefined || destination === undefined) {
+        return false;
+      }
+      const { amount, date } = body;
+      const add = (account: AccountDetail, kind: TransactionKind, label: string) => {
+        account.transactions = sort([
+          { id: nextId('transaction'), kind, label, amount, currency: 'EUR', date },
+          ...account.transactions,
+        ]);
+      };
+      add(source, 'EXPENSE', body.expenseLabel);
+      add(destination, 'INCOME', body.incomeLabel);
+      return true;
     },
 
     async updateTransaction(

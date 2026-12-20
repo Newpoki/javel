@@ -4,6 +4,7 @@ import type {
   AccountSummary,
   Transaction,
   TransactionBody,
+  TransferBody,
 } from '@javel/accountant-utils';
 
 /** The signed-in user, as far as the accounts need to know. */
@@ -30,6 +31,8 @@ export type AccountantRepository = {
     accountId: string,
     body: TransactionBody,
   ): Promise<Transaction | null>;
+  /** Adds the expense and the income of a transfer, or neither when an account is missing. */
+  transfer(user: AccountantUser, body: TransferBody): Promise<boolean>;
   updateTransaction(
     user: AccountantUser,
     accountId: string,
