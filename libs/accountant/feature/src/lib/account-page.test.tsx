@@ -84,7 +84,7 @@ describe('AccountPage', () => {
       'true',
     );
     expect(valueOf('Total dépensé')).toHaveTextContent(/^10,00\s€$/u);
-    expect(screen.getAllByRole('figure')).toHaveLength(3);
+    expect(screen.getAllByRole('figure')).toHaveLength(4);
     expect(screen.queryByRole('button', { name: /Timbres/u })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('tab', { name: 'Opérations' }));
@@ -193,6 +193,32 @@ describe('AccountPage', () => {
     await userEvent.click(screen.getByRole('button', { name: '3 mois' }));
 
     expect(screen.getByRole('button', { name: /Timbres/u })).toBeInTheDocument();
+  });
+
+  it('compares what came in with what went out, those to come included', async () => {
+    renderAccount(
+      [
+        transaction({}),
+        transaction({ id: 'gifts', amount: 2000, date: '2026-12-28' }),
+        transaction({ id: 'pay', kind: 'INCOME', label: 'Paie', amount: 9000, date: '2026-12-02' }),
+      ],
+      DASHBOARD,
+    );
+
+    const ring = await screen.findByRole('figure', { name: /^Entrées : 90,00\s€/u });
+    expect(ring).toHaveAccessibleName(
+      /^Entrées : 90,00\s€, dépenses : 30,00\s€, différence : \+60,00\s€$/u,
+    );
+    const card = ring.closest('[data-slot="card"]');
+    expect(card).toHaveTextContent(/Entrées90,00\s€75\s%/u);
+    expect(card).toHaveTextContent(/Dépenses30,00\s€25\s%/u);
+  });
+
+  it('tells when nothing came in nor went out', async () => {
+    renderAccount([], DASHBOARD);
+
+    expect(await screen.findByText('Aucune opération sur la période')).toBeInTheDocument();
+    expect(screen.queryByText(/%/u)).not.toBeInTheDocument();
   });
 
   it('filters the transactions by kind', async () => {

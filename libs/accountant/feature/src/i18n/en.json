@@ -84,6 +84,12 @@
     "placeholder": "Search by label",
     "empty": "No transactions match “{{search}}”."
   },
+  "incomeExpense": {
+    "title": "Income and expenses",
+    "summary": "Income: {{incomes}}, expenses: {{expenses}}, difference: {{difference}}",
+    "difference": "Income − expenses",
+    "empty": "No transactions in this period"
+  },
   "chart": {
     "ALL": {
       "title": "Balance over time",

@@ -84,6 +84,12 @@
     "placeholder": "Rechercher par libellé",
     "empty": "Aucune opération ne correspond à « {{search}} »."
   },
+  "incomeExpense": {
+    "title": "Entrées et dépenses",
+    "summary": "Entrées : {{incomes}}, dépenses : {{expenses}}, différence : {{difference}}",
+    "difference": "Entrées − dépenses",
+    "empty": "Aucune opération sur la période"
+  },
   "chart": {
     "ALL": {
       "title": "Évolution du solde",

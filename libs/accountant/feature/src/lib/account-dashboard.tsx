@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@javel/shared-ui/compo
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 
 import { BalanceChart, chartView } from './balance-chart.tsx';
+import { IncomeExpenseChart, IncomeExpenseChartSkeleton } from './income-expense-chart.tsx';
 import { PeriodTotals, PeriodTotalsSkeleton } from './period-totals.tsx';
 
 export type AccountDashboardProps = {
@@ -14,7 +15,10 @@ export type AccountDashboardProps = {
   today: string;
 };
 
-/** The totals of an account over a period, then how its balance, incomes and expenses went. */
+/**
+ * The totals of an account over a period, then how its balance, incomes and expenses went, and
+ * how much more came in than went out.
+ */
 export function AccountDashboard({ account, tagIds, period, today }: AccountDashboardProps) {
   const chart = { account, period, today };
 
@@ -26,7 +30,25 @@ export function AccountDashboard({ account, tagIds, period, today }: AccountDash
         <ChartCard kind="INCOME" tagIds={tagIds} {...chart} />
         <ChartCard kind="EXPENSE" tagIds={tagIds} {...chart} />
       </div>
+      <IncomeExpenseCard tagIds={tagIds} {...chart} />
     </div>
+  );
+}
+
+function IncomeExpenseCard(props: AccountDashboardProps) {
+  const { t } = useTranslation('accountant');
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h2>{t('incomeExpense.title')}</h2>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <IncomeExpenseChart {...props} />
+      </CardContent>
+    </Card>
   );
 }
 
@@ -66,6 +88,20 @@ function ChartCardSkeleton() {
   );
 }
 
+/** Placeholder of {@link IncomeExpenseCard}. */
+function IncomeExpenseCardSkeleton() {
+  return (
+    <Card>
+      <CardHeader>
+        <Skeleton className="h-5 w-40" />
+      </CardHeader>
+      <CardContent>
+        <IncomeExpenseChartSkeleton />
+      </CardContent>
+    </Card>
+  );
+}
+
 /** Placeholder of {@link AccountDashboard}. */
 export function AccountDashboardSkeleton() {
   return (
@@ -76,6 +112,7 @@ export function AccountDashboardSkeleton() {
         <ChartCardSkeleton />
         <ChartCardSkeleton />
       </div>
+      <IncomeExpenseCardSkeleton />
     </div>
   );
 }
