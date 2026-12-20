@@ -22,7 +22,7 @@
   },
   "account": {
     "back": "Back to the accounts",
-    "holder": "Holder: {{name}}",
+    "holder": "Holder:",
     "balance": "Current balance",
     "menu": "Account options",
     "menuDescription": "Edit or delete this account.",

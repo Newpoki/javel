@@ -500,6 +500,9 @@ importers:
       '@javel/auth-data':
         specifier: workspace:*
         version: link:../../auth/data
+      '@javel/auth-feature':
+        specifier: workspace:*
+        version: link:../../auth/feature
       '@javel/shared-data':
         specifier: workspace:*
         version: link:../../shared/data

@@ -2,6 +2,7 @@ import { Card, CardContent, CardHeader } from '@javel/shared-ui/components/card'
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 
 import { AccountCardSkeleton } from './lib/account-card.tsx';
+import { AccountHolderSkeleton } from './lib/account-holder.tsx';
 import { CurrentBalanceSkeleton } from './lib/current-balance.tsx';
 import { TransactionListSkeleton } from './lib/transaction-list.tsx';
 
@@ -25,11 +26,11 @@ export function AccountsPageSkeleton() {
 export function AccountPageSkeleton() {
   return (
     <div className="flex flex-col gap-6 pb-24" aria-busy="true">
-      <div className="flex items-start gap-3">
-        <Skeleton className="my-2 size-5" />
-        <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1">
+        <Skeleton className="my-2.5 size-5" />
+        <div className="flex flex-col gap-2">
           <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-5 w-36" />
+          <AccountHolderSkeleton />
         </div>
       </div>
       <CurrentBalanceSkeleton />

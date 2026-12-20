@@ -22,7 +22,7 @@
   },
   "account": {
     "back": "Retour aux comptes",
-    "holder": "Titulaire : {{name}}",
+    "holder": "Titulaire :",
     "balance": "Solde actuel",
     "menu": "Options du compte",
     "menuDescription": "Modifier ou supprimer ce compte.",
