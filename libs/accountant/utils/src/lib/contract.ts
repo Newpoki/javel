@@ -10,6 +10,7 @@ export const ACCOUNT_NAME_MAX_LENGTH = 50;
 export const TRANSACTION_LABEL_MAX_LENGTH = 100;
 export const TAG_NAME_MAX_LENGTH = 20;
 export const TRANSACTION_TAGS_MAX = 20;
+export const EXPORT_NAME_MAX_LENGTH = 100;
 /** Digits accepted before and after the decimal separator of an amount, in euros. */
 export const AMOUNT_DIGITS = { integer: 7, decimal: 2 } as const;
 /** The highest amount these digits make, in cents. */
@@ -161,6 +162,86 @@ export const transactionParamsSchema = accountParamsSchema.extend({
 
 export const tagParamsSchema = z.object({ tagId: z.string().min(1) });
 
+/** What to export of an account: the transactions of a period, maybe of a kind or with tags only. */
+export const exportChoicesSchema = z.object({
+  from: daySchema,
+  to: daySchema,
+  kind: z.enum(['ALL', ...transactionKindSchema.options]),
+  /** Those with any of these tags; every transaction when empty. */
+  tagIds: z.array(z.string()),
+});
+export type ExportChoices = z.infer<typeof exportChoicesSchema>;
+
+/** A month, e.g. `2026-11`. */
+export const monthSchema = z.string().regex(/^\d{4}-(?:0[1-9]|1[0-2])$/u);
+
+const exportLineSchema = z.object({
+  day: z.number().int().min(1).max(31),
+  label: transactionBodySchema.shape.label,
+  amount: transactionBodySchema.shape.amount,
+});
+export type ExportLine = z.infer<typeof exportLineSchema>;
+
+/** What the sheet of a month shows. */
+export const exportMonthSchema = z.object({
+  month: monthSchema,
+  /** Name of its sheet, in the language of the user. */
+  title: z.string().min(1).max(50),
+  /** What the account held at the end of the month before. */
+  openingBalance: z.number().int(),
+  incomes: z.array(exportLineSchema),
+  expenses: z.array(exportLineSchema),
+});
+export type ExportMonth = z.infer<typeof exportMonthSchema>;
+
+/**
+ * Months to write in the Google Sheets document of an account, exactly as the user previewed them:
+ * the server does not work them out again.
+ */
+export const exportBodySchema = z.object({
+  months: z
+    .array(exportMonthSchema)
+    .min(1)
+    .max(240)
+    .refine((months) => new Set(months.map(({ month }) => month)).size === months.length),
+  locale: z.enum(['fr', 'en']),
+  /** Texts of the sheets, in that language. */
+  labels: z.object({
+    openingBalance: z.string().min(1).max(50),
+    expenseTotal: z.string().min(1).max(50),
+  }),
+  /** Months that the user agreed to replace in the document. */
+  overwrite: z.array(monthSchema),
+  /** Creates a document of that name, when the account has none. */
+  newDocumentName: z.string().trim().min(1).max(EXPORT_NAME_MAX_LENGTH).optional(),
+});
+export type ExportBody = z.infer<typeof exportBodySchema>;
+
+export const exportResultSchema = z.object({
+  /** Where to open the document. */
+  url: z.url(),
+  added: z.array(monthSchema),
+  replaced: z.array(monthSchema),
+  /** Whether the document, read again, holds what was sent. */
+  verified: z.boolean(),
+  /** Whether the document is protected against changes. */
+  locked: z.boolean(),
+});
+export type ExportResult = z.infer<typeof exportResultSchema>;
+
+/** Why nothing was exported, when it depends on the user. */
+export const exportRefusalSchema = z.discriminatedUnion('code', [
+  z.object({ code: z.literal('GOOGLE_PERMISSION_REQUIRED') }),
+  /** There is no document yet, or it was deleted: a new one needs a name. */
+  z.object({ code: z.literal('DOCUMENT_MISSING') }),
+  z.object({
+    code: z.literal('MONTHS_ALREADY_EXPORTED'),
+    /** Those the document already has, with how many transactions. */
+    months: z.array(z.object({ month: monthSchema, count: z.number().int().nonnegative() })),
+  }),
+]);
+export type ExportRefusal = z.infer<typeof exportRefusalSchema>;
+
 /** Error bodies carry a code only: the web application translates it. */
 export const accountantErrorSchema = z.object({
   code: z.enum([
@@ -170,6 +251,7 @@ export const accountantErrorSchema = z.object({
     'TRANSACTION_NOT_FOUND',
     'TAG_NOT_FOUND',
     'TAG_NAME_TAKEN',
+    'EXPORT_FAILED',
   ]),
 });
 export type AccountantErrorCode = z.infer<typeof accountantErrorSchema>['code'];

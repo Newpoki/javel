@@ -1,0 +1,151 @@
+import type { ExportChoices, Transaction } from './contract.ts';
+import {
+  countLines,
+  exportMonths,
+  exportNotes,
+  exportRows,
+  monthsOf,
+  monthTitle,
+} from './export.ts';
+
+const transaction = (changes: Partial<Transaction>): Transaction => ({
+  id: 'stamps',
+  kind: 'EXPENSE',
+  label: 'Stamps',
+  amount: 1000,
+  currency: 'EUR',
+  date: '2026-01-15',
+  transferAccount: null,
+  tags: [],
+  ...changes,
+});
+
+const choices = (changes: Partial<ExportChoices> = {}): ExportChoices => ({
+  from: '2026-01-12',
+  to: '2026-04-24',
+  kind: 'ALL',
+  tagIds: [],
+  ...changes,
+});
+
+const LABELS = { openingBalance: 'Solde M-1', expenseTotal: 'Sous total CB' };
+
+/** As the API gives them: latest first. */
+const account = {
+  initialBalance: 5000,
+  transactions: [
+    transaction({ id: 'after', label: 'After', date: '2026-04-25' }),
+    transaction({ id: 'last', label: 'Last', date: '2026-04-24' }),
+    transaction({
+      id: 'transfer',
+      kind: 'INCOME',
+      label: 'Transfer from Savings',
+      amount: 3000,
+      date: '2026-03-02',
+      transferAccount: { id: 'savings', name: 'Savings' },
+    }),
+    transaction({ id: 'second', label: 'Second', amount: 10, date: '2026-01-31' }),
+    transaction({ id: 'first', label: 'First', amount: 20, date: '2026-01-31' }),
+    transaction({
+      id: 'rent',
+      label: 'Rent',
+      amount: 9000,
+      date: '2026-01-12',
+      tags: [{ id: 'home', name: 'Home', color: 'RED' }],
+    }),
+    transaction({ id: 'before', label: 'Before', date: '2026-01-11' }),
+  ],
+};
+
+const opening = (changes?: Partial<ExportChoices>) =>
+  exportMonths(account, choices(changes), 'fr').map(({ openingBalance }) => openingBalance);
+
+describe('monthsOf', () => {
+  it.each([
+    ['2026-01-12', '2026-04-24', ['2026-01', '2026-02', '2026-03', '2026-04']],
+    ['2026-12-01', '2027-02-28', ['2026-12', '2027-01', '2027-02']],
+    ['2026-12-31', '2026-12-31', ['2026-12']],
+    ['2026-01-31', '2026-02-01', ['2026-01', '2026-02']],
+  ])('lists every month from %s to %s', (from, to, months) => {
+    expect(monthsOf({ from, to })).toEqual(months);
+  });
+});
+
+describe('monthTitle', () => {
+  it('names a month in the language of the user', () => {
+    expect(monthTitle('2027-02', 'fr')).toBe('Février 2027');
+    expect(monthTitle('2026-11', 'en')).toBe('November 2026');
+  });
+});
+
+describe('exportMonths', () => {
+  it('puts every transaction of the period in its month, once, from the first day', () => {
+    const months = exportMonths(account, choices(), 'fr');
+
+    expect(months.map(({ title }) => title)).toEqual([
+      'Janvier 2026',
+      'Février 2026',
+      'Mars 2026',
+      'Avril 2026',
+    ]);
+    expect(months[0]?.expenses).toEqual([
+      { day: 12, label: 'Rent', amount: 9000 },
+      { day: 31, label: 'First', amount: 20 },
+      { day: 31, label: 'Second', amount: 10 },
+    ]);
+    expect(months[1]).toMatchObject({ incomes: [], expenses: [] });
+    expect(months[2]?.incomes).toEqual([{ day: 2, label: 'Transfer from Savings', amount: 3000 }]);
+    expect(countLines(months)).toBe(5);
+  });
+
+  it('opens each month on what the account really held, whatever the filters', () => {
+    // The rent overdraws the account.
+    const balances = [5000, -5030, -5030, -2030];
+    expect(opening()).toEqual(balances);
+    expect(opening({ kind: 'INCOME' })).toEqual(balances);
+    expect(opening({ tagIds: ['home'] })).toEqual(balances);
+  });
+
+  it('keeps the chosen kind and tags only', () => {
+    expect(countLines(exportMonths(account, choices({ kind: 'INCOME' }), 'fr'))).toBe(1);
+    expect(countLines(exportMonths(account, choices({ tagIds: ['home'] }), 'fr'))).toBe(1);
+  });
+});
+
+describe('exportNotes', () => {
+  it('counts what is still to come, and what the same months leave out', () => {
+    expect(exportNotes(account, choices(), '2026-03-01')).toEqual({ upcoming: 2, leftOut: 2 });
+    expect(exportNotes(account, choices({ kind: 'INCOME' }), '2026-12-20')).toEqual({
+      upcoming: 0,
+      leftOut: 6,
+    });
+  });
+});
+
+describe('exportRows', () => {
+  it('lists the incomes below the opening balance, then the expenses above their total', () => {
+    const rows = exportRows(
+      {
+        month: '2026-01',
+        title: 'Janvier 2026',
+        openingBalance: -500,
+        incomes: [{ day: 5, label: 'Salary', amount: 210_000 }],
+        expenses: [
+          { day: 3, label: 'Groceries', amount: 7556 },
+          { day: 8, label: 'Fuel', amount: 6000 },
+        ],
+      },
+      LABELS,
+    );
+
+    expect(rows.map(({ day, label, amount }) => [day, label, amount])).toEqual([
+      [null, 'Solde M-1', -500],
+      [5, 'Salary', 210_000],
+      [null, null, null],
+      [3, 'Groceries', 7556],
+      [8, 'Fuel', 6000],
+      [null, 'Sous total CB', 13_556],
+    ]);
+    expect(rows.map(({ isTotal }) => isTotal).lastIndexOf(true)).toBe(rows.length - 1);
+  });
+});
