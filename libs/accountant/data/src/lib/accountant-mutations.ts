@@ -1,4 +1,4 @@
-import type { AccountInput, TagBody, TransactionBody } from '@javel/accountant-utils';
+import type { AccountInput, ExportBody, TagBody, TransactionBody } from '@javel/accountant-utils';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
@@ -8,6 +8,7 @@ import {
   deleteAccount,
   deleteTag,
   deleteTransaction,
+  exportAccount,
   transfer,
   updateAccount,
   updateTag,
@@ -106,4 +107,15 @@ export function useUpdateTag(tagId: string) {
 /** Deletes a tag, and takes it off every transaction. */
 export function useDeleteTag() {
   return useMutation({ mutationFn: deleteTag, onSuccess: useRefresh() });
+}
+
+/** Exports months of an account to its Google Sheets document, which it may create. */
+export function useExportAccount(accountId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (body: ExportBody) => exportAccount(accountId, body),
+    // Whatever happened, the account may have a document now.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: accountantKeys.account(accountId) }),
+  });
 }

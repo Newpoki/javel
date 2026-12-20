@@ -5,6 +5,7 @@ export {
   useDeleteAccount,
   useDeleteTag,
   useDeleteTransaction,
+  useExportAccount,
   useTransfer,
   useUpdateAccount,
   useUpdateTag,

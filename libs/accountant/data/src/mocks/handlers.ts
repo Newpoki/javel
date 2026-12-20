@@ -1,11 +1,14 @@
 import {
   accountBodySchema,
+  exportBodySchema,
   tagBodySchema,
   transactionBodySchema,
   transferBodySchema,
   updateAccountBodySchema,
   type AccountantErrorCode,
   type AccountDetail,
+  type ExportBody,
+  type ExportRefusal,
   type Tag,
   type TagSummary,
 } from '@javel/accountant-utils';
@@ -50,6 +53,14 @@ export function mockTag(changes: Partial<Tag> = {}): Tag & { ownerId: string } {
   return { id: 'post', name: 'Poste', color: 'RED', ownerId: mockHolder.id, ...changes };
 }
 
+/** What the mocked Google account allows, and the documents it already has. */
+export type MockGoogleOptions = {
+  /** Whether the user let Javel create files in their Google Drive; true by default. */
+  granted?: boolean;
+  /** The months already in the document of accounts, with how many transactions, by account id. */
+  documents?: Record<string, Record<string, number>>;
+};
+
 const answerTag = (tag: TagSummary | 'TAKEN' | null, status = 200) =>
   tag === 'TAKEN' ? fail(409, 'TAG_NAME_TAKEN') : answer(tag, 'TAG_NOT_FOUND', status);
 
@@ -57,8 +68,20 @@ const answerTag = (tag: TagSummary | 'TAKEN' | null, status = 200) =>
  * Mocks of the Accountant API, for tests only (MSW `setupServer`), over accounts kept in memory:
  * `accountant` gives tests what was saved.
  */
-export function createAccountantMocks(options: InMemoryAccountantOptions = {}) {
+export function createAccountantMocks({
+  google = {},
+  ...options
+}: InMemoryAccountantOptions & { google?: MockGoogleOptions } = {}) {
   const accountant = createInMemoryAccountant({ people: [mockHolder], ...options });
+  const { granted = true, documents = {} } = google;
+  /** The months of the document of each account, with how many transactions. */
+  const sheets = new Map(
+    Object.entries(documents).map(([accountId, months]) => [
+      accountId,
+      new Map(Object.entries(months)),
+    ]),
+  );
+  const exports: ExportBody[] = [];
   const accounts = '/api/accountant/accounts';
   const tags = '/api/accountant/tags';
 
@@ -137,6 +160,42 @@ export function createAccountantMocks(options: InMemoryAccountantOptions = {}) {
         'TRANSACTION_NOT_FOUND',
       ),
     ),
+    http.post(`${accounts}/:accountId/export`, async ({ params, request }) => {
+      const accountId = param(params['accountId']);
+      const document = await accountant.getExportDocument(mockHolder, accountId);
+      if (document === null) {
+        return fail(404, 'ACCOUNT_NOT_FOUND');
+      }
+      if (!granted) {
+        return HttpResponse.json({ code: 'GOOGLE_PERMISSION_REQUIRED' }, { status: 403 });
+      }
+      const body = await read(request, exportBodySchema);
+      const months = sheets.get(accountId) ?? new Map<string, number>();
+      if (document.spreadsheetId === null && body.newDocumentName === undefined) {
+        return HttpResponse.json({ code: 'DOCUMENT_MISSING' }, { status: 409 });
+      }
+      const existing = body.months.filter(({ month }) => months.has(month));
+      if (existing.some(({ month }) => !body.overwrite.includes(month))) {
+        const refusal: ExportRefusal = {
+          code: 'MONTHS_ALREADY_EXPORTED',
+          months: existing.map(({ month }) => ({ month, count: months.get(month) ?? 0 })),
+        };
+        return HttpResponse.json(refusal, { status: 409 });
+      }
+      exports.push(body);
+      await accountant.setExportDocument(mockHolder, accountId, `document-of-${accountId}`);
+      for (const { month, incomes, expenses } of body.months) {
+        months.set(month, incomes.length + expenses.length);
+      }
+      sheets.set(accountId, months);
+      return HttpResponse.json({
+        url: `https://docs.google.com/spreadsheets/d/document-of-${accountId}/edit`,
+        added: body.months.filter((month) => !existing.includes(month)).map(({ month }) => month),
+        replaced: existing.map(({ month }) => month),
+        verified: true,
+        locked: true,
+      });
+    }),
     http.get(tags, async () => HttpResponse.json(await accountant.listTags(mockHolder))),
     http.post(tags, async ({ request }) =>
       answerTag(await accountant.createTag(mockHolder, await read(request, tagBodySchema)), 201),
@@ -155,5 +214,5 @@ export function createAccountantMocks(options: InMemoryAccountantOptions = {}) {
     ),
   ];
 
-  return { handlers, accountant };
+  return { handlers, accountant, exports };
 }

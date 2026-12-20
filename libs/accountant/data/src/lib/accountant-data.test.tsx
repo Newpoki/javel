@@ -4,6 +4,7 @@ import { setupServer } from 'msw/node';
 import { Suspense, type ReactNode } from 'react';
 
 import { createAccountantMocks, mockAccount } from '../mocks/handlers.ts';
+import { exportAccount } from './accountant-api.ts';
 import { useAddTransaction, useDeleteTransaction } from './accountant-mutations.ts';
 import {
   accountQueryOptions,
@@ -72,5 +73,35 @@ describe('the data of Accountant', () => {
       .catch((reason: unknown) => reason);
 
     expect(isAccountNotFound(error)).toBe(true);
+  });
+
+  it('exports months, and tells why it would not', async () => {
+    const november = {
+      month: '2026-11',
+      title: 'Novembre 2026',
+      openingBalance: 10_000,
+      incomes: [],
+      expenses: [{ day: 3, label: 'Stamps', amount: 7556 }],
+    };
+    const body = {
+      months: [november],
+      locale: 'fr' as const,
+      labels: { openingBalance: 'Solde M-1', expenseTotal: 'Sous total CB' },
+      overwrite: [],
+    };
+
+    expect(await exportAccount('current', body)).toEqual({ code: 'DOCUMENT_MISSING' });
+    expect(await exportAccount('current', { ...body, newDocumentName: 'Archive' })).toMatchObject({
+      added: ['2026-11'],
+      replaced: [],
+    });
+    expect(await exportAccount('current', body)).toEqual({
+      code: 'MONTHS_ALREADY_EXPORTED',
+      months: [{ month: '2026-11', count: 1 }],
+    });
+    expect(await exportAccount('current', { ...body, overwrite: ['2026-11'] })).toMatchObject({
+      replaced: ['2026-11'],
+    });
+    await expect(exportAccount('missing', body)).rejects.toThrow();
   });
 });

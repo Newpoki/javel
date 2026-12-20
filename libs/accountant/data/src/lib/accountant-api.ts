@@ -1,6 +1,8 @@
 import {
   accountDetailSchema,
   accountListSchema,
+  exportRefusalSchema,
+  exportResultSchema,
   tagListSchema,
   tagSummarySchema,
   transactionSchema,
@@ -8,13 +10,16 @@ import {
   type AccountDetail,
   type AccountInput,
   type AccountSummary,
+  type ExportBody,
+  type ExportRefusal,
+  type ExportResult,
   type TagBody,
   type TagSummary,
   type Transaction,
   type TransactionBody,
   type TransferBody,
 } from '@javel/accountant-utils';
-import { httpClient } from '@javel/shared-data';
+import { httpClient, httpErrorBody } from '@javel/shared-data';
 
 /** Calls of the Accountant API; responses are checked against the shared contract. */
 
@@ -92,4 +97,24 @@ export async function updateTag(tagId: string, body: TagBody): Promise<TagSummar
 
 export async function deleteTag(tagId: string): Promise<void> {
   await httpClient.delete(tagUrl(tagId));
+}
+
+/**
+ * Exports months of an account to its Google Sheets document. Gives why nothing was exported when it
+ * is for the user to act; any other failure is thrown.
+ */
+export async function exportAccount(
+  accountId: string,
+  body: ExportBody,
+): Promise<ExportResult | ExportRefusal> {
+  try {
+    const response = await httpClient.post<unknown>(`${accountUrl(accountId)}/export`, body);
+    return exportResultSchema.parse(response.data);
+  } catch (error) {
+    const refusal = exportRefusalSchema.safeParse(httpErrorBody(error));
+    if (refusal.success) {
+      return refusal.data;
+    }
+    throw error;
+  }
 }
