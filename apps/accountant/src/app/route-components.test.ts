@@ -4,6 +4,8 @@ import { createQueryClient } from '@javel/shared-data';
 import { attachRouteComponents } from './route-components.ts';
 
 const LAYOUTS = new Set<RouterIds>(['__root__', '/_public', '/_authenticated']);
+/** Routes only leading to others. */
+const REDIRECTS = new Set<RouterIds>(['/_authenticated/']);
 
 describe('attachRouteComponents', () => {
   it('gives every page a component and a skeleton', () => {
@@ -14,7 +16,7 @@ describe('attachRouteComponents', () => {
 
     attachRouteComponents(router, async () => undefined);
 
-    for (const id of ids) {
+    for (const id of ids.filter((routeId) => !REDIRECTS.has(routeId))) {
       const { options } = router.routesById[id];
       expect(options.component, id).toBeDefined();
       if (!LAYOUTS.has(id)) {

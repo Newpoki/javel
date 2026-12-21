@@ -1,3 +1,5 @@
+import { localDay } from '@javel/shared-utils/days';
+
 import type { Difficulty, HistoryEntry, LocalizedName } from './contract.ts';
 
 /** A task done once or several times, as hard each time. */
@@ -32,13 +34,6 @@ export type HistoryDay = {
   day: string;
   people: HistoryPerson[];
 };
-
-const pad = (value: number) => String(value).padStart(2, '0');
-
-/** The day of a moment in the time zone of the device, e.g. `2026-12-19`. */
-export function localDay(moment: Date): string {
-  return `${moment.getFullYear()}-${pad(moment.getMonth() + 1)}-${pad(moment.getDate())}`;
-}
 
 /** The item of `items` with this key, added when there is none. */
 function findOrAdd<T extends { key: string }>(items: T[], key: string, create: () => T): T {

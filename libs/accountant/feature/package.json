@@ -10,9 +10,19 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
+    "@javel/accountant-data": "workspace:*",
+    "@javel/accountant-router": "workspace:*",
+    "@javel/accountant-utils": "workspace:*",
+    "@javel/auth-data": "workspace:*",
+    "@javel/auth-feature": "workspace:*",
+    "@javel/shared-data": "workspace:*",
     "@javel/shared-i18n": "workspace:*",
     "@javel/shared-ui": "workspace:*",
-    "react": "^19.3.1"
+    "@javel/shared-utils": "workspace:*",
+    "lucide-react": "^1.93.0",
+    "msw": "^3.0.11",
+    "react": "^19.3.1",
+    "recharts": "^3.11.3"
   },
   "nx": {
     "name": "accountant-feature",

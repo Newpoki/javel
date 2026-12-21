@@ -13,6 +13,11 @@ describe('createAppRouter', () => {
       '/_public/settings',
       '/_authenticated',
       '/_authenticated/',
+      '/_authenticated/accounts/',
+      '/_authenticated/accounts/$accountId',
+      '/_authenticated/accounts/$accountId_/history',
+      '/_authenticated/accounts/$accountId_/recurrences',
+      '/_authenticated/accounts/$accountId_/tags',
     ];
     expect(Object.keys(router.routesById).toSorted()).toEqual(expected.toSorted());
   });

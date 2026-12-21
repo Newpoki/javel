@@ -1,7 +1,8 @@
 import { useLocale, useTranslation } from '@javel/shared-i18n';
 import { Input } from '@javel/shared-ui/components/input';
+import { Sheet } from '@javel/shared-ui/components/sheet';
 import { useCatalog } from '@javel/tidy-data';
-import { Sheet, useFrequencyText, useLocalizedName } from '@javel/tidy-feature';
+import { useFrequencyText, useLocalizedName } from '@javel/tidy-feature';
 import type { TaskPreset } from '@javel/tidy-utils';
 import { useState } from 'react';
 

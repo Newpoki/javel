@@ -29,6 +29,12 @@
     },
     {
       "path": "../../libs/auth/api/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/accountant/utils/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/accountant/api/tsconfig.lib.json"
     }
   ]
 }

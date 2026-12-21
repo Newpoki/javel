@@ -11,6 +11,8 @@
       "import": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./days": "./src/lib/days.ts",
+    "./decimal": "./src/lib/decimal.ts",
     "./images": "./src/lib/images.ts",
     "./sharing": "./src/lib/sharing.ts",
     "./package.json": "./package.json"

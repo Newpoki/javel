@@ -41,6 +41,9 @@
     "references": "References",
     "admin": "Admin"
   },
+  "accountant": {
+    "accounts": "Accounts"
+  },
   "tidy": {
     "houses": "Houses",
     "history": "History",

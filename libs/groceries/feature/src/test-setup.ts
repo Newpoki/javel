@@ -1,8 +1,13 @@
 import '@testing-library/jest-dom/vitest';
 import { MockEventSource } from '@javel/shared-data/mocks';
+import { configure } from '@testing-library/react';
 import { MotionGlobalConfig } from 'motion/react';
 
 import { installIntersectionObserver } from './testing.tsx';
+
+// The CI runs the tests of every project at once, which may keep a page loading for more than
+// the second Testing Library waits by default.
+configure({ asyncUtilTimeout: 3000 });
 
 // jsdom lacks the pointer capture and scrolling APIs Radix and vaul rely on.
 Object.assign(Element.prototype, {

@@ -29,11 +29,11 @@ import {
 import { toast } from '@javel/shared-ui/components/sonner';
 import { Textarea } from '@javel/shared-ui/components/textarea';
 import { TALL_DRAWER_CLASS } from '@javel/shared-ui/lib/tall-drawer';
+import { formatDecimal, parseDecimal, sanitizeDecimal } from '@javel/shared-utils/decimal';
 import { useForm } from '@tanstack/react-form';
 import { Trash2Icon } from 'lucide-react';
 import { useId, useState } from 'react';
 
-import { formatDecimal, parseDecimal, sanitizeDecimal } from './decimal-input.ts';
 import { UnitPresets } from './unit-presets.tsx';
 
 export type EditProductDrawerProps = {

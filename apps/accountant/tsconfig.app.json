@@ -10,12 +10,6 @@
   "exclude": ["src/test-setup.ts", "src/**/*.test.ts", "src/**/*.test.tsx"],
   "references": [
     {
-      "path": "../../libs/accountant/router/tsconfig.lib.json"
-    },
-    {
-      "path": "../../libs/accountant/feature/tsconfig.lib.json"
-    },
-    {
       "path": "../../libs/shared/ui/tsconfig.lib.json"
     },
     {
@@ -38,6 +32,15 @@
     },
     {
       "path": "../../libs/auth/data/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/accountant/router/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/accountant/feature/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/accountant/data/tsconfig.lib.json"
     }
   ]
 }

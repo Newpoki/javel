@@ -6,6 +6,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/c
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { Timeline, TimelineItem } from '@javel/shared-ui/components/timeline';
 import { useOnVisible } from '@javel/shared-ui/hooks/use-on-visible';
+import { dateOfDay, formatDay } from '@javel/shared-utils/days';
 import { useHistory, useTidyEvents } from '@javel/tidy-data';
 import { Link } from '@javel/tidy-router';
 import { groupHistory, type HistoryPerson } from '@javel/tidy-utils';
@@ -13,7 +14,6 @@ import { CheckIcon, HistoryIcon } from 'lucide-react';
 
 import { DeleteEntryButton } from './delete-entry-button.tsx';
 import { DifficultyChip } from './difficulty-chip.tsx';
-import { formatDay } from './format-day.ts';
 import { useLocalizedName } from './use-localized-name.ts';
 
 /** Who did what and when: a timeline going back in time, loaded as the user scrolls. */
@@ -56,7 +56,7 @@ export function HistoryPage() {
           {days.map(({ day, people }) => (
             <TimelineItem key={day} dotClassName="top-1.5" className="flex flex-col gap-3">
               <h2 className="font-medium first-letter:uppercase">
-                <time dateTime={day}>{formatDay(new Date(`${day}T00:00`), locale)}</time>
+                <time dateTime={day}>{formatDay(dateOfDay(day), locale)}</time>
               </h2>
               {/* Not drawn far from the screen, the history being long. The room around the cards
                   is for their shadow, cut otherwise. */}

@@ -1,3 +1,444 @@
 {
-  "title": "Accountant"
+  "accounts": {
+    "title": "Accounts",
+    "add": "Add an account",
+    "empty": {
+      "title": "No accounts",
+      "description": "Add a first account, such as a current or a savings account."
+    }
+  },
+  "accountForm": {
+    "addTitle": "New account",
+    "addDescription": "Name the account and, if you like, tell what it already holds.",
+    "editTitle": "Edit the account",
+    "editDescription": "Change the name of the account. Its starting balance no longer changes.",
+    "name": "Name",
+    "namePlaceholder": "Current account",
+    "initialBalance": "Starting balance",
+    "initialBalanceHint": "What the account holds today. It is added as a “Starting balance” income, which cannot be changed afterwards. It may be negative.",
+    "create": "Create the account",
+    "save": "Save",
+    "failed": "The account could not be saved.",
+    "openingLabel": "Starting balance"
+  },
+  "account": {
+    "back": "Back to the accounts",
+    "holder": "Holder: {{name}}",
+    "balance": "Current balance",
+    "menu": "Account options",
+    "menuDescription": "Edit, manage the recurrences and tags, share, export or delete this account.",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteTitle": "Delete “{{name}}”?",
+    "deleteDescription": "The account and all its transactions will be deleted for good.",
+    "deleteFailed": "The account could not be deleted.",
+    "notFound": {
+      "title": "Account not found",
+      "description": "This account does not exist, or is not shared with you."
+    },
+    "menuDescriptionGuest": "Edit, manage the recurrences and tags, export or leave this account.",
+    "sharedBy": "Shared by {{name}}",
+    "shared": "Shared"
+  },
+  "period": {
+    "label": "Period",
+    "month": "This month",
+    "oneWeek": "1 week",
+    "twoWeeks": "2 weeks",
+    "threeMonths": "3 months",
+    "sixMonths": "6 months",
+    "oneYear": "1 year"
+  },
+  "filter": {
+    "label": "Kind of transactions",
+    "ALL": "All",
+    "INCOME": "Income",
+    "EXPENSE": "Expenses",
+    "tags": "Filter by tags",
+    "allTags": "All tags"
+  },
+  "totals": {
+    "EXPENSE": "Total spent",
+    "INCOME": "Total received",
+    "including": "including {{amount}}",
+    "toCome": "to come",
+    "help": {
+      "upcoming": "To come",
+      "EXPENSE": {
+        "open": "About the total spent",
+        "moved": "Already spent",
+        "description": "This total counts every expense of the period, even those dated after today: they are recorded, but the money has not left yet.",
+        "example": "For example, on December 20, Christmas presents dated the 23rd already count in this total, but not in the current balance yet."
+      },
+      "INCOME": {
+        "open": "About the total received",
+        "moved": "Already received",
+        "description": "This total counts all the income of the period, even what is dated after today: it is recorded, but the money has not arrived yet.",
+        "example": "For example, on December 20, a salary dated the 28th already counts in this total, but not in the current balance yet."
+      }
+    }
+  },
+  "view": {
+    "label": "Account view",
+    "dashboard": "Dashboard",
+    "operations": "Transactions"
+  },
+  "search": {
+    "label": "Search transactions",
+    "placeholder": "Search by label",
+    "empty": "No transactions match “{{search}}”."
+  },
+  "incomeExpense": {
+    "title": "Income and expenses",
+    "summary": "Income: {{incomes}}, expenses: {{expenses}}, difference: {{difference}}",
+    "difference": "Income − expenses",
+    "empty": "No transactions in this period"
+  },
+  "tagExpenses": {
+    "title": "Expenses by tag",
+    "none": "No tag",
+    "spent": "Total",
+    "others_one": "{{count}} other tag",
+    "others_other": "{{count}} other tags",
+    "part": "{{label}}: {{amount}}",
+    "summary": "Expenses by tag: {{parts}}"
+  },
+  "chart": {
+    "ALL": {
+      "title": "Balance over time",
+      "summary": "Balance over time, from {{start}} to {{end}}",
+      "actual": "Balance",
+      "expected": "Expected balance"
+    },
+    "INCOME": {
+      "title": "Total income",
+      "summary": "Total income, from {{start}} to {{end}}",
+      "actual": "Income",
+      "expected": "Including income to come"
+    },
+    "EXPENSE": {
+      "title": "Total expenses",
+      "summary": "Total expenses, from {{start}} to {{end}}",
+      "actual": "Expenses",
+      "expected": "Including expenses to come"
+    },
+    "NET": {
+      "title": "Income minus expenses",
+      "summary": "Income minus expenses, from {{start}} to {{end}}",
+      "actual": "Total",
+      "expected": "Total, including what is to come"
+    },
+    "day": {
+      "incomes": "Income of the day",
+      "expenses": "Expenses of the day"
+    }
+  },
+  "transactions": {
+    "title": "Transactions",
+    "empty": {
+      "ALL": "No transactions in this period.",
+      "INCOME": "No income in this period.",
+      "EXPENSE": "No expenses in this period."
+    },
+    "emptyTags": "No transactions with these tags in this period.",
+    "upcoming": "To come",
+    "add": "Add a transaction",
+    "addExpense": "Expense",
+    "addIncome": "Income",
+    "addTransfer": "Internal transfer",
+    "recurring": "Recurring",
+    "opening": "Starting balance, which does not change"
+  },
+  "transactionForm": {
+    "addExpense": "New expense",
+    "addIncome": "New income",
+    "editExpense": "Edit the expense",
+    "editIncome": "Edit the income",
+    "description": "Give a label, an amount in euros and a date.",
+    "label": "Label",
+    "expensePlaceholder": "Postage stamps",
+    "incomePlaceholder": "Salary",
+    "amount": "Amount",
+    "date": "Date",
+    "upcomingHint": "This date is still to come: the transaction will count in the balance that day.",
+    "add": "Add",
+    "save": "Save",
+    "failed": "The transaction could not be saved.",
+    "outsidePeriod": "Saved on {{date}}, outside the period shown.",
+    "delete": "Delete the transaction",
+    "deleteTitle": "Delete “{{label}}”?",
+    "deleteDescription": "The transaction will no longer count in the balance of the account.",
+    "deleteFailed": "The transaction could not be deleted.",
+    "transferHint": "Internal transfer: the amount, the date and the tags will also change in the account “{{name}}”.",
+    "deleteTransferDescription": "This transfer will also be deleted from the account “{{name}}”.",
+    "recurrenceHint": "This transaction comes from a recurrence: changing it only changes this month.",
+    "deleteRecurrenceDescription": "This month only: the recurrence goes on the other months. To stop it, go to the recurrences of the account."
+  },
+  "transferForm": {
+    "title": "New internal transfer",
+    "description": "Move money from one of your accounts to another.",
+    "source": "From account",
+    "destination": "To account",
+    "choose": "Choose an account",
+    "noOtherAccount": "Add a second account to make a transfer.",
+    "upcomingHint": "This date is still to come: the transfer will count in both balances that day.",
+    "submit": "Make the transfer",
+    "expenseLabel": "Transfer to {{name}}",
+    "incomeLabel": "Transfer from {{name}}",
+    "elsewhere": "Transfer saved, from “{{source}}” to “{{destination}}”.",
+    "failed": "The transfer could not be saved."
+  },
+  "repeat": {
+    "label": "Repeat every month",
+    "every": "On the {{day}} of every month, from {{month}}.",
+    "everyLastDays": "On the {{day}} of every month, or the last day of shorter months, from {{month}}.",
+    "months": "Number of months",
+    "monthsPlaceholder": "No end",
+    "noEnd": "No end: until you stop it in the recurrences of the account.",
+    "until": "Last month: {{month}}.",
+    "monthsInvalid": "Type a number of months from 1 to {{max}}, or nothing for no end.",
+    "created": "Recurrence created: the transaction will come back every month.",
+    "failed": "The recurrence could not be saved."
+  },
+  "recurrences": {
+    "title": "Recurrences",
+    "open": "Recurrences",
+    "back": "Back to the account {{name}}",
+    "add": "Add a recurrence",
+    "total": {
+      "EXPENSE": "Fixed expenses",
+      "INCOME": "Fixed income"
+    },
+    "perMonth": "{{amount}} / month",
+    "empty": {
+      "title": "No recurrence",
+      "description": "Add an expense, an income or a transfer that comes back every month: its transactions will add themselves."
+    },
+    "every": "On the {{day}} of every month",
+    "everyLastDays": "On the {{day}} of every month, or the last day",
+    "from": "from {{month}}",
+    "until": "until {{month}}",
+    "ended": "ended in {{month}}",
+    "menu": "Options of the recurrence {{label}}",
+    "menuDescription": "Edit or stop this recurrence.",
+    "edit": "Edit",
+    "stop": "Stop",
+    "stopTitle": "Stop “{{label}}”?",
+    "stopDescription": "Its transactions to come will be deleted. Those already past stay in the account.",
+    "stopConfirm": "Stop",
+    "stopFailed": "The recurrence could not be stopped."
+  },
+  "recurrenceForm": {
+    "title": "Edit the recurrence",
+    "description": "Changes apply to the transactions to come and to the months after. Past transactions do not change.",
+    "day": "Day of the month",
+    "dayHint": "From 1 to 31: the last day of shorter months, past their end."
+  },
+  "tagField": {
+    "label": "Tags",
+    "placeholder": "No tags"
+  },
+  "tags": {
+    "title": "Tags",
+    "open": "Tags",
+    "back": "Back to the account {{name}}",
+    "add": "Add a tag",
+    "empty": {
+      "title": "No tags",
+      "description": "Add a tag here, or directly while entering a transaction."
+    },
+    "transactions_one": "Used by {{count}} transaction",
+    "transactions_other": "Used by {{count}} transactions",
+    "menu": "Options of the tag {{name}}",
+    "menuDescription": "Edit or delete this tag.",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteTitle": "Delete “{{name}}”?",
+    "deleteUnused": "No transaction has this tag.",
+    "deleteDescription_one": "It will be taken off the transaction that has it, which will not be deleted.",
+    "deleteDescription_other": "It will be taken off the {{count}} transactions that have it, which will not be deleted.",
+    "deleteFailed": "The tag could not be deleted."
+  },
+  "tagForm": {
+    "addTitle": "New tag",
+    "editTitle": "Edit the tag",
+    "description": "Give the tag a name and a colour.",
+    "name": "Name",
+    "namePlaceholder": "Groceries",
+    "taken": "A tag of this account already has this name.",
+    "color": "Colour",
+    "colors": {
+      "RED": "Red",
+      "ORANGE": "Orange",
+      "YELLOW": "Yellow",
+      "GREEN": "Green",
+      "TEAL": "Teal",
+      "BLUE": "Blue",
+      "PURPLE": "Purple",
+      "PINK": "Pink"
+    },
+    "create": "Create the tag",
+    "save": "Save",
+    "failed": "The tag could not be saved.",
+    "customColor": "Custom colour",
+    "colorCode": "Code of the colour",
+    "preview": "Preview"
+  },
+  "export": {
+    "open": "Export",
+    "title": "Export to Google Sheets",
+    "description": "Choose the period and the transactions to archive in Google Sheets.",
+    "documentName": "Name of the document",
+    "documentNameHint": "The document is created in your Google Drive. Later exports add to it, a tab per month.",
+    "defaultName": "{{name}} - Export Accountant",
+    "documentMissing": "The document of this account cannot be found or is in the trash: nothing was exported. Give a name to create a new one, or cancel to restore the old one from Google Drive.",
+    "preview": "See the preview",
+    "previewTitle": "Preview of the export",
+    "previewDescription": "The sheets as they will be written in Google Sheets.",
+    "sheets": "Months exported",
+    "summary_one": "{{count}} transaction over {{sheets}} month(s).",
+    "summary_other": "{{count}} transactions over {{sheets}} month(s).",
+    "upcoming_one": "Including {{count}} to come.",
+    "upcoming_other": "Including {{count}} to come.",
+    "leftOut_one": "{{count}} transaction of these months is not in the export: outside the period or left out by the filters.",
+    "leftOut_other": "{{count}} transactions of these months are not in the export: outside the period or left out by the filters.",
+    "createsDocument": "A document “{{name}}” will be created in your Google Drive, read-only.",
+    "completesDocument": "These months will be added to the document of this account, which stays read-only.",
+    "granted": "Access to Google Drive granted. Check the preview, then export.",
+    "refused": "Google did not grant access: nothing was exported. You can try again.",
+    "back": "Back",
+    "submit": "Export",
+    "sending": "Exporting…",
+    "redirecting": "Redirecting to Google…",
+    "failed": "The export failed; nothing changed in Javel. Try again in a moment.",
+    "failedAt": {
+      "read": "Google could not read the document: nothing was exported.",
+      "create": "Google could not create the document: nothing was exported.",
+      "unlock": "Google could not unlock the document: nothing was exported.",
+      "write": "Google refused to write into the document: nothing was exported."
+    },
+    "googleSaid": "Google answered: “{{reason}}”",
+    "doneTitle": "Export done",
+    "doneDescription": "What was written in the Google Sheets document.",
+    "added_one": "Month added: {{months}}.",
+    "added_other": "{{count}} months added: {{months}}.",
+    "replaced_one": "Month replaced: {{months}}.",
+    "replaced_other": "{{count}} months replaced: {{months}}.",
+    "notVerified": "The document could not be read again after the export: check it before relying on it.",
+    "notLocked": "The document could not be locked: it can still be changed.",
+    "openDocument": "Open in Google Sheets",
+    "close": "Close",
+    "sheet": {
+      "incomeTitle": "Income",
+      "openingBalance": "Balance M-1",
+      "incomeTotal": "Income subtotal",
+      "expenseTitle": "Expenses",
+      "expenseTotal": "Card subtotal",
+      "transferTitle": "Outgoing transfers",
+      "transferTotal": "Transfers subtotal",
+      "grandTotal": "Grand total"
+    },
+    "overwrite": {
+      "title_one": "Replace a month already exported?",
+      "title_other": "Replace {{count}} months already exported?",
+      "description": "Their sheet will be rewritten entirely, including anything you added to it by hand. The other sheets do not change.",
+      "separator": ": ",
+      "counts": "{{before}} transaction(s) in the document, {{after}} in this export",
+      "fewer": "Some sheets will have fewer transactions than before: check the period and the filters.",
+      "cancel": "Cancel",
+      "confirm": "Replace"
+    },
+    "defaultNameOfOwner": "{{name}} - Export Accountant ({{owner}}’s account)"
+  },
+  "share": {
+    "open": "Share",
+    "title": "Share the account",
+    "description": "Each person will find the account by signing in with this email, and can do anything with it but delete it or share it. No message is sent to them: remember to let them know.",
+    "failed": "The account could not be shared with {{email}}. Please try again.",
+    "tooMany": "An account can be shared with {{max}} people at most.",
+    "owner": "Holder of the account",
+    "removeDescription": "They will no longer have access to the account. The transactions they added stay in it."
+  },
+  "leave": {
+    "open": "Leave the account",
+    "title": "Leave “{{name}}”?",
+    "description": "You will no longer have access to this account, unless its holder shares it with you again. Its transactions stay.",
+    "confirm": "Leave",
+    "left": "You left the account",
+    "failed": "You could not leave the account. Please try again."
+  },
+  "author": {
+    "deleted": "Deleted user",
+    "by": "Added by {{name}}",
+    "addedBy": "Added by {{name}} on {{date}}"
+  },
+  "history": {
+    "open": "History",
+    "title": "History",
+    "back": "Back to the account {{name}}",
+    "empty": {
+      "title": "Nothing yet",
+      "description": "What the members of the account do to it will show here: transactions added, changed or deleted, tags, recurrences and sharing."
+    },
+    "account": {
+      "created": "Created the account",
+      "changed": "Changed the account",
+      "exported": "Exported to Google Sheets"
+    },
+    "transaction": {
+      "added": {
+        "EXPENSE": "Added the expense",
+        "INCOME": "Added the income"
+      },
+      "changed": {
+        "EXPENSE": "Changed the expense",
+        "INCOME": "Changed the income"
+      },
+      "deleted": {
+        "EXPENSE": "Deleted the expense",
+        "INCOME": "Deleted the income"
+      }
+    },
+    "transfer": {
+      "added": "Added the transfer",
+      "changed": "Changed the transfer",
+      "deleted": "Deleted the transfer",
+      "EXPENSE": "To {{account}}",
+      "INCOME": "From {{account}}"
+    },
+    "recurrence": {
+      "created": "Created the recurrence",
+      "changed": "Changed the recurrence",
+      "stopped": "Stopped the recurrence"
+    },
+    "tag": {
+      "created": "Created the tag",
+      "changed": "Changed the tag",
+      "deleted": "Deleted the tag"
+    },
+    "member": {
+      "invited": "Invited",
+      "removed": "Removed",
+      "left": "Left the account",
+      "someone": "someone"
+    },
+    "kinds": {
+      "EXPENSE": "Expense",
+      "INCOME": "Income"
+    },
+    "changes": {
+      "kind": "{{from}} → {{to}}",
+      "label": "Label: {{from}} → {{to}}",
+      "amount": "{{from}} → {{to}}",
+      "date": "Date: {{from}} → {{to}}",
+      "day": "Day of the month: {{from}} → {{to}}",
+      "lastMonth": "End: {{from}} → {{to}}",
+      "never": "none",
+      "name": "Name: {{from}} → {{to}}",
+      "initialBalance": "Initial balance: {{from}} → {{to}}",
+      "color": "Colour changed",
+      "tagAdded": "Tag {{tag}} added",
+      "tagRemoved": "Tag {{tag}} removed"
+    }
+  }
 }

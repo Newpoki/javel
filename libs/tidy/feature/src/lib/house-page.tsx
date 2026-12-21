@@ -1,6 +1,7 @@
 import { useTranslation } from '@javel/shared-i18n';
 import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
 import { FloatingActionButton } from '@javel/shared-ui/components/floating-action-button';
+import { useNow } from '@javel/shared-ui/hooks/use-now';
 import { useHouses, useRooms, useTidyEvents } from '@javel/tidy-data';
 import { getRouteApi } from '@javel/tidy-router';
 import { DoorOpenIcon, PlusIcon } from 'lucide-react';
@@ -10,7 +11,6 @@ import { AddRoomDrawer } from './add-room-drawer.tsx';
 import { HouseHeader } from './house-header.tsx';
 import { HouseNotFound } from './house-not-found.tsx';
 import { RoomCard } from './room-card.tsx';
-import { useNow } from './use-now.ts';
 
 const route = getRouteApi('/_authenticated/houses/$houseId/');
 

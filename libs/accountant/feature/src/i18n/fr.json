@@ -1,3 +1,444 @@
 {
-  "title": "Comptabilité"
+  "accounts": {
+    "title": "Comptes",
+    "add": "Ajouter un compte",
+    "empty": {
+      "title": "Aucun compte",
+      "description": "Ajoutez un premier compte, par exemple un compte courant ou un livret."
+    }
+  },
+  "accountForm": {
+    "addTitle": "Nouveau compte",
+    "addDescription": "Donnez un nom au compte et, si vous le souhaitez, ce qu’il contient déjà.",
+    "editTitle": "Modifier le compte",
+    "editDescription": "Changez le nom du compte. Son solde de départ ne change plus.",
+    "name": "Nom",
+    "namePlaceholder": "Compte courant",
+    "initialBalance": "Solde de départ",
+    "initialBalanceHint": "Ce que contient le compte aujourd’hui. Il est ajouté comme une entrée « Solde de départ », qui ne pourra plus être modifiée. Il peut être négatif.",
+    "create": "Créer le compte",
+    "save": "Enregistrer",
+    "failed": "Le compte n’a pas pu être enregistré.",
+    "openingLabel": "Solde de départ"
+  },
+  "account": {
+    "back": "Retour aux comptes",
+    "holder": "Titulaire : {{name}}",
+    "balance": "Solde actuel",
+    "menu": "Options du compte",
+    "menuDescription": "Modifier, gérer les récurrences et les tags, partager, exporter ou supprimer ce compte.",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "deleteTitle": "Supprimer « {{name}} » ?",
+    "deleteDescription": "Le compte et toutes ses opérations seront supprimés définitivement.",
+    "deleteFailed": "Le compte n’a pas pu être supprimé.",
+    "notFound": {
+      "title": "Compte introuvable",
+      "description": "Ce compte n’existe pas, ou n’est pas partagé avec vous."
+    },
+    "menuDescriptionGuest": "Modifier, gérer les récurrences et les tags, exporter ou quitter ce compte.",
+    "sharedBy": "Partagé par {{name}}",
+    "shared": "Partagé"
+  },
+  "period": {
+    "label": "Période",
+    "month": "Ce mois-ci",
+    "oneWeek": "1 semaine",
+    "twoWeeks": "2 semaines",
+    "threeMonths": "3 mois",
+    "sixMonths": "6 mois",
+    "oneYear": "1 an"
+  },
+  "filter": {
+    "label": "Type d’opérations",
+    "ALL": "Tout",
+    "INCOME": "Entrées",
+    "EXPENSE": "Dépenses",
+    "tags": "Filtrer par tags",
+    "allTags": "Tous les tags"
+  },
+  "totals": {
+    "EXPENSE": "Total dépensé",
+    "INCOME": "Total reçu",
+    "including": "dont {{amount}}",
+    "toCome": "à venir",
+    "help": {
+      "upcoming": "À venir",
+      "EXPENSE": {
+        "open": "Comprendre le total dépensé",
+        "moved": "Déjà dépensé",
+        "description": "Ce total compte toutes les dépenses de la période, même celles datées après aujourd’hui : elles sont saisies, mais l’argent n’est pas encore parti.",
+        "example": "Par exemple, le 20 décembre, des cadeaux de Noël datés du 23 comptent déjà dans ce total, mais pas encore dans le solde actuel."
+      },
+      "INCOME": {
+        "open": "Comprendre le total reçu",
+        "moved": "Déjà reçu",
+        "description": "Ce total compte toutes les entrées d’argent de la période, même celles datées après aujourd’hui : elles sont saisies, mais l’argent n’est pas encore arrivé.",
+        "example": "Par exemple, le 20 décembre, un salaire daté du 28 compte déjà dans ce total, mais pas encore dans le solde actuel."
+      }
+    }
+  },
+  "view": {
+    "label": "Vue du compte",
+    "dashboard": "Dashboard",
+    "operations": "Opérations"
+  },
+  "search": {
+    "label": "Rechercher une opération",
+    "placeholder": "Rechercher par libellé",
+    "empty": "Aucune opération ne correspond à « {{search}} »."
+  },
+  "incomeExpense": {
+    "title": "Entrées et dépenses",
+    "summary": "Entrées : {{incomes}}, dépenses : {{expenses}}, différence : {{difference}}",
+    "difference": "Entrées − dépenses",
+    "empty": "Aucune opération sur la période"
+  },
+  "tagExpenses": {
+    "title": "Dépenses par tag",
+    "none": "Sans tag",
+    "spent": "Total",
+    "others_one": "{{count}} autre tag",
+    "others_other": "{{count}} autres tags",
+    "part": "{{label}} : {{amount}}",
+    "summary": "Dépenses par tag : {{parts}}"
+  },
+  "chart": {
+    "ALL": {
+      "title": "Évolution du solde",
+      "summary": "Évolution du solde, de {{start}} à {{end}}",
+      "actual": "Solde",
+      "expected": "Solde prévu"
+    },
+    "INCOME": {
+      "title": "Cumul des entrées d’argent",
+      "summary": "Cumul des entrées d’argent, de {{start}} à {{end}}",
+      "actual": "Entrées",
+      "expected": "Entrées à venir comprises"
+    },
+    "EXPENSE": {
+      "title": "Cumul des dépenses",
+      "summary": "Cumul des dépenses, de {{start}} à {{end}}",
+      "actual": "Dépenses",
+      "expected": "Dépenses à venir comprises"
+    },
+    "NET": {
+      "title": "Entrées moins dépenses",
+      "summary": "Entrées moins dépenses, de {{start}} à {{end}}",
+      "actual": "Cumul",
+      "expected": "Cumul, opérations à venir comprises"
+    },
+    "day": {
+      "incomes": "Entrées du jour",
+      "expenses": "Dépenses du jour"
+    }
+  },
+  "transactions": {
+    "title": "Opérations",
+    "empty": {
+      "ALL": "Aucune opération sur cette période.",
+      "INCOME": "Aucune entrée d’argent sur cette période.",
+      "EXPENSE": "Aucune dépense sur cette période."
+    },
+    "emptyTags": "Aucune opération avec ces tags sur cette période.",
+    "upcoming": "À venir",
+    "add": "Ajouter une opération",
+    "addExpense": "Dépense",
+    "addIncome": "Entrée d’argent",
+    "addTransfer": "Virement interne",
+    "recurring": "Récurrente",
+    "opening": "Solde de départ, qui ne se modifie pas"
+  },
+  "transactionForm": {
+    "addExpense": "Nouvelle dépense",
+    "addIncome": "Nouvelle entrée d’argent",
+    "editExpense": "Modifier la dépense",
+    "editIncome": "Modifier l’entrée d’argent",
+    "description": "Indiquez un libellé, un montant en euros et une date.",
+    "label": "Libellé",
+    "expensePlaceholder": "Achat timbre poste",
+    "incomePlaceholder": "Salaire",
+    "amount": "Montant",
+    "date": "Date",
+    "upcomingHint": "Cette date est à venir : l’opération comptera dans le solde ce jour-là.",
+    "add": "Ajouter",
+    "save": "Enregistrer",
+    "failed": "L’opération n’a pas pu être enregistrée.",
+    "outsidePeriod": "Enregistré au {{date}}, en dehors de la période affichée.",
+    "delete": "Supprimer l’opération",
+    "deleteTitle": "Supprimer « {{label}} » ?",
+    "deleteDescription": "L’opération ne comptera plus dans le solde du compte.",
+    "deleteFailed": "L’opération n’a pas pu être supprimée.",
+    "transferHint": "Virement interne : le montant, la date et les tags changeront aussi dans le compte « {{name}} ».",
+    "deleteTransferDescription": "Ce virement sera aussi supprimé du compte « {{name}} ».",
+    "recurrenceHint": "Cette opération vient d’une récurrence : la modifier ne change que ce mois.",
+    "deleteRecurrenceDescription": "Seulement ce mois-ci : la récurrence continue les autres mois. Pour l’arrêter, passez par les récurrences du compte."
+  },
+  "transferForm": {
+    "title": "Nouveau virement interne",
+    "description": "Déplacez de l’argent d’un de vos comptes vers un autre.",
+    "source": "Compte source",
+    "destination": "Compte destination",
+    "choose": "Choisir un compte",
+    "noOtherAccount": "Ajoutez un deuxième compte pour faire un virement.",
+    "upcomingHint": "Cette date est à venir : le virement comptera dans les deux soldes ce jour-là.",
+    "submit": "Valider le virement",
+    "expenseLabel": "Virement vers {{name}}",
+    "incomeLabel": "Virement depuis {{name}}",
+    "elsewhere": "Virement enregistré, de « {{source}} » vers « {{destination}} ».",
+    "failed": "Le virement n’a pas pu être enregistré."
+  },
+  "repeat": {
+    "label": "Répéter chaque mois",
+    "every": "Le {{day}} de chaque mois, à partir de {{month}}.",
+    "everyLastDays": "Le {{day}} de chaque mois, ou le dernier jour des mois plus courts, à partir de {{month}}.",
+    "months": "Nombre de mois",
+    "monthsPlaceholder": "Sans fin",
+    "noEnd": "Sans fin : jusqu’à ce que vous l’arrêtiez dans les récurrences du compte.",
+    "until": "Dernier mois : {{month}}.",
+    "monthsInvalid": "Indiquez un nombre de mois entre 1 et {{max}}, ou rien pour ne pas avoir de fin.",
+    "created": "Récurrence créée : l’opération reviendra chaque mois.",
+    "failed": "La récurrence n’a pas pu être enregistrée."
+  },
+  "recurrences": {
+    "title": "Récurrences",
+    "open": "Récurrences",
+    "back": "Retour au compte {{name}}",
+    "add": "Ajouter une récurrence",
+    "total": {
+      "EXPENSE": "Dépenses fixes",
+      "INCOME": "Entrées fixes"
+    },
+    "perMonth": "{{amount}} / mois",
+    "empty": {
+      "title": "Aucune récurrence",
+      "description": "Ajoutez une dépense, une entrée d’argent ou un virement qui revient chaque mois : ses opérations s’ajouteront toutes seules."
+    },
+    "every": "Le {{day}} de chaque mois",
+    "everyLastDays": "Le {{day}} de chaque mois, ou le dernier jour",
+    "from": "à partir de {{month}}",
+    "until": "jusqu’en {{month}}",
+    "ended": "terminée en {{month}}",
+    "menu": "Options de la récurrence {{label}}",
+    "menuDescription": "Modifier ou arrêter cette récurrence.",
+    "edit": "Modifier",
+    "stop": "Arrêter",
+    "stopTitle": "Arrêter « {{label}} » ?",
+    "stopDescription": "Ses opérations à venir seront supprimées. Celles déjà passées restent dans le compte.",
+    "stopConfirm": "Arrêter",
+    "stopFailed": "La récurrence n’a pas pu être arrêtée."
+  },
+  "recurrenceForm": {
+    "title": "Modifier la récurrence",
+    "description": "Les changements s’appliquent aux opérations à venir et aux mois suivants. Les opérations passées ne changent pas.",
+    "day": "Jour du mois",
+    "dayHint": "De 1 à 31 : le dernier jour des mois plus courts, au-delà de leur fin."
+  },
+  "tagField": {
+    "label": "Tags",
+    "placeholder": "Aucun tag"
+  },
+  "tags": {
+    "title": "Tags",
+    "open": "Tags",
+    "back": "Retour au compte {{name}}",
+    "add": "Ajouter un tag",
+    "empty": {
+      "title": "Aucun tag",
+      "description": "Ajoutez un tag ici, ou directement en saisissant une opération."
+    },
+    "transactions_one": "Utilisé par {{count}} opération",
+    "transactions_other": "Utilisé par {{count}} opérations",
+    "menu": "Options du tag {{name}}",
+    "menuDescription": "Modifier ou supprimer ce tag.",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "deleteTitle": "Supprimer « {{name}} » ?",
+    "deleteUnused": "Aucune opération ne porte ce tag.",
+    "deleteDescription_one": "Il sera retiré de l’opération qui le porte. Elle ne sera pas supprimée.",
+    "deleteDescription_other": "Il sera retiré des {{count}} opérations qui le portent. Elles ne seront pas supprimées.",
+    "deleteFailed": "Le tag n’a pas pu être supprimé."
+  },
+  "tagForm": {
+    "addTitle": "Nouveau tag",
+    "editTitle": "Modifier le tag",
+    "description": "Donnez un nom et une couleur au tag.",
+    "name": "Nom",
+    "namePlaceholder": "Courses",
+    "taken": "Un tag de ce compte porte déjà ce nom.",
+    "color": "Couleur",
+    "colors": {
+      "RED": "Rouge",
+      "ORANGE": "Orange",
+      "YELLOW": "Jaune",
+      "GREEN": "Vert",
+      "TEAL": "Turquoise",
+      "BLUE": "Bleu",
+      "PURPLE": "Violet",
+      "PINK": "Rose"
+    },
+    "create": "Créer le tag",
+    "save": "Enregistrer",
+    "failed": "Le tag n’a pas pu être enregistré.",
+    "customColor": "Couleur personnalisée",
+    "colorCode": "Code de la couleur",
+    "preview": "Aperçu"
+  },
+  "export": {
+    "open": "Exporter",
+    "title": "Exporter vers Google Sheets",
+    "description": "Choisissez la période et les opérations à archiver dans Google Sheets.",
+    "documentName": "Nom du document",
+    "documentNameHint": "Le document est créé dans votre Google Drive. Les exports suivants le complètent, un onglet par mois.",
+    "defaultName": "{{name}} - Export Accountant",
+    "documentMissing": "Le document de ce compte est introuvable ou dans la corbeille : rien n’a été exporté. Donnez un nom pour en créer un nouveau, ou annulez pour restaurer l’ancien depuis Google Drive.",
+    "preview": "Voir l’aperçu",
+    "previewTitle": "Aperçu de l’export",
+    "previewDescription": "Les feuilles telles qu’elles seront écrites dans Google Sheets.",
+    "sheets": "Mois exportés",
+    "summary_one": "{{count}} opération sur {{sheets}} mois.",
+    "summary_other": "{{count}} opérations sur {{sheets}} mois.",
+    "upcoming_one": "Dont {{count}} à venir.",
+    "upcoming_other": "Dont {{count}} à venir.",
+    "leftOut_one": "{{count}} opération de ces mois n’est pas dans l’export : hors de la période ou écartée par les filtres.",
+    "leftOut_other": "{{count}} opérations de ces mois ne sont pas dans l’export : hors de la période ou écartées par les filtres.",
+    "createsDocument": "Un document « {{name}} » sera créé dans votre Google Drive, en lecture seule.",
+    "completesDocument": "Ces mois seront ajoutés au document de ce compte, qui reste en lecture seule.",
+    "granted": "Accès à Google Drive accordé. Vérifiez l’aperçu, puis exportez.",
+    "refused": "Google n’a pas donné l’accès : rien n’a été exporté. Vous pouvez réessayer.",
+    "back": "Retour",
+    "submit": "Exporter",
+    "sending": "Export en cours…",
+    "redirecting": "Redirection vers Google…",
+    "failed": "L’export a échoué, rien n’a été modifié dans Javel. Réessayez dans un instant.",
+    "failedAt": {
+      "read": "Google n’a pas pu lire le document : rien n’a été exporté.",
+      "create": "Google n’a pas pu créer le document : rien n’a été exporté.",
+      "unlock": "Google n’a pas pu déverrouiller le document : rien n’a été exporté.",
+      "write": "Google a refusé d’écrire dans le document : rien n’a été exporté."
+    },
+    "googleSaid": "Réponse de Google : « {{reason}} »",
+    "doneTitle": "Export terminé",
+    "doneDescription": "Ce qui a été écrit dans le document Google Sheets.",
+    "added_one": "Mois ajouté : {{months}}.",
+    "added_other": "{{count}} mois ajoutés : {{months}}.",
+    "replaced_one": "Mois remplacé : {{months}}.",
+    "replaced_other": "{{count}} mois remplacés : {{months}}.",
+    "notVerified": "Le document n’a pas pu être relu après l’export : vérifiez-le avant de vous y fier.",
+    "notLocked": "Le document n’a pas pu être verrouillé : il reste modifiable.",
+    "openDocument": "Ouvrir dans Google Sheets",
+    "close": "Fermer",
+    "sheet": {
+      "incomeTitle": "Entrées d’argent",
+      "openingBalance": "Solde M-1",
+      "incomeTotal": "Sous total entrées",
+      "expenseTitle": "Dépenses",
+      "expenseTotal": "Sous total CB",
+      "transferTitle": "Virements sortants",
+      "transferTotal": "Sous total virements",
+      "grandTotal": "Total général"
+    },
+    "overwrite": {
+      "title_one": "Remplacer un mois déjà exporté ?",
+      "title_other": "Remplacer {{count}} mois déjà exportés ?",
+      "description": "Leur feuille sera entièrement réécrite, y compris ce que vous y auriez ajouté à la main. Les autres feuilles ne changent pas.",
+      "separator": " : ",
+      "counts": "{{before}} opération(s) dans le document, {{after}} dans cet export",
+      "fewer": "Certaines feuilles auront moins d’opérations qu’avant : vérifiez la période et les filtres.",
+      "cancel": "Annuler",
+      "confirm": "Remplacer"
+    },
+    "defaultNameOfOwner": "{{name}} - Export Accountant (Compte de {{owner}})"
+  },
+  "share": {
+    "open": "Partager",
+    "title": "Partager le compte",
+    "description": "Chaque personne retrouvera le compte en se connectant avec cet email, et pourra tout y faire sauf le supprimer ou le partager. Aucun message ne lui est envoyé : pensez à la prévenir.",
+    "failed": "Le compte n’a pas pu être partagé avec {{email}}. Réessayez.",
+    "tooMany": "Un compte se partage avec {{max}} personnes au plus.",
+    "owner": "Titulaire du compte",
+    "removeDescription": "Cette personne n’aura plus accès au compte. Les opérations qu’elle a ajoutées y restent."
+  },
+  "leave": {
+    "open": "Quitter le compte",
+    "title": "Quitter « {{name}} » ?",
+    "description": "Vous n’aurez plus accès à ce compte, sauf si son titulaire le partage de nouveau avec vous. Ses opérations restent.",
+    "confirm": "Quitter",
+    "left": "Vous avez quitté le compte",
+    "failed": "Vous n’avez pas pu quitter le compte. Réessayez."
+  },
+  "author": {
+    "deleted": "Utilisateur supprimé",
+    "by": "Ajoutée par {{name}}",
+    "addedBy": "Ajoutée par {{name}} le {{date}}"
+  },
+  "history": {
+    "open": "Historique",
+    "title": "Historique",
+    "back": "Retour au compte {{name}}",
+    "empty": {
+      "title": "Rien pour l’instant",
+      "description": "Ce que les membres du compte y font s’affichera ici : opérations ajoutées, modifiées ou supprimées, tags, récurrences et partage."
+    },
+    "account": {
+      "created": "A créé le compte",
+      "changed": "A modifié le compte",
+      "exported": "A exporté vers Google Sheets"
+    },
+    "transaction": {
+      "added": {
+        "EXPENSE": "A ajouté la dépense",
+        "INCOME": "A ajouté l’entrée"
+      },
+      "changed": {
+        "EXPENSE": "A modifié la dépense",
+        "INCOME": "A modifié l’entrée"
+      },
+      "deleted": {
+        "EXPENSE": "A supprimé la dépense",
+        "INCOME": "A supprimé l’entrée"
+      }
+    },
+    "transfer": {
+      "added": "A ajouté le virement",
+      "changed": "A modifié le virement",
+      "deleted": "A supprimé le virement",
+      "EXPENSE": "Vers {{account}}",
+      "INCOME": "Depuis {{account}}"
+    },
+    "recurrence": {
+      "created": "A créé la récurrence",
+      "changed": "A modifié la récurrence",
+      "stopped": "A arrêté la récurrence"
+    },
+    "tag": {
+      "created": "A créé le tag",
+      "changed": "A modifié le tag",
+      "deleted": "A supprimé le tag"
+    },
+    "member": {
+      "invited": "A invité",
+      "removed": "A retiré",
+      "left": "A quitté le compte",
+      "someone": "une personne"
+    },
+    "kinds": {
+      "EXPENSE": "Dépense",
+      "INCOME": "Entrée"
+    },
+    "changes": {
+      "kind": "{{from}} → {{to}}",
+      "label": "Libellé : {{from}} → {{to}}",
+      "amount": "{{from}} → {{to}}",
+      "date": "Date : {{from}} → {{to}}",
+      "day": "Jour du mois : {{from}} → {{to}}",
+      "lastMonth": "Fin : {{from}} → {{to}}",
+      "never": "aucune",
+      "name": "Nom : {{from}} → {{to}}",
+      "initialBalance": "Solde initial : {{from}} → {{to}}",
+      "color": "Couleur changée",
+      "tagAdded": "Tag {{tag}} ajouté",
+      "tagRemoved": "Tag {{tag}} retiré"
+    }
+  }
 }

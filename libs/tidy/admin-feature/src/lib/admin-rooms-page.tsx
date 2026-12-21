@@ -1,6 +1,7 @@
 import { useTranslation } from '@javel/shared-i18n';
+import { Sheet } from '@javel/shared-ui/components/sheet';
 import { useCatalog } from '@javel/tidy-data';
-import { Sheet, useLocalizedName } from '@javel/tidy-feature';
+import { useLocalizedName } from '@javel/tidy-feature';
 import type { RoomType } from '@javel/tidy-utils';
 import { useState } from 'react';
 

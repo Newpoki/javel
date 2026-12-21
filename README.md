@@ -54,6 +54,9 @@ account's email in `ADMIN_EMAILS`.
    (`BETTER_AUTH_URL`), which then sends the user back to the page they started from.
 3. Copy the client ID and secret into `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`,
    and set `BETTER_AUTH_SECRET` (`openssl rand -base64 32`).
+4. For the exports of Accountant, enable the **Google Sheets API** and the **Google Drive API** in
+   the same project, and add the `https://www.googleapis.com/auth/drive.file` scope to the consent
+   screen. Users grant it on their first export only: signing in asks for nothing more.
 
 Every app proxies `/api` to the API, so the browser only ever talks to the app's own origin and
 the session cookie stays first-party.
@@ -90,7 +93,7 @@ libs/
   shared/i18n/               i18next setup, useLocale(), test helpers
   shared/data/               Axios client, TanStack Query client, live updates
   shared/api/                Helpers of the API routes: uploaded images, live events, page cursors
-  shared/utils/              Framework-free helpers (cn, accepted images, sharing rules)
+  shared/utils/              Framework-free helpers (cn, days, decimal fields, accepted images, sharing rules)
   shared/db/                 Prisma schema, migrations and client
   hub|groceries|accountant|tidy/router/   Route tree of each SPA (typed links in its libraries)
   auth/feature/              Login page, user menu, sign-out button, sharing drawer
@@ -107,7 +110,10 @@ libs/
   portfolio/utils/           Localized paths, SEO tags (head, JSON-LD, sitemap, robots), API
                              contract (zod schemas, rich text)
   portfolio/api/             Project, experience and image routes, Prisma repository
-  accountant/feature/        Accountant page (only its title for now)
+  accountant/feature/        Accounts, their transactions, and the dashboard of each
+  accountant/data/           Account queries and mutations, MSW mocks
+  accountant/utils/          API contract, balances and periods, amounts in cents
+  accountant/api/            Account and transaction routes, Prisma repository
   tidy/feature/              Houses, their rooms and tasks, and the history of the cleaning app
   tidy/admin-feature/        Admin panel: the rooms and tasks offered to everyone
   tidy/data/                 House, room, history and catalogue queries and mutations, MSW mocks
@@ -195,22 +201,24 @@ Images are files in `UPLOADS_DIR` (`uploads/` locally, a Docker volume in produc
 database holds their name, type and size. Replacing an image or deleting its project deletes the
 file; images uploaded but never saved go after a day, at the next upload.
 
-### Shared grocery lists and houses
+### Shared grocery lists, houses and accounts
 
-The owner of a grocery list or of a house shares it with emails (`GroceryListShare`,
-`TidyHouseShare`): whoever signs in with one of them, verified, reaches it, even if their account
+The owner of a grocery list, a house or an account shares it with emails (`GroceryListShare`,
+`TidyHouseShare`, `AccountantAccountShare`): whoever signs in with one of them, verified, reaches it, even if their account
 did not exist yet. No message is sent.
 
 - **Rights**: guests can leave. Besides, those of a list see it, add products, check and uncheck
-  them; those of a house see everything in it, history included, and mark its tasks as done.
-  Everything else is for the owner. In the `prisma-repository.ts` of both APIs, `accessibleBy` and
+  them; those of a house see everything in it, history included, and mark its tasks as done; those
+  of an account do anything with it but share it and delete it. Everything else is for the owner.
+  In the `prisma-repository.ts` of the three APIs, `accessibleBy` and
   `ownedBy` hold these rules: every query goes through one of them, and a refusal is a 404.
 - **Privacy**: only the owner is told the emails and who has not signed in yet
   (`presentSharing`).
-- **Live updates**: the pages showing something shared open `GET /api/grocery-lists/events` or
-  `GET /api/tidy/events` (server-sent events), which name what changed; the page then loads it
-  again. Nothing shared, no connection. A route changing a list must call `announce`, one changing
-  a house `announcing`.
+- **Live updates**: the pages showing something shared open `GET /api/grocery-lists/events`,
+  `GET /api/tidy/events` or `GET /api/accountant/events` (server-sent events), which name what
+  changed; the page then loads it again. Nothing shared, no connection. A route changing a list
+  must call `announce`, one changing a house `announcing`; those of Accountant are told by two
+  hooks, which find the accounts a change touches from its parameters and its body.
 - Connections live in the memory of the API (`createLiveEvents`): running several instances would
   need a relay between them, e.g. PostgreSQL's `LISTEN`/`NOTIFY`.
 
@@ -246,6 +254,74 @@ did not exist yet. No message is sent.
   It loads a hundred entries at a time, by date. Only the owner of a house deletes its entries:
   when it is the latest of a task, the task goes back to the entry before or, without any, to when
   it was added. A date that was corrected is not kept.
+
+### Accountant: accounts and their transactions
+
+- **Accounts** (`AccountantAccount`) belong to the user who created them, who may share them (see
+  above). Each transaction and recurrence keeps who added it (`createdById`), shown in the accounts
+  that are shared; it stays once its author deletes their Javel account.
+- **Amounts** are whole numbers of cents everywhere, in the database, the API and the calculations,
+  so that sums are exact. They become euros in fields and on screen only
+  (`libs/accountant/utils/src/lib/money.ts`). Euros are the only currency.
+- **Transactions** (`AccountantTransaction`) are expenses or incomes, always positive: `kind` tells
+  their direction. Dated after today, they are still to come, and count in the balance once their
+  day comes; nothing has to be confirmed.
+- **Internal transfers** (`POST /api/accountant/transfers`) add an expense to an account the user
+  reaches and an income to another, together or not at all. Each points to the other (`counterpartId`): the
+  amount, the date and the tags change on both sides, and deleting one deletes the other. Only labels are
+  apart. When an account is deleted, the other side stays, as an ordinary transaction.
+- **Recurrences** (`AccountantRecurrence`) add an expense, an income or a transfer on the same day
+  of every month, or the last day of shorter months, from a first month and maybe up to a last one
+  (`libs/accountant/utils/src/lib/recurrences.ts`). Their transactions are ordinary ones, which keep
+  the recurrence and their month (`recurrenceId`, `occurrence`, unique together per account).
+  - No scheduled task adds them: before reading accounts, the API adds those that recurrences owe up
+    to the current month of the time zone furthest ahead (UTC+14), so that every user finds the
+    transactions of their month, and a server stopped for a while catches up.
+  - `generatedThrough` is the last month a recurrence went through. A month is gone through once,
+    by a single request even when several come at once: deleting its transaction skips it for good.
+  - Changing a recurrence changes its transactions after today, sent by the browser, and the months
+    after; past transactions never change. Stopping one deletes its transactions to come and leaves
+    the others as ordinary transactions. It goes with either account of a transfer.
+- **Tags** (`AccountantTag`) are a name and a colour of an account, shared by its members. The
+  colour is a preset, which each theme shows its own way, or any code such as `#3b82f6`. A new
+  one is sent with the transaction it is typed for, and created in the same database transaction;
+  names are unique in an account whatever their case. Deleting a tag takes it off every
+  transaction. Each side of a transfer has the tags of its own account: one chosen on a side is
+  found by its name on the other, or created there.
+- **History** (`AccountantActivity`): every change writes who did what in the same database
+  transaction, in both accounts of a transfer, with a snapshot of what it was about
+  (`libs/accountant/utils/src/lib/activity.ts`), readable once that is changed or deleted. The
+  transactions recurrences add are left out. Only the holder is told the emails of the people
+  invited. It loads thirty entries at a time, by date, and goes with its account.
+- **Starting balance**: what an account holds when created becomes its opening transaction
+  (`opening`), an income, or an expense when negative, dated on the day of creation and labelled in
+  the language of the user. It counts as any other transaction, but nobody changes nor deletes it,
+  and editing the account only renames it.
+- **Balance** (`libs/accountant/utils/src/lib/balance.ts`): what came in, minus what went out. It
+  is never stored.
+- **Today** is the day of the device: the web application sends it with the list of accounts, as
+  the server cannot tell.
+- An account loads with all its transactions, for its period to change at once. Accounts with many
+  thousands of them would need pages.
+- **Exports** (`POST /api/accountant/accounts/:accountId/export`) archive transactions in a Google
+  Sheets document of the account and of the person, in their own Google Drive
+  (`AccountantExportDocument`), created on their first export under a name they choose (for a
+  guest, it suggests "(Compte de …)" after it, with the name of the holder), then added to: a sheet per month, the latest at the left. Each sheet has a table of incomes
+  (transfers received included) below the balance at the end of the month before (the real one,
+  whatever the filters), which its total counts as money in, one of expenses, then one of the transfers sent, each with its title, its
+  border and its total, and what is left once all of them are counted. An export of incomes has
+  their table only; one of expenses, those of expenses and transfers.
+  - The browser works the months out (`libs/accountant/utils/src/lib/export.ts`) and sends exactly
+    what the user previewed; the server writes them without working them out again.
+  - Users grant access to the files that Javel creates (`drive.file`) on their first export, through
+    Better Auth's `link-social`; tokens stay on the server, and are not refreshed: when one has
+    expired, the user goes through Google again.
+  - The id of the sheet of a month is the month, e.g. `202611`: renamed, it is still recognised. A
+    month already in the document is only replaced once the user agrees, and all months are written
+    in a single `batchUpdate`, applied entirely or not at all; the server then reads them again.
+  - The document is locked with Google Drive (`contentRestrictions`) against changes made by mistake,
+    unlocked only while writing. Once deleted or in the trash, a new one needs a name.
+  - `fake-google.ts` stands for Google in the tests.
 
 ### Loading states
 

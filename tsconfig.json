@@ -76,6 +76,15 @@
       "path": "./apps/groceries"
     },
     {
+      "path": "./libs/accountant/utils"
+    },
+    {
+      "path": "./libs/accountant/api"
+    },
+    {
+      "path": "./libs/accountant/data"
+    },
+    {
       "path": "./libs/accountant/feature"
     },
     {

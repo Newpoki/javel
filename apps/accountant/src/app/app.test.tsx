@@ -1,3 +1,4 @@
+import { createAccountantMocks } from '@javel/accountant-data/mocks';
 import { createMemoryHistory } from '@javel/accountant-router';
 import { mockSession } from '@javel/auth-data/mocks';
 import { writePreference } from '@javel/shared-preferences';
@@ -9,10 +10,15 @@ import { setupServer } from 'msw/node';
 
 import { createApp } from './create-app.tsx';
 
-const server = setupServer(http.get('/api/auth/get-session', () => HttpResponse.json(null)));
+const server = setupServer(
+  http.get('/api/auth/get-session', () => HttpResponse.json(null)),
+  ...createAccountantMocks().handlers,
+);
 
-beforeAll(() => {
+beforeAll(async () => {
   server.listen({ onUnhandledFrame: 'error' });
+  // Pages load on demand; with its charts, this one may outlast the patience of a query.
+  await import('@javel/accountant-feature');
 });
 beforeEach(() => {
   writePreference('locale', 'fr');
@@ -35,7 +41,7 @@ function signIn() {
 
 describe('Accountant application', () => {
   it('sends visitors to the login page', async () => {
-    await renderAppAt('/');
+    await renderAppAt('/accounts');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Connexion' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Se connecter avec Google' })).toBeInTheDocument();
@@ -46,9 +52,7 @@ describe('Accountant application', () => {
 
     await renderAppAt('/');
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Comptabilité' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Comptes' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Ada Lovelace/u }));
     expect(
       within(screen.getByRole('dialog')).getByRole('link', { name: 'Toutes les applications' }),
@@ -60,9 +64,7 @@ describe('Accountant application', () => {
 
     await renderAppAt('/login');
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Comptabilité' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Comptes' })).toBeInTheDocument();
   });
 
   it('opens the settings to visitors', async () => {

@@ -2,7 +2,7 @@ import { setupServer } from 'msw/node';
 
 import { authHandlers, mockSession } from '../mocks/handlers.ts';
 import { fetchSession } from './session.ts';
-import { safeRedirectPath, startGoogleSignIn } from './sign-in.ts';
+import { safeRedirectPath, startGoogleConsent, startGoogleSignIn } from './sign-in.ts';
 import { signOut } from './sign-out.ts';
 
 const server = setupServer(...authHandlers);
@@ -45,5 +45,15 @@ describe('auth API', () => {
     await signOut();
 
     await expect(fetchSession()).resolves.toBeNull();
+  });
+
+  it('asks Google for more, then comes back to the same page', async () => {
+    const consent = { scope: 'drive.file', returnTo: '/accounts/1?export=a' };
+    await expect(startGoogleConsent(consent)).resolves.toBe(
+      `${location.origin}/accounts/1?export=a`,
+    );
+    await expect(
+      startGoogleConsent({ scope: 'drive.file', returnTo: 'https://evil.example/' }),
+    ).resolves.toBe(`${location.origin}/`);
   });
 });

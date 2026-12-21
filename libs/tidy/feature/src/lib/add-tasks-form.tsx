@@ -1,5 +1,6 @@
 import { useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
+import { SheetForm } from '@javel/shared-ui/components/sheet';
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { toast } from '@javel/shared-ui/components/sonner';
 import { useAddTasks, useCatalogOnDemand } from '@javel/tidy-data';
@@ -8,7 +9,6 @@ import { CheckIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { CatalogError } from './catalog-error.tsx';
-import { SheetForm } from './sheet.tsx';
 import { EMPTY_SELECTION, readSelection, TaskPicker } from './task-picker.tsx';
 import { useLocalizedName } from './use-localized-name.ts';
 

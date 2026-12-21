@@ -15,7 +15,8 @@
   "combobox": {
     "search": "Rechercher…",
     "empty": "Aucun résultat",
-    "selected": "Sélectionné"
+    "selected": "Sélectionné",
+    "create": "Créer « {{name}} »"
   },
   "install": {
     "title": "Installez {{name}}",

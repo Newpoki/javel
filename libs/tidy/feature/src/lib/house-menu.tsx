@@ -1,6 +1,8 @@
 import { ShareMembers } from '@javel/auth-feature';
 import { useTranslation } from '@javel/shared-i18n';
 import { ConfirmDeleteDialog } from '@javel/shared-ui/components/confirm-delete-dialog';
+import { OptionsMenu } from '@javel/shared-ui/components/options-menu';
+import { Sheet } from '@javel/shared-ui/components/sheet';
 import { toast } from '@javel/shared-ui/components/sonner';
 import {
   useDeleteHouse,
@@ -14,8 +16,6 @@ import { LogOutIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { HouseForm } from './house-form.tsx';
-import { OptionsMenu } from './options-menu.tsx';
-import { Sheet } from './sheet.tsx';
 
 export type HouseMenuProps = { house: TidyHouse; className?: string };
 

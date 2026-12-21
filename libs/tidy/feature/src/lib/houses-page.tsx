@@ -2,14 +2,14 @@ import { useTranslation } from '@javel/shared-i18n';
 import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
 import { FloatingActionButton } from '@javel/shared-ui/components/floating-action-button';
 import { InstallDrawer } from '@javel/shared-ui/components/install-drawer';
+import { Sheet } from '@javel/shared-ui/components/sheet';
+import { useNow } from '@javel/shared-ui/hooks/use-now';
 import { useHouses, useRooms, useTidyEvents } from '@javel/tidy-data';
 import { HouseIcon, PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { HouseCard } from './house-card.tsx';
 import { HouseForm } from './house-form.tsx';
-import { Sheet } from './sheet.tsx';
-import { useNow } from './use-now.ts';
 
 /** The houses of the user and how clean they are; the floating button adds one. */
 export function HousesPage() {

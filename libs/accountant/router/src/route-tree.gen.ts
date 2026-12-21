@@ -14,6 +14,11 @@ import { Route as PublicRouteImport } from './routes/_public';
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index';
 import { Route as PublicLoginRouteImport } from './routes/_public/login';
 import { Route as PublicSettingsRouteImport } from './routes/_public/settings';
+import { Route as AuthenticatedAccountsIndexRouteImport } from './routes/_authenticated/accounts/index';
+import { Route as AuthenticatedAccountsAccountIdRouteImport } from './routes/_authenticated/accounts/$accountId';
+import { Route as AuthenticatedAccountsAccountIdHistoryRouteImport } from './routes/_authenticated/accounts/$accountId_.history';
+import { Route as AuthenticatedAccountsAccountIdRecurrencesRouteImport } from './routes/_authenticated/accounts/$accountId_.recurrences';
+import { Route as AuthenticatedAccountsAccountIdTagsRouteImport } from './routes/_authenticated/accounts/$accountId_.tags';
 
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
@@ -38,16 +43,56 @@ const PublicSettingsRoute = PublicSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => PublicRoute,
 } as any);
+const AuthenticatedAccountsIndexRoute =
+  AuthenticatedAccountsIndexRouteImport.update({
+    id: '/accounts/',
+    path: '/accounts/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any);
+const AuthenticatedAccountsAccountIdRoute =
+  AuthenticatedAccountsAccountIdRouteImport.update({
+    id: '/accounts/$accountId',
+    path: '/accounts/$accountId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any);
+const AuthenticatedAccountsAccountIdHistoryRoute =
+  AuthenticatedAccountsAccountIdHistoryRouteImport.update({
+    id: '/accounts/$accountId_/history',
+    path: '/accounts/$accountId/history',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any);
+const AuthenticatedAccountsAccountIdRecurrencesRoute =
+  AuthenticatedAccountsAccountIdRecurrencesRouteImport.update({
+    id: '/accounts/$accountId_/recurrences',
+    path: '/accounts/$accountId/recurrences',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any);
+const AuthenticatedAccountsAccountIdTagsRoute =
+  AuthenticatedAccountsAccountIdTagsRouteImport.update({
+    id: '/accounts/$accountId_/tags',
+    path: '/accounts/$accountId/tags',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any);
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute;
   '/login': typeof PublicLoginRoute;
   '/settings': typeof PublicSettingsRoute;
+  '/accounts/$accountId': typeof AuthenticatedAccountsAccountIdRoute;
+  '/accounts/': typeof AuthenticatedAccountsIndexRoute;
+  '/accounts/$accountId/history': typeof AuthenticatedAccountsAccountIdHistoryRoute;
+  '/accounts/$accountId/recurrences': typeof AuthenticatedAccountsAccountIdRecurrencesRoute;
+  '/accounts/$accountId/tags': typeof AuthenticatedAccountsAccountIdTagsRoute;
 }
 export interface FileRoutesByTo {
   '/': typeof AuthenticatedIndexRoute;
   '/login': typeof PublicLoginRoute;
   '/settings': typeof PublicSettingsRoute;
+  '/accounts/$accountId': typeof AuthenticatedAccountsAccountIdRoute;
+  '/accounts': typeof AuthenticatedAccountsIndexRoute;
+  '/accounts/$accountId/history': typeof AuthenticatedAccountsAccountIdHistoryRoute;
+  '/accounts/$accountId/recurrences': typeof AuthenticatedAccountsAccountIdRecurrencesRoute;
+  '/accounts/$accountId/tags': typeof AuthenticatedAccountsAccountIdTagsRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
@@ -56,19 +101,45 @@ export interface FileRoutesById {
   '/_public/login': typeof PublicLoginRoute;
   '/_public/settings': typeof PublicSettingsRoute;
   '/_authenticated/': typeof AuthenticatedIndexRoute;
+  '/_authenticated/accounts/$accountId': typeof AuthenticatedAccountsAccountIdRoute;
+  '/_authenticated/accounts/': typeof AuthenticatedAccountsIndexRoute;
+  '/_authenticated/accounts/$accountId_/history': typeof AuthenticatedAccountsAccountIdHistoryRoute;
+  '/_authenticated/accounts/$accountId_/recurrences': typeof AuthenticatedAccountsAccountIdRecurrencesRoute;
+  '/_authenticated/accounts/$accountId_/tags': typeof AuthenticatedAccountsAccountIdTagsRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
-  fullPaths: '/' | '/login' | '/settings';
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/settings'
+    | '/accounts/$accountId'
+    | '/accounts/'
+    | '/accounts/$accountId/history'
+    | '/accounts/$accountId/recurrences'
+    | '/accounts/$accountId/tags';
   fileRoutesByTo: FileRoutesByTo;
-  to: '/' | '/login' | '/settings';
+  to:
+    | '/'
+    | '/login'
+    | '/settings'
+    | '/accounts/$accountId'
+    | '/accounts'
+    | '/accounts/$accountId/history'
+    | '/accounts/$accountId/recurrences'
+    | '/accounts/$accountId/tags';
   id:
     | '__root__'
     | '/_authenticated'
     | '/_public'
     | '/_public/login'
     | '/_public/settings'
-    | '/_authenticated/';
+    | '/_authenticated/'
+    | '/_authenticated/accounts/$accountId'
+    | '/_authenticated/accounts/'
+    | '/_authenticated/accounts/$accountId_/history'
+    | '/_authenticated/accounts/$accountId_/recurrences'
+    | '/_authenticated/accounts/$accountId_/tags';
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
@@ -113,15 +184,63 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicSettingsRouteImport;
       parentRoute: typeof PublicRoute;
     };
+    '/_authenticated/accounts/': {
+      id: '/_authenticated/accounts/';
+      path: '/accounts';
+      fullPath: '/accounts/';
+      preLoaderRoute: typeof AuthenticatedAccountsIndexRouteImport;
+      parentRoute: typeof AuthenticatedRoute;
+    };
+    '/_authenticated/accounts/$accountId': {
+      id: '/_authenticated/accounts/$accountId';
+      path: '/accounts/$accountId';
+      fullPath: '/accounts/$accountId';
+      preLoaderRoute: typeof AuthenticatedAccountsAccountIdRouteImport;
+      parentRoute: typeof AuthenticatedRoute;
+    };
+    '/_authenticated/accounts/$accountId_/history': {
+      id: '/_authenticated/accounts/$accountId_/history';
+      path: '/accounts/$accountId/history';
+      fullPath: '/accounts/$accountId/history';
+      preLoaderRoute: typeof AuthenticatedAccountsAccountIdHistoryRouteImport;
+      parentRoute: typeof AuthenticatedRoute;
+    };
+    '/_authenticated/accounts/$accountId_/recurrences': {
+      id: '/_authenticated/accounts/$accountId_/recurrences';
+      path: '/accounts/$accountId/recurrences';
+      fullPath: '/accounts/$accountId/recurrences';
+      preLoaderRoute: typeof AuthenticatedAccountsAccountIdRecurrencesRouteImport;
+      parentRoute: typeof AuthenticatedRoute;
+    };
+    '/_authenticated/accounts/$accountId_/tags': {
+      id: '/_authenticated/accounts/$accountId_/tags';
+      path: '/accounts/$accountId/tags';
+      fullPath: '/accounts/$accountId/tags';
+      preLoaderRoute: typeof AuthenticatedAccountsAccountIdTagsRouteImport;
+      parentRoute: typeof AuthenticatedRoute;
+    };
   }
 }
 
 interface AuthenticatedRouteChildren {
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute;
+  AuthenticatedAccountsAccountIdRoute: typeof AuthenticatedAccountsAccountIdRoute;
+  AuthenticatedAccountsIndexRoute: typeof AuthenticatedAccountsIndexRoute;
+  AuthenticatedAccountsAccountIdHistoryRoute: typeof AuthenticatedAccountsAccountIdHistoryRoute;
+  AuthenticatedAccountsAccountIdRecurrencesRoute: typeof AuthenticatedAccountsAccountIdRecurrencesRoute;
+  AuthenticatedAccountsAccountIdTagsRoute: typeof AuthenticatedAccountsAccountIdTagsRoute;
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedAccountsAccountIdRoute: AuthenticatedAccountsAccountIdRoute,
+  AuthenticatedAccountsIndexRoute: AuthenticatedAccountsIndexRoute,
+  AuthenticatedAccountsAccountIdHistoryRoute:
+    AuthenticatedAccountsAccountIdHistoryRoute,
+  AuthenticatedAccountsAccountIdRecurrencesRoute:
+    AuthenticatedAccountsAccountIdRecurrencesRoute,
+  AuthenticatedAccountsAccountIdTagsRoute:
+    AuthenticatedAccountsAccountIdTagsRoute,
 };
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(

@@ -3,6 +3,7 @@ import { Button } from '@javel/shared-ui/components/button';
 import { Combobox } from '@javel/shared-ui/components/combobox';
 import { ConfirmDeleteDialog } from '@javel/shared-ui/components/confirm-delete-dialog';
 import { Field, FieldLabel } from '@javel/shared-ui/components/field';
+import { Sheet, SheetForm } from '@javel/shared-ui/components/sheet';
 import { toast } from '@javel/shared-ui/components/sonner';
 import { useDeleteTask, useRooms, useUpdateTask } from '@javel/tidy-data';
 import { tidyNameSchema, type TidyTask } from '@javel/tidy-utils';
@@ -12,7 +13,6 @@ import { useId, useState } from 'react';
 import { DifficultyField } from './difficulty-field.tsx';
 import { draftFrequency, FrequencyFields, readFrequency } from './frequency-fields.tsx';
 import { NameField } from './name-field.tsx';
-import { Sheet, SheetForm } from './sheet.tsx';
 import { useLocalizedName } from './use-localized-name.ts';
 
 export type EditTaskDrawerProps = {

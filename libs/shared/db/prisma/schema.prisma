@@ -12,21 +12,26 @@ datasource db {
 }
 
 model User {
-  id                   String           @id
+  id                   String                     @id
   name                 String
-  email                String           @unique
-  emailVerified        Boolean          @default(false)
+  email                String                     @unique
+  emailVerified        Boolean                    @default(false)
   image                String?
-  createdAt            DateTime         @default(now())
-  updatedAt            DateTime         @updatedAt
+  createdAt            DateTime                   @default(now())
+  updatedAt            DateTime                   @updatedAt
   sessions             Session[]
   accounts             Account[]
   groceryLists         GroceryList[]
   groceryProductsAdded GroceryProduct[]
   tidyHouses           TidyHouse[]
   tidyRooms            TidyRoom[]
-  tidyHistory          TidyCompletion[] @relation("TidyCompletionOwner")
-  tidyCompletions      TidyCompletion[] @relation("TidyCompletionAuthor")
+  tidyHistory          TidyCompletion[]           @relation("TidyCompletionOwner")
+  tidyCompletions      TidyCompletion[]           @relation("TidyCompletionAuthor")
+  accountantAccounts   AccountantAccount[]
+  accountantExports    AccountantExportDocument[]
+  accountantAdded      AccountantTransaction[]    @relation("AccountantTransactionAuthor")
+  accountantRepeated   AccountantRecurrence[]     @relation("AccountantRecurrenceAuthor")
+  accountantActivity   AccountantActivity[]
 
   @@map("user")
 }
@@ -391,4 +396,211 @@ model TidyCompletion {
   @@index([roomId])
   @@index([houseId, doneAt(sort: Desc), id(sort: Desc)])
   @@map("tidy_completion")
+}
+
+enum AccountantTransactionKind {
+  /// Money going out.
+  EXPENSE
+  /// Money coming in.
+  INCOME
+}
+
+/// What a recurrence adds every month.
+enum AccountantRecurrenceKind {
+  EXPENSE
+  INCOME
+  /// Both sides of a transfer to another account of the holder.
+  TRANSFER
+}
+
+enum AccountantCurrency {
+  EUR
+}
+
+/// A bank account of the user who created it, its holder, who may share it.
+model AccountantAccount {
+  id            String                     @id @default(uuid(7))
+  ownerId       String
+  owner         User                       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name          String
+  /// The people it is shared with, who do anything with it but delete it and share it.
+  shares        AccountantAccountShare[]
+  /// What its members did to it, latest first.
+  activity      AccountantActivity[]
+  /// Where each person exported it, in their own Google Drive.
+  exports       AccountantExportDocument[]
+  transactions  AccountantTransaction[]
+  recurrences   AccountantRecurrence[]     @relation("AccountantRecurrenceAccount")
+  /// Recurring transfers coming in from other accounts.
+  recurrencesIn AccountantRecurrence[]     @relation("AccountantRecurrenceDestination")
+  tags          AccountantTag[]
+  createdAt     DateTime                   @default(now())
+  updatedAt     DateTime                   @updatedAt
+
+  @@index([ownerId, createdAt])
+  @@map("accountant_account")
+}
+
+/// Something a member did to an account, as its history shows it.
+model AccountantActivity {
+  id        String            @id @default(uuid(7))
+  accountId String
+  account   AccountantAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  /// Null once they deleted their Javel account.
+  actorId   String?
+  actor     User?             @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  /// What they did, e.g. `TRANSACTION_ADDED`.
+  kind      String
+  /// What it was about, as it was then: the rest of `activityChangeSchema`.
+  details   Json
+  createdAt DateTime          @default(now())
+
+  @@index([accountId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([actorId])
+  @@map("accountant_activity")
+}
+
+/// An account shared with whoever signs in with an email.
+model AccountantAccountShare {
+  id        String            @id @default(uuid(7))
+  accountId String
+  account   AccountantAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  /// In lower case, as Better Auth stores those of the users.
+  email     String
+  createdAt DateTime          @default(now())
+
+  @@unique([accountId, email])
+  @@index([email])
+  @@map("accountant_account_share")
+}
+
+/// The Google Sheets document that a person exports an account to, from their first export. It is
+/// in their own Google Drive, which Javel reaches with their consent only.
+model AccountantExportDocument {
+  id            String            @id @default(uuid(7))
+  accountId     String
+  account       AccountantAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  spreadsheetId String
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@unique([accountId, userId])
+  @@index([userId])
+  @@map("accountant_export_document")
+}
+
+/// Money going out of an account or coming in. Dated in the future, it is still to come.
+model AccountantTransaction {
+  id            String                     @id @default(uuid(7))
+  accountId     String
+  account       AccountantAccount          @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  kind          AccountantTransactionKind
+  label         String
+  /// In cents, always positive: `kind` tells its direction.
+  amount        Int
+  currency      AccountantCurrency         @default(EUR)
+  date          DateTime                   @db.Date
+  /// The other side of an internal transfer, which points back here; null once its account is gone.
+  counterpartId String?                    @unique
+  counterpart   AccountantTransaction?     @relation("AccountantTransfer", fields: [counterpartId], references: [id], onDelete: SetNull)
+  counterpartOf AccountantTransaction?     @relation("AccountantTransfer")
+  /// The recurrence that added it, both sides of a transfer alike; null once it is stopped.
+  recurrenceId  String?
+  recurrence    AccountantRecurrence?      @relation(fields: [recurrenceId], references: [id], onDelete: SetNull)
+  /// The month it was added for by its recurrence, e.g. `2026-11`.
+  occurrence    String?
+  /// What the account held when created: added with it, and never changed nor deleted.
+  opening       Boolean                    @default(false)
+  /// Who added it, or the recurrence that did; null once they deleted their Javel account.
+  createdById   String?
+  createdBy     User?                      @relation("AccountantTransactionAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt     DateTime                   @default(now())
+  updatedAt     DateTime                   @updatedAt
+  tags          AccountantTransactionTag[]
+
+  @@unique([recurrenceId, occurrence, accountId])
+  @@index([accountId, date])
+  @@index([createdById])
+  @@map("accountant_transaction")
+}
+
+/// Adds a transaction, or a transfer, on the same day of every month.
+model AccountantRecurrence {
+  id                   String                    @id @default(uuid(7))
+  /// Where its money goes out, or comes in; the source of a transfer.
+  accountId            String
+  account              AccountantAccount         @relation("AccountantRecurrenceAccount", fields: [accountId], references: [id], onDelete: Cascade)
+  kind                 AccountantRecurrenceKind
+  /// Where a transfer goes; null for others.
+  destinationAccountId String?
+  destinationAccount   AccountantAccount?        @relation("AccountantRecurrenceDestination", fields: [destinationAccountId], references: [id], onDelete: Cascade)
+  /// That of its transactions; for a transfer, that of its expense.
+  label                String
+  /// That of the income of a transfer; null for others.
+  incomeLabel          String?
+  /// In cents, always positive.
+  amount               Int
+  /// The day of the month, 1 to 31; the last one of shorter months.
+  day                  Int
+  /// Months are written `2026-11`.
+  firstMonth           String
+  /// Null until it is stopped.
+  lastMonth            String?
+  /// The last month that it added transactions for: deleted ones are not added again.
+  generatedThrough     String?
+  /// Who created it, the author of its transactions; null once they deleted their Javel account.
+  createdById          String?
+  createdBy            User?                     @relation("AccountantRecurrenceAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+  transactions         AccountantTransaction[]
+  tags                 AccountantRecurrenceTag[]
+  createdAt            DateTime                  @default(now())
+  updatedAt            DateTime                  @updatedAt
+
+  @@index([accountId])
+  @@index([destinationAccountId])
+  @@index([createdById])
+  @@map("accountant_recurrence")
+}
+
+/// Every transaction a recurrence adds has its tags.
+model AccountantRecurrenceTag {
+  recurrenceId String
+  recurrence   AccountantRecurrence @relation(fields: [recurrenceId], references: [id], onDelete: Cascade)
+  tagId        String
+  tag          AccountantTag        @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([recurrenceId, tagId])
+  @@index([tagId])
+  @@map("accountant_recurrence_tag")
+}
+
+/// A word to sort the transactions of an account by, shared by everyone who reaches the account.
+model AccountantTag {
+  id           String                     @id @default(uuid(7))
+  accountId    String
+  account      AccountantAccount          @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  name         String
+  /// The name of a preset, which each theme shows its own way, or any colour, e.g. `#3b82f6`.
+  color        String
+  transactions AccountantTransactionTag[]
+  recurrences  AccountantRecurrenceTag[]
+  createdAt    DateTime                   @default(now())
+  updatedAt    DateTime                   @updatedAt
+
+  @@unique([accountId, name])
+  @@map("accountant_tag")
+}
+
+/// Both sides of an internal transfer have tags of the same names, each those of its own account.
+model AccountantTransactionTag {
+  transactionId String
+  transaction   AccountantTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  tagId         String
+  tag           AccountantTag         @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([transactionId, tagId])
+  @@index([tagId])
+  @@map("accountant_transaction_tag")
 }

@@ -1,0 +1,26 @@
+{
+  "name": "@javel/accountant-data",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./mocks": "./src/mocks/handlers.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@javel/accountant-utils": "workspace:*",
+    "@javel/shared-data": "workspace:*",
+    "@javel/shared-utils": "workspace:*",
+    "@tanstack/react-query": "^5.108.7",
+    "msw": "^3.0.11",
+    "zod": "^4.6.7"
+  },
+  "nx": {
+    "name": "accountant-data",
+    "tags": [
+      "type:data",
+      "platform:web"
+    ]
+  }
+}

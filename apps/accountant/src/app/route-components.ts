@@ -1,4 +1,10 @@
-import { AccountantPageSkeleton } from '@javel/accountant-feature/skeletons';
+import {
+  AccountPageSkeleton,
+  AccountsPageSkeleton,
+  HistoryPageSkeleton,
+  RecurrencesPageSkeleton,
+  TagsPageSkeleton,
+} from '@javel/accountant-feature/skeletons';
 import {
   lazyRouteComponent,
   type AppRouter,
@@ -16,20 +22,24 @@ import {
   PublicLayout,
 } from '@javel/shared-navigation';
 
+import { accountantNavigation } from './navigation.ts';
+
 /** Loads the translations of a namespace for the current locale. */
 export type LoadNamespace = (namespace: keyof Namespaces) => Promise<unknown>;
 
 type LayoutId = '__root__' | '/_public' | '/_authenticated';
-type PageId = Exclude<RouterIds, LayoutId>;
+/** The home page only leads to the accounts. */
+type PageId = Exclude<RouterIds, LayoutId | '/_authenticated/'>;
 
-/** A page and the placeholder shown while it loads. */
+/** A page, the placeholder shown while it loads and, for pages of a resource, what to show when it is missing. */
 type PageView = {
   component: RouteComponent;
   pendingComponent: RouteComponent;
+  notFoundComponent?: RouteComponent;
 };
 
 const layouts = {
-  __root__: createRootLayout({ app: 'accountant' }),
+  __root__: createRootLayout(accountantNavigation),
   '/_public': PublicLayout,
   '/_authenticated': AuthenticatedLayout,
 } satisfies Record<LayoutId, RouteComponent>;
@@ -51,6 +61,11 @@ function createPages(loadNamespace: LoadNamespace): Record<PageId, PageView> {
       return module;
     };
 
+  const accountantFeature = withTranslations(
+    'accountant',
+    () => import('@javel/accountant-feature'),
+  );
+
   return {
     '/_public/login': {
       component: lazyRouteComponent(
@@ -66,12 +81,29 @@ function createPages(loadNamespace: LoadNamespace): Record<PageId, PageView> {
       ),
       pendingComponent: SettingsPageSkeleton,
     },
-    '/_authenticated/': {
-      component: lazyRouteComponent(
-        withTranslations('accountant', () => import('@javel/accountant-feature')),
-        'AccountantPage',
-      ),
-      pendingComponent: AccountantPageSkeleton,
+    '/_authenticated/accounts/': {
+      component: lazyRouteComponent(accountantFeature, 'AccountsPage'),
+      pendingComponent: AccountsPageSkeleton,
+    },
+    '/_authenticated/accounts/$accountId': {
+      component: lazyRouteComponent(accountantFeature, 'AccountPage'),
+      pendingComponent: AccountPageSkeleton,
+      notFoundComponent: lazyRouteComponent(accountantFeature, 'AccountNotFound'),
+    },
+    '/_authenticated/accounts/$accountId_/history': {
+      component: lazyRouteComponent(accountantFeature, 'HistoryPage'),
+      pendingComponent: HistoryPageSkeleton,
+      notFoundComponent: lazyRouteComponent(accountantFeature, 'AccountNotFound'),
+    },
+    '/_authenticated/accounts/$accountId_/recurrences': {
+      component: lazyRouteComponent(accountantFeature, 'RecurrencesPage'),
+      pendingComponent: RecurrencesPageSkeleton,
+      notFoundComponent: lazyRouteComponent(accountantFeature, 'AccountNotFound'),
+    },
+    '/_authenticated/accounts/$accountId_/tags': {
+      component: lazyRouteComponent(accountantFeature, 'TagsPage'),
+      pendingComponent: TagsPageSkeleton,
+      notFoundComponent: lazyRouteComponent(accountantFeature, 'AccountNotFound'),
     },
   };
 }

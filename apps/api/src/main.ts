@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+import { createPrismaAccountantRepository } from '@javel/accountant-api';
 import { createAuth, prismaDatabase } from '@javel/auth-api';
 import { createPrismaGroceryRepository } from '@javel/groceries-api';
 import { createPrismaPortfolioRepository } from '@javel/portfolio-api';
@@ -33,6 +34,7 @@ const auth = createAuth({
 const app = await buildApp({
   env,
   auth,
+  accountantRepository: createPrismaAccountantRepository(prisma),
   groceryRepository: createPrismaGroceryRepository(prisma),
   portfolioRepository: createPrismaPortfolioRepository(prisma),
   images: createDiskImageStorage(resolve(workspaceRoot, env.UPLOADS_DIR)),

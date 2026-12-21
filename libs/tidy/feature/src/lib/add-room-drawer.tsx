@@ -2,6 +2,7 @@ import { useLocale, useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
 import { Combobox } from '@javel/shared-ui/components/combobox';
 import { Field, FieldLabel } from '@javel/shared-ui/components/field';
+import { Sheet, SheetForm } from '@javel/shared-ui/components/sheet';
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { toast } from '@javel/shared-ui/components/sonner';
 import { useCatalogOnDemand, useCreateRoom } from '@javel/tidy-data';
@@ -12,7 +13,6 @@ import { useId, useState } from 'react';
 import { AddTasksForm } from './add-tasks-form.tsx';
 import { CatalogError } from './catalog-error.tsx';
 import { NameField } from './name-field.tsx';
-import { Sheet, SheetForm } from './sheet.tsx';
 import { useLocalizedName } from './use-localized-name.ts';
 
 export type AddRoomDrawerProps = {

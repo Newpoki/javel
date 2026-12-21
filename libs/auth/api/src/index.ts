@@ -11,3 +11,4 @@ export {
   type AuthenticatedUser,
   type SessionReader,
 } from './lib/authenticate.ts';
+export { createGoogleAccessToken, type GoogleAccessToken } from './lib/google-access.ts';
