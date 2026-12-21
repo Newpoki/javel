@@ -94,6 +94,14 @@
     "difference": "Entrées − dépenses",
     "empty": "Aucune opération sur la période"
   },
+  "recurringExpenses": {
+    "title": "Dépenses récurrentes",
+    "recurring": "Récurrentes",
+    "oneOff": "Ponctuelles",
+    "total": "Total des dépenses",
+    "summary": "Dépenses récurrentes : {{recurring}}, ponctuelles : {{oneOff}}",
+    "empty": "Aucune dépense sur la période"
+  },
   "tagExpenses": {
     "title": "Dépenses par tag",
     "none": "Sans tag",

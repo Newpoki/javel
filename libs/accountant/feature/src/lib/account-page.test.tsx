@@ -93,7 +93,7 @@ describe('AccountPage', () => {
       'true',
     );
     expect(valueOf('Total dépensé')).toHaveTextContent(/^10,00\s€$/u);
-    expect(screen.getAllByRole('figure')).toHaveLength(5);
+    expect(screen.getAllByRole('figure')).toHaveLength(6);
     expect(screen.queryByRole('button', { name: /Timbres/u })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('tab', { name: 'Opérations' }));
@@ -224,10 +224,48 @@ describe('AccountPage', () => {
     expect(card).toHaveTextContent(/Entrées − dépenses\+60,00\s€$/u);
   });
 
+  it('compares what recurrences spent with the rest, transfers included', async () => {
+    renderAccount(
+      [
+        transaction({ id: 'rent', label: 'Loyer', amount: 6000, recurrenceId: 'rent' }),
+        transaction({
+          id: 'savings',
+          label: 'Épargne',
+          amount: 1500,
+          date: '2026-12-28',
+          recurrenceId: 'savings',
+          transferAccount: { id: 'savings', name: 'Livret A' },
+        }),
+        transaction({}),
+        transaction({
+          id: 'gift',
+          amount: 1500,
+          transferAccount: { id: 'savings', name: 'Livret A' },
+        }),
+        transaction({
+          id: 'pay',
+          kind: 'INCOME',
+          label: 'Paie',
+          amount: 9000,
+          recurrenceId: 'pay',
+        }),
+      ],
+      DASHBOARD,
+    );
+
+    const ring = await screen.findByRole('figure', { name: /^Dépenses récurrentes/u });
+    expect(ring).toHaveAccessibleName(/^Dépenses récurrentes : 75,00\s€, ponctuelles : 25,00\s€$/u);
+    const card = ring.closest('[data-slot="card"]');
+    expect(card).toHaveTextContent(/Récurrentes75,00\s€75\s%/u);
+    expect(card).toHaveTextContent(/Ponctuelles25,00\s€25\s%/u);
+    expect(card).toHaveTextContent(/Total des dépenses100,00\s€$/u);
+  });
+
   it('tells when nothing came in nor went out', async () => {
     renderAccount([], DASHBOARD);
 
     expect(await screen.findByText('Aucune opération sur la période')).toBeInTheDocument();
+    expect(screen.getByText('Aucune dépense sur la période')).toBeInTheDocument();
     expect(screen.queryByText(/%/u)).not.toBeInTheDocument();
   });
 

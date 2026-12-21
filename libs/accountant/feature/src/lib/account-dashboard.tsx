@@ -6,6 +6,7 @@ import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { BalanceChart, chartView } from './balance-chart.tsx';
 import { IncomeExpenseChart } from './income-expense-chart.tsx';
 import { PeriodTotals, PeriodTotalsSkeleton } from './period-totals.tsx';
+import { RecurringExpenseChart } from './recurring-expense-chart.tsx';
 import { RingChartSkeleton } from './ring-chart.tsx';
 import { TagExpensesChart } from './tag-expenses-chart.tsx';
 
@@ -21,7 +22,8 @@ export type AccountDashboardProps = {
 
 /**
  * The totals of an account over a period, then how its balance, incomes and expenses went, and
- * how much more came in than went out and what was spent with each tag.
+ * how much more came in than went out, how much of it recurrences spent and what was spent with
+ * each tag.
  */
 export function AccountDashboard({ account, tags, tagIds, period, today }: AccountDashboardProps) {
   const { t } = useTranslation('accountant');
@@ -40,20 +42,31 @@ export function AccountDashboard({ account, tags, tagIds, period, today }: Accou
         <Card>
           <CardHeader>
             <CardTitle>
-              <h2>{t('tagExpenses.title')}</h2>
+              <h2>{t('recurringExpenses.title')}</h2>
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <TagExpensesChart
-              account={account}
-              tags={tags}
-              tagIds={tagIds}
-              period={period}
-              today={today}
-            />
+            <RecurringExpenseChart account={account} tagIds={tagIds} period={period} />
           </CardContent>
         </Card>
       </div>
+      {/* Its legend, of every tag, is the longest. */}
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <h2>{t('tagExpenses.title')}</h2>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <TagExpensesChart
+            account={account}
+            tags={tags}
+            tagIds={tagIds}
+            period={period}
+            today={today}
+          />
+        </CardContent>
+      </Card>
     </div>
   );
 }
@@ -114,8 +127,8 @@ function ChartCardSkeleton() {
   );
 }
 
-/** Placeholder of {@link IncomeExpenseCard}. */
-function IncomeExpenseCardSkeleton() {
+/** Placeholder of a card with a ring. */
+function RingCardSkeleton() {
   return (
     <Card>
       <CardHeader>
@@ -139,16 +152,10 @@ export function AccountDashboardSkeleton() {
         <ChartCardSkeleton />
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <IncomeExpenseCardSkeleton />
-        <Card>
-          <CardHeader>
-            <Skeleton className="h-5 w-40" />
-          </CardHeader>
-          <CardContent>
-            <RingChartSkeleton />
-          </CardContent>
-        </Card>
+        <RingCardSkeleton />
+        <RingCardSkeleton />
       </div>
+      <RingCardSkeleton />
     </div>
   );
 }

@@ -94,6 +94,14 @@
     "difference": "Income − expenses",
     "empty": "No transactions in this period"
   },
+  "recurringExpenses": {
+    "title": "Recurring expenses",
+    "recurring": "Recurring",
+    "oneOff": "One-off",
+    "total": "Total expenses",
+    "summary": "Recurring expenses: {{recurring}}, one-off: {{oneOff}}",
+    "empty": "No expenses in this period"
+  },
   "tagExpenses": {
     "title": "Expenses by tag",
     "none": "No tag",
