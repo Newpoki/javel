@@ -84,7 +84,7 @@ export function RecurrencesPageSkeleton() {
           <Skeleton className="h-4 w-28" />
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {CARDS.slice(0, 2).map((total) => (
           <Card key={total} className="gap-2 px-4 py-3">
             <Skeleton className="h-4 w-24" />

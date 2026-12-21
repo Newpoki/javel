@@ -72,7 +72,7 @@ export function RecurrencesPage() {
         </div>
       </header>
 
-      <dl className="grid grid-cols-2 gap-3">
+      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {(['EXPENSE', 'INCOME'] as const).map((kind) => (
           <Card key={kind} className="gap-1 px-4 py-3">
             <dt className="text-sm text-muted-foreground">{t(`recurrences.total.${kind}`)}</dt>
