@@ -1,4 +1,5 @@
 {
+  "appName": "Accountant",
   "accounts": {
     "title": "Comptes",
     "add": "Ajouter un compte",
