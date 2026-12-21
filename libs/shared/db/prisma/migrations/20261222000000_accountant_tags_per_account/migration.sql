@@ -2,9 +2,15 @@
 -- that uses it, through a transaction or a recurrence, both sides of a recurring transfer alike; a
 -- tag used nowhere is copied into every account of its owner. The copies take over the links, then
 -- the tags of users go.
+--
+-- Prisma runs the statements of a migration one by one: the transaction keeps the temporary table
+-- until the end, and applies everything or nothing. A first version without it stopped after
+-- the first two statements, hence their IF EXISTS and IF NOT EXISTS.
 
-DROP INDEX "accountant_tag_ownerId_name_key";
-ALTER TABLE "accountant_tag" ADD COLUMN "accountId" TEXT;
+BEGIN;
+
+DROP INDEX IF EXISTS "accountant_tag_ownerId_name_key";
+ALTER TABLE "accountant_tag" ADD COLUMN IF NOT EXISTS "accountId" TEXT;
 
 CREATE TEMPORARY TABLE "accountant_tag_copy" ON COMMIT DROP AS
 WITH "used" AS (
@@ -61,3 +67,5 @@ CREATE UNIQUE INDEX "accountant_tag_accountId_name_key" ON "accountant_tag"("acc
 
 -- AddForeignKey
 ALTER TABLE "accountant_tag" ADD CONSTRAINT "accountant_tag_accountId_fkey" FOREIGN KEY ("accountId") REFERENCES "accountant_account"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+COMMIT;
