@@ -2,7 +2,6 @@ import { useUpdateRecurrence } from '@javel/accountant-data';
 import {
   monthCount,
   recurrenceUpdateSchema,
-  TRANSACTION_LABEL_MAX_LENGTH,
   type Recurrence,
   type TagInput,
 } from '@javel/accountant-utils';
@@ -15,6 +14,7 @@ import { toast } from '@javel/shared-ui/components/sonner';
 import { useId, useState } from 'react';
 
 import { AmountField, amountText, readAmount } from './amount-field.tsx';
+import { LabelField } from './label-field.tsx';
 import { lastMonthOf, MonthsField } from './repeat-field.tsx';
 import { TagField } from './tag-field.tsx';
 import { useToday } from './use-today.ts';
@@ -30,10 +30,10 @@ export function RecurrenceForm({ recurrence, onDone }: RecurrenceFormProps) {
   const { locale } = useLocale();
   const today = useToday();
   const updateRecurrence = useUpdateRecurrence();
-  const labelId = useId();
   const dayId = useId();
   const isTransfer = recurrence.kind === 'TRANSFER';
   const [label, setLabel] = useState(recurrence.label);
+  const [incomeLabel, setIncomeLabel] = useState(recurrence.incomeLabel ?? '');
   const [amount, setAmount] = useState(amountText(recurrence.amount, locale));
   const [day, setDay] = useState(String(recurrence.day));
   const [months, setMonths] = useState(
@@ -45,6 +45,7 @@ export function RecurrenceForm({ recurrence, onDone }: RecurrenceFormProps) {
   const lastMonth = lastMonthOf(recurrence.firstMonth, months);
   const body = recurrenceUpdateSchema.safeParse({
     label,
+    ...(isTransfer ? { incomeLabel } : {}),
     amount: readAmount(amount),
     day: Number(day),
     lastMonth,
@@ -79,20 +80,17 @@ export function RecurrenceForm({ recurrence, onDone }: RecurrenceFormProps) {
         </Button>
       }
     >
-      {!isTransfer && (
-        <Field>
-          <FieldLabel htmlFor={labelId}>{t('transactionForm.label')}</FieldLabel>
-          <Input
-            id={labelId}
-            className="h-10"
-            autoComplete="off"
-            maxLength={TRANSACTION_LABEL_MAX_LENGTH}
-            value={label}
-            onChange={(event) => {
-              setLabel(event.target.value);
-            }}
+      {isTransfer ? (
+        <>
+          <LabelField label={t('transferForm.sourceLabel')} value={label} onChange={setLabel} />
+          <LabelField
+            label={t('transferForm.destinationLabel')}
+            value={incomeLabel}
+            onChange={setIncomeLabel}
           />
-        </Field>
+        </>
+      ) : (
+        <LabelField label={t('transactionForm.label')} value={label} onChange={setLabel} />
       )}
       <AmountField label={t('transactionForm.amount')} value={amount} onChange={setAmount} />
       <Field>

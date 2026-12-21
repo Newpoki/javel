@@ -187,6 +187,8 @@
     "description": "Déplacez de l’argent d’un de vos comptes vers un autre.",
     "source": "Compte source",
     "destination": "Compte destination",
+    "sourceLabel": "Libellé dans le compte source",
+    "destinationLabel": "Libellé dans le compte destination",
     "choose": "Choisir un compte",
     "noOtherAccount": "Ajoutez un deuxième compte pour faire un virement.",
     "upcomingHint": "Cette date est à venir : le virement comptera dans les deux soldes ce jour-là.",
@@ -437,6 +439,7 @@
     "changes": {
       "kind": "{{from}} → {{to}}",
       "label": "Libellé : {{from}} → {{to}}",
+      "incomeLabel": "Libellé de l’entrée : {{from}} → {{to}}",
       "amount": "{{from}} → {{to}}",
       "date": "Date : {{from}} → {{to}}",
       "day": "Jour du mois : {{from}} → {{to}}",

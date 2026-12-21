@@ -187,6 +187,8 @@
     "description": "Move money from one of your accounts to another.",
     "source": "From account",
     "destination": "To account",
+    "sourceLabel": "Label in the source account",
+    "destinationLabel": "Label in the destination account",
     "choose": "Choose an account",
     "noOtherAccount": "Add a second account to make a transfer.",
     "upcomingHint": "This date is still to come: the transfer will count in both balances that day.",
@@ -437,6 +439,7 @@
     "changes": {
       "kind": "{{from}} → {{to}}",
       "label": "Label: {{from}} → {{to}}",
+      "incomeLabel": "Income label: {{from}} → {{to}}",
       "amount": "{{from}} → {{to}}",
       "date": "Date: {{from}} → {{to}}",
       "day": "Day of the month: {{from}} → {{to}}",

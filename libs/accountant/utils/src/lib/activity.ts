@@ -54,6 +54,8 @@ export type RecurrenceSnapshot = z.infer<typeof recurrenceSnapshotSchema>;
 
 export const recurrenceChangesSchema = z.object({
   label: change(z.string()).optional(),
+  /** That of the incomes of a transfer. */
+  incomeLabel: change(z.string().nullable()).optional(),
   amount: change(z.number().int()).optional(),
   day: change(z.number().int()).optional(),
   lastMonth: change(monthSchema.nullable()).optional(),
@@ -162,6 +164,7 @@ export function transactionChanges(
 }
 
 export type RecurrenceState = Pick<RecurrenceSnapshot, 'label' | 'amount' | 'day'> & {
+  incomeLabel: string | null;
   lastMonth: string | null;
   tags: string[];
 };
@@ -172,7 +175,7 @@ export function recurrenceChanges(
   to: RecurrenceState,
 ): RecurrenceChanges | null {
   const changes = recurrenceChangesSchema.parse({
-    ...changesOf(from, to, ['label', 'amount', 'day', 'lastMonth']),
+    ...changesOf(from, to, ['label', 'incomeLabel', 'amount', 'day', 'lastMonth']),
     ...tagChanges(from.tags, to.tags),
   });
   return hasChanges(changes) ? changes : null;
