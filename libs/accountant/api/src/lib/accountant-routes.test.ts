@@ -108,17 +108,19 @@ describe('accountant routes', () => {
     expect(renamed.json<AccountDetail>().transactions).toEqual(account.transactions);
   });
 
-  it('list the accounts with their balance of the day, without what is to come', async () => {
+  it('list the accounts with their balance at the end of the month, to come included', async () => {
     const { id } = await createAccount({
       name: 'Current',
       initialBalance: 10_000,
       today: '2026-12-01',
     });
     await addTransaction(id);
-    await addTransaction(id, { kind: 'INCOME', amount: 200_000, date: '2026-12-21' });
+    await addTransaction(id, { kind: 'INCOME', amount: 200_000, date: '2026-12-31' });
+    await addTransaction(id, { kind: 'INCOME', amount: 50_000, date: '2027-01-01' });
 
-    expect(await balanceOn('2026-12-20')).toBe(2444);
-    expect(await balanceOn('2026-12-21')).toBe(202_444);
+    expect(await balanceOn('2026-11-30')).toBe(0);
+    expect(await balanceOn('2026-12-20')).toBe(202_444);
+    expect(await balanceOn('2027-01-01')).toBe(252_444);
   });
 
   it('give an account with its transactions, latest first', async () => {

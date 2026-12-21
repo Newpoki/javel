@@ -155,7 +155,7 @@ export const accountSummarySchema = shareAccessSchema.extend({
   name: z.string(),
   /** Who created the account, the only one to delete it and share it. */
   holder: personSchema,
-  /** What it holds today, without what is still to come. */
+  /** What it holds at the end of the current month, what is still to come by then included. */
   balance: z.number().int(),
 });
 export type AccountSummary = z.infer<typeof accountSummarySchema>;

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import {
   activityChangeSchema,
+  balanceDay,
   dayOfMonth,
   findTagByName,
   monthOfDay,
@@ -476,7 +477,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
         }),
         prisma.accountantTransaction.groupBy({
           by: ['accountId', 'kind'],
-          where: { account: accessibleBy(user), date: { lte: toDate(today) } },
+          where: { account: accessibleBy(user), date: { lte: toDate(balanceDay(today)) } },
           _sum: { amount: true },
         }),
       ]);

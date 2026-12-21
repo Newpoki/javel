@@ -1,4 +1,5 @@
 import {
+  accountBalance,
   balanceOn,
   balanceSeries,
   filteredSeries,
@@ -175,5 +176,35 @@ describe('matchesSearch', () => {
 
   it('refuses a label that does not hold it', () => {
     expect(matchesSearch('Netflix', 'spotify')).toBe(false);
+  });
+});
+
+describe('accountBalance', () => {
+  const account = {
+    transactions: [
+      { kind: 'INCOME' as const, amount: 10_000, date: '2026-12-01' },
+      { kind: 'EXPENSE' as const, amount: 1000, date: '2026-12-20' },
+      { kind: 'EXPENSE' as const, amount: 2000, date: '2026-12-24' },
+      { kind: 'INCOME' as const, amount: 500, date: '2026-12-31' },
+      { kind: 'EXPENSE' as const, amount: 4000, date: '2027-01-02' },
+    ],
+  };
+
+  it('counts what is to come up to the end of the month, and tells it apart', () => {
+    expect(accountBalance(account, '2026-12-20')).toEqual({
+      balance: 7500,
+      today: 9000,
+      upcomingIncomes: 500,
+      upcomingExpenses: 2000,
+    });
+  });
+
+  it('ends with the month of today', () => {
+    expect(accountBalance(account, '2027-01-01')).toMatchObject({
+      balance: 3500,
+      today: 7500,
+      upcomingIncomes: 0,
+      upcomingExpenses: 4000,
+    });
   });
 });

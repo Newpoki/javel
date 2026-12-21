@@ -51,7 +51,8 @@ describe('AccountsPage', () => {
 
     const link = await screen.findByRole('link', { name: 'Compte courant' });
     expect(screen.getByText('Titulaire : Ada Lovelace')).toBeInTheDocument();
-    expect(screen.getByText(/^100,00\s€$/u)).toBeInTheDocument();
+    // The salary to come this month is already counted.
+    expect(screen.getByText(/^2\s100,00\s€$/u)).toBeInTheDocument();
     await userEvent.click(link);
 
     await waitFor(() => {
