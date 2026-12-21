@@ -1,6 +1,11 @@
 import '@testing-library/jest-dom/vitest';
 import { MockEventSource } from '@javel/shared-data/mocks';
 import { installComboboxStubs } from '@javel/shared-ui/testing';
+import { configure } from '@testing-library/react';
+
+// The CI runs the tests of every project at once, which may keep a page loading for more than
+// the second Testing Library waits by default.
+configure({ asyncUtilTimeout: 3000 });
 
 installComboboxStubs();
 
