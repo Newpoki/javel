@@ -6,6 +6,14 @@ import {
   type ShareRefusal,
 } from '@javel/shared-utils/sharing';
 
+import {
+  recurrenceChanges,
+  transactionChanges,
+  type ActivityChange,
+  type ActivityEntry,
+  type ActivityPage,
+  type TransactionSnapshot,
+} from './lib/activity.ts';
 import { balanceOn, oppositeKind } from './lib/balance.ts';
 import type {
   AccountDetail,
@@ -35,6 +43,7 @@ import { findTagByName, sortTags } from './lib/tags.ts';
 
 /** In Node.js and browsers alike, whose types this library does without. */
 declare function structuredClone<T>(value: T): T;
+declare function btoa(data: string): string;
 
 /** Latest first; those of a day from the last one added. */
 const sort = (transactions: Transaction[]) =>
@@ -211,6 +220,46 @@ export function createInMemoryAccountant({
       ),
     });
   /** Makes the transactions of recurrences that are gone ordinary ones. */
+  /** What the members did to each account, latest first. */
+  let activity: (ActivityEntry & { accountId: string })[] = [];
+  const record = (user: User, accountId: string, change: ActivityChange) => {
+    activity.unshift({
+      id: nextId('activity'),
+      accountId,
+      actor: personOf(user),
+      createdAt: new Date().toISOString(),
+      change: structuredClone(change),
+    });
+  };
+  const snapshotOf = (transaction: Transaction): TransactionSnapshot => {
+    const { kind, label, amount, date, transferAccount } = presentTransaction(transaction);
+    return { kind, label, amount, date, transferAccount: transferAccount?.name ?? null };
+  };
+  const stateOf = (transaction: Transaction) => ({
+    ...snapshotOf(transaction),
+    tags: presentTransaction(transaction).tags.map(({ name }) => name),
+  });
+  const recurrenceSnapshotOf = ({ kind, label, amount, day }: StoredRecurrence) => ({
+    kind,
+    label,
+    amount,
+    day,
+  });
+  const recurrenceStateOf = (recurrence: StoredRecurrence) => ({
+    label: recurrence.label,
+    amount: recurrence.amount,
+    day: recurrence.day,
+    lastMonth: recurrence.lastMonth,
+    tags: presentRecurrence(recurrence).tags.map(({ name }) => name),
+  });
+  /** Writes something about a recurrence in its account, and in the one a transfer goes to. */
+  const recordRecurrence = (user: User, recurrence: StoredRecurrence, change: ActivityChange) => {
+    for (const accountId of [recurrence.accountId, recurrence.destinationAccountId]) {
+      if (accountId !== null) {
+        record(user, accountId, change);
+      }
+    }
+  };
   const forget = (recurrenceIds: readonly string[]) => {
     for (const transaction of accounts.flatMap(({ transactions }) => transactions)) {
       if (transaction.recurrenceId !== null && recurrenceIds.includes(transaction.recurrenceId)) {
@@ -245,6 +294,7 @@ export function createInMemoryAccountant({
         hasExportDocument: false,
       };
       accounts.push(account);
+      record(user, account.id, { kind: 'ACCOUNT_CREATED', name: account.name });
       return structuredClone(account);
     },
 
@@ -259,7 +309,20 @@ export function createInMemoryAccountant({
       input: AccountInput,
     ): Promise<AccountDetail | null> {
       const account = find(user, accountId);
-      return account === undefined ? null : present(user, Object.assign(account, input));
+      if (account === undefined) {
+        return null;
+      }
+      const { name, initialBalance } = account;
+      if (name !== input.name || initialBalance !== input.initialBalance) {
+        record(user, accountId, {
+          kind: 'ACCOUNT_CHANGED',
+          ...(name === input.name ? {} : { name: { from: name, to: input.name } }),
+          ...(initialBalance === input.initialBalance
+            ? {}
+            : { initialBalance: { from: initialBalance, to: input.initialBalance } }),
+        });
+      }
+      return present(user, Object.assign(account, input));
     },
 
     async deleteAccount(user: User, accountId: string): Promise<boolean> {
@@ -269,6 +332,7 @@ export function createInMemoryAccountant({
       }
       accounts = accounts.filter((other) => other !== account);
       shares = shares.filter((share) => share.accountId !== accountId);
+      activity = activity.filter((entry) => entry.accountId !== accountId);
       const gone = recurrences.filter(
         (recurrence) =>
           recurrence.accountId === accountId || recurrence.destinationAccountId === accountId,
@@ -296,7 +360,10 @@ export function createInMemoryAccountant({
       if (sharesOf(accountId).length + added.length > SHARE_MAX_MEMBERS) {
         return 'TOO_MANY_MEMBERS';
       }
-      shares.push(...added.map((email) => ({ id: nextId('share'), accountId, email })));
+      for (const email of added) {
+        shares.push({ id: nextId('share'), accountId, email });
+        record(user, accountId, { kind: 'MEMBER_INVITED', member: { email, person: null } });
+      }
       return present(user, account);
     },
 
@@ -311,13 +378,69 @@ export function createInMemoryAccountant({
         return null;
       }
       shares = shares.filter((other) => other !== share);
+      record(user, accountId, {
+        kind: 'MEMBER_REMOVED',
+        member: { email: share.email, person: null },
+      });
       return present(user, account);
     },
 
     async leaveAccount(user: User, accountId: string): Promise<boolean> {
       const share = sharesOf(accountId).find(({ email }) => email === user.email);
+      if (share === undefined) {
+        return false;
+      }
       shares = shares.filter((other) => other !== share);
-      return share !== undefined;
+      record(user, accountId, { kind: 'MEMBER_LEFT' });
+      return true;
+    },
+
+    async recordExport(user: User, accountId: string, months: readonly string[]): Promise<void> {
+      if (find(user, accountId) !== undefined) {
+        record(user, accountId, { kind: 'ACCOUNT_EXPORTED', months: [...months] });
+      }
+    },
+
+    async listActivity(
+      user: User,
+      accountId: string,
+      { cursor, limit }: { cursor?: { date: Date; id: string } | undefined; limit: number },
+    ): Promise<ActivityPage | null> {
+      const account = find(user, accountId);
+      if (account === undefined) {
+        return null;
+      }
+      const all = activity.filter((entry) => entry.accountId === accountId);
+      const start = cursor === undefined ? 0 : all.findIndex(({ id }) => id === cursor.id) + 1;
+      const page = all.slice(start, start + limit);
+      const last = page.at(-1);
+      const isOwner = account.holder.id === user.id;
+      return structuredClone({
+        items: page.map(({ accountId: _accountId, ...entry }) => {
+          if (!('member' in entry.change)) {
+            return entry;
+          }
+          const { email } = entry.change.member;
+          const found = verified.find((person) => person.email === email);
+          return {
+            ...entry,
+            change: {
+              ...entry.change,
+              member: {
+                email: isOwner ? email : null,
+                person:
+                  found === undefined
+                    ? null
+                    : { id: found.id, name: found.name, image: found.image },
+              },
+            },
+          };
+        }),
+        nextCursor:
+          start + limit < all.length && last !== undefined
+            ? btoa(JSON.stringify({ date: last.createdAt, id: last.id }))
+            : null,
+      });
     },
 
     async getExportDocument(
@@ -354,6 +477,7 @@ export function createInMemoryAccountant({
         tags: resolveTags(accountId, describe([accountId], body.tags)),
       };
       account.transactions = sort([transaction, ...account.transactions]);
+      record(user, accountId, { kind: 'TRANSACTION_ADDED', transaction: snapshotOf(transaction) });
       return presentTransaction(transaction);
     },
 
@@ -387,6 +511,15 @@ export function createInMemoryAccountant({
       const expense = add(source, 'EXPENSE', body.expenseLabel);
       const income = add(destination, 'INCOME', body.incomeLabel);
       counterparts.set(expense, income).set(income, expense);
+      for (const id of [expense, income]) {
+        const side = locate(id);
+        if (side !== undefined) {
+          record(user, side.account.id, {
+            kind: 'TRANSACTION_ADDED',
+            transaction: snapshotOf(side.transaction),
+          });
+        }
+      }
       return true;
     },
 
@@ -402,6 +535,8 @@ export function createInMemoryAccountant({
         return null;
       }
       const other = locate(counterparts.get(transactionId));
+      const sides = [{ account, transaction }, ...(other === undefined ? [] : [other])];
+      const before = sides.map((side) => stateOf(side.transaction));
       const named = describe([account.id, other?.account.id], body.tags);
       Object.assign(transaction, body, { tags: resolveTags(account.id, named) });
       account.transactions = sort(account.transactions);
@@ -415,6 +550,18 @@ export function createInMemoryAccountant({
         });
         other.account.transactions = sort(other.account.transactions);
       }
+      sides.forEach((side, index) => {
+        const previous = before[index];
+        const changes =
+          previous === undefined ? null : transactionChanges(previous, stateOf(side.transaction));
+        if (changes !== null) {
+          record(user, side.account.id, {
+            kind: 'TRANSACTION_CHANGED',
+            transaction: snapshotOf(side.transaction),
+            changes,
+          });
+        }
+      });
       return presentTransaction(transaction);
     },
 
@@ -428,6 +575,14 @@ export function createInMemoryAccountant({
         return false;
       }
       const other = locate(counterparts.get(transactionId));
+      for (const side of [locate(transactionId), other]) {
+        if (side !== undefined) {
+          record(user, side.account.id, {
+            kind: 'TRANSACTION_DELETED',
+            transaction: snapshotOf(side.transaction),
+          });
+        }
+      }
       account.transactions = account.transactions.filter(({ id }) => id !== transactionId);
       if (other !== undefined) {
         other.account.transactions = other.account.transactions.filter(
@@ -534,6 +689,10 @@ export function createInMemoryAccountant({
         ),
       };
       recurrences.push(recurrence);
+      recordRecurrence(user, recurrence, {
+        kind: 'RECURRENCE_CREATED',
+        recurrence: recurrenceSnapshotOf(recurrence),
+      });
       return presentRecurrence(recurrence);
     },
 
@@ -559,6 +718,7 @@ export function createInMemoryAccountant({
         inputs,
       );
       const tagged = resolveTags(recurrence.accountId, named);
+      const before = recurrenceStateOf(recurrence);
       Object.assign(recurrence, {
         ...(isTransfer ? {} : { label: body.label }),
         amount: body.amount,
@@ -586,6 +746,14 @@ export function createInMemoryAccountant({
         }
         account.transactions = sort(account.transactions);
       }
+      const changes = recurrenceChanges(before, recurrenceStateOf(recurrence));
+      if (changes !== null) {
+        recordRecurrence(user, recurrence, {
+          kind: 'RECURRENCE_CHANGED',
+          recurrence: recurrenceSnapshotOf(recurrence),
+          changes,
+        });
+      }
       return presentRecurrence(recurrence);
     },
 
@@ -599,6 +767,10 @@ export function createInMemoryAccountant({
           ({ recurrenceId: own, date }) => own !== recurrenceId || date <= today,
         );
       }
+      recordRecurrence(user, recurrence, {
+        kind: 'RECURRENCE_STOPPED',
+        recurrence: recurrenceSnapshotOf(recurrence),
+      });
       recurrences = recurrences.filter((other) => other !== recurrence);
       forget([recurrenceId]);
       return true;
@@ -618,9 +790,12 @@ export function createInMemoryAccountant({
       if (find(user, accountId) === undefined) {
         return null;
       }
-      return findTagByName(tagsOf(accountId), body.name) === undefined
-        ? summarize(addTag(accountId, body))
-        : 'TAKEN';
+      if (findTagByName(tagsOf(accountId), body.name) !== undefined) {
+        return 'TAKEN';
+      }
+      const tag = addTag(accountId, body);
+      record(user, accountId, { kind: 'TAG_CREATED', tag: { name: tag.name, color: tag.color } });
+      return summarize(tag);
     },
 
     async updateTag(
@@ -637,9 +812,19 @@ export function createInMemoryAccountant({
         return null;
       }
       const homonym = findTagByName(tagsOf(accountId), body.name);
-      return homonym === undefined || homonym === tag
-        ? summarize(Object.assign(tag, body))
-        : 'TAKEN';
+      if (homonym !== undefined && homonym !== tag) {
+        return 'TAKEN';
+      }
+      const previous = { name: tag.name, color: tag.color };
+      Object.assign(tag, body);
+      if (previous.name !== tag.name || previous.color !== tag.color) {
+        record(user, accountId, {
+          kind: 'TAG_CHANGED',
+          tag: { name: tag.name, color: tag.color },
+          previous,
+        });
+      }
+      return summarize(tag);
     },
 
     async deleteTag(user: User, accountId: string, tagId: string): Promise<boolean> {
@@ -647,8 +832,12 @@ export function createInMemoryAccountant({
         find(user, accountId) === undefined
           ? undefined
           : tagsOf(accountId).find(({ id }) => id === tagId);
+      if (tag === undefined) {
+        return false;
+      }
       tags = tags.filter((other) => other !== tag);
-      return tag !== undefined;
+      record(user, accountId, { kind: 'TAG_DELETED', tag: { name: tag.name, color: tag.color } });
+      return true;
     },
   };
 }

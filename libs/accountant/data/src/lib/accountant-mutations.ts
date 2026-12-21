@@ -50,7 +50,10 @@ export function useUpdateAccount(accountId: string) {
     mutationFn: (body: AccountInput) => updateAccount(accountId, body),
     onSuccess: async (account) => {
       queryClient.setQueryData(accountantKeys.account(accountId), account);
-      await queryClient.invalidateQueries({ queryKey: accountantKeys.accounts() });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: accountantKeys.accounts() }),
+        queryClient.invalidateQueries({ queryKey: accountantKeys.activity(accountId) }),
+      ]);
     },
   });
 }
@@ -73,6 +76,7 @@ function useRemoval(remove: (accountId: string) => Promise<void>) {
     mutationFn: remove,
     onSuccess: async (_data, accountId) => {
       queryClient.removeQueries({ queryKey: accountantKeys.account(accountId), exact: true });
+      queryClient.removeQueries({ queryKey: accountantKeys.activity(accountId) });
       await queryClient.invalidateQueries({ queryKey: accountantKeys.accounts() });
     },
   });
@@ -86,7 +90,10 @@ export function useShareAccount(accountId: string) {
     mutationFn: (emails: string[]) => shareAccount(accountId, { emails }),
     onSuccess: async (account) => {
       queryClient.setQueryData(accountantKeys.account(accountId), account);
-      await queryClient.invalidateQueries({ queryKey: accountantKeys.accounts() });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: accountantKeys.accounts() }),
+        queryClient.invalidateQueries({ queryKey: accountantKeys.activity(accountId) }),
+      ]);
     },
   });
 }
@@ -99,7 +106,10 @@ export function useRemoveAccountShare(accountId: string) {
     mutationFn: (shareId: string) => removeAccountShare(accountId, shareId),
     onSuccess: async (account) => {
       queryClient.setQueryData(accountantKeys.account(accountId), account);
-      await queryClient.invalidateQueries({ queryKey: accountantKeys.accounts() });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: accountantKeys.accounts() }),
+        queryClient.invalidateQueries({ queryKey: accountantKeys.activity(accountId) }),
+      ]);
     },
   });
 }
@@ -201,7 +211,11 @@ export function useExportAccount(accountId: string) {
 
   return useMutation({
     mutationFn: (body: ExportBody) => exportAccount(accountId, body),
-    // Whatever happened, the account may have a document now.
-    onSettled: () => queryClient.invalidateQueries({ queryKey: accountantKeys.account(accountId) }),
+    // Whatever happened, the account may have a document now, and its history the export.
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: accountantKeys.account(accountId) }),
+        queryClient.invalidateQueries({ queryKey: accountantKeys.activity(accountId) }),
+      ]),
   });
 }

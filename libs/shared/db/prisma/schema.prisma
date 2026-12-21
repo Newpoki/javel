@@ -31,6 +31,7 @@ model User {
   accountantExports    AccountantExportDocument[]
   accountantAdded      AccountantTransaction[]    @relation("AccountantTransactionAuthor")
   accountantRepeated   AccountantRecurrence[]     @relation("AccountantRecurrenceAuthor")
+  accountantActivity   AccountantActivity[]
 
   @@map("user")
 }
@@ -426,6 +427,8 @@ model AccountantAccount {
   initialBalance Int                        @default(0)
   /// The people it is shared with, who do anything with it but delete it and share it.
   shares         AccountantAccountShare[]
+  /// What its members did to it, latest first.
+  activity       AccountantActivity[]
   /// Where each person exported it, in their own Google Drive.
   exports        AccountantExportDocument[]
   transactions   AccountantTransaction[]
@@ -438,6 +441,25 @@ model AccountantAccount {
 
   @@index([ownerId, createdAt])
   @@map("accountant_account")
+}
+
+/// Something a member did to an account, as its history shows it.
+model AccountantActivity {
+  id        String            @id @default(uuid(7))
+  accountId String
+  account   AccountantAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  /// Null once they deleted their Javel account.
+  actorId   String?
+  actor     User?             @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  /// What they did, e.g. `TRANSACTION_ADDED`.
+  kind      String
+  /// What it was about, as it was then: the rest of `activityChangeSchema`.
+  details   Json
+  createdAt DateTime          @default(now())
+
+  @@index([accountId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([actorId])
+  @@map("accountant_activity")
 }
 
 /// An account shared with whoever signs in with an email.

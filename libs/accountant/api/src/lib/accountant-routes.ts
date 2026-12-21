@@ -1,5 +1,7 @@
 import {
   accountantErrorSchema,
+  activityPageSchema,
+  activityQuerySchema,
   accountBodySchema,
   accountDetailSchema,
   accountListSchema,
@@ -30,6 +32,7 @@ import {
   type AccountantErrorCode,
 } from '@javel/accountant-utils';
 import type { Authenticate, GoogleAccessToken } from '@javel/auth-api';
+import { decodeCursor } from '@javel/shared-api';
 import { shareBodySchema } from '@javel/shared-utils/sharing';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
@@ -266,7 +269,11 @@ export async function accountantRoutes(
           },
           ...(googleRetryDelays === undefined ? {} : { retryDelays: googleRetryDelays }),
         });
-        return 'code' in outcome ? await reply.status(409).send(outcome) : outcome;
+        if ('code' in outcome) {
+          return await reply.status(409).send(outcome);
+        }
+        await repository.recordExport(user, accountId, [...outcome.added, ...outcome.replaced]);
+        return outcome;
       } catch (error) {
         if (error instanceof GooglePermissionError) {
           return reply.status(403).send({ code: 'GOOGLE_PERMISSION_REQUIRED' as const });
@@ -279,6 +286,30 @@ export async function accountantRoutes(
             : {}),
         });
       }
+    },
+  );
+
+  app.get(
+    '/api/accountant/accounts/:accountId/activity',
+    {
+      schema: {
+        params: accountParamsSchema,
+        querystring: activityQuerySchema,
+        response: { 200: activityPageSchema, ...errors },
+      },
+    },
+    async (request, reply) => {
+      const { cursor, limit } = request.query;
+      const decoded = cursor === undefined ? undefined : decodeCursor(cursor);
+      if (decoded === null) {
+        return fail(reply, 400, 'INVALID_CURSOR');
+      }
+      return (
+        (await repository.listActivity(userOf(request), request.params.accountId, {
+          cursor: decoded,
+          limit,
+        })) ?? fail(reply, 404, 'ACCOUNT_NOT_FOUND')
+      );
     },
   );
 

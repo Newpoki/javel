@@ -369,5 +369,74 @@
     "deleted": "Utilisateur supprimé",
     "by": "Ajoutée par {{name}}",
     "addedBy": "Ajoutée par {{name}} le {{date}}"
+  },
+  "history": {
+    "open": "Historique",
+    "title": "Historique",
+    "back": "Retour au compte {{name}}",
+    "empty": {
+      "title": "Rien pour l’instant",
+      "description": "Ce que les membres du compte y font s’affichera ici : opérations ajoutées, modifiées ou supprimées, tags, récurrences et partage."
+    },
+    "account": {
+      "created": "A créé le compte",
+      "changed": "A modifié le compte",
+      "exported": "A exporté vers Google Sheets"
+    },
+    "transaction": {
+      "added": {
+        "EXPENSE": "A ajouté la dépense",
+        "INCOME": "A ajouté l’entrée"
+      },
+      "changed": {
+        "EXPENSE": "A modifié la dépense",
+        "INCOME": "A modifié l’entrée"
+      },
+      "deleted": {
+        "EXPENSE": "A supprimé la dépense",
+        "INCOME": "A supprimé l’entrée"
+      }
+    },
+    "transfer": {
+      "added": "A ajouté le virement",
+      "changed": "A modifié le virement",
+      "deleted": "A supprimé le virement",
+      "EXPENSE": "Vers {{account}}",
+      "INCOME": "Depuis {{account}}"
+    },
+    "recurrence": {
+      "created": "A créé la récurrence",
+      "changed": "A modifié la récurrence",
+      "stopped": "A arrêté la récurrence"
+    },
+    "tag": {
+      "created": "A créé le tag",
+      "changed": "A modifié le tag",
+      "deleted": "A supprimé le tag"
+    },
+    "member": {
+      "invited": "A invité",
+      "removed": "A retiré",
+      "left": "A quitté le compte",
+      "someone": "une personne"
+    },
+    "kinds": {
+      "EXPENSE": "Dépense",
+      "INCOME": "Entrée"
+    },
+    "changes": {
+      "kind": "{{from}} → {{to}}",
+      "label": "Libellé : {{from}} → {{to}}",
+      "amount": "{{from}} → {{to}}",
+      "date": "Date : {{from}} → {{to}}",
+      "day": "Jour du mois : {{from}} → {{to}}",
+      "lastMonth": "Fin : {{from}} → {{to}}",
+      "never": "aucune",
+      "name": "Nom : {{from}} → {{to}}",
+      "initialBalance": "Solde initial : {{from}} → {{to}}",
+      "color": "Couleur changée",
+      "tagAdded": "Tag {{tag}} ajouté",
+      "tagRemoved": "Tag {{tag}} retiré"
+    }
   }
 }

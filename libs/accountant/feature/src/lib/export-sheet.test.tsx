@@ -115,7 +115,15 @@ describe('ExportSheet', () => {
       within(menu)
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual(['Modifier', 'Récurrences', 'Tags', 'Partager', 'Exporter', 'Supprimer']);
+    ).toEqual([
+      'Modifier',
+      'Récurrences',
+      'Tags',
+      'Historique',
+      'Partager',
+      'Exporter',
+      'Supprimer',
+    ]);
   });
 
   it('names the document of a guest after the holder of the account', async () => {

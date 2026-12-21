@@ -81,6 +81,7 @@ describe('sharing an account', () => {
       'Modifier',
       'Récurrences',
       'Tags',
+      'Historique',
       'Partager',
       'Exporter',
       'Supprimer',
@@ -113,6 +114,7 @@ describe('sharing an account', () => {
       'Modifier',
       'Récurrences',
       'Tags',
+      'Historique',
       'Exporter',
       fr.leave.open,
     ]);

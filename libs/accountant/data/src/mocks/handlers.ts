@@ -1,4 +1,5 @@
 import {
+  ACTIVITY_PAGE_SIZE,
   accountBodySchema,
   exportBodySchema,
   latestMonth,
@@ -21,7 +22,7 @@ import {
 } from '@javel/accountant-utils/testing';
 import { shareBodySchema } from '@javel/shared-utils/sharing';
 import { http, HttpResponse, type JsonBodyType } from 'msw';
-import type { z } from 'zod';
+import { z } from 'zod';
 
 const fail = (status: number, code: AccountantErrorCode) => HttpResponse.json({ code }, { status });
 
@@ -130,6 +131,22 @@ export function createAccountantMocks({
       await catchUp();
       return answer(
         await accountant.getAccount(mockUser, param(params['accountId'])),
+        'ACCOUNT_NOT_FOUND',
+      );
+    }),
+    http.get(`${accounts}/:accountId/activity`, async ({ params, request }) => {
+      const cursor = new URL(request.url).searchParams.get('cursor');
+      const position =
+        cursor === null
+          ? undefined
+          : z.object({ date: z.iso.datetime(), id: z.string() }).parse(JSON.parse(atob(cursor)));
+      return answer(
+        await accountant.listActivity(mockUser, param(params['accountId']), {
+          limit: ACTIVITY_PAGE_SIZE,
+          ...(position === undefined
+            ? {}
+            : { cursor: { date: new Date(position.date), id: position.id } }),
+        }),
         'ACCOUNT_NOT_FOUND',
       );
     }),
@@ -274,6 +291,11 @@ export function createAccountantMocks({
         months.set(month, incomes.length + expenses.length + transfers.length);
       }
       sheets.set(accountId, months);
+      await accountant.recordExport(
+        mockUser,
+        accountId,
+        body.months.map(({ month }) => month),
+      );
       return HttpResponse.json({
         url: `https://docs.google.com/spreadsheets/d/document-of-${accountId}/edit`,
         added: body.months.filter((month) => !existing.includes(month)).map(({ month }) => month),

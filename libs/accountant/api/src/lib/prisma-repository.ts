@@ -1,13 +1,18 @@
 import { randomUUID } from 'node:crypto';
 
 import {
+  activityChangeSchema,
   dayOfMonth,
   findTagByName,
   monthOfDay,
   monthsDue,
   occurrenceDay,
   oppositeKind,
+  recurrenceChanges,
   sortTags,
+  transactionChanges,
+  type ActivityChange,
+  type ActivityEntry,
   type Currency,
   type Recurrence,
   type RecurrenceKind,
@@ -17,6 +22,7 @@ import {
   type Transaction,
   type TransactionKind,
 } from '@javel/accountant-utils';
+import { encodeCursor } from '@javel/shared-api';
 import type { PrismaClient } from '@javel/shared-db';
 import {
   presentSharing,
@@ -293,6 +299,136 @@ async function tagTransactions(
   });
 }
 
+type ActivityTables = Pick<PrismaClient, 'accountantActivity'>;
+
+/**
+ * Somebody invited or removed, as a user sees them: who signed in with their email, which only the
+ * holder of the account is told.
+ */
+function presentMember<T extends Extract<ActivityChange, { member: unknown }>>(
+  change: T,
+  people: readonly (Person & { email: string })[],
+  isOwner: boolean,
+): T {
+  const { email } = change.member;
+  const found = people.find((person) => person.email.toLowerCase() === email);
+  return {
+    ...change,
+    member: {
+      email: isOwner ? email : null,
+      person: found === undefined ? null : { id: found.id, name: found.name, image: found.image },
+    },
+  };
+}
+
+/** Writes what the user did in the history of an account. */
+async function record(
+  database: ActivityTables,
+  accountId: string,
+  user: AccountantUser,
+  { kind, ...details }: ActivityChange,
+): Promise<void> {
+  await database.accountantActivity.create({
+    data: { accountId, actorId: user.id, kind, details },
+  });
+}
+
+/** What the history keeps of a transaction, and what tells its changes. */
+const sideSelect = {
+  id: true,
+  accountId: true,
+  kind: true,
+  label: true,
+  amount: true,
+  date: true,
+  counterpart: { select: { account: { select: { name: true } } } },
+  tags: { select: { tag: { select: { name: true } } } },
+} as const;
+
+type Side = {
+  id: string;
+  accountId: string;
+  kind: TransactionKind;
+  label: string;
+  amount: number;
+  date: Date;
+  counterpart: { account: { name: string } } | null;
+  tags: { tag: { name: string } }[];
+};
+
+const snapshotOf = ({ kind, label, amount, date, counterpart }: Side) => ({
+  kind,
+  label,
+  amount,
+  date: toDay(date),
+  transferAccount: counterpart?.account.name ?? null,
+});
+
+/** What the history keeps of a transaction just added. */
+const snapshotOfTransaction = ({ kind, label, amount, date }: Transaction) => ({
+  kind,
+  label,
+  amount,
+  date,
+});
+
+const stateOf = (side: Side) => ({
+  ...snapshotOf(side),
+  tags: side.tags.map(({ tag }) => tag.name),
+});
+
+/** A transaction and, for a transfer, its other side, as the history keeps them. */
+const readSides = (
+  database: Pick<PrismaClient, 'accountantTransaction'>,
+  transactionIds: readonly string[],
+) =>
+  database.accountantTransaction.findMany({
+    where: { id: { in: [...transactionIds] } },
+    select: sideSelect,
+  });
+
+/** What the history keeps of a recurrence. */
+const recurrenceStateSelect = {
+  kind: true,
+  accountId: true,
+  destinationAccountId: true,
+  label: true,
+  amount: true,
+  day: true,
+  lastMonth: true,
+  tags: { select: { tag: { select: { name: true } } } },
+} as const;
+
+type RecurrenceRow = {
+  kind: RecurrenceKind;
+  accountId: string;
+  destinationAccountId: string | null;
+  label: string;
+  amount: number;
+  day: number;
+  lastMonth: string | null;
+  tags: { tag: { name: string } }[];
+};
+
+const recurrenceSnapshotOf = ({ kind, label, amount, day }: RecurrenceRow) => ({
+  kind,
+  label,
+  amount,
+  day,
+});
+
+const recurrenceStateOf = (recurrence: RecurrenceRow) => ({
+  label: recurrence.label,
+  amount: recurrence.amount,
+  day: recurrence.day,
+  lastMonth: recurrence.lastMonth,
+  tags: recurrence.tags.map(({ tag }) => tag.name),
+});
+
+/** The accounts whose history tells about a recurrence: its own, and where a transfer goes. */
+const accountsOf = ({ accountId, destinationAccountId }: RecurrenceRow) =>
+  destinationAccountId === null ? [accountId] : [accountId, destinationAccountId];
+
 /** Accounts stored in PostgreSQL through Prisma. */
 export function createPrismaAccountantRepository(prisma: PrismaClient): AccountantRepository {
   const getAccount: AccountantRepository['getAccount'] = async (user, accountId) => {
@@ -354,14 +490,18 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
     },
 
     async createAccount(user, input) {
-      const { owner, ...account } = await prisma.accountantAccount.create({
-        data: { ...input, ownerId: user.id },
-        select: {
-          id: true,
-          name: true,
-          initialBalance: true,
-          owner: { select: personSelect },
-        },
+      const { owner, ...account } = await prisma.$transaction(async (database) => {
+        const created = await database.accountantAccount.create({
+          data: { ...input, ownerId: user.id },
+          select: {
+            id: true,
+            name: true,
+            initialBalance: true,
+            owner: { select: personSelect },
+          },
+        });
+        await record(database, created.id, user, { kind: 'ACCOUNT_CREATED', name: created.name });
+        return created;
       });
       return {
         ...account,
@@ -375,11 +515,27 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
     },
 
     async updateAccount(user, accountId, input) {
-      const { count } = await prisma.accountantAccount.updateMany({
-        where: { id: accountId, ...accessibleBy(user) },
-        data: input,
+      const found = await prisma.$transaction(async (database) => {
+        const before = await database.accountantAccount.findFirst({
+          where: { id: accountId, ...accessibleBy(user) },
+          select: { name: true, initialBalance: true },
+        });
+        if (before === null) {
+          return false;
+        }
+        await database.accountantAccount.update({ where: { id: accountId }, data: input });
+        if (before.name !== input.name || before.initialBalance !== input.initialBalance) {
+          await record(database, accountId, user, {
+            kind: 'ACCOUNT_CHANGED',
+            ...(before.name === input.name ? {} : { name: { from: before.name, to: input.name } }),
+            ...(before.initialBalance === input.initialBalance
+              ? {}
+              : { initialBalance: { from: before.initialBalance, to: input.initialBalance } }),
+          });
+        }
+        return true;
       });
-      return count === 0 ? null : getAccount(user, accountId);
+      return found ? getAccount(user, accountId) : null;
     },
 
     async deleteAccount(user, accountId) {
@@ -401,14 +557,22 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
         if (emails.includes(account.owner.email.toLowerCase())) {
           return 'OWN_EMAIL';
         }
-        const all = new Set([...account.shares.map(({ email }) => email), ...emails]);
-        if (all.size > SHARE_MAX_MEMBERS) {
+        const existing = account.shares.map(({ email }) => email);
+        const added = [...new Set(emails)].filter((email) => !existing.includes(email));
+        if (existing.length + added.length > SHARE_MAX_MEMBERS) {
           return 'TOO_MANY_MEMBERS';
         }
         await database.accountantAccountShare.createMany({
-          data: emails.map((email) => ({ accountId, email })),
+          data: added.map((email) => ({ accountId, email })),
           skipDuplicates: true,
         });
+        for (const email of added) {
+          // oxlint-disable-next-line no-await-in-loop -- a transaction runs its queries one by one.
+          await record(database, accountId, user, {
+            kind: 'MEMBER_INVITED',
+            member: { email, person: null },
+          });
+        }
         return undefined;
       });
       if (refusal === undefined) {
@@ -418,20 +582,124 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
     },
 
     async removeAccountShare(user, accountId, shareId) {
-      const { count } = await prisma.accountantAccountShare.deleteMany({
-        where: { id: shareId, accountId, account: ownedBy(user) },
+      const removed = await prisma.$transaction(async (database) => {
+        const share = await database.accountantAccountShare.findFirst({
+          where: { id: shareId, accountId, account: ownedBy(user) },
+          select: { email: true },
+        });
+        if (share === null) {
+          return false;
+        }
+        await database.accountantAccountShare.delete({ where: { id: shareId } });
+        await record(database, accountId, user, {
+          kind: 'MEMBER_REMOVED',
+          member: { email: share.email, person: null },
+        });
+        return true;
       });
-      return count === 0 ? null : getAccount(user, accountId);
+      return removed ? getAccount(user, accountId) : null;
     },
 
-    async leaveAccount({ email }, accountId) {
+    async leaveAccount(user, accountId) {
+      const { email } = user;
       if (email === null) {
         return false;
       }
-      const { count } = await prisma.accountantAccountShare.deleteMany({
-        where: { accountId, email },
+      return prisma.$transaction(async (database) => {
+        const { count } = await database.accountantAccountShare.deleteMany({
+          where: { accountId, email },
+        });
+        if (count > 0) {
+          await record(database, accountId, user, { kind: 'MEMBER_LEFT' });
+        }
+        return count > 0;
       });
-      return count > 0;
+    },
+
+    async recordExport(user, accountId, months) {
+      const account = await prisma.accountantAccount.findFirst({
+        where: { id: accountId, ...accessibleBy(user) },
+        select: { id: true },
+      });
+      if (account !== null) {
+        await record(prisma, accountId, user, { kind: 'ACCOUNT_EXPORTED', months: [...months] });
+      }
+    },
+
+    async listActivity(user, accountId, { cursor, limit }) {
+      const account = await prisma.accountantAccount.findFirst({
+        where: { id: accountId, ...accessibleBy(user) },
+        select: { ownerId: true },
+      });
+      if (account === null) {
+        return null;
+      }
+      const rows = await prisma.accountantActivity.findMany({
+        where: {
+          accountId,
+          ...(cursor === undefined
+            ? {}
+            : {
+                OR: [
+                  { createdAt: { lt: cursor.date } },
+                  { createdAt: cursor.date, id: { lt: cursor.id } },
+                ],
+              }),
+        },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: limit + 1,
+        select: {
+          id: true,
+          kind: true,
+          details: true,
+          createdAt: true,
+          actor: { select: personSelect },
+        },
+      });
+      const page = rows.slice(0, limit);
+      const last = page.at(-1);
+      const changes = page.map(({ kind, details }) =>
+        activityChangeSchema.safeParse({
+          ...(typeof details === 'object' && details !== null && !Array.isArray(details)
+            ? details
+            : {}),
+          kind,
+        }),
+      );
+      const emails = changes.flatMap(({ data }) =>
+        data !== undefined && 'member' in data && data.member.email !== null
+          ? [data.member.email]
+          : [],
+      );
+      const people =
+        emails.length === 0
+          ? []
+          : await prisma.user.findMany({
+              where: { email: { in: emails }, emailVerified: true },
+              select: { ...personSelect, email: true },
+            });
+      const isOwner = roleOf(user, account.ownerId) === 'owner';
+      return {
+        items: page.flatMap(({ id, createdAt, actor }, index): ActivityEntry[] => {
+          const change = changes[index]?.data;
+          if (change === undefined) {
+            // Written by an older version that the history no longer reads.
+            return [];
+          }
+          return [
+            {
+              id,
+              actor,
+              createdAt: createdAt.toISOString(),
+              change: 'member' in change ? presentMember(change, people, isOwner) : change,
+            },
+          ];
+        }),
+        nextCursor:
+          rows.length > limit && last !== undefined
+            ? encodeCursor({ date: last.createdAt, id: last.id })
+            : null,
+      };
     },
 
     async getExportDocument(user, accountId) {
@@ -471,7 +739,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
           accountId,
           await describeTags(database, [accountId], tags),
         );
-        return toTransaction(
+        const transaction = toTransaction(
           await database.accountantTransaction.create({
             data: {
               ...body,
@@ -483,14 +751,22 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
             select: transactionSelect,
           }),
         );
+        await record(database, accountId, user, {
+          kind: 'TRANSACTION_ADDED',
+          transaction: { ...snapshotOfTransaction(transaction), transferAccount: null },
+        });
+        return transaction;
       });
     },
 
     async transfer(user, { sourceAccountId, destinationAccountId, amount, ...body }) {
-      const reachable = await prisma.accountantAccount.count({
+      const reachable = await prisma.accountantAccount.findMany({
         where: { id: { in: [sourceAccountId, destinationAccountId] }, ...accessibleBy(user) },
+        select: { id: true, name: true },
       });
-      if (reachable !== 2) {
+      const nameOf = (accountId: string) =>
+        reachable.find(({ id }) => id === accountId)?.name ?? '';
+      if (reachable.length !== 2) {
         return false;
       }
       const date = toDate(body.date);
@@ -531,6 +807,25 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
           ],
           await describeTags(database, [sourceAccountId, destinationAccountId], body.tags),
         );
+        const sent = { amount, date: body.date };
+        await record(database, sourceAccountId, user, {
+          kind: 'TRANSACTION_ADDED',
+          transaction: {
+            kind: 'EXPENSE',
+            label: body.expenseLabel,
+            ...sent,
+            transferAccount: nameOf(destinationAccountId),
+          },
+        });
+        await record(database, destinationAccountId, user, {
+          kind: 'TRANSACTION_ADDED',
+          transaction: {
+            kind: 'INCOME',
+            label: body.incomeLabel,
+            ...sent,
+            transferAccount: nameOf(sourceAccountId),
+          },
+        });
       });
       return true;
     },
@@ -539,8 +834,17 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
       const { kind, amount } = body;
       const day = toDate(date);
       return prisma.$transaction(async (database) => {
-        const [transaction] = await database.accountantTransaction.updateManyAndReturn({
+        const found = await database.accountantTransaction.findFirst({
           where: { id: transactionId, accountId, account: accessibleBy(user) },
+          select: { counterpartId: true },
+        });
+        if (found === null) {
+          return null;
+        }
+        const ids = [transactionId, ...(found.counterpartId === null ? [] : [found.counterpartId])];
+        const before = await readSides(database, ids);
+        const [transaction] = await database.accountantTransaction.updateManyAndReturn({
+          where: { id: transactionId },
           data: { ...body, date: day },
           select: { id: true, accountId: true },
         });
@@ -564,6 +868,19 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
           where: { transactionId: { in: sides.map(({ id }) => id) } },
         });
         await tagEach(database, sides, bodies);
+        for (const after of await readSides(database, ids)) {
+          const previous = before.find(({ id }) => id === after.id);
+          const changes =
+            previous === undefined ? null : transactionChanges(stateOf(previous), stateOf(after));
+          if (changes !== null) {
+            // oxlint-disable-next-line no-await-in-loop -- a transaction runs its queries one by one.
+            await record(database, after.accountId, user, {
+              kind: 'TRANSACTION_CHANGED',
+              transaction: snapshotOf(after),
+              changes,
+            });
+          }
+        }
         return toTransaction(
           await database.accountantTransaction.findUniqueOrThrow({
             where: { id: transactionId },
@@ -574,12 +891,27 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
     },
 
     async deleteTransaction(user, accountId, transactionId) {
-      const reached = { id: transactionId, accountId, account: accessibleBy(user) };
-      // A single statement, for a transfer never to lose one side only, wherever it is.
-      const { count } = await prisma.accountantTransaction.deleteMany({
-        where: { OR: [reached, { counterpart: reached }] },
+      return prisma.$transaction(async (database) => {
+        const found = await database.accountantTransaction.findFirst({
+          where: { id: transactionId, accountId, account: accessibleBy(user) },
+          select: { counterpartId: true },
+        });
+        if (found === null) {
+          return false;
+        }
+        const ids = [transactionId, ...(found.counterpartId === null ? [] : [found.counterpartId])];
+        const sides = await readSides(database, ids);
+        // Both sides of a transfer go, wherever the other one is.
+        await database.accountantTransaction.deleteMany({ where: { id: { in: ids } } });
+        for (const side of sides) {
+          // oxlint-disable-next-line no-await-in-loop -- a transaction runs its queries one by one.
+          await record(database, side.accountId, user, {
+            kind: 'TRANSACTION_DELETED',
+            transaction: snapshotOf(side),
+          });
+        }
+        return true;
       });
-      return count > 0;
     },
 
     async catchUp(user, through) {
@@ -665,38 +997,37 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
           accountId,
           await describeTags(database, accountIds, tags),
         );
-        return toRecurrence(
-          await database.accountantRecurrence.create({
-            data: {
-              accountId,
-              destinationAccountId,
-              kind: body.kind,
-              label: body.kind === 'TRANSFER' ? body.expenseLabel : body.label,
-              incomeLabel: body.kind === 'TRANSFER' ? body.incomeLabel : null,
-              amount: body.amount,
-              day: dayOfMonth(firstDate),
-              firstMonth: monthOfDay(firstDate),
-              lastMonth: body.lastMonth,
-              createdById: user.id,
-              tags: { create: tagIds.map((tagId) => ({ tagId })) },
-            },
-            select: recurrenceSelect,
-          }),
-        );
+        const created = await database.accountantRecurrence.create({
+          data: {
+            accountId,
+            destinationAccountId,
+            kind: body.kind,
+            label: body.kind === 'TRANSFER' ? body.expenseLabel : body.label,
+            incomeLabel: body.kind === 'TRANSFER' ? body.incomeLabel : null,
+            amount: body.amount,
+            day: dayOfMonth(firstDate),
+            firstMonth: monthOfDay(firstDate),
+            lastMonth: body.lastMonth,
+            createdById: user.id,
+            tags: { create: tagIds.map((tagId) => ({ tagId })) },
+          },
+          select: { ...recurrenceStateSelect, ...recurrenceSelect },
+        });
+        for (const id of accountsOf(created)) {
+          // oxlint-disable-next-line no-await-in-loop -- a transaction runs its queries one by one.
+          await record(database, id, user, {
+            kind: 'RECURRENCE_CREATED',
+            recurrence: recurrenceSnapshotOf(created),
+          });
+        }
+        return toRecurrence(created);
       });
     },
 
     async updateRecurrence(user, recurrenceId, { today, tags, ...body }) {
       const recurrence = await prisma.accountantRecurrence.findFirst({
         where: { id: recurrenceId, account: accessibleBy(user) },
-        select: {
-          kind: true,
-          accountId: true,
-          destinationAccountId: true,
-          firstMonth: true,
-          lastMonth: true,
-          generatedThrough: true,
-        },
+        select: { ...recurrenceStateSelect, firstMonth: true, generatedThrough: true },
       });
       if (recurrence === null) {
         return null;
@@ -729,8 +1060,22 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
               : {}),
             tags: { create: tagIds.map((tagId) => ({ tagId })) },
           },
-          select: recurrenceSelect,
+          select: { ...recurrenceStateSelect, ...recurrenceSelect },
         });
+        const changes = recurrenceChanges(
+          recurrenceStateOf(recurrence),
+          recurrenceStateOf(updated),
+        );
+        if (changes !== null) {
+          for (const id of accountsOf(updated)) {
+            // oxlint-disable-next-line no-await-in-loop -- a transaction runs its queries one by one.
+            await record(database, id, user, {
+              kind: 'RECURRENCE_CHANGED',
+              recurrence: recurrenceSnapshotOf(updated),
+              changes,
+            });
+          }
+        }
 
         const upcoming = await database.accountantTransaction.findMany({
           where: { recurrenceId, date: { gt: toDate(today) } },
@@ -768,8 +1113,19 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
     async stopRecurrence(user, recurrenceId, today) {
       return prisma.$transaction(async (database) => {
         const reached = { id: recurrenceId, account: accessibleBy(user) };
-        if ((await database.accountantRecurrence.count({ where: reached })) === 0) {
+        const recurrence = await database.accountantRecurrence.findFirst({
+          where: reached,
+          select: recurrenceStateSelect,
+        });
+        if (recurrence === null) {
           return false;
+        }
+        for (const id of accountsOf(recurrence)) {
+          // oxlint-disable-next-line no-await-in-loop -- a transaction runs its queries one by one.
+          await record(database, id, user, {
+            kind: 'RECURRENCE_STOPPED',
+            recurrence: recurrenceSnapshotOf(recurrence),
+          });
         }
         await database.accountantTransaction.deleteMany({
           where: { recurrenceId, date: { gt: toDate(today) } },
@@ -795,41 +1151,65 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
       if (account === null) {
         return null;
       }
-      return findTagByName(account.tags, body.name) === undefined
-        ? toTagSummary(
-            await prisma.accountantTag.create({
-              data: { ...body, accountId },
-              select: tagSummarySelect,
-            }),
-          )
-        : 'TAKEN';
+      if (findTagByName(account.tags, body.name) !== undefined) {
+        return 'TAKEN';
+      }
+      return prisma.$transaction(async (database) => {
+        const tag = await database.accountantTag.create({
+          data: { ...body, accountId },
+          select: tagSummarySelect,
+        });
+        await record(database, accountId, user, {
+          kind: 'TAG_CREATED',
+          tag: { name: tag.name, color: tag.color },
+        });
+        return toTagSummary(tag);
+      });
     },
 
     async updateTag(user, accountId, tagId, body) {
       const account = await prisma.accountantAccount.findFirst({
         where: { id: accountId, ...accessibleBy(user) },
-        select: { tags: { select: { id: true, name: true } } },
+        select: { tags: { select: { id: true, name: true, color: true } } },
       });
-      if (account?.tags.some(({ id }) => id === tagId) !== true) {
+      const previous = account?.tags.find(({ id }) => id === tagId);
+      if (account === null || previous === undefined) {
         return null;
       }
       const others = account.tags.filter(({ id }) => id !== tagId);
-      return findTagByName(others, body.name) === undefined
-        ? toTagSummary(
-            await prisma.accountantTag.update({
-              where: { id: tagId, accountId },
-              data: body,
-              select: tagSummarySelect,
-            }),
-          )
-        : 'TAKEN';
+      if (findTagByName(others, body.name) !== undefined) {
+        return 'TAKEN';
+      }
+      return prisma.$transaction(async (database) => {
+        const tag = await database.accountantTag.update({
+          where: { id: tagId, accountId },
+          data: body,
+          select: tagSummarySelect,
+        });
+        if (previous.name !== tag.name || previous.color !== tag.color) {
+          await record(database, accountId, user, {
+            kind: 'TAG_CHANGED',
+            tag: { name: tag.name, color: tag.color },
+            previous: { name: previous.name, color: previous.color },
+          });
+        }
+        return toTagSummary(tag);
+      });
     },
 
     async deleteTag(user, accountId, tagId) {
-      const { count } = await prisma.accountantTag.deleteMany({
-        where: { id: tagId, accountId, account: accessibleBy(user) },
+      return prisma.$transaction(async (database) => {
+        const tag = await database.accountantTag.findFirst({
+          where: { id: tagId, accountId, account: accessibleBy(user) },
+          select: { name: true, color: true },
+        });
+        if (tag === null) {
+          return false;
+        }
+        await database.accountantTag.delete({ where: { id: tagId } });
+        await record(database, accountId, user, { kind: 'TAG_DELETED', tag });
+        return true;
       });
-      return count > 0;
     },
   };
 }

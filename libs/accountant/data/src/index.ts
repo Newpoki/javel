@@ -22,11 +22,13 @@ export {
   accountantKeys,
   accountQueryOptions,
   accountsQueryOptions,
+  activityInfiniteQueryOptions,
   isAccountNotFound,
   recurrencesQueryOptions,
   tagsQueryOptions,
   useAccount,
   useAccounts,
+  useActivity,
   useRecurrences,
   useTags,
 } from './lib/accountant-queries.ts';

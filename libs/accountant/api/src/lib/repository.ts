@@ -1,5 +1,6 @@
 import type {
   AccountDetail,
+  ActivityPage,
   AccountInput,
   AccountSummary,
   Recurrence,
@@ -13,13 +14,17 @@ import type {
 } from '@javel/accountant-utils';
 import type { ShareRefusal, SharingUser } from '@javel/shared-utils/sharing';
 
+/** Where a page of the history starts: after the entry of this date and id. */
+export type ActivityCursor = { date: Date; id: string };
+
 /** The signed-in user, as far as the accounts need to know. */
 export type AccountantUser = SharingUser;
 
 /**
  * Storage of the accounts. Every method only reaches those `user` created or that are shared with
  * their verified email, and answers `null` or `false` for any other, as if it did not exist. Those
- * marked "owner only" do the same for the accounts shared with them.
+ * marked "owner only" do the same for the accounts shared with them. Each change writes what it
+ * did in the history of the accounts it touches, but for the transactions that recurrences add.
  */
 export type AccountantRepository = {
   /** The accounts, oldest first, with what they hold at the end of `today`. */
@@ -119,4 +124,15 @@ export type AccountantRepository = {
   ): Promise<TagSummary | 'TAKEN' | null>;
   /** Deletes a tag of an account, and takes it off its transactions. */
   deleteTag(user: AccountantUser, accountId: string, tagId: string): Promise<boolean>;
+  /**
+   * What the members did to an account, latest first; null without it. The emails of those
+   * invited are only told to its holder.
+   */
+  listActivity(
+    user: AccountantUser,
+    accountId: string,
+    page: { cursor?: ActivityCursor | undefined; limit: number },
+  ): Promise<ActivityPage | null>;
+  /** Writes in the history of an account that the user exported these months. */
+  recordExport(user: AccountantUser, accountId: string, months: readonly string[]): Promise<void>;
 };

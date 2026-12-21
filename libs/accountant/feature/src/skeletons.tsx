@@ -1,9 +1,11 @@
 import { Card } from '@javel/shared-ui/components/card';
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
+import { Timeline, TimelineItem } from '@javel/shared-ui/components/timeline';
 
 import { AccountCardSkeleton } from './lib/account-card.tsx';
 import { AccountDashboardSkeleton } from './lib/account-dashboard.tsx';
 import { CurrentBalanceSkeleton } from './lib/current-balance.tsx';
+import { HistoryDaySkeleton } from './lib/history-page.tsx';
 
 const CARDS = ['first', 'second', 'third'] as const;
 
@@ -103,6 +105,28 @@ export function RecurrencesPageSkeleton() {
           </div>
         ))}
       </Card>
+    </div>
+  );
+}
+
+/** Placeholder of {@link HistoryPage} while it loads. */
+export function HistoryPageSkeleton() {
+  return (
+    <div className="flex flex-col gap-8 pb-24" aria-busy="true">
+      <div className="flex items-start gap-3">
+        <Skeleton className="my-2 size-5" />
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-8 w-36" />
+          <Skeleton className="h-4 w-28" />
+        </div>
+      </div>
+      <Timeline>
+        {CARDS.map((card) => (
+          <TimelineItem key={card} dotClassName="top-1.5">
+            <HistoryDaySkeleton />
+          </TimelineItem>
+        ))}
+      </Timeline>
     </div>
   );
 }

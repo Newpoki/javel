@@ -1,7 +1,22 @@
+import type { ActivityPage } from '@javel/accountant-utils';
 import { isHttpError } from '@javel/shared-data';
-import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
+import {
+  infiniteQueryOptions,
+  queryOptions,
+  useQueryClient,
+  useSuspenseInfiniteQuery,
+  useSuspenseQuery,
+  type InfiniteData,
+} from '@tanstack/react-query';
+import { useEffect } from 'react';
 
-import { fetchAccount, fetchAccounts, fetchRecurrences, fetchTags } from './accountant-api.ts';
+import {
+  fetchAccount,
+  fetchAccounts,
+  fetchActivity,
+  fetchRecurrences,
+  fetchTags,
+} from './accountant-api.ts';
 
 export const accountantKeys = {
   all: ['accountant'] as const,
@@ -9,6 +24,7 @@ export const accountantKeys = {
   tags: (accountId: string) => [...accountantKeys.all, 'tags', accountId] as const,
   account: (accountId: string) => [...accountantKeys.all, 'account', accountId] as const,
   recurrences: (accountId: string) => [...accountantKeys.all, 'recurrences', accountId] as const,
+  activity: (accountId: string) => [...accountantKeys.all, 'activity', accountId] as const,
 };
 
 /** Whether a request failed because the account does not exist or is not the user's. */
@@ -70,4 +86,40 @@ export function useRecurrences(accountId: string) {
 /** An account, loaded beforehand by its route. */
 export function useAccount(accountId: string) {
   return useSuspenseQuery(accountQueryOptions(accountId)).data;
+}
+
+/** What the members did to an account, latest first, one page at a time. */
+export function activityInfiniteQueryOptions(accountId: string) {
+  return infiniteQueryOptions({
+    queryKey: accountantKeys.activity(accountId),
+    queryFn: ({ pageParam }) => fetchActivity(accountId, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+    retry: (failureCount, error) => !isAccountNotFound(error) && failureCount < 1,
+  });
+}
+
+/**
+ * The history of an account, loaded page after page (the route loader fetched the first one).
+ * Only the first one is kept afterwards: any change loads again, one by one, all the pages there
+ * are.
+ */
+export function useActivity(accountId: string) {
+  const queryClient = useQueryClient();
+  useEffect(
+    () => () => {
+      const queryKey = accountantKeys.activity(accountId);
+      queryClient.setQueryData<InfiniteData<ActivityPage, string | undefined>>(
+        queryKey,
+        (activity) =>
+          activity === undefined
+            ? activity
+            : { pages: activity.pages.slice(0, 1), pageParams: activity.pageParams.slice(0, 1) },
+        // It is as old as it was.
+        { updatedAt: queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0 },
+      );
+    },
+    [queryClient, accountId],
+  );
+  return useSuspenseInfiniteQuery(activityInfiniteQueryOptions(accountId));
 }

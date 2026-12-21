@@ -6,7 +6,14 @@ import { ConfirmDeleteDialog } from '@javel/shared-ui/components/confirm-delete-
 import { OptionsMenu } from '@javel/shared-ui/components/options-menu';
 import { Sheet } from '@javel/shared-ui/components/sheet';
 import { toast } from '@javel/shared-ui/components/sonner';
-import { LogOutIcon, RepeatIcon, SheetIcon, TagsIcon, UserPlusIcon } from 'lucide-react';
+import {
+  HistoryIcon,
+  LogOutIcon,
+  RepeatIcon,
+  SheetIcon,
+  TagsIcon,
+  UserPlusIcon,
+} from 'lucide-react';
 import { useState } from 'react';
 
 import { EditAccountForm } from './account-form.tsx';
@@ -15,8 +22,8 @@ import { LeaveAccountDialog } from './leave-account-dialog.tsx';
 import { ShareAccountDrawer } from './share-account-drawer.tsx';
 
 /**
- * Button opening the options of an account: edit it, see its recurrences or tags, share it, export
- * it, and delete it. A guest neither shares nor deletes an account shared with them, but leaves it.
+ * Button opening the options of an account: edit it, see its recurrences, tags or history, share
+ * it, export it, and delete it. A guest neither shares nor deletes an account shared with them, but leaves it.
  */
 export function AccountMenu({ account }: { account: AccountDetail }) {
   const { t } = useTranslation('accountant');
@@ -65,6 +72,16 @@ export function AccountMenu({ account }: { account: AccountDetail }) {
             icon: TagsIcon,
             onSelect: () => {
               void navigate({ to: '/accounts/$accountId/tags', params: { accountId: account.id } });
+            },
+          },
+          {
+            label: t('history.open'),
+            icon: HistoryIcon,
+            onSelect: () => {
+              void navigate({
+                to: '/accounts/$accountId/history',
+                params: { accountId: account.id },
+              });
             },
           },
           ...(isOwner

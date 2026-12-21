@@ -19,11 +19,13 @@ import fr from './i18n/fr.json';
 import { AccountNotFound } from './lib/account-not-found.tsx';
 import { AccountPage } from './lib/account-page.tsx';
 import { AccountsPage } from './lib/accounts-page.tsx';
+import { HistoryPage } from './lib/history-page.tsx';
 import { RecurrencesPage } from './lib/recurrences-page.tsx';
 import { TagsPage } from './lib/tags-page.tsx';
 import {
   AccountPageSkeleton,
   AccountsPageSkeleton,
+  HistoryPageSkeleton,
   RecurrencesPageSkeleton,
   TagsPageSkeleton,
 } from './skeletons.tsx';
@@ -56,6 +58,11 @@ export function renderAccountantAt(path: string): AppRouter {
   router.routesById['/_authenticated/accounts/$accountId'].update({
     component: AccountPage,
     pendingComponent: AccountPageSkeleton,
+    notFoundComponent: AccountNotFound,
+  });
+  router.routesById['/_authenticated/accounts/$accountId_/history'].update({
+    component: HistoryPage,
+    pendingComponent: HistoryPageSkeleton,
     notFoundComponent: AccountNotFound,
   });
   router.routesById['/_authenticated/accounts/$accountId_/recurrences'].update({

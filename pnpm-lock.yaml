@@ -455,6 +455,9 @@ importers:
       '@javel/auth-api':
         specifier: workspace:*
         version: link:../../auth/api
+      '@javel/shared-api':
+        specifier: workspace:*
+        version: link:../../shared/api
       '@javel/shared-db':
         specifier: workspace:*
         version: link:../../shared/db

@@ -1,6 +1,7 @@
 import {
   accountDetailSchema,
   accountListSchema,
+  activityPageSchema,
   exportFailureSchema,
   exportRefusalSchema,
   exportResultSchema,
@@ -13,6 +14,7 @@ import {
   type AccountDetail,
   type AccountInput,
   type AccountSummary,
+  type ActivityPage,
   type ExportBody,
   type ExportFailure,
   type ExportRefusal,
@@ -103,6 +105,13 @@ export async function updateTransaction(
 
 export async function deleteTransaction(accountId: string, transactionId: string): Promise<void> {
   await httpClient.delete(transactionUrl(accountId, transactionId));
+}
+
+export async function fetchActivity(accountId: string, cursor?: string): Promise<ActivityPage> {
+  const response = await httpClient.get<unknown>(`${accountUrl(accountId)}/activity`, {
+    params: cursor === undefined ? {} : { cursor },
+  });
+  return activityPageSchema.parse(response.data);
 }
 
 export async function fetchRecurrences(accountId: string): Promise<Recurrence[]> {

@@ -369,5 +369,74 @@
     "deleted": "Deleted user",
     "by": "Added by {{name}}",
     "addedBy": "Added by {{name}} on {{date}}"
+  },
+  "history": {
+    "open": "History",
+    "title": "History",
+    "back": "Back to the account {{name}}",
+    "empty": {
+      "title": "Nothing yet",
+      "description": "What the members of the account do to it will show here: transactions added, changed or deleted, tags, recurrences and sharing."
+    },
+    "account": {
+      "created": "Created the account",
+      "changed": "Changed the account",
+      "exported": "Exported to Google Sheets"
+    },
+    "transaction": {
+      "added": {
+        "EXPENSE": "Added the expense",
+        "INCOME": "Added the income"
+      },
+      "changed": {
+        "EXPENSE": "Changed the expense",
+        "INCOME": "Changed the income"
+      },
+      "deleted": {
+        "EXPENSE": "Deleted the expense",
+        "INCOME": "Deleted the income"
+      }
+    },
+    "transfer": {
+      "added": "Added the transfer",
+      "changed": "Changed the transfer",
+      "deleted": "Deleted the transfer",
+      "EXPENSE": "To {{account}}",
+      "INCOME": "From {{account}}"
+    },
+    "recurrence": {
+      "created": "Created the recurrence",
+      "changed": "Changed the recurrence",
+      "stopped": "Stopped the recurrence"
+    },
+    "tag": {
+      "created": "Created the tag",
+      "changed": "Changed the tag",
+      "deleted": "Deleted the tag"
+    },
+    "member": {
+      "invited": "Invited",
+      "removed": "Removed",
+      "left": "Left the account",
+      "someone": "someone"
+    },
+    "kinds": {
+      "EXPENSE": "Expense",
+      "INCOME": "Income"
+    },
+    "changes": {
+      "kind": "{{from}} → {{to}}",
+      "label": "Label: {{from}} → {{to}}",
+      "amount": "{{from}} → {{to}}",
+      "date": "Date: {{from}} → {{to}}",
+      "day": "Day of the month: {{from}} → {{to}}",
+      "lastMonth": "End: {{from}} → {{to}}",
+      "never": "none",
+      "name": "Name: {{from}} → {{to}}",
+      "initialBalance": "Initial balance: {{from}} → {{to}}",
+      "color": "Colour changed",
+      "tagAdded": "Tag {{tag}} added",
+      "tagRemoved": "Tag {{tag}} removed"
+    }
   }
 }

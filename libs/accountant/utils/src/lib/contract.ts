@@ -378,6 +378,7 @@ export const accountantErrorSchema = z.object({
     'OWN_EMAIL',
     'TOO_MANY_MEMBERS',
     'SHARE_NOT_FOUND',
+    'INVALID_CURSOR',
   ]),
 });
 export type AccountantErrorCode = z.infer<typeof accountantErrorSchema>['code'];

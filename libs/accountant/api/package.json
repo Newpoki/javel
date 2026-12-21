@@ -10,6 +10,7 @@
   "dependencies": {
     "@javel/accountant-utils": "workspace:*",
     "@javel/auth-api": "workspace:*",
+    "@javel/shared-api": "workspace:*",
     "@javel/shared-db": "workspace:*",
     "@javel/shared-utils": "workspace:*",
     "fastify": "^5.12.10",
