@@ -29,6 +29,8 @@ export {
   useAccount,
   useAccounts,
   useActivity,
+  useIsAccountLost,
   useRecurrences,
   useTags,
 } from './lib/accountant-queries.ts';
+export { useAccountantEvents } from './lib/use-accountant-events.ts';

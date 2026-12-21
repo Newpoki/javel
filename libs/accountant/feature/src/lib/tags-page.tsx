@@ -1,4 +1,4 @@
-import { useAccount, useDeleteTag, useTags } from '@javel/accountant-data';
+import { useAccountantEvents, useDeleteTag, useTags } from '@javel/accountant-data';
 import { getRouteApi, Link } from '@javel/accountant-router';
 import type { TagSummary } from '@javel/accountant-utils';
 import { useTranslation } from '@javel/shared-i18n';
@@ -14,6 +14,7 @@ import { useState } from 'react';
 
 import { TagChip } from './tag-chip.tsx';
 import { EditTagForm, NewTagForm } from './tag-form.tsx';
+import { useOpenAccount } from './use-open-account.ts';
 
 const route = getRouteApi('/_authenticated/accounts/$accountId_/tags');
 
@@ -21,7 +22,8 @@ const route = getRouteApi('/_authenticated/accounts/$accountId_/tags');
 export function TagsPage() {
   const { t } = useTranslation('accountant');
   const { accountId } = route.useParams();
-  const account = useAccount(accountId);
+  const account = useOpenAccount(accountId);
+  useAccountantEvents();
   const tags = useTags(accountId);
   const [adding, setAdding] = useState(false);
 

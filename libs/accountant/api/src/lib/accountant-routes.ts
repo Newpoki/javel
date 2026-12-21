@@ -30,9 +30,10 @@ import {
   transferBodySchema,
   updateAccountBodySchema,
   type AccountantErrorCode,
+  type AccountantEvent,
 } from '@javel/accountant-utils';
 import type { Authenticate, GoogleAccessToken } from '@javel/auth-api';
-import { decodeCursor } from '@javel/shared-api';
+import { createLiveEvents, decodeCursor, EVENT_STREAM_HEADERS } from '@javel/shared-api';
 import { shareBodySchema } from '@javel/shared-utils/sharing';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
@@ -49,7 +50,12 @@ import {
   GooglePermissionError,
   type Fetch,
 } from './google-sheets.ts';
-import type { AccountantRepository, AccountantUser } from './repository.ts';
+import type {
+  AccountantRepository,
+  AccountantUser,
+  AccountAudience,
+  AudienceTarget,
+} from './repository.ts';
 
 export type AccountantRoutesOptions = {
   repository: AccountantRepository;
@@ -63,6 +69,37 @@ export type AccountantRoutesOptions = {
   /** The time it is; tests set it. */
   now?: () => Date;
 };
+
+/** What a request may change, read from its parameters and its body. */
+const targetSchema = z.object({
+  params: z
+    .object({
+      accountId: z.string().optional(),
+      transactionId: z.string().optional(),
+      recurrenceId: z.string().optional(),
+    })
+    .catch({}),
+  body: z
+    .object({
+      sourceAccountId: z.string().optional(),
+      destinationAccountId: z.string().optional(),
+    })
+    .catch({}),
+});
+
+/** The accounts, transaction and recurrence a request may change. */
+function targetOf(request: FastifyRequest): AudienceTarget {
+  const { params, body } = targetSchema.parse({ params: request.params, body: request.body });
+  return {
+    accountIds: [params.accountId, body.sourceAccountId, body.destinationAccountId].filter(
+      (id) => id !== undefined,
+    ),
+    ...(params.transactionId === undefined ? {} : { transactionId: params.transactionId }),
+    ...(params.recurrenceId === undefined ? {} : { recurrenceId: params.recurrenceId }),
+  };
+}
+
+const CHANGES = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 /** Room for years of transactions in a single export, in bytes. */
 const EXPORT_BODY_LIMIT = 10 * 1024 * 1024;
@@ -124,6 +161,40 @@ export async function accountantRoutes(
     }
     return user;
   };
+  /**
+   * Live updates: before a change, who can access what it may touch, for those who lose access to
+   * be told too; once it went through, they are told, the user among them on their other devices.
+   */
+  const events = createLiveEvents<AccountantEvent>();
+  app.addHook('preClose', async () => {
+    events.close();
+  });
+  const audiences = new WeakMap<FastifyRequest, AccountAudience[]>();
+  app.addHook('preHandler', async (request) => {
+    if (CHANGES.has(request.method)) {
+      try {
+        audiences.set(request, await repository.getAudience(targetOf(request)));
+      } catch (error) {
+        // A problem telling the others about a change must not make it look refused.
+        request.log.error(error, 'Could not find who to tell about a change');
+      }
+    }
+  });
+  app.addHook('onResponse', async (request, reply) => {
+    if (reply.statusCode < 300) {
+      for (const { accountId, ...audience } of audiences.get(request) ?? []) {
+        events.publish(audience, { accountId });
+      }
+    }
+  });
+
+  app.get(
+    '/api/accountant/events',
+    // A HEAD request would open a stream nobody reads.
+    { exposeHeadRoute: false },
+    (request, reply) => reply.headers(EVENT_STREAM_HEADERS).send(events.connect(userOf(request))),
+  );
+
   /** Adds the transactions that recurrences owe, before reading accounts. */
   const catchUp = (request: FastifyRequest) =>
     repository.catchUp(userOf(request), latestMonth(now()));

@@ -1,4 +1,4 @@
-import { useAccount, useRecurrences, useStopRecurrence } from '@javel/accountant-data';
+import { useAccountantEvents, useRecurrences, useStopRecurrence } from '@javel/accountant-data';
 import { getRouteApi, Link } from '@javel/accountant-router';
 import {
   formatCents,
@@ -24,6 +24,7 @@ import { RecurrenceForm } from './recurrence-form.tsx';
 import { monthName } from './repeat-field.tsx';
 import { TagChip } from './tag-chip.tsx';
 import { TransactionIcon } from './transaction-icon.tsx';
+import { useOpenAccount } from './use-open-account.ts';
 import { useToday } from './use-today.ts';
 
 const route = getRouteApi('/_authenticated/accounts/$accountId_/recurrences');
@@ -41,7 +42,8 @@ export function RecurrencesPage() {
   const { t } = useTranslation('accountant');
   const { locale } = useLocale();
   const { accountId } = route.useParams();
-  const account = useAccount(accountId);
+  const account = useOpenAccount(accountId);
+  useAccountantEvents();
   const recurrences = useRecurrences(accountId);
   const today = useToday();
   const month = monthOfDay(today);

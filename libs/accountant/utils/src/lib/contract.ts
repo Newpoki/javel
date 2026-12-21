@@ -382,3 +382,7 @@ export const accountantErrorSchema = z.object({
   ]),
 });
 export type AccountantErrorCode = z.infer<typeof accountantErrorSchema>['code'];
+
+/** Told live to the members of an account that changed, for them to load it again. */
+export const accountantEventSchema = z.object({ accountId: z.string() });
+export type AccountantEvent = z.infer<typeof accountantEventSchema>;

@@ -1,4 +1,4 @@
-import { useAccount, useTags } from '@javel/accountant-data';
+import { useAccountantEvents, useTags } from '@javel/accountant-data';
 import { getRouteApi, Link } from '@javel/accountant-router';
 import {
   matchesFilters,
@@ -23,6 +23,7 @@ import { AddTransactionMenu } from './add-transaction-menu.tsx';
 import { CurrentBalance } from './current-balance.tsx';
 import { OperationsView } from './operations-view.tsx';
 import { TagFilter } from './tag-filter.tsx';
+import { useOpenAccount } from './use-open-account.ts';
 import { useToday } from './use-today.ts';
 
 const route = getRouteApi('/_authenticated/accounts/$accountId');
@@ -39,7 +40,8 @@ export function AccountPage() {
   const { accountId } = route.useParams();
   const view = route.useSearch({ select: (search) => search.view ?? 'dashboard' });
   const navigate = route.useNavigate();
-  const account = useAccount(accountId);
+  const account = useOpenAccount(accountId);
+  useAccountantEvents();
   const today = useToday();
   const [chosenPeriod, setChosenPeriod] = useState<Period>();
   const [kind, setKind] = useState<Kind>('ALL');

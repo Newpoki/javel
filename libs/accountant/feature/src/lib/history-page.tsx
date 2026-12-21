@@ -1,4 +1,4 @@
-import { useAccount, useActivity } from '@javel/accountant-data';
+import { useAccountantEvents, useActivity } from '@javel/accountant-data';
 import { getRouteApi, Link } from '@javel/accountant-router';
 import {
   formatCents,
@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 
 import { monthName } from './repeat-field.tsx';
+import { useOpenAccount } from './use-open-account.ts';
 
 const route = getRouteApi('/_authenticated/accounts/$accountId_/history');
 
@@ -60,7 +61,8 @@ export function HistoryPage() {
   const { t } = useTranslation('accountant');
   const { locale } = useLocale();
   const { accountId } = route.useParams();
-  const account = useAccount(accountId);
+  const account = useOpenAccount(accountId);
+  useAccountantEvents();
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage } = useActivity(accountId);
   // Grouped all together: a day may go over two pages.
   const days = groupActivity(data.pages.flatMap((page) => page.items));

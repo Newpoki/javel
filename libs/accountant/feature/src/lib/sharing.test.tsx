@@ -4,10 +4,11 @@ import {
   mockGuest,
   mockHolder,
 } from '@javel/accountant-data/mocks';
-import type { Transaction } from '@javel/accountant-utils';
+import type { Transaction, TransactionBody } from '@javel/accountant-utils';
 import authFr from '@javel/auth-feature/i18n/fr.json';
+import { MockEventSource } from '@javel/shared-data/mocks';
 import { toast } from '@javel/shared-ui/components/sonner';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { setupServer } from 'msw/node';
 
@@ -171,5 +172,58 @@ describe('sharing an account', () => {
     expect(
       within(shared ?? document.body).queryByRole('img', { name: fr.account.shared }),
     ).toBeNull();
+  });
+});
+
+describe('live updates', () => {
+  const grace = { id: 'grace', email: 'grace@example.com' };
+  const SHARED = [{ accountId: 'joint', email: 'ada@example.com' }];
+  const COFFEE: TransactionBody = {
+    kind: 'EXPENSE',
+    label: 'Café',
+    amount: 250,
+    date: '2026-12-20',
+    tags: [],
+  };
+
+  it('connects only when an account is shared', async () => {
+    open('/accounts');
+
+    await screen.findByRole('link', { name: /Compte courant/u });
+    expect(MockEventSource.connections.size).toBe(0);
+  });
+
+  it.each(['/accounts/joint?view=operations', '/accounts/joint/history'])(
+    'shows what others do to the account (%s)',
+    async (path) => {
+      const { accountant } = open(path, SHARED);
+      await screen.findByRole('heading', { level: 1 });
+      await waitFor(() => {
+        expect([...MockEventSource.connections].map(({ url }) => url)).toEqual([
+          '/api/accountant/events',
+        ]);
+      });
+
+      await accountant.addTransaction(grace, 'joint', COFFEE);
+      act(() => {
+        MockEventSource.send({ accountId: 'joint' });
+      });
+
+      expect(await screen.findByText('Café')).toBeInTheDocument();
+    },
+  );
+
+  it('closes an account the user lost access to', async () => {
+    const { accountant } = open('/accounts/joint', SHARED);
+    await screen.findByRole('heading', { level: 1, name: received.name });
+
+    await accountant.leaveAccount({ id: mockHolder.id, email: 'ada@example.com' }, 'joint');
+    act(() => {
+      MockEventSource.send({ accountId: 'joint' });
+    });
+
+    expect(
+      await screen.findByRole('heading', { name: fr.account.notFound.title }),
+    ).toBeInTheDocument();
   });
 });

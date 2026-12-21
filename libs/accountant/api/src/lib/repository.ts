@@ -12,10 +12,20 @@ import type {
   TransactionBody,
   TransferBody,
 } from '@javel/accountant-utils';
-import type { ShareRefusal, SharingUser } from '@javel/shared-utils/sharing';
+import type { Audience, ShareRefusal, SharingUser } from '@javel/shared-utils/sharing';
 
 /** Where a page of the history starts: after the entry of this date and id. */
 export type ActivityCursor = { date: Date; id: string };
+
+/** What a change touches: accounts, and those of a transaction or a recurrence. */
+export type AudienceTarget = {
+  accountIds?: readonly string[];
+  transactionId?: string;
+  recurrenceId?: string;
+};
+
+/** Everyone who can access an account. */
+export type AccountAudience = Audience & { accountId: string };
 
 /** The signed-in user, as far as the accounts need to know. */
 export type AccountantUser = SharingUser;
@@ -135,4 +145,9 @@ export type AccountantRepository = {
   ): Promise<ActivityPage | null>;
   /** Writes in the history of an account that the user exported these months. */
   recordExport(user: AccountantUser, accountId: string, months: readonly string[]): Promise<void>;
+  /**
+   * Who can access the accounts that `target` touches: the other side of a transfer, the
+   * destination of a recurrence included. Whatever the user, to tell them about a change.
+   */
+  getAudience(target: AudienceTarget): Promise<AccountAudience[]>;
 };

@@ -839,5 +839,39 @@ export function createInMemoryAccountant({
       record(user, accountId, { kind: 'TAG_DELETED', tag: { name: tag.name, color: tag.color } });
       return true;
     },
+
+    async getAudience({
+      accountIds = [],
+      transactionId,
+      recurrenceId,
+    }: {
+      accountIds?: readonly string[];
+      transactionId?: string;
+      recurrenceId?: string;
+    }) {
+      const ids = new Set(accountIds);
+      const located = locate(transactionId);
+      if (located !== undefined) {
+        ids.add(located.account.id);
+        const other = locate(counterparts.get(located.transaction.id));
+        if (other !== undefined) {
+          ids.add(other.account.id);
+        }
+      }
+      const recurrence = recurrences.find(({ id }) => id === recurrenceId);
+      if (recurrence !== undefined) {
+        ids.add(recurrence.accountId);
+        if (recurrence.destinationAccountId !== null) {
+          ids.add(recurrence.destinationAccountId);
+        }
+      }
+      return accounts
+        .filter(({ id }) => ids.has(id))
+        .map(({ id, holder }) => ({
+          accountId: id,
+          ownerId: holder.id,
+          emails: sharesOf(id).map(({ email }) => email),
+        }));
+    },
   };
 }

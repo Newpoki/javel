@@ -3,6 +3,7 @@ import { isHttpError } from '@javel/shared-data';
 import {
   infiniteQueryOptions,
   queryOptions,
+  useQuery,
   useQueryClient,
   useSuspenseInfiniteQuery,
   useSuspenseQuery,
@@ -86,6 +87,14 @@ export function useRecurrences(accountId: string) {
 /** An account, loaded beforehand by its route. */
 export function useAccount(accountId: string) {
   return useSuspenseQuery(accountQueryOptions(accountId)).data;
+}
+
+/**
+ * Whether an account on screen turned out to be gone when loaded again: deleted, or no longer
+ * shared with the user. What was loaded before stays meanwhile.
+ */
+export function useIsAccountLost(accountId: string): boolean {
+  return isAccountNotFound(useQuery(accountQueryOptions(accountId)).error);
 }
 
 /** What the members did to an account, latest first, one page at a time. */

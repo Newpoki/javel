@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom/vitest';
+import { MockEventSource } from '@javel/shared-data/mocks';
 import { installChartStubs } from '@javel/shared-ui/testing';
 
 installChartStubs();
@@ -14,4 +15,9 @@ Object.assign(Element.prototype, {
 Object.defineProperty(CSSStyleDeclaration.prototype, 'mozTransform', {
   configurable: true,
   get: () => 'none',
+});
+
+// jsdom cannot receive server-sent events. Before each test, some taking their stubs away.
+beforeEach(() => {
+  vi.stubGlobal('EventSource', MockEventSource);
 });

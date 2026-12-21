@@ -616,6 +616,46 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
       });
     },
 
+    async getAudience({ accountIds = [], transactionId, recurrenceId }) {
+      const ids = new Set(accountIds);
+      if (transactionId !== undefined) {
+        const transaction = await prisma.accountantTransaction.findUnique({
+          where: { id: transactionId },
+          select: {
+            accountId: true,
+            counterpart: { select: { accountId: true } },
+            counterpartOf: { select: { accountId: true } },
+          },
+        });
+        for (const side of [transaction, transaction?.counterpart, transaction?.counterpartOf]) {
+          if (side !== null && side !== undefined) {
+            ids.add(side.accountId);
+          }
+        }
+      }
+      if (recurrenceId !== undefined) {
+        const recurrence = await prisma.accountantRecurrence.findUnique({
+          where: { id: recurrenceId },
+          select: { accountId: true, destinationAccountId: true },
+        });
+        if (recurrence !== null) {
+          ids.add(recurrence.accountId);
+          if (recurrence.destinationAccountId !== null) {
+            ids.add(recurrence.destinationAccountId);
+          }
+        }
+      }
+      const accounts = await prisma.accountantAccount.findMany({
+        where: { id: { in: [...ids] } },
+        select: { id: true, ownerId: true, shares: { select: { email: true } } },
+      });
+      return accounts.map(({ id, ownerId, shares }) => ({
+        accountId: id,
+        ownerId,
+        emails: shares.map(({ email }) => email),
+      }));
+    },
+
     async recordExport(user, accountId, months) {
       const account = await prisma.accountantAccount.findFirst({
         where: { id: accountId, ...accessibleBy(user) },

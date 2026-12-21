@@ -1,4 +1,4 @@
-import { useAccounts } from '@javel/accountant-data';
+import { useAccountantEvents, useAccounts } from '@javel/accountant-data';
 import { useTranslation } from '@javel/shared-i18n';
 import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
 import { FloatingActionButton } from '@javel/shared-ui/components/floating-action-button';
@@ -14,6 +14,7 @@ import { useToday } from './use-today.ts';
 export function AccountsPage() {
   const { t } = useTranslation('accountant');
   const accounts = useAccounts(useToday());
+  useAccountantEvents();
   const [adding, setAdding] = useState(false);
 
   return (

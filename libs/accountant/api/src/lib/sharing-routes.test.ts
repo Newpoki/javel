@@ -252,3 +252,121 @@ describe('sharing routes', () => {
     expect((await call('GET', `${ACCOUNTS}/${id}`)).json<AccountDetail>().transactions).toEqual([]);
   });
 });
+
+/** Connects a user; `received` empties what they were told since the last call. */
+async function connect(user: string) {
+  const response = await app.inject({
+    method: 'GET',
+    url: '/api/accountant/events',
+    headers: { 'x-user': user },
+    payloadAsStream: true,
+  });
+  let text = '';
+  response.stream().on('data', (chunk: Buffer) => {
+    text += chunk.toString();
+  });
+  const received = async () => {
+    // Lets what was just written reach the stream.
+    await new Promise((resolve) => {
+      setTimeout(resolve, 5);
+    });
+    const events = text
+      .split('\n\n')
+      .filter((event) => event.startsWith('data: '))
+      .map((event): unknown => JSON.parse(event.slice('data: '.length)));
+    text = '';
+    return events;
+  };
+  return { response, received };
+}
+
+describe('live updates', () => {
+  it('is for signed-in users', async () => {
+    const response = await app.inject({ method: 'GET', url: '/api/accountant/events' });
+
+    expect(response.statusCode).toBe(401);
+  });
+
+  it('tells the members of a shared account, and nobody else, about every change', async () => {
+    const joint = await createAccount();
+    await share(joint.id, ['grace@example.com']);
+    const [owner, guest, stranger] = await Promise.all(['ada', 'grace', 'alan'].map(connect));
+    const stamp = (
+      await call('POST', `${ACCOUNTS}/${joint.id}/transactions`, STAMP)
+    ).json<Transaction>();
+    const tag = (
+      await call('POST', `${ACCOUNTS}/${joint.id}/tags`, { name: 'Post', color: 'RED' }, 'grace')
+    ).json<{ id: string }>();
+    await owner?.received();
+    await guest?.received();
+    const changes = [
+      () => call('PATCH', `${ACCOUNTS}/${joint.id}`, { name: 'Ours', initialBalance: 0 }, 'grace'),
+      () => call('POST', `${ACCOUNTS}/${joint.id}/transactions`, STAMP, 'grace'),
+      () => call('PUT', `${ACCOUNTS}/${joint.id}/transactions/${stamp.id}`, STAMP),
+      () => call('DELETE', `${ACCOUNTS}/${joint.id}/transactions/${stamp.id}`),
+      () => call('PUT', `${ACCOUNTS}/${joint.id}/tags/${tag.id}`, { name: 'Mail', color: 'RED' }),
+      () => call('DELETE', `${ACCOUNTS}/${joint.id}/tags/${tag.id}`, undefined, 'grace'),
+      () =>
+        call('POST', `${ACCOUNTS}/${joint.id}/recurrences`, {
+          ...STAMP,
+          firstDate: '2026-12-05',
+          lastMonth: null,
+        }),
+      () => share(joint.id, ['alan@example.com']),
+    ];
+
+    expect(owner?.response.headers['content-type']).toBe('text/event-stream');
+    for (const change of changes) {
+      await change();
+      expect(await owner?.received()).toEqual([{ accountId: joint.id }]);
+      expect(await guest?.received()).toEqual([{ accountId: joint.id }]);
+    }
+    expect(await stranger?.received()).toEqual([]);
+  });
+
+  it('tells both sides of a transfer, but nothing of refused changes nor of accounts not shared', async () => {
+    const joint = await createAccount();
+    const own = await createAccount('Own', 'grace');
+    await share(joint.id, ['grace@example.com']);
+    const [owner, guest] = await Promise.all(['ada', 'grace'].map(connect));
+
+    await call(
+      'POST',
+      '/api/accountant/transfers',
+      {
+        sourceAccountId: own.id,
+        destinationAccountId: joint.id,
+        amount: 100,
+        date: '2026-12-20',
+        expenseLabel: 'Out',
+        incomeLabel: 'In',
+        tags: [],
+      },
+      'grace',
+    );
+    expect(await owner?.received()).toEqual([{ accountId: joint.id }]);
+    // Her own account is shared with nobody.
+    expect(await guest?.received()).toEqual([{ accountId: joint.id }]);
+
+    expect(await statusOf('DELETE', `${ACCOUNTS}/${joint.id}`, 'grace')).toBe(404);
+    expect(await statusOf('POST', `${ACCOUNTS}/${own.id}/transactions`, 'ada', STAMP)).toBe(404);
+    expect(await owner?.received()).toEqual([]);
+    expect(await guest?.received()).toEqual([]);
+  });
+
+  it('tells those who lose access once, then nothing more', async () => {
+    const joint = await createAccount();
+    const { members } = await share(joint.id, ['grace@example.com', 'alan@example.com']);
+    const [grace, alan] = await Promise.all(['grace', 'alan'].map(connect));
+    const graceShare = members.find(({ email }) => email === 'grace@example.com');
+
+    await call('DELETE', `${ACCOUNTS}/${joint.id}/shares/${graceShare?.id ?? ''}`);
+    await call('DELETE', `${ACCOUNTS}/${joint.id}/membership`, undefined, 'alan');
+    expect(await grace?.received()).toEqual([{ accountId: joint.id }]);
+    expect(await alan?.received()).toEqual([{ accountId: joint.id }, { accountId: joint.id }]);
+
+    await call('POST', `${ACCOUNTS}/${joint.id}/transactions`, STAMP);
+    expect(await grace?.received()).toEqual([]);
+    expect(await alan?.received()).toEqual([]);
+  });
+});
