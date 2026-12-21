@@ -1,4 +1,5 @@
 {
+  "appName": "Accountant",
   "accounts": {
     "title": "Comptes",
     "add": "Ajouter un compte",
@@ -25,6 +26,13 @@
     "back": "Retour aux comptes",
     "holder": "Titulaire : {{name}}",
     "balance": "Solde actuel",
+    "balanceHelp": {
+      "open": "Comprendre le solde",
+      "description": "Ce solde déduit déjà les opérations datées d’ici la fin du mois : cet argent est réservé, même s’il n’a pas encore bougé.",
+      "today": "Solde aujourd’hui",
+      "upcomingIncomes": "Entrées à venir ce mois-ci",
+      "upcomingExpenses": "Dépenses à venir ce mois-ci"
+    },
     "menu": "Options du compte",
     "menuDescription": "Modifier, gérer les récurrences et les tags, partager, exporter ou supprimer ce compte.",
     "edit": "Modifier",
@@ -68,13 +76,13 @@
         "open": "Comprendre le total dépensé",
         "moved": "Déjà dépensé",
         "description": "Ce total compte toutes les dépenses de la période, même celles datées après aujourd’hui : elles sont saisies, mais l’argent n’est pas encore parti.",
-        "example": "Par exemple, le 20 décembre, des cadeaux de Noël datés du 23 comptent déjà dans ce total, mais pas encore dans le solde actuel."
+        "example": "Par exemple, le 20 décembre, des cadeaux de Noël datés du 23 comptent déjà dans ce total."
       },
       "INCOME": {
         "open": "Comprendre le total reçu",
         "moved": "Déjà reçu",
         "description": "Ce total compte toutes les entrées d’argent de la période, même celles datées après aujourd’hui : elles sont saisies, mais l’argent n’est pas encore arrivé.",
-        "example": "Par exemple, le 20 décembre, un salaire daté du 28 compte déjà dans ce total, mais pas encore dans le solde actuel."
+        "example": "Par exemple, le 20 décembre, un salaire daté du 28 compte déjà dans ce total."
       }
     }
   },
@@ -168,7 +176,7 @@
     "incomePlaceholder": "Salaire",
     "amount": "Montant",
     "date": "Date",
-    "upcomingHint": "Cette date est à venir : l’opération comptera dans le solde ce jour-là.",
+    "upcomingHint": "Cette date est à venir : l’opération compte dans le solde dès le mois où elle tombe.",
     "add": "Ajouter",
     "save": "Enregistrer",
     "failed": "L’opération n’a pas pu être enregistrée.",
@@ -191,7 +199,7 @@
     "destinationLabel": "Libellé dans le compte destination",
     "choose": "Choisir un compte",
     "noOtherAccount": "Ajoutez un deuxième compte pour faire un virement.",
-    "upcomingHint": "Cette date est à venir : le virement comptera dans les deux soldes ce jour-là.",
+    "upcomingHint": "Cette date est à venir : le virement compte dans les deux soldes dès le mois où il tombe.",
     "submit": "Valider le virement",
     "expenseLabel": "Virement vers {{name}}",
     "incomeLabel": "Virement depuis {{name}}",

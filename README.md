@@ -264,8 +264,7 @@ did not exist yet. No message is sent.
   so that sums are exact. They become euros in fields and on screen only
   (`libs/accountant/utils/src/lib/money.ts`). Euros are the only currency.
 - **Transactions** (`AccountantTransaction`) are expenses or incomes, always positive: `kind` tells
-  their direction. Dated after today, they are still to come, and count in the balance once their
-  day comes; nothing has to be confirmed.
+  their direction. Dated after today, they are still to come; nothing has to be confirmed.
 - **Internal transfers** (`POST /api/accountant/transfers`) add an expense to an account the user
   reaches and an income to another, together or not at all. Each points to the other (`counterpartId`): the
   amount, the date and the tags change on both sides, and deleting one deletes the other. Only labels are
@@ -297,8 +296,9 @@ did not exist yet. No message is sent.
   (`opening`), an income, or an expense when negative, dated on the day of creation and labelled in
   the language of the user. It counts as any other transaction, but nobody changes nor deletes it,
   and editing the account only renames it.
-- **Balance** (`libs/accountant/utils/src/lib/balance.ts`): what came in, minus what went out. It
-  is never stored.
+- **Balance** (`libs/accountant/utils/src/lib/balance.ts`): what came in, minus what went out, up
+  to the end of the current month: what is still to come by then is already spoken for. The
+  account page tells what it holds today beside it. It is never stored.
 - **Today** is the day of the device: the web application sends it with the list of accounts, as
   the server cannot tell.
 - An account loads with all its transactions, for its period to change at once. Accounts with many

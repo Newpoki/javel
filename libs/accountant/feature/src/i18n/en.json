@@ -1,4 +1,5 @@
 {
+  "appName": "Accountant",
   "accounts": {
     "title": "Accounts",
     "add": "Add an account",
@@ -25,6 +26,13 @@
     "back": "Back to the accounts",
     "holder": "Holder: {{name}}",
     "balance": "Current balance",
+    "balanceHelp": {
+      "open": "Understand the balance",
+      "description": "This balance already takes away the transactions dated by the end of the month: that money is spoken for, even if it has not moved yet.",
+      "today": "Balance today",
+      "upcomingIncomes": "Income to come this month",
+      "upcomingExpenses": "Expenses to come this month"
+    },
     "menu": "Account options",
     "menuDescription": "Edit, manage the recurrences and tags, share, export or delete this account.",
     "edit": "Edit",
@@ -68,13 +76,13 @@
         "open": "About the total spent",
         "moved": "Already spent",
         "description": "This total counts every expense of the period, even those dated after today: they are recorded, but the money has not left yet.",
-        "example": "For example, on December 20, Christmas presents dated the 23rd already count in this total, but not in the current balance yet."
+        "example": "For example, on December 20, Christmas presents dated the 23rd already count in this total."
       },
       "INCOME": {
         "open": "About the total received",
         "moved": "Already received",
         "description": "This total counts all the income of the period, even what is dated after today: it is recorded, but the money has not arrived yet.",
-        "example": "For example, on December 20, a salary dated the 28th already counts in this total, but not in the current balance yet."
+        "example": "For example, on December 20, a salary dated the 28th already counts in this total."
       }
     }
   },
@@ -168,7 +176,7 @@
     "incomePlaceholder": "Salary",
     "amount": "Amount",
     "date": "Date",
-    "upcomingHint": "This date is still to come: the transaction will count in the balance that day.",
+    "upcomingHint": "This date is still to come: the transaction counts in the balance from the month it falls in.",
     "add": "Add",
     "save": "Save",
     "failed": "The transaction could not be saved.",
@@ -191,7 +199,7 @@
     "destinationLabel": "Label in the destination account",
     "choose": "Choose an account",
     "noOtherAccount": "Add a second account to make a transfer.",
-    "upcomingHint": "This date is still to come: the transfer will count in both balances that day.",
+    "upcomingHint": "This date is still to come: the transfer counts in both balances from the month it falls in.",
     "submit": "Make the transfer",
     "expenseLabel": "Transfer to {{name}}",
     "incomeLabel": "Transfer from {{name}}",

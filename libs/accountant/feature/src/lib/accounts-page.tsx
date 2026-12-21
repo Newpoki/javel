@@ -2,6 +2,7 @@ import { useAccountantEvents, useAccounts } from '@javel/accountant-data';
 import { useTranslation } from '@javel/shared-i18n';
 import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
 import { FloatingActionButton } from '@javel/shared-ui/components/floating-action-button';
+import { InstallDrawer } from '@javel/shared-ui/components/install-drawer';
 import { Sheet } from '@javel/shared-ui/components/sheet';
 import { PlusIcon, WalletIcon } from 'lucide-react';
 import { useState } from 'react';
@@ -41,6 +42,7 @@ export function AccountsPage() {
         </ul>
       )}
 
+      <InstallDrawer app="accountant" name={t('appName')} />
       <FloatingActionButton
         aria-label={t('accounts.add')}
         onClick={() => {

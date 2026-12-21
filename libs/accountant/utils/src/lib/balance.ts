@@ -1,5 +1,5 @@
 import type { Transaction, TransactionKind } from './contract.ts';
-import { addDays, isWithin, type Period } from './periods.ts';
+import { addDays, isWithin, monthOf, type Period } from './periods.ts';
 
 type Entry = Pick<Transaction, 'kind' | 'amount' | 'date'>;
 type Balanced = { transactions: readonly Entry[] };
@@ -25,6 +25,42 @@ export function balanceOn({ transactions }: Balanced, day: string): number {
     (balance, entry) => (entry.date <= day ? balance + signedAmount(entry) : balance),
     0,
   );
+}
+
+/** The day up to which the balance counts transactions: the last one of the current month. */
+export function balanceDay(today: string): string {
+  return monthOf(today).to;
+}
+
+/** What an account holds, and how much of it has not moved yet. */
+export type AccountBalance = {
+  /**
+   * At the end of the current month: what is still to come by then is already spoken for, so it
+   * counts.
+   */
+  balance: number;
+  /** At the end of today, without what is to come. */
+  today: number;
+  /** What is to come up to the end of the month, both positive. */
+  upcomingIncomes: number;
+  upcomingExpenses: number;
+};
+
+/** The balance of an account, and what it holds today beside what is to come this month. */
+export function accountBalance(account: Balanced, today: string): AccountBalance {
+  const upcoming = account.transactions.filter((entry) =>
+    isWithin(entry.date, { from: addDays(today, 1), to: balanceDay(today) }),
+  );
+  const sum = (kind: TransactionKind) =>
+    upcoming
+      .filter((entry) => entry.kind === kind)
+      .reduce((total, { amount }) => total + amount, 0);
+  return {
+    balance: balanceOn(account, balanceDay(today)),
+    today: balanceOn(account, today),
+    upcomingIncomes: sum('INCOME'),
+    upcomingExpenses: sum('EXPENSE'),
+  };
 }
 
 /** The balance at the end of a day: the real one up to today, then the one expected. */

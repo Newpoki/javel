@@ -14,7 +14,7 @@ import {
   type ActivityPage,
   type TransactionSnapshot,
 } from './lib/activity.ts';
-import { balanceOn, oppositeKind } from './lib/balance.ts';
+import { balanceDay, balanceOn, oppositeKind } from './lib/balance.ts';
 import type {
   AccountDetail,
   AccountInput,
@@ -281,7 +281,7 @@ export function createInMemoryAccountant({
           holder: account.holder,
           role: roleOf({ id: user.id, email: user.email ?? null }, account.holder.id),
           shared: sharesOf(account.id).length > 0,
-          balance: balanceOn(account, today),
+          balance: balanceOn(account, balanceDay(today)),
         }));
     },
 

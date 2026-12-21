@@ -80,9 +80,34 @@ describe('AccountPage', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Compte courant' }),
     ).toBeInTheDocument();
-    expect(valueOf('Solde actuel')).toHaveTextContent(/^109,00\s€$/u);
+    // The bonus to come this month is already counted.
+    expect(valueOf('Solde actuel')).toHaveTextContent(/^159,00\s€$/u);
     expect(screen.getByText('À venir')).toBeInTheDocument();
     expect(screen.queryByText('Ancien')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Comprendre le solde' }));
+    const help = await screen.findByRole('dialog', { name: 'Comprendre le solde' });
+    const line = (label: string) => within(help).getByText(label).nextElementSibling;
+    expect(line('Solde aujourd’hui')).toHaveTextContent(/^109,00\s€$/u);
+    expect(line('Entrées à venir ce mois-ci')).toHaveTextContent(/^\+50,00\s€$/u);
+    expect(line('Dépenses à venir ce mois-ci')).toHaveTextContent(/^0,00\s€$/u);
+  });
+
+  it('only explains the balance when something is to come this month', async () => {
+    renderAccount([
+      transaction({}),
+      transaction({
+        id: 'january',
+        kind: 'INCOME',
+        label: 'Paie',
+        amount: 9000,
+        date: '2027-01-02',
+      }),
+    ]);
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Compte courant' })).toBeVisible();
+    expect(valueOf('Solde actuel')).toHaveTextContent(/^90,00\s€$/u);
+    expect(screen.queryByRole('button', { name: 'Comprendre le solde' })).not.toBeInTheDocument();
   });
 
   it('opens on the dashboard, then on the transactions once chosen', async () => {
@@ -570,7 +595,7 @@ describe('AccountPage', () => {
     ]);
   });
 
-  it('keeps a salary to come out of the balance', async () => {
+  it('counts a salary to come this month in the balance', async () => {
     renderAccount();
 
     await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une opération' }));
@@ -584,7 +609,7 @@ describe('AccountPage', () => {
 
     expect(await screen.findByRole('button', { name: /Salaire/u })).toBeInTheDocument();
     expect(screen.getByText('À venir')).toBeInTheDocument();
-    expect(valueOf('Solde actuel')).toHaveTextContent(/^100,00\s€$/u);
+    expect(valueOf('Solde actuel')).toHaveTextContent(/^2\s100,00\s€$/u);
   });
 
   it('transfers money to another account', async () => {
