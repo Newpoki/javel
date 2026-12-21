@@ -1,8 +1,8 @@
-import type { AccountDetail, Transaction, TransactionKind } from './contract.ts';
+import type { Transaction, TransactionKind } from './contract.ts';
 import { addDays, isWithin, type Period } from './periods.ts';
 
 type Entry = Pick<Transaction, 'kind' | 'amount' | 'date'>;
-type Balanced = Pick<AccountDetail, 'initialBalance'> & { transactions: readonly Entry[] };
+type Balanced = { transactions: readonly Entry[] };
 
 /** What a transaction adds to its account; negative for an expense. */
 export function signedAmount({ kind, amount }: Pick<Entry, 'kind' | 'amount'>): number {
@@ -20,10 +20,10 @@ export function isUpcoming({ date }: Pick<Entry, 'date'>, today: string): boolea
 }
 
 /** What an account holds at the end of a day. */
-export function balanceOn({ initialBalance, transactions }: Balanced, day: string): number {
+export function balanceOn({ transactions }: Balanced, day: string): number {
   return transactions.reduce(
     (balance, entry) => (entry.date <= day ? balance + signedAmount(entry) : balance),
-    initialBalance,
+    0,
   );
 }
 
@@ -136,7 +136,7 @@ export function matchesSearch(label: string, query: string): boolean {
  * count as negative when there are incomes beside them.
  */
 export function filteredSeries(
-  account: Pick<AccountDetail, 'initialBalance'> & { transactions: readonly (Entry & Tagged)[] },
+  account: { transactions: readonly (Entry & Tagged)[] },
   filters: TransactionFilters,
   period: Period,
   today: string,
@@ -154,7 +154,7 @@ export function filteredSeries(
   }));
   // What came in and went out each day, whatever the line adds up.
   const totals = dayTotals(shown);
-  return balanceSeries({ initialBalance: 0, transactions }, period, today).map((point) => ({
+  return balanceSeries({ transactions }, period, today).map((point) => ({
     ...point,
     ...(totals.get(point.day) ?? { incomes: 0, expenses: 0 }),
   }));

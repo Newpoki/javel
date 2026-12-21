@@ -83,7 +83,7 @@ beforeEach(async () => {
   });
   ({ id: accountId } = await repository.createAccount(
     { id: 'ada' },
-    { name: 'Courant', initialBalance: 0 },
+    { name: 'Courant', initialBalance: 0, openingLabel: 'Solde de départ' },
   ));
 });
 

@@ -18,6 +18,7 @@ import { balanceOn, oppositeKind } from './lib/balance.ts';
 import type {
   AccountDetail,
   AccountInput,
+  AccountUpdate,
   AccountSummary,
   Recurrence,
   RecurrenceBody,
@@ -282,15 +283,31 @@ export function createInMemoryAccountant({
         }));
     },
 
-    async createAccount(user: User, input: AccountInput): Promise<AccountDetail> {
+    async createAccount(
+      user: User,
+      { name, initialBalance, openingLabel, today }: AccountInput,
+    ): Promise<AccountDetail> {
+      const opening: Transaction = {
+        id: nextId('transaction'),
+        kind: initialBalance > 0 ? 'INCOME' : 'EXPENSE',
+        label: openingLabel,
+        amount: Math.abs(initialBalance),
+        currency: 'EUR',
+        date: today ?? new Date().toISOString().slice(0, 10),
+        transferAccount: null,
+        recurrenceId: null,
+        tags: [],
+        opening: true,
+        ...authored(user),
+      };
       const account: AccountDetail = {
         id: nextId('account'),
-        ...input,
+        name,
         holder: personOf(user),
         role: 'owner',
         shared: false,
         members: [],
-        transactions: [],
+        transactions: initialBalance === 0 ? [] : [opening],
         hasExportDocument: false,
       };
       accounts.push(account);
@@ -306,20 +323,16 @@ export function createInMemoryAccountant({
     async updateAccount(
       user: User,
       accountId: string,
-      input: AccountInput,
+      input: AccountUpdate,
     ): Promise<AccountDetail | null> {
       const account = find(user, accountId);
       if (account === undefined) {
         return null;
       }
-      const { name, initialBalance } = account;
-      if (name !== input.name || initialBalance !== input.initialBalance) {
+      if (account.name !== input.name) {
         record(user, accountId, {
           kind: 'ACCOUNT_CHANGED',
-          ...(name === input.name ? {} : { name: { from: name, to: input.name } }),
-          ...(initialBalance === input.initialBalance
-            ? {}
-            : { initialBalance: { from: initialBalance, to: input.initialBalance } }),
+          name: { from: account.name, to: input.name },
         });
       }
       return present(user, Object.assign(account, input));
@@ -472,6 +485,7 @@ export function createInMemoryAccountant({
         currency: 'EUR',
         transferAccount: null,
         recurrenceId: null,
+        opening: false,
         ...authored(user),
         ...body,
         tags: resolveTags(accountId, describe([accountId], body.tags)),
@@ -501,6 +515,7 @@ export function createInMemoryAccountant({
             date,
             transferAccount: null,
             recurrenceId: null,
+            opening: false,
             tags: resolveTags(account.id, named),
             ...authored(user),
           },
@@ -530,7 +545,10 @@ export function createInMemoryAccountant({
       body: TransactionBody,
     ): Promise<Transaction | null> {
       const account = find(user, accountId);
-      const transaction = account?.transactions.find(({ id }) => id === transactionId);
+      // The opening transaction never changes.
+      const transaction = account?.transactions.find(
+        ({ id, opening }) => id === transactionId && !opening,
+      );
       if (account === undefined || transaction === undefined) {
         return null;
       }
@@ -571,7 +589,11 @@ export function createInMemoryAccountant({
       transactionId: string,
     ): Promise<boolean> {
       const account = find(user, accountId);
-      if (account?.transactions.some(({ id }) => id === transactionId) !== true) {
+      // The opening transaction stays.
+      if (
+        account === undefined ||
+        !account.transactions.some(({ id, opening }) => id === transactionId && !opening)
+      ) {
         return false;
       }
       const other = locate(counterparts.get(transactionId));
@@ -616,6 +638,7 @@ export function createInMemoryAccountant({
                 date,
                 transferAccount: null,
                 recurrenceId: recurrence.id,
+                opening: false,
                 createdBy: recurrence.createdBy,
                 createdAt: new Date().toISOString(),
                 // Those of the account, for the other side of a transfer.

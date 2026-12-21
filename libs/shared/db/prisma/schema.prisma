@@ -417,27 +417,25 @@ enum AccountantCurrency {
   EUR
 }
 
-/// A bank account, which only its holder sees: the user who created it.
+/// A bank account of the user who created it, its holder, who may share it.
 model AccountantAccount {
-  id             String                     @id @default(uuid(7))
-  ownerId        String
-  owner          User                       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  name           String
-  /// The money there was before any of its transactions, in cents; may be negative.
-  initialBalance Int                        @default(0)
+  id            String                     @id @default(uuid(7))
+  ownerId       String
+  owner         User                       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name          String
   /// The people it is shared with, who do anything with it but delete it and share it.
-  shares         AccountantAccountShare[]
+  shares        AccountantAccountShare[]
   /// What its members did to it, latest first.
-  activity       AccountantActivity[]
+  activity      AccountantActivity[]
   /// Where each person exported it, in their own Google Drive.
-  exports        AccountantExportDocument[]
-  transactions   AccountantTransaction[]
-  recurrences    AccountantRecurrence[]     @relation("AccountantRecurrenceAccount")
+  exports       AccountantExportDocument[]
+  transactions  AccountantTransaction[]
+  recurrences   AccountantRecurrence[]     @relation("AccountantRecurrenceAccount")
   /// Recurring transfers coming in from other accounts.
-  recurrencesIn  AccountantRecurrence[]     @relation("AccountantRecurrenceDestination")
-  tags           AccountantTag[]
-  createdAt      DateTime                   @default(now())
-  updatedAt      DateTime                   @updatedAt
+  recurrencesIn AccountantRecurrence[]     @relation("AccountantRecurrenceDestination")
+  tags          AccountantTag[]
+  createdAt     DateTime                   @default(now())
+  updatedAt     DateTime                   @updatedAt
 
   @@index([ownerId, createdAt])
   @@map("accountant_account")
@@ -513,6 +511,8 @@ model AccountantTransaction {
   recurrence    AccountantRecurrence?      @relation(fields: [recurrenceId], references: [id], onDelete: SetNull)
   /// The month it was added for by its recurrence, e.g. `2026-11`.
   occurrence    String?
+  /// What the account held when created: added with it, and never changed nor deleted.
+  opening       Boolean                    @default(false)
   /// Who added it, or the recurrence that did; null once they deleted their Javel account.
   createdById   String?
   createdBy     User?                      @relation("AccountantTransactionAuthor", fields: [createdById], references: [id], onDelete: SetNull)

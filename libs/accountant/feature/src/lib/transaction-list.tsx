@@ -119,7 +119,12 @@ function TransactionRow({
   shared: boolean;
 }) {
   const [editing, setEditing] = useState(false);
+  const author = shared ? transaction.createdBy : undefined;
 
+  // What the account held when created never changes.
+  if (transaction.opening) {
+    return <TransactionSummary transaction={transaction} author={author} />;
+  }
   return (
     <>
       <button
@@ -129,10 +134,7 @@ function TransactionRow({
           setEditing(true);
         }}
       >
-        <TransactionSummary
-          transaction={transaction}
-          author={shared ? transaction.createdBy : undefined}
-        />
+        <TransactionSummary transaction={transaction} author={author} />
       </button>
       <Sheet open={editing} onOpenChange={setEditing}>
         <TransactionForm

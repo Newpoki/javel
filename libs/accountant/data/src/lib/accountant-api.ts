@@ -12,7 +12,7 @@ import {
   transactionSchema,
   type AccountBody,
   type AccountDetail,
-  type AccountInput,
+  type AccountUpdate,
   type AccountSummary,
   type ActivityPage,
   type ExportBody,
@@ -53,7 +53,10 @@ export async function createAccount(body: AccountBody): Promise<AccountDetail> {
   return accountDetailSchema.parse(response.data);
 }
 
-export async function updateAccount(accountId: string, body: AccountInput): Promise<AccountDetail> {
+export async function updateAccount(
+  accountId: string,
+  body: AccountUpdate,
+): Promise<AccountDetail> {
   const response = await httpClient.patch<unknown>(accountUrl(accountId), body);
   return accountDetailSchema.parse(response.data);
 }

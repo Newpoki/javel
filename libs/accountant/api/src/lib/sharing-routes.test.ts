@@ -111,9 +111,7 @@ describe('sharing routes', () => {
     const { id: transactionId } = added.json<Transaction>();
     const transaction = `${ACCOUNTS}/${id}/transactions/${transactionId}`;
     expect(await statusOf('PUT', transaction, 'grace', { ...STAMP, amount: 100 })).toBe(200);
-    expect(
-      await statusOf('PATCH', `${ACCOUNTS}/${id}`, 'grace', { name: 'Ours', initialBalance: 100 }),
-    ).toBe(200);
+    expect(await statusOf('PATCH', `${ACCOUNTS}/${id}`, 'grace', { name: 'Ours' })).toBe(200);
     expect(
       await statusOf('POST', `${ACCOUNTS}/${id}/tags`, 'grace', { name: 'Food', color: 'RED' }),
     ).toBe(201);
@@ -129,7 +127,6 @@ describe('sharing routes', () => {
     expect(await statusOf('DELETE', transaction, 'grace')).toBe(204);
     expect((await call('GET', `${ACCOUNTS}/${id}`)).json<AccountDetail>()).toMatchObject({
       name: 'Ours',
-      initialBalance: 100,
     });
   });
 
@@ -300,7 +297,7 @@ describe('live updates', () => {
     await owner?.received();
     await guest?.received();
     const changes = [
-      () => call('PATCH', `${ACCOUNTS}/${joint.id}`, { name: 'Ours', initialBalance: 0 }, 'grace'),
+      () => call('PATCH', `${ACCOUNTS}/${joint.id}`, { name: 'Ours' }, 'grace'),
       () => call('POST', `${ACCOUNTS}/${joint.id}/transactions`, STAMP, 'grace'),
       () => call('PUT', `${ACCOUNTS}/${joint.id}/transactions/${stamp.id}`, STAMP),
       () => call('DELETE', `${ACCOUNTS}/${joint.id}/transactions/${stamp.id}`),

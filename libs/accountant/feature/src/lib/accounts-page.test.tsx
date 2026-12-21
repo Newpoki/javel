@@ -1,4 +1,4 @@
-import { createAccountantMocks, mockAccount } from '@javel/accountant-data/mocks';
+import { createAccountantMocks, mockAccount, mockOpening } from '@javel/accountant-data/mocks';
 import { screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { setupServer } from 'msw/node';
@@ -26,8 +26,8 @@ describe('AccountsPage', () => {
     const { handlers } = createAccountantMocks({
       accounts: [
         mockAccount({
-          initialBalance: 10_000,
           transactions: [
+            mockOpening(10_000),
             {
               id: 'salary',
               kind: 'INCOME',
@@ -36,6 +36,7 @@ describe('AccountsPage', () => {
               currency: 'EUR',
               transferAccount: null,
               recurrenceId: null,
+              opening: false,
               tags: [],
               createdBy: null,
               createdAt: '2026-12-01T10:00:00.000Z',
@@ -75,6 +76,18 @@ describe('AccountsPage', () => {
     expect(await screen.findByRole('link', { name: 'Livret A' })).toBeInTheDocument();
     expect(await accountant.listAccounts({ id: 'mock-user' }, '2026-12-20')).toMatchObject([
       { name: 'Livret A', balance: -1250 },
+    ]);
+    const [account] = await accountant.listAccounts({ id: 'mock-user' }, '2026-12-20');
+    expect(
+      (await accountant.getAccount({ id: 'mock-user' }, account?.id ?? ''))?.transactions,
+    ).toMatchObject([
+      {
+        kind: 'EXPENSE',
+        label: 'Solde de départ',
+        amount: 1250,
+        date: '2026-12-20',
+        opening: true,
+      },
     ]);
   });
 });

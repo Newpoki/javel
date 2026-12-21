@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { setupServer } from 'msw/node';
 import { Suspense, type ReactNode } from 'react';
 
-import { createAccountantMocks, mockAccount } from '../mocks/handlers.ts';
+import { createAccountantMocks, mockAccount, mockOpening } from '../mocks/handlers.ts';
 import { exportAccount } from './accountant-api.ts';
 import {
   useAddTransaction,
@@ -23,7 +23,7 @@ import {
 const TODAY = '2026-12-20';
 const { handlers } = createAccountantMocks({
   accounts: [
-    mockAccount({ id: 'current', initialBalance: 10_000 }),
+    mockAccount({ id: 'current', transactions: [mockOpening(10_000)] }),
     mockAccount({ id: 'savings', name: 'Livret A' }),
   ],
   now: () => new Date(`${TODAY}T12:00:00Z`),
@@ -70,11 +70,11 @@ describe('the data of Accountant', () => {
     await waitFor(() => {
       expect(result.current.accounts[0]?.balance).toBe(2444);
     });
-    expect(result.current.account.transactions).toEqual([added]);
+    expect(result.current.account.transactions).toEqual([added, mockOpening(10_000)]);
 
     await act(() => result.current.remove.mutateAsync(added.id));
     await waitFor(() => {
-      expect(result.current.account.transactions).toEqual([]);
+      expect(result.current.account.transactions).toEqual([mockOpening(10_000)]);
     });
   });
 

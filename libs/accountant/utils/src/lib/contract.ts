@@ -30,18 +30,28 @@ export type Currency = z.infer<typeof currencySchema>;
 
 export const accountBodySchema = z.object({
   name: nameSchema,
-  /** What the account held before any of its transactions. */
+  /**
+   * What the account holds when created: added as its opening transaction, an income or an
+   * expense, which nobody changes. Nothing is added for 0.
+   */
   initialBalance: initialBalanceSchema.default(0),
+  /** The label of the opening transaction, in the language of the user. */
+  openingLabel: z
+    .string()
+    .trim()
+    .min(1)
+    .max(TRANSACTION_LABEL_MAX_LENGTH)
+    .default('Opening balance'),
+  /** The day of the opening transaction, that of the device; that of the server otherwise. */
+  today: daySchema.optional(),
 });
 export type AccountBody = z.input<typeof accountBodySchema>;
 /** The same once validated. */
 export type AccountInput = z.output<typeof accountBodySchema>;
 
-/** Everything that can be changed in an account, sent as a whole. */
-export const updateAccountBodySchema = z.object({
-  name: nameSchema,
-  initialBalance: initialBalanceSchema,
-});
+/** Everything that can be changed in an account, sent as a whole: its balance never changes. */
+export const updateAccountBodySchema = z.object({ name: nameSchema });
+export type AccountUpdate = z.infer<typeof updateAccountBodySchema>;
 
 /** Colours that each theme shows its own way. */
 export const tagPresetSchema = z.enum([
@@ -132,6 +142,8 @@ export const transactionSchema = z.object({
    */
   createdBy: personSchema.nullable(),
   createdAt: z.iso.datetime(),
+  /** What the account held when created: it is never changed nor deleted. */
+  opening: z.boolean(),
 });
 export type Transaction = z.infer<typeof transactionSchema>;
 
@@ -156,7 +168,6 @@ export const accountDetailSchema = shareAccessSchema.extend({
   holder: personSchema,
   /** The people it is shared with, besides its holder. */
   members: z.array(shareMemberSchema),
-  initialBalance: z.number().int(),
   /** Every transaction, those to come included, latest first. */
   transactions: z.array(transactionSchema),
   /** Whether the user already exported it to a Google Sheets document of their own. */

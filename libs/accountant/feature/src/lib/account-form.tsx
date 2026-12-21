@@ -1,9 +1,8 @@
 import { useCreateAccount, useUpdateAccount } from '@javel/accountant-data';
 import {
   ACCOUNT_NAME_MAX_LENGTH,
-  accountBodySchema,
+  updateAccountBodySchema,
   type AccountDetail,
-  type AccountInput,
 } from '@javel/accountant-utils';
 import { useLocale, useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
@@ -14,35 +13,47 @@ import { toast } from '@javel/shared-ui/components/sonner';
 import { useId, useState } from 'react';
 
 import { AmountField, amountText, readAmount } from './amount-field.tsx';
+import { useToday } from './use-today.ts';
 
 type FormTexts = { title: string; description: string; submit: string };
 type AccountFieldsProps = {
-  initial: AccountInput | undefined;
+  initialName: string;
   texts: FormTexts;
-  onSave: (input: AccountInput) => Promise<unknown>;
+  /** Whether to ask what the account holds: only when it is created, as it never changes then. */
+  withBalance: boolean;
+  onSave: (name: string, initialBalance: number) => Promise<unknown>;
   onDone: () => void;
 };
 
-/** Creates an account, held by the user. */
+/** Creates an account, held by the user, with what it holds as its opening transaction. */
 export function NewAccountForm({ onDone }: { onDone: () => void }) {
   const { t } = useTranslation('accountant');
   const createAccount = useCreateAccount();
+  const today = useToday();
 
   return (
     <AccountFields
-      initial={undefined}
+      initialName=""
       texts={{
         title: t('accountForm.addTitle'),
         description: t('accountForm.addDescription'),
         submit: t('accountForm.create'),
       }}
-      onSave={createAccount.mutateAsync}
+      withBalance
+      onSave={(name, initialBalance) =>
+        createAccount.mutateAsync({
+          name,
+          initialBalance,
+          openingLabel: t('accountForm.openingLabel'),
+          today,
+        })
+      }
       onDone={onDone}
     />
   );
 }
 
-/** Changes the name and the starting balance of an account. */
+/** Renames an account: its starting balance never changes. */
 export function EditAccountForm({
   account,
   onDone,
@@ -55,26 +66,27 @@ export function EditAccountForm({
 
   return (
     <AccountFields
-      initial={account}
+      initialName={account.name}
       texts={{
         title: t('accountForm.editTitle'),
         description: t('accountForm.editDescription'),
         submit: t('accountForm.save'),
       }}
-      onSave={updateAccount.mutateAsync}
+      withBalance={false}
+      onSave={(name) => updateAccount.mutateAsync({ name })}
       onDone={onDone}
     />
   );
 }
 
-function AccountFields({ initial, texts, onSave, onDone }: AccountFieldsProps) {
+function AccountFields({ initialName, texts, withBalance, onSave, onDone }: AccountFieldsProps) {
   const { t } = useTranslation('accountant');
   const { locale } = useLocale();
   const nameId = useId();
-  const [name, setName] = useState(initial?.name ?? '');
-  const [balance, setBalance] = useState(amountText(initial?.initialBalance ?? null, locale));
+  const [name, setName] = useState(initialName);
+  const [balance, setBalance] = useState(amountText(null, locale));
   const [isSaving, setIsSaving] = useState(false);
-  const input = accountBodySchema.safeParse({ name, initialBalance: readAmount(balance) ?? 0 });
+  const input = updateAccountBodySchema.safeParse({ name });
 
   const submit = async () => {
     if (!input.success || isSaving) {
@@ -82,7 +94,7 @@ function AccountFields({ initial, texts, onSave, onDone }: AccountFieldsProps) {
     }
     setIsSaving(true);
     try {
-      await onSave(input.data);
+      await onSave(input.data.name, readAmount(balance) ?? 0);
     } catch {
       toast.error(t('accountForm.failed'));
       setIsSaving(false);
@@ -118,13 +130,15 @@ function AccountFields({ initial, texts, onSave, onDone }: AccountFieldsProps) {
           }}
         />
       </Field>
-      <AmountField
-        label={t('accountForm.initialBalance')}
-        hint={t('accountForm.initialBalanceHint')}
-        value={balance}
-        onChange={setBalance}
-        signed
-      />
+      {withBalance && (
+        <AmountField
+          label={t('accountForm.initialBalance')}
+          hint={t('accountForm.initialBalanceHint')}
+          value={balance}
+          onChange={setBalance}
+          signed
+        />
+      )}
     </SheetForm>
   );
 }

@@ -15,6 +15,7 @@ import {
   type ExportRefusal,
   type Tag,
   type TagSummary,
+  type Transaction,
 } from '@javel/accountant-utils';
 import {
   createInMemoryAccountant,
@@ -57,10 +58,27 @@ export function mockAccount(changes: Partial<AccountDetail> = {}): AccountDetail
     role: 'owner',
     shared: false,
     members: [],
-    initialBalance: 0,
     transactions: [],
     hasExportDocument: false,
     ...changes,
+  };
+}
+
+/** The opening transaction of an account: what it held when created, long ago. */
+export function mockOpening(initialBalance: number, date = '2025-01-01'): Transaction {
+  return {
+    id: 'opening',
+    kind: initialBalance > 0 ? 'INCOME' : 'EXPENSE',
+    label: 'Solde de départ',
+    amount: Math.abs(initialBalance),
+    currency: 'EUR',
+    date,
+    transferAccount: null,
+    recurrenceId: null,
+    tags: [],
+    createdBy: mockHolder,
+    createdAt: `${date}T08:00:00.000Z`,
+    opening: true,
   };
 }
 

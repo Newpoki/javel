@@ -293,8 +293,12 @@ did not exist yet. No message is sent.
   (`libs/accountant/utils/src/lib/activity.ts`), readable once that is changed or deleted. The
   transactions recurrences add are left out. Only the holder is told the emails of the people
   invited. It loads thirty entries at a time, by date, and goes with its account.
-- **Balance** (`libs/accountant/utils/src/lib/balance.ts`): the starting balance of the account, as it
-  was before any of its transactions, plus what came in, minus what went out. It is never stored.
+- **Starting balance**: what an account holds when created becomes its opening transaction
+  (`opening`), an income, or an expense when negative, dated on the day of creation and labelled in
+  the language of the user. It counts as any other transaction, but nobody changes nor deletes it,
+  and editing the account only renames it.
+- **Balance** (`libs/accountant/utils/src/lib/balance.ts`): what came in, minus what went out. It
+  is never stored.
 - **Today** is the day of the device: the web application sends it with the list of accounts, as
   the server cannot tell.
 - An account loads with all its transactions, for its period to change at once. Accounts with many

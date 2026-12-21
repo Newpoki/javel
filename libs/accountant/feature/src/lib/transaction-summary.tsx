@@ -2,7 +2,7 @@ import { formatCents, signedAmount, type Tag, type Transaction } from '@javel/ac
 import { UserAvatar } from '@javel/auth-feature';
 import { useLocale, useTranslation } from '@javel/shared-i18n';
 import { cn } from '@javel/shared-utils';
-import { RepeatIcon } from 'lucide-react';
+import { LockIcon, RepeatIcon } from 'lucide-react';
 
 import { TagChip } from './tag-chip.tsx';
 import { useAuthor } from './transaction-author.tsx';
@@ -13,6 +13,8 @@ export type TransactionSummaryProps = {
     tags: readonly Pick<Tag, 'name' | 'color'>[];
     /** Whether a recurrence added it. */
     recurrenceId?: string | null;
+    /** Whether it is what the account held when created, which never changes. */
+    opening?: boolean;
   };
   /** Who added it, shown in the accounts shared with others only. */
   author?: Transaction['createdBy'] | undefined;
@@ -20,7 +22,7 @@ export type TransactionSummaryProps = {
 
 /** A transaction on a line: its label, its tags, what it moves and maybe who added it. */
 export function TransactionSummary({
-  transaction: { kind, label, amount, tags, recurrenceId = null },
+  transaction: { kind, label, amount, tags, recurrenceId = null, opening = false },
   author,
 }: TransactionSummaryProps) {
   const { t } = useTranslation('accountant');
@@ -39,6 +41,15 @@ export function TransactionSummary({
                 aria-hidden
               />
               <span className="sr-only">{` (${t('transactions.recurring')})`}</span>
+            </>
+          )}
+          {opening && (
+            <>
+              <LockIcon
+                className="ml-1.5 inline size-3.5 align-[-2px] text-muted-foreground"
+                aria-hidden
+              />
+              <span className="sr-only">{` (${t('transactions.opening')})`}</span>
             </>
           )}
         </span>

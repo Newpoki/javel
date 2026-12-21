@@ -65,13 +65,13 @@ const transactionSelect = {
   tags: { select: { tag: { select: tagSelect } } },
   createdBy: { select: personSelect },
   createdAt: true,
+  opening: true,
 } as const;
 
 /** What an account shows to `userId`, who exports it to their own document. */
 const accountSelect = (userId: string) => ({
   id: true,
   name: true,
-  initialBalance: true,
   exports: { where: { userId }, select: { id: true } },
   shares: {
     select: { id: true, email: true },
@@ -102,6 +102,7 @@ function toTransaction({
   tags: { tag: Tag }[];
   createdBy: Person | null;
   createdAt: Date;
+  opening: boolean;
 }): Transaction {
   return {
     ...transaction,
@@ -463,7 +464,6 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
           select: {
             id: true,
             name: true,
-            initialBalance: true,
             owner: { select: personSelect },
             _count: { select: { shares: true } },
           },
@@ -475,7 +475,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
           _sum: { amount: true },
         }),
       ]);
-      return accounts.map(({ owner, initialBalance, _count: count, ...account }) => ({
+      return accounts.map(({ owner, _count: count, ...account }) => ({
         ...account,
         holder: owner,
         role: roleOf(user, owner.id),
@@ -485,52 +485,53 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
           .reduce((balance, { kind, _sum: sum }) => {
             const amount = sum.amount ?? 0;
             return kind === 'INCOME' ? balance + amount : balance - amount;
-          }, initialBalance),
+          }, 0),
       }));
     },
 
-    async createAccount(user, input) {
-      const { owner, ...account } = await prisma.$transaction(async (database) => {
-        const created = await database.accountantAccount.create({
-          data: { ...input, ownerId: user.id },
-          select: {
-            id: true,
-            name: true,
-            initialBalance: true,
-            owner: { select: personSelect },
-          },
+    async createAccount(user, { name, initialBalance, openingLabel, today }) {
+      const accountId = await prisma.$transaction(async (database) => {
+        const { id } = await database.accountantAccount.create({
+          data: { name, ownerId: user.id },
+          select: { id: true },
         });
-        await record(database, created.id, user, { kind: 'ACCOUNT_CREATED', name: created.name });
-        return created;
+        if (initialBalance !== 0) {
+          await database.accountantTransaction.create({
+            data: {
+              accountId: id,
+              kind: initialBalance > 0 ? 'INCOME' : 'EXPENSE',
+              label: openingLabel,
+              amount: Math.abs(initialBalance),
+              date: toDate(today ?? toDay(new Date())),
+              opening: true,
+              createdById: user.id,
+            },
+          });
+        }
+        await record(database, id, user, { kind: 'ACCOUNT_CREATED', name });
+        return id;
       });
-      return {
-        ...account,
-        holder: owner,
-        role: 'owner',
-        shared: false,
-        members: [],
-        transactions: [],
-        hasExportDocument: false,
-      };
+      const account = await getAccount(user, accountId);
+      if (account === null) {
+        throw new Error('The account just created is missing.');
+      }
+      return account;
     },
 
     async updateAccount(user, accountId, input) {
       const found = await prisma.$transaction(async (database) => {
         const before = await database.accountantAccount.findFirst({
           where: { id: accountId, ...accessibleBy(user) },
-          select: { name: true, initialBalance: true },
+          select: { name: true },
         });
         if (before === null) {
           return false;
         }
         await database.accountantAccount.update({ where: { id: accountId }, data: input });
-        if (before.name !== input.name || before.initialBalance !== input.initialBalance) {
+        if (before.name !== input.name) {
           await record(database, accountId, user, {
             kind: 'ACCOUNT_CHANGED',
-            ...(before.name === input.name ? {} : { name: { from: before.name, to: input.name } }),
-            ...(before.initialBalance === input.initialBalance
-              ? {}
-              : { initialBalance: { from: before.initialBalance, to: input.initialBalance } }),
+            name: { from: before.name, to: input.name },
           });
         }
         return true;
@@ -875,7 +876,8 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
       const day = toDate(date);
       return prisma.$transaction(async (database) => {
         const found = await database.accountantTransaction.findFirst({
-          where: { id: transactionId, accountId, account: accessibleBy(user) },
+          // The opening transaction never changes.
+          where: { id: transactionId, accountId, opening: false, account: accessibleBy(user) },
           select: { counterpartId: true },
         });
         if (found === null) {
@@ -933,7 +935,8 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
     async deleteTransaction(user, accountId, transactionId) {
       return prisma.$transaction(async (database) => {
         const found = await database.accountantTransaction.findFirst({
-          where: { id: transactionId, accountId, account: accessibleBy(user) },
+          // The opening transaction never changes.
+          where: { id: transactionId, accountId, opening: false, account: accessibleBy(user) },
           select: { counterpartId: true },
         });
         if (found === null) {

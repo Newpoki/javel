@@ -2,6 +2,7 @@ import type {
   AccountDetail,
   ActivityPage,
   AccountInput,
+  AccountUpdate,
   AccountSummary,
   Recurrence,
   RecurrenceBody,
@@ -39,12 +40,14 @@ export type AccountantUser = SharingUser;
 export type AccountantRepository = {
   /** The accounts, oldest first, with what they hold at the end of `today`. */
   listAccounts(user: AccountantUser, today: string): Promise<AccountSummary[]>;
+  /** Creates an account, with its opening transaction when it holds money. */
   createAccount(user: AccountantUser, input: AccountInput): Promise<AccountDetail>;
   getAccount(user: AccountantUser, accountId: string): Promise<AccountDetail | null>;
+  /** Renames an account; its balance never changes. */
   updateAccount(
     user: AccountantUser,
     accountId: string,
-    input: AccountInput,
+    input: AccountUpdate,
   ): Promise<AccountDetail | null>;
   /** Owner only. Deletes the account and its transactions. */
   deleteAccount(user: AccountantUser, accountId: string): Promise<boolean>;
@@ -78,14 +81,17 @@ export type AccountantRepository = {
   ): Promise<Transaction | null>;
   /** Adds the expense and the income of a transfer, or neither when an account is missing. */
   transfer(user: AccountantUser, body: TransferBody): Promise<boolean>;
-  /** Changes a transaction and, for a transfer, the amount, the date and the tags of its other side. */
+  /**
+   * Changes a transaction and, for a transfer, the amount, the date and the tags of its other side.
+   * The opening transaction is never found.
+   */
   updateTransaction(
     user: AccountantUser,
     accountId: string,
     transactionId: string,
     body: TransactionBody,
   ): Promise<Transaction | null>;
-  /** Deletes a transaction and, for a transfer, its other side. */
+  /** Deletes a transaction and, for a transfer, its other side; never the opening transaction. */
   deleteTransaction(
     user: AccountantUser,
     accountId: string,

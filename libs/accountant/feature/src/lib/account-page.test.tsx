@@ -2,6 +2,7 @@ import {
   createAccountantMocks,
   mockAccount,
   mockHolder,
+  mockOpening,
   mockTag,
 } from '@javel/accountant-data/mocks';
 import type { Transaction } from '@javel/accountant-utils';
@@ -36,6 +37,7 @@ const transaction = (changes: Partial<Transaction>): Transaction => ({
   currency: 'EUR',
   transferAccount: null,
   recurrenceId: null,
+  opening: false,
   tags: [],
   createdBy: mockHolder,
   createdAt: '2026-12-01T10:00:00.000Z',
@@ -49,7 +51,7 @@ function renderAccount(
   path = '/accounts/current?view=operations',
 ) {
   const { handlers, accountant } = createAccountantMocks({
-    accounts: [mockAccount({ initialBalance: 10_000, transactions })],
+    accounts: [mockAccount({ transactions: [...transactions, mockOpening(10_000)] })],
   });
   server.use(...handlers);
   return { router: renderAccountantAt(path), accountant };
@@ -550,7 +552,7 @@ describe('AccountPage', () => {
   it('transfers money to another account', async () => {
     const { handlers, accountant } = createAccountantMocks({
       accounts: [
-        mockAccount({ initialBalance: 10_000 }),
+        mockAccount({ transactions: [mockOpening(10_000)] }),
         mockAccount({ id: 'savings', name: 'Livret A & co' }),
         mockAccount({ id: 'joint', name: 'Compte joint' }),
       ],
@@ -665,7 +667,10 @@ describe('AccountPage', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer' }));
 
     expect(await screen.findByText('Aucune opération sur cette période.')).toBeInTheDocument();
-    expect((await accountant.getAccount(USER, 'current'))?.transactions).toEqual([]);
+    // The opening transaction stays.
+    expect((await accountant.getAccount(USER, 'current'))?.transactions).toEqual([
+      mockOpening(10_000),
+    ]);
   });
 
   it('renames and deletes the account from its menu', async () => {
@@ -674,6 +679,8 @@ describe('AccountPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Options du compte' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Modifier' }));
     const name = await screen.findByRole('textbox', { name: 'Nom' });
+    // Its starting balance never changes.
+    expect(screen.queryByRole('textbox', { name: 'Solde de départ' })).not.toBeInTheDocument();
     await userEvent.clear(name);
     await userEvent.type(name, 'Compte joint');
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
@@ -689,6 +696,20 @@ describe('AccountPage', () => {
     });
     expect(await screen.findByText('Aucun compte')).toBeInTheDocument();
     expect(await accountant.getAccount(USER, 'current')).toBeNull();
+  });
+
+  it('shows the starting balance as an income that cannot be opened', async () => {
+    const { handlers } = createAccountantMocks({
+      accounts: [mockAccount({ transactions: [mockOpening(10_000, '2026-12-01')] })],
+    });
+    server.use(...handlers);
+    renderAccountantAt('/accounts/current?view=operations');
+
+    const opening = await screen.findByText('Solde de départ');
+    expect(opening.closest('li')).toHaveTextContent(
+      'Solde de départ (Solde de départ, qui ne se modifie pas)100,00 €',
+    );
+    expect(screen.queryByRole('button', { name: /Solde de départ/u })).not.toBeInTheDocument();
   });
 
   it('tells when the account cannot be reached', async () => {

@@ -1,5 +1,5 @@
 import type {
-  AccountInput,
+  AccountUpdate,
   ExportBody,
   RecurrenceBody,
   RecurrenceUpdate,
@@ -42,12 +42,12 @@ export function useCreateAccount() {
   });
 }
 
-/** Changes the name and the initial balance of an account. */
+/** Renames an account: its balance never changes. */
 export function useUpdateAccount(accountId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (body: AccountInput) => updateAccount(accountId, body),
+    mutationFn: (body: AccountUpdate) => updateAccount(accountId, body),
     onSuccess: async (account) => {
       queryClient.setQueryData(accountantKeys.account(accountId), account);
       await Promise.all([

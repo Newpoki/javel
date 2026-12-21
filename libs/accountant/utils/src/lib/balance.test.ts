@@ -20,8 +20,9 @@ const entry = (kind: TransactionKind, amount: number, date: string) => ({ kind, 
 describe('balanceOn', () => {
   it('counts what moved up to the day, included, and nothing after', () => {
     const account = {
-      initialBalance: 10_000,
       transactions: [
+        // The opening transaction.
+        entry('INCOME', 10_000, '2025-01-01'),
         entry('INCOME', 200_000, '2026-12-21'),
         entry('EXPENSE', 7556, TODAY),
         entry('INCOME', 1000, '2026-12-19'),
@@ -36,20 +37,21 @@ describe('balanceOn', () => {
   it('may be negative', () => {
     const transactions = [entry('EXPENSE', 500, TODAY)];
 
-    expect(balanceOn({ initialBalance: 0, transactions }, TODAY)).toBe(-500);
+    expect(balanceOn({ transactions }, TODAY)).toBe(-500);
   });
 
   it('adds cents exactly', () => {
     const transactions = Array.from({ length: 10 }, () => entry('INCOME', 10, TODAY));
 
-    expect(balanceOn({ initialBalance: 0, transactions }, TODAY)).toBe(100);
+    expect(balanceOn({ transactions }, TODAY)).toBe(100);
   });
 });
 
 describe('balanceSeries', () => {
   const account = {
-    initialBalance: 100,
     transactions: [
+      // The opening transaction.
+      entry('INCOME', 100, '2025-01-01'),
       entry('INCOME', 50, '2026-12-22'),
       entry('EXPENSE', 30, '2026-12-19'),
       entry('INCOME', 10, '2026-12-19'),
@@ -100,8 +102,9 @@ describe('periodTotal', () => {
 
 describe('filteredSeries', () => {
   const account = {
-    initialBalance: 100,
     transactions: [
+      // The opening transaction.
+      tagged('INCOME', 100, '2025-01-01'),
       tagged('EXPENSE', 7, '2026-12-21', 'post'),
       tagged('INCOME', 50, TODAY, 'post', 'work'),
       tagged('EXPENSE', 30, TODAY),

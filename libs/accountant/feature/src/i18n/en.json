@@ -11,14 +11,15 @@
     "addTitle": "New account",
     "addDescription": "Name the account and, if you like, tell what it already holds.",
     "editTitle": "Edit the account",
-    "editDescription": "Change the name of the account or its starting balance.",
+    "editDescription": "Change the name of the account. Its starting balance no longer changes.",
     "name": "Name",
     "namePlaceholder": "Current account",
     "initialBalance": "Starting balance",
-    "initialBalanceHint": "What the account holds before the transactions you add to it. It may be negative.",
+    "initialBalanceHint": "What the account holds today. It is added as a “Starting balance” income, which cannot be changed afterwards. It may be negative.",
     "create": "Create the account",
     "save": "Save",
-    "failed": "The account could not be saved."
+    "failed": "The account could not be saved.",
+    "openingLabel": "Starting balance"
   },
   "account": {
     "back": "Back to the accounts",
@@ -145,7 +146,8 @@
     "addExpense": "Expense",
     "addIncome": "Income",
     "addTransfer": "Internal transfer",
-    "recurring": "Recurring"
+    "recurring": "Recurring",
+    "opening": "Starting balance, which does not change"
   },
   "transactionForm": {
     "addExpense": "New expense",

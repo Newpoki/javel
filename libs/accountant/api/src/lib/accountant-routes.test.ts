@@ -70,19 +70,50 @@ async function balanceOn(today: string) {
 describe('accountant routes', () => {
   it('create an account held by its user, empty unless told otherwise', async () => {
     const account = await createAccount({ name: '  Current  ' });
+    const funded = await createAccount({
+      name: 'Savings',
+      initialBalance: 10_000,
+      openingLabel: 'Solde de départ',
+      today: '2026-12-19',
+    });
     const overdrawn = await createAccount({ name: 'Joint', initialBalance: -500 });
 
-    expect(account).toMatchObject({
-      name: 'Current',
-      initialBalance: 0,
-      holder: { id: 'ada' },
-      transactions: [],
+    expect(account).toMatchObject({ name: 'Current', holder: { id: 'ada' }, transactions: [] });
+    expect(funded.transactions).toMatchObject([
+      {
+        kind: 'INCOME',
+        label: 'Solde de départ',
+        amount: 10_000,
+        date: '2026-12-19',
+        opening: true,
+        tags: [],
+        createdBy: { id: 'ada' },
+      },
+    ]);
+    expect(overdrawn.transactions).toMatchObject([
+      { kind: 'EXPENSE', label: 'Opening balance', amount: 500, opening: true },
+    ]);
+  });
+
+  it('never change nor delete the opening transaction, nor the balance it gave', async () => {
+    const account = await createAccount({ name: 'Current', initialBalance: 10_000 });
+    const opening = `${ACCOUNTS}/${account.id}/transactions/${account.transactions[0]?.id ?? ''}`;
+
+    expect((await call('PUT', opening, STAMP)).json()).toEqual({ code: 'TRANSACTION_NOT_FOUND' });
+    expect((await call('DELETE', opening)).json()).toEqual({ code: 'TRANSACTION_NOT_FOUND' });
+    const renamed = await call('PATCH', `${ACCOUNTS}/${account.id}`, {
+      name: 'Joint',
+      initialBalance: 5,
     });
-    expect(overdrawn.initialBalance).toBe(-500);
+    expect(renamed.json<AccountDetail>().transactions).toEqual(account.transactions);
   });
 
   it('list the accounts with their balance of the day, without what is to come', async () => {
-    const { id } = await createAccount({ name: 'Current', initialBalance: 10_000 });
+    const { id } = await createAccount({
+      name: 'Current',
+      initialBalance: 10_000,
+      today: '2026-12-01',
+    });
     await addTransaction(id);
     await addTransaction(id, { kind: 'INCOME', amount: 200_000, date: '2026-12-21' });
 
@@ -109,8 +140,8 @@ describe('accountant routes', () => {
     const updated = await call('PUT', url, { ...STAMP, amount: 100 });
     expect(updated.json()).toEqual({ ...transaction, amount: 100 });
 
-    const renamed = await call('PATCH', `${ACCOUNTS}/${id}`, { name: 'Joint', initialBalance: 5 });
-    expect(renamed.json()).toMatchObject({ name: 'Joint', initialBalance: 5 });
+    const renamed = await call('PATCH', `${ACCOUNTS}/${id}`, { name: 'Joint' });
+    expect(renamed.json()).toMatchObject({ name: 'Joint' });
 
     expect((await call('DELETE', url)).statusCode).toBe(204);
     expect((await call('DELETE', url)).json()).toEqual({ code: 'TRANSACTION_NOT_FOUND' });
@@ -351,7 +382,7 @@ describe('accountant routes', () => {
     const account = `${ACCOUNTS}/${id}`;
     const requests: [Method, string, object?][] = [
       ['GET', account],
-      ['PATCH', account, { name: 'Mine', initialBalance: 0 }],
+      ['PATCH', account, { name: 'Mine' }],
       ['DELETE', account],
       ['POST', `${account}/transactions`, STAMP],
       ['PUT', `${account}/transactions/${transaction.id}`, STAMP],

@@ -41,6 +41,7 @@ const stamps: Transaction = {
   date: '2026-12-10',
   transferAccount: null,
   recurrenceId: null,
+  opening: false,
   tags: [],
   createdBy: mockGuest,
   createdAt: '2026-12-10T09:30:00.000Z',

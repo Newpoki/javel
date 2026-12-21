@@ -3,6 +3,7 @@ import {
   mockAccount,
   mockGuest,
   mockHolder,
+  mockOpening,
   mockTag,
 } from '@javel/accountant-data/mocks';
 import type { MockGoogleOptions } from '@javel/accountant-data/mocks';
@@ -40,6 +41,7 @@ const transaction = (changes: Partial<Transaction>): Transaction => ({
   currency: 'EUR',
   transferAccount: null,
   recurrenceId: null,
+  opening: false,
   tags: [],
   createdBy: mockHolder,
   createdAt: '2026-12-01T10:00:00.000Z',
@@ -70,7 +72,10 @@ function renderExport({
 }: { path?: string; hasExportDocument?: boolean; google?: MockGoogleOptions } = {}) {
   const mocks = createAccountantMocks({
     accounts: [
-      mockAccount({ initialBalance: 10_000, transactions: TRANSACTIONS, hasExportDocument }),
+      mockAccount({
+        transactions: [...TRANSACTIONS, mockOpening(10_000)],
+        hasExportDocument,
+      }),
     ],
     tags: [mockTag()],
     google,

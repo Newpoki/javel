@@ -43,7 +43,7 @@ const toLine = ({ date, label, amount }: Transaction): ExportLine => ({
  * first day, and what the account really held before each month, whatever the filters.
  */
 export function exportMonths(
-  account: Pick<AccountDetail, 'initialBalance' | 'transactions'>,
+  account: Pick<AccountDetail, 'transactions'>,
   { from, to, kind, tagIds }: ExportChoices,
   locale: string,
 ): ExportMonth[] {

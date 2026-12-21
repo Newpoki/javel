@@ -19,6 +19,7 @@ const transaction = (changes: Partial<Transaction>): Transaction => ({
   transferAccount: null,
   recurrenceId: null,
   tags: [],
+  opening: false,
   createdBy: null,
   createdAt: '2026-12-01T10:00:00.000Z',
   ...changes,
@@ -45,7 +46,6 @@ const LABELS = {
 
 /** As the API gives them: latest first. */
 const account = {
-  initialBalance: 5000,
   transactions: [
     transaction({ id: 'after', label: 'After', date: '2026-04-25' }),
     transaction({ id: 'last', label: 'Last', date: '2026-04-24' }),
@@ -74,6 +74,14 @@ const account = {
       tags: [{ id: 'home', name: 'Home', color: 'RED' }],
     }),
     transaction({ id: 'before', label: 'Before', date: '2026-01-11' }),
+    transaction({
+      id: 'opening',
+      kind: 'INCOME',
+      label: 'Opening balance',
+      amount: 5000,
+      date: '2025-12-01',
+      opening: true,
+    }),
   ],
 };
 

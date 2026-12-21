@@ -83,7 +83,7 @@ describe('activity routes', () => {
   it('tell what each member did to an account, latest first', async () => {
     const { id } = await call<AccountDetail>('POST', ACCOUNTS, { name: 'Joint' });
     await send('POST', `${ACCOUNTS}/${id}/shares`, { emails: ['grace@example.com'] });
-    await send('PATCH', `${ACCOUNTS}/${id}`, { name: 'Ours', initialBalance: 0 }, 'grace');
+    await send('PATCH', `${ACCOUNTS}/${id}`, { name: 'Ours' }, 'grace');
     const stamps = await call<Transaction>(
       'POST',
       `${ACCOUNTS}/${id}/transactions`,
