@@ -72,25 +72,27 @@ describe('ResponsiveDialog', () => {
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
   });
 
-  it('gives a drawer its own height back once the keyboard closes', async () => {
-    const viewport = Object.assign(new EventTarget(), { height: window.innerHeight });
-    vi.stubGlobal('visualViewport', viewport);
-    const resizeTo = (height: number) => {
-      viewport.height = height;
-      viewport.dispatchEvent(new Event('resize'));
-    };
-    const { dialog } = renderDialog();
-    screen.getByRole('textbox', { name: 'Name' }).focus();
-
-    resizeTo(window.innerHeight - 300);
-    await new Promise(requestAnimationFrame);
-    expect(dialog.style.height).not.toBe('');
-
-    resizeTo(window.innerHeight);
-    expect(dialog.style.height).not.toBe('');
-    await vi.waitFor(() => {
-      expect(dialog.style.height).toBe('');
+  it('keeps a drawer above the keyboard, in what is left of the screen', () => {
+    const viewport = Object.assign(new EventTarget(), {
+      height: window.innerHeight,
+      offsetTop: 0,
     });
+    vi.stubGlobal('visualViewport', viewport);
+    const { dialog } = renderDialog();
+    const inset = () => dialog.style.getPropertyValue('--keyboard-inset');
+    expect(inset()).toBe('0px');
+
+    // The keyboard opens, and Safari scrolls the page up by 40 pixels.
+    Object.assign(viewport, { height: window.innerHeight - 340, offsetTop: 40 });
+    viewport.dispatchEvent(new Event('resize'));
+    expect(inset()).toBe('300px');
+    expect(dialog.style.getPropertyValue('--visible-height')).toBe(`${window.innerHeight - 340}px`);
+    // vaul leaves its height alone.
+    expect(dialog.style.height).toBe('');
+
+    Object.assign(viewport, { height: window.innerHeight, offsetTop: 0 });
+    viewport.dispatchEvent(new Event('resize'));
+    expect(inset()).toBe('0px');
   });
 
   it('focuses its initial field at once in a dialog', async () => {
