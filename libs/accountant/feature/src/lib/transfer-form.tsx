@@ -3,6 +3,7 @@ import {
   isUpcoming,
   isWithin,
   monthOfDay,
+  TRANSACTION_LABEL_MAX_LENGTH,
   transferBodySchema,
   type AccountSummary,
   type Period,
@@ -11,6 +12,7 @@ import {
 import { useLocale, useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
 import { Field, FieldDescription, FieldLabel } from '@javel/shared-ui/components/field';
+import { Input } from '@javel/shared-ui/components/input';
 import {
   Select,
   SelectContent,
@@ -66,17 +68,27 @@ export function TransferForm({
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(today);
   const [tags, setTags] = useState<TagInput[]>([]);
+  // Null until written: those proposed then follow the accounts chosen.
+  const [expenseLabel, setExpenseLabel] = useState<string | null>(null);
+  const [incomeLabel, setIncomeLabel] = useState<string | null>(null);
 
   const nameOf = (id: string) => accounts.find((account) => account.id === id)?.name ?? '';
   const source = nameOf(sourceId);
   const destination = nameOf(destinationId);
+  // None is proposed for a side whose account is not chosen yet.
+  const proposed = (key: 'expenseLabel' | 'incomeLabel', name: string) =>
+    name === '' ? '' : t(`transferForm.${key}`, { name });
+  const labels = {
+    expense: expenseLabel ?? proposed('expenseLabel', destination),
+    income: incomeLabel ?? proposed('incomeLabel', source),
+  };
   const body = transferBodySchema.safeParse({
     sourceAccountId: sourceId,
     destinationAccountId: destinationId,
     amount: readAmount(amount),
     date,
-    expenseLabel: t('transferForm.expenseLabel', { name: destination }),
-    incomeLabel: t('transferForm.incomeLabel', { name: source }),
+    expenseLabel: labels.expense,
+    incomeLabel: labels.income,
     tags,
   });
   const lastMonth = lastMonthOf(monthOfDay(date), repeat.months);
@@ -163,6 +175,16 @@ export function TransferForm({
         }}
         hint={others.length === 0 ? t('transferForm.noOtherAccount') : undefined}
       />
+      <LabelField
+        label={t('transferForm.sourceLabel')}
+        value={labels.expense}
+        onChange={setExpenseLabel}
+      />
+      <LabelField
+        label={t('transferForm.destinationLabel')}
+        value={labels.income}
+        onChange={setIncomeLabel}
+      />
       <AmountField label={t('transactionForm.amount')} value={amount} onChange={setAmount} />
       <DateField
         label={t('transactionForm.date')}
@@ -173,6 +195,35 @@ export function TransferForm({
       <TagField accountId={accountId} value={tags} onChange={setTags} />
       <RepeatField value={repeat} onChange={setRepeat} firstDate={date} />
     </SheetForm>
+  );
+}
+
+/** The label of one side of the transfer. */
+function LabelField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const id = useId();
+
+  return (
+    <Field>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <Input
+        id={id}
+        className="h-10"
+        autoComplete="off"
+        maxLength={TRANSACTION_LABEL_MAX_LENGTH}
+        value={value}
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
+      />
+    </Field>
   );
 }
 

@@ -620,6 +620,53 @@ describe('AccountPage', () => {
     ]);
   });
 
+  it('proposes the labels of a transfer from its accounts, until they are written', async () => {
+    const { handlers, accountant } = createAccountantMocks({
+      accounts: [
+        mockAccount({ transactions: [mockOpening(10_000)] }),
+        mockAccount({ id: 'savings', name: 'Livret A' }),
+        mockAccount({ id: 'joint', name: 'Compte joint' }),
+      ],
+    });
+    server.use(...handlers);
+    renderAccountantAt('/accounts/current?view=operations');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une opération' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Virement interne' }));
+    expect(
+      await screen.findByRole('textbox', { name: 'Libellé dans le compte source' }),
+    ).toHaveValue('');
+    await userEvent.click(screen.getByRole('combobox', { name: 'Compte destination' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Livret A' }));
+    const expenseLabel = screen.getByRole('textbox', { name: 'Libellé dans le compte source' });
+    const incomeLabel = screen.getByRole('textbox', { name: 'Libellé dans le compte destination' });
+    expect(expenseLabel).toHaveValue('Virement vers Livret A');
+    expect(incomeLabel).toHaveValue('Virement depuis Compte courant');
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Compte destination' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Compte joint' }));
+    expect(expenseLabel).toHaveValue('Virement vers Compte joint');
+
+    await userEvent.type(screen.getByRole('textbox', { name: 'Montant' }), '30');
+    await userEvent.clear(expenseLabel);
+    const submit = screen.getByRole('button', { name: 'Valider le virement' });
+    expect(submit).toBeDisabled();
+    await userEvent.type(expenseLabel, 'Courses du mois');
+    await userEvent.clear(incomeLabel);
+    await userEvent.type(incomeLabel, 'Part de Jason');
+    await userEvent.click(screen.getByRole('combobox', { name: 'Compte destination' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Livret A' }));
+    expect(expenseLabel).toHaveValue('Courses du mois');
+    await userEvent.click(submit);
+
+    expect(
+      await screen.findByRole('button', { name: /Courses du mois.*-30,00/u }),
+    ).toBeInTheDocument();
+    expect((await accountant.getAccount(USER, 'savings'))?.transactions).toMatchObject([
+      { kind: 'INCOME', label: 'Part de Jason', amount: 3000 },
+    ]);
+  });
+
   it('changes and deletes a transfer in both accounts', async () => {
     const { handlers, accountant } = createAccountantMocks({
       accounts: [mockAccount(), mockAccount({ id: 'savings', name: 'Livret A' })],
