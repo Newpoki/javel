@@ -3,7 +3,6 @@ import {
   isUpcoming,
   isWithin,
   monthOfDay,
-  TRANSACTION_LABEL_MAX_LENGTH,
   transferBodySchema,
   type AccountSummary,
   type Period,
@@ -12,7 +11,6 @@ import {
 import { useLocale, useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
 import { Field, FieldDescription, FieldLabel } from '@javel/shared-ui/components/field';
-import { Input } from '@javel/shared-ui/components/input';
 import {
   Select,
   SelectContent,
@@ -27,6 +25,7 @@ import { useId, useState } from 'react';
 
 import { AmountField, readAmount } from './amount-field.tsx';
 import { DateField } from './date-field.tsx';
+import { LabelField } from './label-field.tsx';
 import { lastMonthOf, NO_REPEAT, RepeatField, type Repeat } from './repeat-field.tsx';
 import { TagField } from './tag-field.tsx';
 import type { SavedTransaction } from './transaction-form.tsx';
@@ -195,35 +194,6 @@ export function TransferForm({
       <TagField accountId={accountId} value={tags} onChange={setTags} />
       <RepeatField value={repeat} onChange={setRepeat} firstDate={date} />
     </SheetForm>
-  );
-}
-
-/** The label of one side of the transfer. */
-function LabelField({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  const id = useId();
-
-  return (
-    <Field>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Input
-        id={id}
-        className="h-10"
-        autoComplete="off"
-        maxLength={TRANSACTION_LABEL_MAX_LENGTH}
-        value={value}
-        onChange={(event) => {
-          onChange(event.target.value);
-        }}
-      />
-    </Field>
   );
 }
 

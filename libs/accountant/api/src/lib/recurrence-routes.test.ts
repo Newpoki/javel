@@ -271,6 +271,49 @@ describe('recurrences', () => {
     });
   });
 
+  it('change the labels of both sides of a transfer to come', async () => {
+    const current = await createAccount('Current');
+    const savings = await createAccount('Savings');
+    const recurrence = await createRecurrence(current.id, {
+      kind: 'TRANSFER',
+      destinationAccountId: savings.id,
+      expenseLabel: 'Transfer to Savings',
+      incomeLabel: 'Transfer from Current',
+      amount: 20_000,
+      firstDate: '2026-11-28',
+      lastMonth: null,
+      tags: [],
+    });
+    expect(recurrence).toMatchObject({ incomeLabel: 'Transfer from Current' });
+
+    const response = await update(recurrence, {
+      label: 'Savings of the month',
+      incomeLabel: 'From the current account',
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      label: 'Savings of the month',
+      incomeLabel: 'From the current account',
+    });
+    expect(await transactionsOf(current.id)).toMatchObject([
+      { label: 'Savings of the month', date: '2026-12-28' },
+      { label: 'Transfer to Savings', date: '2026-11-28' },
+    ]);
+    expect(await transactionsOf(savings.id)).toMatchObject([
+      { label: 'From the current account', date: '2026-12-28' },
+      { label: 'Transfer from Current', date: '2026-11-28' },
+    ]);
+    // Left out, it stays.
+    await update(response.json<Recurrence>(), { amount: 25_000 });
+    now = new Date('2027-01-05T12:00:00Z');
+    expect((await transactionsOf(savings.id))[0]).toMatchObject({
+      label: 'From the current account',
+      amount: 25_000,
+      date: '2027-01-28',
+    });
+  });
+
   it('keep the day of the transaction to come when the new one is already past', async () => {
     const account = await createAccount('Current');
     const recurrence = await createRecurrence(account.id, { ...NETFLIX, firstDate: '2026-12-22' });

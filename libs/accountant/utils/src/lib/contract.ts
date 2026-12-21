@@ -236,8 +236,10 @@ export type RecurrenceBody = z.infer<typeof recurrenceBodySchema>;
  * `today`, and to the months that follow; past transactions never change.
  */
 export const recurrenceUpdateSchema = z.object({
-  /** That of its expenses or incomes; transfers keep the labels of their accounts. */
+  /** That of its expenses or incomes; for a transfer, that of its expenses. */
   label: transactionBodySchema.shape.label,
+  /** That of the incomes of a transfer, kept when left out; ignored for others. */
+  incomeLabel: transactionBodySchema.shape.label.optional(),
   amount: transactionBodySchema.shape.amount,
   day: recurrenceDaySchema,
   lastMonth: monthSchema.nullable(),
@@ -257,6 +259,8 @@ export const recurrenceSchema = z.object({
   destination: accountRefSchema.nullable(),
   /** For a transfer, that of its expense. */
   label: z.string(),
+  /** That of the income of a transfer; null for others. */
+  incomeLabel: z.string().nullable(),
   amount: z.number().int().positive(),
   day: recurrenceDaySchema,
   firstMonth: monthSchema,

@@ -234,7 +234,7 @@ function changeLines(
   const money = (cents: number) => formatCents(cents, locale);
   const lines: string[] = [];
   const add = (
-    key: 'kind' | 'label' | 'amount' | 'date' | 'day' | 'lastMonth',
+    key: 'kind' | 'label' | 'incomeLabel' | 'amount' | 'date' | 'day' | 'lastMonth',
     from: string,
     to: string,
   ) => {
@@ -245,6 +245,9 @@ function changeLines(
   }
   if (changes.label !== undefined) {
     add('label', changes.label.from, changes.label.to);
+  }
+  if ('incomeLabel' in changes && changes.incomeLabel !== undefined) {
+    add('incomeLabel', changes.incomeLabel.from ?? '', changes.incomeLabel.to ?? '');
   }
   if (changes.amount !== undefined) {
     add('amount', money(changes.amount.from), money(changes.amount.to));

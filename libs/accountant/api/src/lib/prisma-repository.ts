@@ -130,6 +130,7 @@ const recurrenceSelect = {
   account: { select: { id: true, name: true } },
   destinationAccount: { select: { id: true, name: true } },
   label: true,
+  incomeLabel: true,
   amount: true,
   day: true,
   firstMonth: true,
@@ -147,6 +148,7 @@ function toRecurrence({
   account: { id: string; name: string };
   destinationAccount: { id: string; name: string } | null;
   label: string;
+  incomeLabel: string | null;
   amount: number;
   day: number;
   firstMonth: string;
@@ -394,6 +396,7 @@ const recurrenceStateSelect = {
   accountId: true,
   destinationAccountId: true,
   label: true,
+  incomeLabel: true,
   amount: true,
   day: true,
   lastMonth: true,
@@ -405,6 +408,7 @@ type RecurrenceRow = {
   accountId: string;
   destinationAccountId: string | null;
   label: string;
+  incomeLabel: string | null;
   amount: number;
   day: number;
   lastMonth: string | null;
@@ -420,6 +424,7 @@ const recurrenceSnapshotOf = ({ kind, label, amount, day }: RecurrenceRow) => ({
 
 const recurrenceStateOf = (recurrence: RecurrenceRow) => ({
   label: recurrence.label,
+  incomeLabel: recurrence.incomeLabel,
   amount: recurrence.amount,
   day: recurrence.day,
   lastMonth: recurrence.lastMonth,
@@ -1093,7 +1098,10 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
         const updated = await database.accountantRecurrence.update({
           where: { id: recurrenceId },
           data: {
-            ...(isTransfer ? {} : { label: body.label }),
+            label: body.label,
+            ...(isTransfer && body.incomeLabel !== undefined
+              ? { incomeLabel: body.incomeLabel }
+              : {}),
             amount: body.amount,
             day: body.day,
             lastMonth: body.lastMonth,
@@ -1132,13 +1140,17 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
           where: { id: { in: ended.map(({ id }) => id) } },
         });
         const kept = upcoming.filter((transaction) => !ended.includes(transaction));
-        for (const { id, occurrence } of kept) {
+        for (const { id, accountId, occurrence } of kept) {
           const day = occurrence === null ? null : occurrenceDay(occurrence, body.day);
           // oxlint-disable-next-line no-await-in-loop -- a transaction runs its queries one by one.
           await database.accountantTransaction.update({
             where: { id },
             data: {
-              ...(isTransfer ? {} : { label: body.label }),
+              // The income of a transfer is in the account it goes to.
+              label:
+                accountId === updated.accountId
+                  ? updated.label
+                  : (updated.incomeLabel ?? updated.label),
               amount: body.amount,
               // Unless the new day is already past: it stays where it is.
               ...(day !== null && day > today ? { date: toDate(day) } : {}),

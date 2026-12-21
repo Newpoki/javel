@@ -140,6 +140,52 @@ describe('RecurrencesPage', () => {
     ]);
   });
 
+  it('changes the labels of both sides of a transfer', async () => {
+    const { accountant } = await renderRecurrences([
+      {
+        body: {
+          kind: 'TRANSFER',
+          destinationAccountId: 'savings',
+          expenseLabel: 'Virement vers Livret A',
+          incomeLabel: 'Virement depuis Compte courant',
+          amount: 5000,
+          firstDate: '2026-12-28',
+          lastMonth: null,
+          tags: [],
+        },
+      },
+    ]);
+
+    await userEvent.click(
+      await screen.findByRole('button', {
+        name: 'Options de la récurrence Virement vers Livret A',
+      }),
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifier' }));
+    const expenseLabel = await screen.findByRole('textbox', {
+      name: 'Libellé dans le compte source',
+    });
+    const incomeLabel = screen.getByRole('textbox', { name: 'Libellé dans le compte destination' });
+    expect(expenseLabel).toHaveValue('Virement vers Livret A');
+    expect(incomeLabel).toHaveValue('Virement depuis Compte courant');
+    await userEvent.clear(incomeLabel);
+    expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+    await userEvent.type(incomeLabel, 'Épargne du mois');
+    await userEvent.clear(expenseLabel);
+    await userEvent.type(expenseLabel, 'Épargne');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    expect(
+      await screen.findByRole('button', { name: 'Options de la récurrence Épargne' }),
+    ).toBeVisible();
+    expect((await accountant.getAccount(USER, 'current'))?.transactions).toMatchObject([
+      { label: 'Épargne' },
+    ]);
+    expect((await accountant.getAccount(USER, 'savings'))?.transactions).toMatchObject([
+      { label: 'Épargne du mois' },
+    ]);
+  });
+
   it('stops a recurrence, keeping its past transactions', async () => {
     const { accountant } = await renderRecurrences([{ body: NETFLIX }]);
 

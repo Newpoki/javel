@@ -439,6 +439,7 @@
     "changes": {
       "kind": "{{from}} → {{to}}",
       "label": "Libellé : {{from}} → {{to}}",
+      "incomeLabel": "Libellé de l’entrée : {{from}} → {{to}}",
       "amount": "{{from}} → {{to}}",
       "date": "Date : {{from}} → {{to}}",
       "day": "Jour du mois : {{from}} → {{to}}",

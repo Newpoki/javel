@@ -212,6 +212,7 @@ export function createInMemoryAccountant({
       account: refer(recurrence.accountId) ?? { id: recurrence.accountId, name: '' },
       destination: refer(recurrence.destinationAccountId),
       label: recurrence.label,
+      incomeLabel: recurrence.incomeLabel,
       amount: recurrence.amount,
       day: recurrence.day,
       firstMonth: recurrence.firstMonth,
@@ -248,6 +249,7 @@ export function createInMemoryAccountant({
   });
   const recurrenceStateOf = (recurrence: StoredRecurrence) => ({
     label: recurrence.label,
+    incomeLabel: recurrence.incomeLabel,
     amount: recurrence.amount,
     day: recurrence.day,
     lastMonth: recurrence.lastMonth,
@@ -743,7 +745,8 @@ export function createInMemoryAccountant({
       const tagged = resolveTags(recurrence.accountId, named);
       const before = recurrenceStateOf(recurrence);
       Object.assign(recurrence, {
-        ...(isTransfer ? {} : { label: body.label }),
+        label: body.label,
+        ...(isTransfer && body.incomeLabel !== undefined ? { incomeLabel: body.incomeLabel } : {}),
         amount: body.amount,
         day: body.day,
         lastMonth: body.lastMonth,
@@ -761,7 +764,11 @@ export function createInMemoryAccountant({
           }
           const day = occurrenceDay(month, body.day);
           Object.assign(transaction, {
-            ...(isTransfer ? {} : { label: body.label }),
+            // The income of a transfer is in the account it goes to.
+            label:
+              account.id === recurrence.accountId
+                ? recurrence.label
+                : (recurrence.incomeLabel ?? recurrence.label),
             amount: body.amount,
             ...(day > today ? { date: day } : {}),
             tags: resolveTags(account.id, named),

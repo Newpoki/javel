@@ -86,7 +86,14 @@ describe('transactionChanges', () => {
 
 describe('recurrenceChanges', () => {
   it('tells when a recurrence ends', () => {
-    const before = { label: 'Loyer', amount: 89_000, day: 5, lastMonth: null, tags: [] };
+    const before = {
+      label: 'Loyer',
+      incomeLabel: null,
+      amount: 89_000,
+      day: 5,
+      lastMonth: null,
+      tags: [],
+    };
 
     expect(recurrenceChanges(before, { ...before, lastMonth: '2027-06' })).toEqual({
       lastMonth: { from: null, to: '2027-06' },
@@ -94,5 +101,22 @@ describe('recurrenceChanges', () => {
       tagsRemoved: [],
     });
     expect(recurrenceChanges(before, before)).toBeNull();
+  });
+
+  it('tells when the labels of a transfer change', () => {
+    const before = {
+      label: 'Virement vers Livret A',
+      incomeLabel: 'Virement depuis Compte courant',
+      amount: 20_000,
+      day: 2,
+      lastMonth: null,
+      tags: [],
+    };
+
+    expect(recurrenceChanges(before, { ...before, incomeLabel: 'Épargne' })).toEqual({
+      incomeLabel: { from: 'Virement depuis Compte courant', to: 'Épargne' },
+      tagsAdded: [],
+      tagsRemoved: [],
+    });
   });
 });
