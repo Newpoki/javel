@@ -53,6 +53,14 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --animate-coin-jump: coin-jump 1.4s both;
+  --animate-reel: reel 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  /* A column of digits falling from its last row to its first (see `rolling-number.tsx`). */
+  @keyframes reel {
+    from {
+      transform: translateY(calc(1lh - 100%));
+    }
+  }
 
   /* A coin tossed up, landing, then bouncing once, always spinning on itself. */
   @keyframes coin-jump {
