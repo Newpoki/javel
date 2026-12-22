@@ -28,7 +28,7 @@ export function ChartContainer({
     <div
       data-slot="chart"
       className={cn(
-        'flex aspect-video justify-center text-xs [&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground! [&_.recharts-cartesian-grid_line]:stroke-border [&_.recharts-reference-line_line]:stroke-muted-foreground [&_.recharts-surface]:outline-hidden [&_.recharts-tooltip-cursor]:stroke-border',
+        'flex aspect-video justify-center text-xs [&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground! [&_.recharts-cartesian-grid_line]:stroke-border [&_.recharts-reference-line_line]:stroke-muted-foreground [&_.recharts-sector]:outline-hidden [&_.recharts-surface]:outline-hidden [&_.recharts-tooltip-cursor]:stroke-border',
         className,
       )}
       style={{ ...variables, ...style }}
