@@ -185,7 +185,7 @@ describe('AccountPage', () => {
     renderAccount([transaction({ id: 'bonus', kind: 'INCOME', date: '2026-12-28' })], DASHBOARD);
 
     const figure = await screen.findByRole('figure', { name: /de 100,00\s€ à 110,00\s€$/u });
-    const lines = figure.querySelectorAll('path.recharts-line-curve');
+    const lines = figure.querySelectorAll('path.recharts-area-curve');
     expect(lines).toHaveLength(2);
     expect(lines[1]).toHaveAttribute('stroke-dasharray', '4 4');
     expect(screen.getByText('Solde prévu')).toBeInTheDocument();

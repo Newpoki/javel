@@ -110,7 +110,7 @@ apps/
   portfolio/                 TanStack Start app: its routes, server rendering, sitemap, robots
   api/                       Thin Fastify server: environment, plugins, routes
 libs/
-  shared/ui/                 Design system of every app: shadcn/ui components, Tailwind theme
+  shared/ui/                 Design system of every app: shadcn/ui components, charts after EvilCharts, Tailwind theme
   shared/navigation/         Header, mobile menu, layouts, error pages, list of the apps
   shared/router/             Router setup, session guards, TanStack Router API for shared libs
   shared/i18n/               i18next setup, useLocale(), test helpers

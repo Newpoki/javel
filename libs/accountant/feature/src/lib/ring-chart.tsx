@@ -1,9 +1,10 @@
 import { formatCents } from '@javel/accountant-utils';
 import { useLocale } from '@javel/shared-i18n';
 import { ChartContainer, ChartTooltipCard } from '@javel/shared-ui/components/chart';
+import { PieSeries } from '@javel/shared-ui/components/pie-series';
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { cn } from '@javel/shared-utils';
-import { Cell, Pie, PieChart, Tooltip } from 'recharts';
+import { PieChart, Tooltip } from 'recharts';
 
 /** A part of a ring, the size of its amount. */
 export type RingPart = { key: string; label: string; amount: number; color: string };
@@ -74,25 +75,9 @@ export function RingChart({ parts, legend, summary, footer, empty }: RingChartPr
                   }}
                 />
               )}
-              <Pie
-                data={sum > 0 ? shown : [{ key: 'none', amount: 1 }]}
-                dataKey="amount"
-                nameKey="key"
-                innerRadius="68%"
-                outerRadius="100%"
-                startAngle={90}
-                endAngle={-270}
-                // A gap of the card between the parts.
-                stroke="var(--card)"
-                strokeWidth={2}
-                isAnimationActive={false}
-              >
-                {sum > 0 ? (
-                  shown.map(({ key, color }) => <Cell key={key} fill={color} />)
-                ) : (
-                  <Cell fill="var(--muted)" />
-                )}
-              </Pie>
+              <PieSeries
+                parts={sum > 0 ? shown : [{ key: 'none', amount: 1, color: 'var(--muted)' }]}
+              />
             </PieChart>
           </ChartContainer>
           {/* Amounts of any length would not fit in its middle: they stay beside it. */}
