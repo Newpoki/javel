@@ -2,10 +2,10 @@ import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { Timeline, TimelineItem } from '@javel/shared-ui/components/timeline';
 import { cn } from '@javel/shared-utils';
 
-import { HistoryDaySkeleton } from './lib/history-page.tsx';
-import { COVER_CLASS } from './lib/house-cover.tsx';
-import { PlaceCardSkeleton } from './lib/place-card.tsx';
-import { TaskCardSkeleton } from './lib/task-card.tsx';
+import { COVER_CLASS } from './lib/cover-shape.ts';
+import { HistoryDaySkeleton } from './lib/history-day-skeleton.tsx';
+import { PlaceCardSkeleton } from './lib/place-card-skeleton.tsx';
+import { TaskCardSkeleton } from './lib/task-card-skeleton.tsx';
 
 const ITEMS = ['first', 'second', 'third', 'fourth'] as const;
 

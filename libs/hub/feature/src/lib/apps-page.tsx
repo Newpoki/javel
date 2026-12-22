@@ -1,11 +1,9 @@
 import { useTranslation } from '@javel/shared-i18n';
-import { APP_IDS, useAppText, useAppUrl } from '@javel/shared-navigation';
+import { useAppText, useAppUrl } from '@javel/shared-navigation';
 import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
 
 import { AppIcon, type HubAppId } from './app-icon.tsx';
-
-/** The applications the hub leads to: every one but the hub itself. */
-export const HUB_APPS = APP_IDS.filter((id): id is HubAppId => id !== 'hub');
+import { HUB_APPS } from './hub-apps.ts';
 
 /** The applications, as cards opening each of them on its own (sub)domain. */
 export function AppsPage() {

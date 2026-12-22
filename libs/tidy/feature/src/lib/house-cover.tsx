@@ -3,12 +3,8 @@ import { Badge } from '@javel/shared-ui/components/badge';
 import { cn } from '@javel/shared-utils';
 import { houseImagePath, type TidyHouse } from '@javel/tidy-utils';
 
+import { COVER_CLASS } from './cover-shape.ts';
 import { HouseIllustration } from './house-illustration.tsx';
-
-/** Width over height of the images of houses, wherever they show. */
-export const COVER_ASPECT_RATIO = 5 / 2;
-/** Gives an element the shape of {@link COVER_ASPECT_RATIO}. */
-export const COVER_CLASS = 'aspect-[5/2]';
 
 /** The part of its image the owner of a house chose, filling its container. */
 export function HouseImage({ house, className }: { house: TidyHouse; className?: string }) {

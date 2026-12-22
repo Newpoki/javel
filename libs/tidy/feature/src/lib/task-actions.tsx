@@ -11,7 +11,7 @@ import { useRef, useState, type ComponentProps } from 'react';
 
 import { CompletionDateDrawer } from './completion-date-drawer.tsx';
 import { EditTaskDrawer } from './edit-task-drawer.tsx';
-import { TASK_HEIGHT_CLASS } from './task-card.tsx';
+import { TASK_HEIGHT_CLASS } from './task-card-skeleton.tsx';
 import { useLocalizedName } from './use-localized-name.ts';
 
 /**

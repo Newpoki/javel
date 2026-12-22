@@ -1,13 +1,11 @@
 import type { AccountDetail, KindFilter, Period, Tag } from '@javel/accountant-utils';
 import { useTranslation } from '@javel/shared-i18n';
 import { Card, CardContent, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
-import { Skeleton } from '@javel/shared-ui/components/skeleton';
 
 import { BalanceChart, chartView } from './balance-chart.tsx';
 import { IncomeExpenseChart } from './income-expense-chart.tsx';
-import { PeriodTotals, PeriodTotalsSkeleton } from './period-totals.tsx';
+import { PeriodTotals } from './period-totals.tsx';
 import { RecurringExpenseChart } from './recurring-expense-chart.tsx';
-import { RingChartSkeleton } from './ring-chart.tsx';
 import { TagExpensesChart } from './tag-expenses-chart.tsx';
 
 export type AccountDashboardProps = {
@@ -110,52 +108,5 @@ function ChartCard({
         <BalanceChart filters={filters} {...chart} />
       </CardContent>
     </Card>
-  );
-}
-
-/** Placeholder of {@link ChartCard}. */
-function ChartCardSkeleton() {
-  return (
-    <Card>
-      <CardHeader>
-        <Skeleton className="h-5 w-40" />
-      </CardHeader>
-      <CardContent>
-        <Skeleton className="h-60 w-full" />
-      </CardContent>
-    </Card>
-  );
-}
-
-/** Placeholder of a card with a ring. */
-function RingCardSkeleton() {
-  return (
-    <Card>
-      <CardHeader>
-        <Skeleton className="h-5 w-40" />
-      </CardHeader>
-      <CardContent>
-        <RingChartSkeleton />
-      </CardContent>
-    </Card>
-  );
-}
-
-/** Placeholder of {@link AccountDashboard}. */
-export function AccountDashboardSkeleton() {
-  return (
-    <div className="flex flex-col gap-4">
-      <PeriodTotalsSkeleton />
-      <ChartCardSkeleton />
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <ChartCardSkeleton />
-        <ChartCardSkeleton />
-      </div>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <RingCardSkeleton />
-        <RingCardSkeleton />
-      </div>
-      <RingCardSkeleton />
-    </div>
   );
 }

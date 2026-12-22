@@ -3,7 +3,6 @@ import { useLocale, useTranslation } from '@javel/shared-i18n';
 import { Badge } from '@javel/shared-ui/components/badge';
 import { Button } from '@javel/shared-ui/components/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
-import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { Timeline, TimelineItem } from '@javel/shared-ui/components/timeline';
 import { useOnVisible } from '@javel/shared-ui/hooks/use-on-visible';
 import { dateOfDay, formatDay } from '@javel/shared-utils/days';
@@ -14,6 +13,7 @@ import { CheckIcon, HistoryIcon } from 'lucide-react';
 
 import { DeleteEntryButton } from './delete-entry-button.tsx';
 import { DifficultyChip } from './difficulty-chip.tsx';
+import { HistoryDaySkeleton } from './history-day-skeleton.tsx';
 import { useLocalizedName } from './use-localized-name.ts';
 
 /** Who did what and when: a timeline going back in time, loaded as the user scrolls. */
@@ -132,15 +132,5 @@ function PersonCard({ person, rooms }: Omit<HistoryPerson, 'key'>) {
         ))}
       </ul>
     </Card>
-  );
-}
-
-/** Placeholder of a day of the history. */
-export function HistoryDaySkeleton() {
-  return (
-    <div className="flex flex-col gap-3">
-      <Skeleton className="h-6 w-44" />
-      <Skeleton className="h-32 w-full rounded-xl" />
-    </div>
   );
 }

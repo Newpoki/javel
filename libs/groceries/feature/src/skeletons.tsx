@@ -1,9 +1,9 @@
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { cn } from '@javel/shared-utils';
 
-import { GroceryListCardSkeleton } from './lib/grocery-list-card.tsx';
-import { PINNED_BAR_CLASS } from './lib/list-progress-bar.tsx';
-import { ProductRowSkeleton } from './lib/product-row.tsx';
+import { GroceryListCardSkeleton } from './lib/grocery-list-card-skeleton.tsx';
+import { PINNED_BAR_CLASS } from './lib/pinned-bar-class.ts';
+import { ProductRowSkeleton } from './lib/product-row-skeleton.tsx';
 
 const LIST_PLACEHOLDERS = ['first', 'second', 'third', 'fourth'] as const;
 

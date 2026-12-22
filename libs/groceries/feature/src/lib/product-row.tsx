@@ -1,5 +1,4 @@
 import { useTranslation } from '@javel/shared-i18n';
-import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { TAP_VIBRATION, vibrate } from '@javel/shared-ui/lib/haptics';
 import { cn } from '@javel/shared-utils';
 import { CircleCheckIcon, CircleIcon } from 'lucide-react';
@@ -78,16 +77,6 @@ export function ProductRow({
       >
         {name}
       </button>
-    </div>
-  );
-}
-
-/** Placeholder of {@link ProductRow}; `width` mimics labels of various lengths. */
-export function ProductRowSkeleton({ width }: { width: string }) {
-  return (
-    <div className="flex items-center gap-3 px-2 py-3">
-      <Skeleton className="size-5 shrink-0 rounded-full" />
-      <Skeleton className={cn('h-4', width)} />
     </div>
   );
 }

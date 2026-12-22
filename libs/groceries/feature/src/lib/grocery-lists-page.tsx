@@ -7,7 +7,8 @@ import { InstallDrawer } from '@javel/shared-ui/components/install-drawer';
 import { useOnVisible } from '@javel/shared-ui/hooks/use-on-visible';
 import { PlusIcon, ShoppingBasketIcon } from 'lucide-react';
 
-import { GroceryListCard, GroceryListCardSkeleton } from './grocery-list-card.tsx';
+import { GroceryListCardSkeleton } from './grocery-list-card-skeleton.tsx';
+import { GroceryListCard } from './grocery-list-card.tsx';
 
 /** Placeholders shown at the end of the lists while the next page loads. */
 const NEXT_PAGE_PLACEHOLDERS = ['first', 'second'] as const;

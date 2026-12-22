@@ -2,10 +2,10 @@ import { Card } from '@javel/shared-ui/components/card';
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { Timeline, TimelineItem } from '@javel/shared-ui/components/timeline';
 
-import { AccountCardSkeleton } from './lib/account-card.tsx';
-import { AccountDashboardSkeleton } from './lib/account-dashboard.tsx';
-import { CurrentBalanceSkeleton } from './lib/current-balance.tsx';
-import { HistoryDaySkeleton } from './lib/history-page.tsx';
+import { AccountCardSkeleton } from './lib/account-card-skeleton.tsx';
+import { AccountDashboardSkeleton } from './lib/account-dashboard-skeleton.tsx';
+import { CurrentBalanceSkeleton } from './lib/current-balance-skeleton.tsx';
+import { HistoryDaySkeleton } from './lib/history-day-skeleton.tsx';
 
 const CARDS = ['first', 'second', 'third'] as const;
 

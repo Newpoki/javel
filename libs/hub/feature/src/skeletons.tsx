@@ -1,7 +1,7 @@
 import { Card, CardHeader } from '@javel/shared-ui/components/card';
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 
-import { HUB_APPS } from './lib/apps-page.tsx';
+import { HUB_APPS } from './lib/hub-apps.ts';
 
 /** Placeholder of {@link AppsPage} while it loads. */
 export function AppsPageSkeleton() {

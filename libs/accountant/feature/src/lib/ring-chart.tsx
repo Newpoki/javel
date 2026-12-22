@@ -2,7 +2,6 @@ import { formatCents } from '@javel/accountant-utils';
 import { useLocale } from '@javel/shared-i18n';
 import { ChartContainer, ChartTooltipCard } from '@javel/shared-ui/components/chart';
 import { PieSeries } from '@javel/shared-ui/components/pie-series';
-import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { cn } from '@javel/shared-utils';
 import { useState } from 'react';
 import { PieChart, Tooltip } from 'recharts';
@@ -161,21 +160,6 @@ export function RingChart({ parts, legend, summary, footer, empty }: RingChartPr
               <span className="shrink-0 font-semibold tabular-nums">{footer.value}</span>
             </div>
           )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** Placeholder of {@link RingChart}. */
-export function RingChartSkeleton() {
-  return (
-    <div className="@container w-full">
-      <div className="flex flex-col items-center gap-6 @sm:flex-row @sm:justify-center @lg:gap-10">
-        <Skeleton className="size-48 shrink-0 rounded-full @sm:size-40 @lg:size-48" />
-        <div className="flex w-full max-w-xs flex-col gap-3 @sm:flex-1">
-          <Skeleton className="h-5 w-full" />
-          <Skeleton className="h-5 w-full" />
         </div>
       </div>
     </div>

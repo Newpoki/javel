@@ -10,7 +10,7 @@ import { useCreateHouse, useSetHouseImage, useUpdateHouse } from '@javel/tidy-da
 import { CENTERED_IMAGE, houseImagePath, tidyNameSchema, type TidyHouse } from '@javel/tidy-utils';
 import { useEffect, useId, useState } from 'react';
 
-import { COVER_ASPECT_RATIO } from './house-cover.tsx';
+import { COVER_ASPECT_RATIO } from './cover-shape.ts';
 import { NameField } from './name-field.tsx';
 
 /** Longest side of the images sent, in pixels: enough for the top of a page. */
