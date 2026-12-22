@@ -79,15 +79,7 @@ describe('sharing an account', () => {
         ({ email }) => email,
       );
 
-    expect(await menuOptions()).toEqual([
-      'Modifier',
-      'Récurrences',
-      'Tags',
-      'Historique',
-      'Partager',
-      'Exporter',
-      'Supprimer',
-    ]);
+    expect(await menuOptions()).toEqual(['Modifier', 'Partager', 'Exporter', 'Supprimer']);
     await userEvent.click(screen.getByRole('button', { name: fr.share.open }));
     const drawer = await screen.findByRole('dialog', { name: fr.share.title });
     const email = within(drawer).getByRole('textbox', { name: authFr.share.emailLabel });
@@ -112,14 +104,7 @@ describe('sharing an account', () => {
       { accountId: 'joint', email: 'ada@example.com' },
     ]);
 
-    expect(await menuOptions()).toEqual([
-      'Modifier',
-      'Récurrences',
-      'Tags',
-      'Historique',
-      'Exporter',
-      fr.leave.open,
-    ]);
+    expect(await menuOptions()).toEqual(['Modifier', 'Exporter', fr.leave.open]);
     await userEvent.click(screen.getByRole('button', { name: fr.leave.open }));
     const confirm = await screen.findByRole('alertdialog', {
       name: 'Quitter « Compte joint » ?',

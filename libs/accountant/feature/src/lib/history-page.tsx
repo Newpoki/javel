@@ -1,5 +1,5 @@
 import { useAccountantEvents, useActivity } from '@javel/accountant-data';
-import { getRouteApi, Link } from '@javel/accountant-router';
+import { getRouteApi } from '@javel/accountant-router';
 import {
   formatCents,
   groupActivity,
@@ -12,14 +12,12 @@ import {
 } from '@javel/accountant-utils';
 import { UserAvatar } from '@javel/auth-feature';
 import { useLocale, useTranslation } from '@javel/shared-i18n';
-import { Button } from '@javel/shared-ui/components/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
 import { Timeline, TimelineItem } from '@javel/shared-ui/components/timeline';
 import { useOnVisible } from '@javel/shared-ui/hooks/use-on-visible';
 import { cn } from '@javel/shared-utils';
 import { dateOfDay, formatDay, formatShortDay } from '@javel/shared-utils/days';
 import {
-  ArrowLeftIcon,
   CircleStopIcon,
   HistoryIcon,
   LogOutIcon,
@@ -32,6 +30,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
+import { AccountHeader } from './account-header.tsx';
 import { HistoryDaySkeleton } from './history-day-skeleton.tsx';
 import { monthName } from './repeat-field.tsx';
 import { useOpenAccount } from './use-open-account.ts';
@@ -74,22 +73,8 @@ export function HistoryPage() {
   );
 
   return (
-    <div className="flex flex-col gap-8 pb-24">
-      <header className="flex items-start gap-1">
-        <Button variant="ghost" size="icon-lg" className="-ml-2 shrink-0" asChild>
-          <Link
-            to="/accounts/$accountId"
-            params={{ accountId }}
-            aria-label={t('history.back', { name: account.name })}
-          >
-            <ArrowLeftIcon aria-hidden />
-          </Link>
-        </Button>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h1 className="text-2xl font-semibold">{t('history.title')}</h1>
-          <p className="text-sm break-words text-muted-foreground">{account.name}</p>
-        </div>
-      </header>
+    <div className="flex flex-col gap-6 pb-24">
+      <AccountHeader account={account} />
 
       {days.length === 0 ? (
         <Card className="items-center text-center">

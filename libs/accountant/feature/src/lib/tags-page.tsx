@@ -1,17 +1,17 @@
 import { useAccountantEvents, useDeleteTag, useTags } from '@javel/accountant-data';
-import { getRouteApi, Link } from '@javel/accountant-router';
+import { getRouteApi } from '@javel/accountant-router';
 import type { TagSummary } from '@javel/accountant-utils';
 import { useTranslation } from '@javel/shared-i18n';
-import { Button } from '@javel/shared-ui/components/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
 import { ConfirmDeleteDialog } from '@javel/shared-ui/components/confirm-delete-dialog';
 import { FloatingActionButton } from '@javel/shared-ui/components/floating-action-button';
 import { OptionsMenu } from '@javel/shared-ui/components/options-menu';
 import { Sheet } from '@javel/shared-ui/components/sheet';
 import { toast } from '@javel/shared-ui/components/sonner';
-import { ArrowLeftIcon, PlusIcon, TagsIcon } from 'lucide-react';
+import { PlusIcon, TagsIcon } from 'lucide-react';
 import { useState } from 'react';
 
+import { AccountHeader } from './account-header.tsx';
 import { TagChip } from './tag-chip.tsx';
 import { EditTagForm, NewTagForm } from './tag-form.tsx';
 import { useOpenAccount } from './use-open-account.ts';
@@ -29,21 +29,7 @@ export function TagsPage() {
 
   return (
     <div className="flex flex-col gap-6 pb-24">
-      <header className="flex items-start gap-1">
-        <Button variant="ghost" size="icon-lg" className="-ml-2 shrink-0" asChild>
-          <Link
-            to="/accounts/$accountId"
-            params={{ accountId }}
-            aria-label={t('tags.back', { name: account.name })}
-          >
-            <ArrowLeftIcon aria-hidden />
-          </Link>
-        </Button>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h1 className="text-2xl font-semibold">{t('tags.title')}</h1>
-          <p className="text-sm break-words text-muted-foreground">{account.name}</p>
-        </div>
-      </header>
+      <AccountHeader account={account} />
 
       {tags.length === 0 ? (
         <Card className="items-center text-center">
@@ -57,7 +43,7 @@ export function TagsPage() {
         </Card>
       ) : (
         <Card className="gap-0 py-0">
-          <ul className="divide-y">
+          <ul className="divide-y" aria-label={t('tags.title')}>
             {tags.map((tag) => (
               <li key={tag.id} className="flex min-h-14 items-center gap-3 px-4 py-2">
                 <div className="flex min-w-0 flex-1">

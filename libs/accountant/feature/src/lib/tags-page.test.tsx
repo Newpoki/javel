@@ -36,23 +36,21 @@ async function renderTags() {
 }
 
 describe('TagsPage', () => {
-  it('is reached from the options of the account, which owns its tags', async () => {
+  it('is reached from the account, which owns its tags', async () => {
     const { router } = await renderTags();
     await router.navigate({ to: '/accounts/$accountId', params: { accountId: 'current' } });
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Options du compte' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Tags' }));
+    await userEvent.click(await screen.findByRole('link', { name: 'Tags' }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Tags' })).toBeVisible();
+    expect(await screen.findByText('Poste')).toBeVisible();
     expect(screen.queryByText('Épargne')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('link', { name: 'Retour au compte Compte courant' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Compte courant' })).toBeVisible();
   });
 
   it('lists the tags with how many transactions have them', async () => {
     await renderTags();
 
-    const rows = await screen.findAllByRole('listitem');
+    const list = await screen.findByRole('list', { name: 'Tags' });
+    const rows = within(list).getAllByRole('listitem');
     expect(rows.map((row) => row.textContent)).toEqual([
       'PosteUtilisé par 2 opérations',
       'TravailUtilisé par 0 opération',

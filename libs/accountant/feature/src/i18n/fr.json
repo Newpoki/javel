@@ -24,6 +24,8 @@
   },
   "account": {
     "back": "Retour aux comptes",
+    "pages": "Pages du compte",
+    "overview": "Aperçu",
     "holder": "Titulaire : {{name}}",
     "balance": "Solde actuel",
     "balanceHelp": {
@@ -34,7 +36,7 @@
       "upcomingExpenses": "Dépenses à venir ce mois-ci"
     },
     "menu": "Options du compte",
-    "menuDescription": "Modifier, gérer les récurrences et les tags, partager, exporter ou supprimer ce compte.",
+    "menuDescription": "Modifier, partager, exporter ou supprimer ce compte.",
     "edit": "Modifier",
     "delete": "Supprimer",
     "deleteTitle": "Supprimer « {{name}} » ?",
@@ -44,7 +46,7 @@
       "title": "Compte introuvable",
       "description": "Ce compte n’existe pas, ou n’est pas partagé avec vous."
     },
-    "menuDescriptionGuest": "Modifier, gérer les récurrences et les tags, exporter ou quitter ce compte.",
+    "menuDescriptionGuest": "Modifier, exporter ou quitter ce compte.",
     "sharedBy": "Partagé par {{name}}",
     "shared": "Partagé"
   },
@@ -220,8 +222,6 @@
   },
   "recurrences": {
     "title": "Récurrences",
-    "open": "Récurrences",
-    "back": "Retour au compte {{name}}",
     "add": "Ajouter une récurrence",
     "total": {
       "EXPENSE": "Dépenses fixes",
@@ -258,8 +258,6 @@
   },
   "tags": {
     "title": "Tags",
-    "open": "Tags",
-    "back": "Retour au compte {{name}}",
     "add": "Ajouter un tag",
     "empty": {
       "title": "Aucun tag",
@@ -391,9 +389,7 @@
     "addedBy": "Ajoutée par {{name}} le {{date}}"
   },
   "history": {
-    "open": "Historique",
     "title": "Historique",
-    "back": "Retour au compte {{name}}",
     "empty": {
       "title": "Rien pour l’instant",
       "description": "Ce que les membres du compte y font s’affichera ici : opérations ajoutées, modifiées ou supprimées, tags, récurrences et partage."

@@ -8,6 +8,27 @@ import { CurrentBalanceSkeleton } from './lib/current-balance-skeleton.tsx';
 import { HistoryDaySkeleton } from './lib/history-day-skeleton.tsx';
 
 const CARDS = ['first', 'second', 'third'] as const;
+const ACCOUNT_PAGES = ['overview', 'recurrences', 'tags', 'history'] as const;
+
+/**
+ * Placeholder of {@link AccountHeader}, which it does not share a file with: placeholders load with
+ * the application, and the options of an account would come along.
+ */
+function AccountHeaderSkeleton() {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex h-10 items-center gap-3">
+        <Skeleton className="size-5" />
+        <Skeleton className="h-8 w-48" />
+      </div>
+      <div className="flex h-11 items-center gap-6 border-b px-3">
+        {ACCOUNT_PAGES.map((page) => (
+          <Skeleton key={page} className="h-4 w-14" />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 /** Placeholder of {@link AccountsPage} while it loads. */
 export function AccountsPageSkeleton() {
@@ -27,13 +48,7 @@ export function AccountsPageSkeleton() {
 export function TagsPageSkeleton() {
   return (
     <div className="flex flex-col gap-6 pb-24" aria-busy="true">
-      <div className="flex items-start gap-3">
-        <Skeleton className="my-2 size-5" />
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-8 w-24" />
-          <Skeleton className="h-4 w-28" />
-        </div>
-      </div>
+      <AccountHeaderSkeleton />
       <Card className="gap-0 divide-y py-0">
         {CARDS.map((card) => (
           <div key={card} className="flex min-h-14 items-center gap-3 px-4 py-2">
@@ -53,10 +68,7 @@ export function TagsPageSkeleton() {
 export function AccountPageSkeleton() {
   return (
     <div className="flex flex-col gap-6 pb-24" aria-busy="true">
-      <div className="flex items-start gap-3">
-        <Skeleton className="my-2 size-5" />
-        <Skeleton className="h-8 w-48" />
-      </div>
+      <AccountHeaderSkeleton />
       <CurrentBalanceSkeleton />
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div className="flex flex-1 flex-col gap-2">
@@ -77,13 +89,7 @@ export function AccountPageSkeleton() {
 export function RecurrencesPageSkeleton() {
   return (
     <div className="flex flex-col gap-6 pb-24" aria-busy="true">
-      <div className="flex items-start gap-3">
-        <Skeleton className="my-2 size-5" />
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-8 w-40" />
-          <Skeleton className="h-4 w-28" />
-        </div>
-      </div>
+      <AccountHeaderSkeleton />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {CARDS.slice(0, 2).map((total) => (
           <Card key={total} className="gap-2 px-4 py-3">
@@ -112,14 +118,8 @@ export function RecurrencesPageSkeleton() {
 /** Placeholder of {@link HistoryPage} while it loads. */
 export function HistoryPageSkeleton() {
   return (
-    <div className="flex flex-col gap-8 pb-24" aria-busy="true">
-      <div className="flex items-start gap-3">
-        <Skeleton className="my-2 size-5" />
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-8 w-36" />
-          <Skeleton className="h-4 w-28" />
-        </div>
-      </div>
+    <div className="flex flex-col gap-6 pb-24" aria-busy="true">
+      <AccountHeaderSkeleton />
       <Timeline>
         {CARDS.map((card) => (
           <TimelineItem key={card} dotClassName="top-1.5">

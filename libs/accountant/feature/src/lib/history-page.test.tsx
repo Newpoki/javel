@@ -45,21 +45,16 @@ function actions() {
 }
 
 describe('HistoryPage', () => {
-  it('opens from the options of the account, and tells when nothing was done yet', async () => {
+  it('opens from the account, and tells when nothing was done yet', async () => {
     mocks();
     renderAccountantAt('/accounts/current');
 
-    await userEvent.click(await screen.findByRole('button', { name: fr.account.menu }));
-    await userEvent.click(await screen.findByRole('button', { name: fr.history.open }));
+    await userEvent.click(await screen.findByRole('link', { name: fr.history.title }));
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: fr.history.title }),
+      await screen.findByRole('heading', { name: fr.history.empty.title }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: fr.history.empty.title })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Retour au compte Compte courant' })).toHaveAttribute(
-      'href',
-      '/accounts/current',
-    );
+    expect(screen.getByRole('heading', { level: 1, name: 'Compte courant' })).toBeInTheDocument();
   });
 
   it('tells who did what, the latest day first, a card per person', async () => {

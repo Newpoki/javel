@@ -1,5 +1,5 @@
 import { useAccountantEvents, useRecurrences, useStopRecurrence } from '@javel/accountant-data';
-import { getRouteApi, Link } from '@javel/accountant-router';
+import { getRouteApi } from '@javel/accountant-router';
 import {
   formatCents,
   monthOf,
@@ -9,16 +9,16 @@ import {
   type TransactionKind,
 } from '@javel/accountant-utils';
 import { useLocale, useTranslation } from '@javel/shared-i18n';
-import { Button } from '@javel/shared-ui/components/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
 import { ConfirmDeleteDialog } from '@javel/shared-ui/components/confirm-delete-dialog';
 import { OptionsMenu } from '@javel/shared-ui/components/options-menu';
 import { Sheet } from '@javel/shared-ui/components/sheet';
 import { toast } from '@javel/shared-ui/components/sonner';
 import { cn } from '@javel/shared-utils';
-import { ArrowLeftIcon, CircleStopIcon, RepeatIcon } from 'lucide-react';
+import { CircleStopIcon, RepeatIcon } from 'lucide-react';
 import { useState } from 'react';
 
+import { AccountHeader } from './account-header.tsx';
 import { AddTransactionMenu } from './add-transaction-menu.tsx';
 import { RecurrenceForm } from './recurrence-form.tsx';
 import { monthName } from './repeat-field.tsx';
@@ -56,21 +56,7 @@ export function RecurrencesPage() {
 
   return (
     <div className="flex flex-col gap-6 pb-24">
-      <header className="flex items-start gap-1">
-        <Button variant="ghost" size="icon-lg" className="-ml-2 shrink-0" asChild>
-          <Link
-            to="/accounts/$accountId"
-            params={{ accountId }}
-            aria-label={t('recurrences.back', { name: account.name })}
-          >
-            <ArrowLeftIcon aria-hidden />
-          </Link>
-        </Button>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h1 className="text-2xl font-semibold">{t('recurrences.title')}</h1>
-          <p className="text-sm break-words text-muted-foreground">{account.name}</p>
-        </div>
-      </header>
+      <AccountHeader account={account} />
 
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {(['EXPENSE', 'INCOME'] as const).map((kind) => (
