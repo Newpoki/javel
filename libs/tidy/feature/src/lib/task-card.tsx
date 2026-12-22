@@ -1,17 +1,14 @@
 import { useLocale, useTranslation } from '@javel/shared-i18n';
 import { Card, CardTitle } from '@javel/shared-ui/components/card';
-import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { formatDay } from '@javel/shared-utils/days';
 import { DIFFICULTY_POINTS, taskCleanliness, type TidyTask } from '@javel/tidy-utils';
 
-import { CleanlinessMeter, CleanlinessMeterSkeleton } from './cleanliness-meter.tsx';
+import { CleanlinessMeter } from './cleanliness-meter.tsx';
 import { DifficultyChip } from './difficulty-chip.tsx';
 import { formatTimeUntil } from './format-time.ts';
+import { TASK_HEIGHT_CLASS } from './task-card-skeleton.tsx';
 import { useFrequencyText } from './use-frequency-text.ts';
 import { useLocalizedName } from './use-localized-name.ts';
-
-/** Height shared by a task and its actions, which take its place. */
-export const TASK_HEIGHT_CLASS = 'min-h-28';
 
 export type TaskCardProps = {
   task: TidyTask;
@@ -76,25 +73,6 @@ export function TaskCard({ task, now, celebrated, onCelebrated, onOpen }: TaskCa
           cleanliness={taskCleanliness(task, now)}
           label={t('cleanliness.task', { name })}
         />
-      </div>
-    </Card>
-  );
-}
-
-/** Placeholder of {@link TaskCard}. */
-export function TaskCardSkeleton() {
-  return (
-    <Card className={`${TASK_HEIGHT_CLASS} justify-center gap-1 px-4 py-3`}>
-      <div className="flex items-start justify-between gap-3">
-        <Skeleton className="h-5 w-32" />
-        <Skeleton className="h-5 w-24 rounded-full" />
-      </div>
-      <div className="flex items-center gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <Skeleton className="h-4 w-36 max-w-full" />
-          <Skeleton className="h-4 w-20" />
-        </div>
-        <CleanlinessMeterSkeleton />
       </div>
     </Card>
   );

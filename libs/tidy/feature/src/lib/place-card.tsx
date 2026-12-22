@@ -1,10 +1,9 @@
 import { useTranslation } from '@javel/shared-i18n';
 import { Card, CardDescription, CardTitle } from '@javel/shared-ui/components/card';
-import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { roomCleanliness, type TidyTask } from '@javel/tidy-utils';
 import type { ReactNode } from 'react';
 
-import { CleanlinessMeter, CleanlinessMeterSkeleton } from './cleanliness-meter.tsx';
+import { CleanlinessMeter } from './cleanliness-meter.tsx';
 
 /** For the link of a {@link PlaceCard} to cover it all. */
 export const PLACE_LINK_CLASS = 'outline-none after:absolute after:inset-0';
@@ -42,22 +41,6 @@ export function PlaceCard({ name, tasks, now, cover, children }: PlaceCardProps)
         {cleanliness !== null && (
           <CleanlinessMeter cleanliness={cleanliness} label={t('cleanliness.room', { name })} />
         )}
-      </div>
-    </Card>
-  );
-}
-
-/** Placeholder of {@link PlaceCard}. */
-export function PlaceCardSkeleton({ cover }: Pick<PlaceCardProps, 'cover'>) {
-  return (
-    <Card className="gap-0 py-0">
-      {cover}
-      <div className="flex min-h-18 items-center gap-4 px-4 py-3">
-        <div className="flex flex-1 flex-col gap-1.5">
-          <Skeleton className="h-5 w-28" />
-          <Skeleton className="h-4 w-16" />
-        </div>
-        <CleanlinessMeterSkeleton />
       </div>
     </Card>
   );

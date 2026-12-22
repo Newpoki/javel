@@ -5,7 +5,8 @@ import { Link } from '@javel/tidy-router';
 import type { TidyHouse } from '@javel/tidy-utils';
 import { ArrowLeftIcon } from 'lucide-react';
 
-import { COVER_CLASS, HouseImage } from './house-cover.tsx';
+import { COVER_CLASS } from './cover-shape.ts';
+import { HouseImage } from './house-cover.tsx';
 import { HouseMenu } from './house-menu.tsx';
 import { ShareHouseButton } from './share-house-button.tsx';
 
