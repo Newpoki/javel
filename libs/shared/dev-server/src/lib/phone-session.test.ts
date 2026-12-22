@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { IncomingMessage, ServerResponse } from 'node:http';
 import { Socket } from 'node:net';
 
@@ -33,12 +32,14 @@ async function get(url: string, { from = '127.0.0.1', cookie = '' } = {}) {
 }
 
 const showCode = async () => {
-  const page = await get('/__phone', { cookie: `theme=dark; ${COOKIE}` });
-  return /<svg>http:\/\/192\.168\.1\.20:4200(?<path>.+)<\/svg>/u.exec(page.body)?.groups?.['path'];
+  const answer = await get('/__phone', { cookie: `theme=dark; ${COOKIE}` });
+  return /<svg>http:\/\/192\.168\.1\.20:4203(?<path>[^<]+)<\/svg>/u.exec(answer.body)?.groups?.[
+    'path'
+  ];
 };
 
 beforeEach(() => {
-  networkUrl = 'http://192.168.1.20:4200/';
+  networkUrl = 'http://192.168.1.20:4203/';
   handle = createPhoneSessionHandler({ api: 'http://api', networkUrl: () => networkUrl });
   vi.stubGlobal(
     'fetch',
@@ -87,24 +88,26 @@ describe('phone session', () => {
     expect(page.body).not.toContain('<svg>');
   });
 
-  it('asks to sign in without a valid session', async () => {
-    const login = { location: '/login?redirect=%2F__phone' };
-    expect((await get('/__phone')).headers).toMatchObject(login);
+  it('refuses to answer without a valid session', async () => {
+    expect((await get('/__phone')).status).toBe(403);
 
     vi.stubGlobal('fetch', async () => Response.json(null));
-    expect((await get('/__phone', { cookie: COOKIE })).headers).toMatchObject(login);
+    expect((await get('/__phone', { cookie: COOKIE })).status).toBe(403);
   });
 
-  it('only shows codes on the computer itself', async () => {
-    const page = await get('/__phone', { from: '192.168.1.30', cookie: COOKIE });
+  it('only gives codes to the computer itself', async () => {
+    const answer = await get('/__phone', { from: '192.168.1.30', cookie: COOKIE });
 
-    expect(page.status).toBe(403);
+    expect(answer.status).toBe(403);
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('tells how to open the apps to the network', async () => {
+  it('gives no code while phones cannot reach the app', async () => {
     networkUrl = undefined;
 
-    expect((await get('/__phone', { cookie: COOKIE })).body).toContain('pnpm dev --host');
+    const answer = await get('/__phone', { cookie: COOKIE });
+
+    expect(answer.status).toBe(200);
+    expect(answer.body).toBe('{"qrCode":null}');
   });
 });

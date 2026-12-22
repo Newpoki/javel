@@ -10,13 +10,13 @@
   "exclude": ["src/test-setup.ts", "src/**/*.test.ts", "src/**/*.test.tsx"],
   "references": [
     {
-      "path": "../../libs/tidy/data/tsconfig.lib.json"
-    },
-    {
       "path": "../../libs/tidy/router/tsconfig.lib.json"
     },
     {
       "path": "../../libs/tidy/feature/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/tidy/data/tsconfig.lib.json"
     },
     {
       "path": "../../libs/tidy/admin-feature/tsconfig.lib.json"
@@ -44,6 +44,9 @@
     },
     {
       "path": "../../libs/auth/data/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/shared/dev-server/tsconfig.lib.json"
     }
   ]
 }

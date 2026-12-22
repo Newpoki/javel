@@ -1,3 +1,4 @@
+import { phoneSession } from '@javel/shared-dev-server';
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackStart } from '@tanstack/react-start/plugin/vite';
 import react from '@vitejs/plugin-react';
@@ -22,6 +23,7 @@ export default defineConfig(({ command }) => ({
     }),
     react(),
     tailwindcss(),
+    phoneSession({ api: 'http://localhost:3000' }),
   ],
   server: {
     port: 4202,

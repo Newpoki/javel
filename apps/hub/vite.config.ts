@@ -1,11 +1,10 @@
 import { resolve } from 'node:path';
 
+import { phoneSession } from '@javel/shared-dev-server';
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
-
-import { phoneSession } from './dev/phone-session.ts';
 
 const routerLibrary = resolve(import.meta.dirname, '../../libs/hub/router');
 
@@ -52,7 +51,7 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/test-setup.ts'],
-    include: ['{src,dev}/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}'],
     coverage: {
       reportsDirectory: './test-output/vitest/coverage',
       provider: 'v8',

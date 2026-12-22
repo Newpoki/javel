@@ -3,5 +3,12 @@
   "display": {
     "title": "Display",
     "description": "Choose the language and the theme of the application."
+  },
+  "mobileDebugging": {
+    "title": "Mobile debugging",
+    "description": "Try this application on your phone, signed in with your account, before deploying it.",
+    "command": "Start the applications with this command, which opens them to your local network:",
+    "scan": "Then scan this code with a phone on the same Wi-Fi. It works once and renews itself.",
+    "qrCode": "QR code opening this application on a phone"
   }
 }

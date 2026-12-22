@@ -1,0 +1,21 @@
+{
+  "name": "@javel/shared-dev-server",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "uqr": "^0.1.3",
+    "zod": "^4.6.7"
+  },
+  "nx": {
+    "name": "shared-dev-server",
+    "tags": [
+      "type:util",
+      "platform:node"
+    ]
+  }
+}

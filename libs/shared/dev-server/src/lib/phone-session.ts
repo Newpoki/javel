@@ -6,8 +6,10 @@ import { renderSVG } from 'uqr';
 import type { Plugin } from 'vite';
 import { z } from 'zod';
 
-/** Page of the development server showing the QR code; a code follows it in the phone's link. */
-const PAGE = '/__phone';
+/** Where the settings page of an app asks for a QR code. */
+const QR_CODE_PATH = '/__phone';
+/** Start of the link of a QR code, followed by its code. */
+const LINK_PATH = `${QR_CODE_PATH}/`;
 const SESSION_COOKIE = 'better-auth.session_token';
 /** Time to scan a QR code, in milliseconds. */
 const CODE_LIFETIME = 60_000;
@@ -24,7 +26,7 @@ type Handover = { cookie: string; sessionExpiresAt: Date; codeExpiresAt: number 
 export type PhoneSessionOptions = {
   /** Origin of the API, which tells who is signed in. */
   api: string;
-  /** Address of the hub on the local network; `undefined` when it only listens to this computer. */
+  /** Address of the app on the local network; `undefined` when it only listens to this computer. */
   networkUrl: () => string | undefined;
 };
 
@@ -42,76 +44,58 @@ function isFromThisComputer(request: IncomingMessage): boolean {
   return address === '::1' || address?.startsWith('127.') === true;
 }
 
-function sendPage(response: ServerResponse, status: number, body: string): void {
+function sendJson(response: ServerResponse, status: number, body: unknown): void {
   response
-    .writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
-    .end(
-      `<!doctype html><html lang="en"><meta name="viewport" content="width=device-width">` +
-        `<title>Javel on a phone</title>` +
-        `<body style="font-family:system-ui;max-width:24rem;margin:3rem auto;padding:0 1rem;text-align:center">` +
-        `${body}</body></html>`,
-    );
+    .writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' })
+    .end(JSON.stringify(body));
 }
 
-function redirect(response: ServerResponse, location: string, cookie?: string): void {
-  response
-    .writeHead(302, {
-      location,
-      'cache-control': 'no-store',
-      ...(cookie === undefined ? {} : { 'set-cookie': cookie }),
-    })
-    .end();
-}
-
-/** Handles the requests to {@link PAGE}; tells whether the request was one. */
+/** Handles the requests of the settings page and of the phones; tells whether it was one. */
 export function createPhoneSessionHandler({ api, networkUrl }: PhoneSessionOptions) {
   const handovers = new Map<string, Handover>();
 
-  /** Shows the admin signed in on this computer a QR code taking their session to a phone. */
-  async function showCode(request: IncomingMessage, response: ServerResponse): Promise<void> {
-    if (!isFromThisComputer(request)) {
-      sendPage(response, 403, 'Open this page on the computer running the apps.');
-      return;
-    }
+  /**
+   * Answers the admin signed in on this computer with a QR code taking their session to a
+   * phone, `null` when phones cannot reach the app. Anyone else is refused.
+   */
+  async function sendQrCode(request: IncomingMessage, response: ServerResponse): Promise<void> {
     const cookie = sessionCookieOf(request);
-    const answer =
-      cookie === undefined
-        ? undefined
-        : await fetch(`${api}/api/auth/get-session`, {
-            headers: { cookie: `${SESSION_COOKIE}=${cookie}` },
-          });
-    if (answer?.ok === false) {
-      throw new Error(`The API answered ${String(answer.status)}`);
-    }
-    const session = answer === undefined ? null : sessionSchema.parse(await answer.json());
-    if (cookie === undefined || session === null) {
-      redirect(response, `/login?redirect=${encodeURIComponent(PAGE)}`);
+    if (cookie === undefined || !isFromThisComputer(request)) {
+      sendJson(response, 403, {});
       return;
     }
-    if (!session.user.isAdmin) {
-      sendPage(response, 403, 'Only the accounts of ADMIN_EMAILS can be opened on a phone.');
+    const answer = await fetch(`${api}/api/auth/get-session`, {
+      headers: { cookie: `${SESSION_COOKIE}=${cookie}` },
+    });
+    if (!answer.ok) {
+      sendJson(response, 502, {});
       return;
     }
-    const hub = networkUrl();
-    if (hub === undefined) {
-      sendPage(response, 503, 'Run <code>pnpm dev --host</code> for phones to reach the apps.');
+    const session = sessionSchema.parse(await answer.json());
+    if (session?.user.isAdmin !== true) {
+      sendJson(response, 403, {});
+      return;
+    }
+    const app = networkUrl();
+    if (app === undefined) {
+      sendJson(response, 200, { qrCode: null });
       return;
     }
 
-    // One code at a time: showing a new one cancels the previous.
-    handovers.clear();
-    const code = randomBytes(32).toString('base64url');
+    for (const [code, { codeExpiresAt }] of handovers) {
+      if (codeExpiresAt < Date.now()) {
+        handovers.delete(code);
+      }
+    }
+    const code = randomBytes(16).toString('base64url');
     handovers.set(code, {
       cookie,
       sessionExpiresAt: session.session.expiresAt,
       codeExpiresAt: Date.now() + CODE_LIFETIME,
     });
-    sendPage(
-      response,
-      200,
-      `<h1>Scan with your phone</h1>${renderSVG(new URL(`${PAGE}/${code}`, hub).href)}` +
-        `<p>On the same Wi-Fi. It works once, within a minute: reload the page for another.</p>`,
-    );
+    sendJson(response, 200, {
+      qrCode: renderSVG(new URL(`${LINK_PATH}${code}`, app).href, { border: 2 }),
+    });
   }
 
   /** Signs the phone in with the session its code stands for. */
@@ -119,26 +103,37 @@ export function createPhoneSessionHandler({ api, networkUrl }: PhoneSessionOptio
     const handover = handovers.get(code);
     handovers.delete(code);
     if (handover === undefined || handover.codeExpiresAt < Date.now()) {
-      sendPage(response, 410, 'This code has expired: reload the page on the computer.');
+      response
+        .writeHead(410, {
+          'content-type': 'text/plain; charset=utf-8',
+          'cache-control': 'no-store',
+        })
+        .end('This code has expired: scan the one now shown by the settings on the computer.');
       return;
     }
-    redirect(
-      response,
-      '/',
-      `${SESSION_COOKIE}=${handover.cookie}; Path=/; HttpOnly; SameSite=Lax; ` +
-        `Expires=${handover.sessionExpiresAt.toUTCString()}`,
-    );
+    response
+      .writeHead(302, {
+        location: '/',
+        'cache-control': 'no-store',
+        'set-cookie':
+          `${SESSION_COOKIE}=${handover.cookie}; Path=/; HttpOnly; SameSite=Lax; ` +
+          `Expires=${handover.sessionExpiresAt.toUTCString()}`,
+      })
+      .end();
   }
 
   return async (request: IncomingMessage, response: ServerResponse): Promise<boolean> => {
     const { pathname } = new URL(request.url ?? '/', 'http://localhost');
-    if (request.method !== 'GET' || (pathname !== PAGE && !pathname.startsWith(`${PAGE}/`))) {
+    if (
+      request.method !== 'GET' ||
+      (pathname !== QR_CODE_PATH && !pathname.startsWith(LINK_PATH))
+    ) {
       return false;
     }
-    if (pathname === PAGE) {
-      await showCode(request, response);
+    if (pathname === QR_CODE_PATH) {
+      await sendQrCode(request, response);
     } else {
-      useCode(pathname.slice(PAGE.length + 1), response);
+      useCode(pathname.slice(LINK_PATH.length), response);
     }
     return true;
   };
@@ -155,7 +150,7 @@ function preferredUrl(urls: readonly string[]): string | undefined {
 }
 
 /**
- * Opens the session of the admin signed in on this computer on their phone, where Google
+ * Lets the settings page open the session of the admin signed in on this computer on a phone, where Google
  * sign-in is impossible: it refuses to call back a local address. Only the development server
  * has it, never a build.
  */

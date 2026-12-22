@@ -67,13 +67,15 @@ To check a pull request before merging it, switch to its branch, apply its migra
 any, then:
 
 1. Run `pnpm dev --host`, which opens the apps to the local network.
-2. On the computer, open <http://localhost:4200/__phone>, signed in with an account of
-   `ADMIN_EMAILS`.
-3. Scan the QR code with a phone on the same Wi-Fi: it opens the hub, signed in on every app.
+2. On the computer, sign in on <http://localhost:4200> with an account of `ADMIN_EMAILS`, and open
+   the settings (`/settings`) of the app to try.
+3. In _Mobile debugging_, scan the QR code with a phone on the same Wi-Fi: it opens this app,
+   signed in on every other.
 
-Google refuses to call back local addresses, so the page takes the session of the computer to the
-phone, with a code that works once, within a minute. It is a plugin of the hub's development server
-(`apps/hub/dev/phone-session.ts`), which no build contains.
+Google refuses to call back local addresses, so the code takes the session of the computer to the
+phone. It works once, within a minute, and the page renews it. It comes from a plugin of the
+development servers (`libs/shared/dev-server`), which no build contains, and the section only
+shows in development, to admins, on the computer itself.
 
 - Both devices share one session: signing out of one signs out of the other.
 - Sign in, sign out and export to Google Sheets from the computer: the API only accepts these
@@ -115,6 +117,7 @@ libs/
   shared/data/               Axios client, TanStack Query client, live updates
   shared/api/                Helpers of the API routes: uploaded images, live events, page cursors
   shared/utils/              Framework-free helpers (cn, days, decimal fields, accepted images, sharing rules)
+  shared/dev-server/         Plugin of the development servers: the QR code opening an app on a phone
   shared/db/                 Prisma schema, migrations and client
   hub|groceries|accountant|tidy/router/   Route tree of each SPA (typed links in its libraries)
   auth/feature/              Login page, user menu, sign-out button, sharing drawer
@@ -140,7 +143,7 @@ libs/
   tidy/data/                 House, room, history and catalogue queries and mutations, MSW mocks
   tidy/utils/                API contract, how clean tasks and rooms are, grouping of the history
   tidy/api/                  House, room, task, history and catalogue routes, Prisma repository
-  settings/feature/          Settings page: language and theme
+  settings/feature/          Settings page: language, theme and, in development, mobile debugging
 ```
 
 Code is grouped by **scope** (a business domain, or `shared`), then split by **type**, following
