@@ -24,10 +24,10 @@ export function AdminHeader({ addLabel, onAdd }: AdminHeaderProps) {
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <nav aria-label={t('sections')} className="flex gap-1 rounded-lg bg-muted p-1">
-          <Link to="/admin/rooms" className={LINK_CLASS}>
+          <Link to="/admin/rooms" viewTransition={false} className={LINK_CLASS}>
             {t('rooms.title')}
           </Link>
-          <Link to="/admin/tasks" className={LINK_CLASS}>
+          <Link to="/admin/tasks" viewTransition={false} className={LINK_CLASS}>
             {t('tasks.title')}
           </Link>
         </nav>

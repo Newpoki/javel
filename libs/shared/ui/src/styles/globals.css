@@ -180,3 +180,59 @@
     @apply bg-background text-foreground;
   }
 }
+
+/*
+ * Pages sliding over one another on phones and tablets, below the top bar, in the applications
+ * whose router starts these transitions (see `page-transitions.ts` of shared-router).
+ */
+html:active-view-transition-type(page-forward, page-back) [data-slot='app-header'] {
+  view-transition-name: app-header;
+}
+
+html:active-view-transition-type(page-forward, page-back)::view-transition-old(root),
+html:active-view-transition-type(page-forward, page-back)::view-transition-new(root) {
+  /* Not the shorthand, which the build empties for want of a name. */
+  animation-duration: 350ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  animation-fill-mode: both;
+  mix-blend-mode: normal;
+}
+
+html:active-view-transition-type(page-forward)::view-transition-new(root) {
+  z-index: 1;
+  animation-name: page-in-over;
+}
+html:active-view-transition-type(page-forward)::view-transition-old(root) {
+  animation-name: page-out-under;
+}
+
+html:active-view-transition-type(page-back)::view-transition-old(root) {
+  z-index: 1;
+  animation-name: page-out-over;
+}
+html:active-view-transition-type(page-back)::view-transition-new(root) {
+  animation-name: page-in-under;
+}
+
+@keyframes page-in-over {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes page-out-over {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes page-in-under {
+  from {
+    transform: translateX(-30%);
+    filter: brightness(0.9);
+  }
+}
+@keyframes page-out-under {
+  to {
+    transform: translateX(-30%);
+    filter: brightness(0.9);
+  }
+}

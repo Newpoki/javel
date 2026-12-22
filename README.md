@@ -347,6 +347,16 @@ did not exist yet. No message is sent.
     unlocked only while writing. Once deleted or in the trash, a new one needs a name.
   - `fake-google.ts` stands for Google in the tests.
 
+### Page transitions
+
+On touch devices, the pages of every app slide over one another as in native applications: in from
+the right when going deeper, back to the right when returning. `createAppRouter` starts them
+(`libs/shared/router/src/page-transitions.ts`) and `globals.css` of `shared-ui` animates them, with
+the View Transitions API; browsers without its types, before Safari 18.2, change pages at once.
+
+A route nested in a page, such as the drawer of a task, does not slide. For a link between two
+views of the same page, such as tabs, pass `viewTransition={false}`.
+
 ### Loading states
 
 Content never loads behind a spinner or a "Loading…" text: it shows a **skeleton** reproducing

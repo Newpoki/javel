@@ -1,5 +1,6 @@
 import { Router, type AnyRoute, type RouterHistory } from '@tanstack/react-router';
 
+import { enablePageTransitions } from './page-transitions.ts';
 import type { RouterContext } from './router-context.ts';
 
 export type CreateAppRouterOptions = {
@@ -21,7 +22,7 @@ export function createAppRouter<TRouteTree extends AnyRoute>(
 ): Router<TRouteTree> {
   // `new Router` rather than `createRouter`, whose declared return type lives
   // in a package the applications do not depend on.
-  return new Router({
+  const router = new Router({
     routeTree,
     context,
     ...options,
@@ -34,4 +35,6 @@ export function createAppRouter<TRouteTree extends AnyRoute>(
     defaultPreloadStaleTime: 0,
     scrollRestoration: true,
   });
+  enablePageTransitions(router);
+  return router;
 }
