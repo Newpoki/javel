@@ -50,7 +50,11 @@ export async function getRouter(options: CreateAppRouterOptions = {}) {
   const changeLocale: ChangeLocale = async (next) => {
     if (isPortfolioLocale(next)) {
       writePreference('locale', next);
-      await router.navigate({ href: localizePath(router.state.location.pathname, next) });
+      await router.navigate({
+        href: localizePath(router.state.location.pathname, next),
+        // The same page, which must not slide over itself.
+        viewTransition: false,
+      });
     }
   };
 

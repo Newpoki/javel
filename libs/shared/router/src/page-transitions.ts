@@ -28,6 +28,17 @@ const placeOf = ({ pathname, state }: ParsedLocation): Place => ({
   index: state.__TSR_index,
 });
 
+/**
+ * Whether one of the pages shows inside the other, as a drawer with its own address does: they
+ * are the same page, which must not slide over itself.
+ */
+function isSamePage(router: AnyRouter, from: ParsedLocation, to: ParsedLocation): boolean {
+  const [fromRoutes] = router.getMatchedRoutes(from.pathname);
+  const [toRoutes] = router.getMatchedRoutes(to.pathname);
+  const shorter = Math.min(fromRoutes.length, toRoutes.length);
+  return fromRoutes.length !== toRoutes.length && fromRoutes[shorter - 1] === toRoutes[shorter - 1];
+}
+
 const matches = (query: string) =>
   typeof window.matchMedia === 'function' && window.matchMedia(query).matches;
 
@@ -61,6 +72,7 @@ export function enablePageTransitions(router: AnyRouter): void {
           skip ||
           fromLocation === undefined ||
           !pathChanged ||
+          isSamePage(router, fromLocation, toLocation) ||
           // The skeleton of a slow page has already replaced the previous page.
           router.state.matches.some(({ status }) => status === 'pending') ||
           !matches('(hover: none) and (pointer: coarse)') ||

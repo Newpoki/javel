@@ -54,10 +54,25 @@ describe('enablePageTransitions', () => {
     Reflect.deleteProperty(document, 'startViewTransition');
   });
 
-  async function renderApp(pageTransitions = true) {
+  async function renderApp() {
     const root = createRootRouteWithContext<RouterContext>()({ component: Outlet });
     const page = (path: string) =>
       createRoute({ getParentRoute: () => root, path, component: () => <p>{path}</p> });
+    const one = createRoute({
+      getParentRoute: () => root,
+      path: '/accounts/one',
+      component: () => (
+        <div>
+          <p>one</p>
+          <Outlet />
+        </div>
+      ),
+    });
+    const drawer = createRoute({
+      getParentRoute: () => one,
+      path: 'drawer',
+      component: () => <p>drawer</p>,
+    });
     const slow = createRoute({
       getParentRoute: () => root,
       path: '/accounts/slow',
@@ -68,9 +83,9 @@ describe('enablePageTransitions', () => {
       pendingMinMs: 0,
     });
     const router = createAppRouter(
-      root.addChildren([page('/accounts'), page('/accounts/one'), slow]),
+      root.addChildren([page('/accounts'), one.addChildren([drawer]), slow]),
       { queryClient: createQueryClient() },
-      { history: createMemoryHistory({ initialEntries: ['/accounts'] }), pageTransitions },
+      { history: createMemoryHistory({ initialEntries: ['/accounts'] }) },
     );
     render(<RouterProvider router={router} />);
     await screen.findByText('/accounts');
@@ -78,7 +93,7 @@ describe('enablePageTransitions', () => {
       act(async () => {
         await router.navigate({ href });
       });
-    return { goTo };
+    return { router, goTo };
   }
 
   it('slides to a page, then back', async () => {
@@ -139,9 +154,23 @@ describe('enablePageTransitions', () => {
     expect(started).toEqual([]);
   });
 
-  it('is up to each application', async () => {
-    const { goTo } = await renderApp(false);
+  it('stays still when a route opens inside the page, then closes', async () => {
+    const { goTo } = await renderApp();
     await goTo('/accounts/one');
+    started = [];
+
+    await goTo('/accounts/one/drawer');
+    expect(screen.getByText('drawer')).toBeInTheDocument();
+    await goTo('/accounts/one');
+
+    expect(started).toEqual([]);
+  });
+
+  it('stays still when a navigation asks for it', async () => {
+    const { router } = await renderApp();
+    await act(async () => {
+      await router.navigate({ href: '/accounts/one', viewTransition: false });
+    });
 
     expect(started).toEqual([]);
   });

@@ -11,7 +11,7 @@ export type { CreateAppRouterOptions };
 
 /** Creates the Accountant router; the application attaches the page components (see `apps/accountant`). */
 export function createAppRouter(context: RouterContext, options: CreateAppRouterOptions = {}) {
-  return createRouter(routeTree, context, { pageTransitions: true, ...options });
+  return createRouter(routeTree, context, options);
 }
 
 export type AppRouter = ReturnType<typeof createAppRouter>;
