@@ -50,6 +50,10 @@ const rows = async () =>
     .getAllByRole('listitem')
     .map((row) => row.textContent.replaceAll(/\s/gu, ' '));
 
+/** The page the navigation of the account tells the user is on. */
+const current = () =>
+  screen.getAllByRole('link', { current: 'page' }).map((link) => link.textContent);
+
 describe('RecurrencesPage', () => {
   it('lists the recurrences of the account, with what comes back every month', async () => {
     await renderRecurrences([
@@ -79,7 +83,7 @@ describe('RecurrencesPage', () => {
       },
     ]);
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Récurrences' })).toBeVisible();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Compte courant' })).toBeVisible();
     expect(await rows()).toEqual([
       'SalaireLe 1 de chaque mois · jusqu’en mai 20273 652,71 €',
       'Virement depuis Livret ALe 10 de chaque mois · à partir de février 202750,00 €',
@@ -217,15 +221,31 @@ describe('RecurrencesPage', () => {
     expect((await accountant.getAccount(USER, 'current'))?.transactions).toHaveLength(1);
   });
 
-  it('is reached from the options of the account', async () => {
+  it('is side by side with the other pages of the account, under its name', async () => {
     const { router } = await renderRecurrences();
-    await router.navigate({ to: '/accounts/$accountId', params: { accountId: 'current' } });
+    const nav = within(await screen.findByRole('navigation', { name: 'Pages du compte' }));
+    expect(current()).toEqual(['Récurrences']);
+    expect(nav.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Aperçu',
+      'Récurrences',
+      'Tags',
+      'Historique',
+    ]);
+    expect(screen.queryByText('Solde actuel')).not.toBeInTheDocument();
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Options du compte' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Récurrences' }));
+    await userEvent.click(nav.getByRole('link', { name: 'Aperçu' }));
+    expect(await screen.findByText('Solde actuel')).toBeInTheDocument();
+    expect(current()).toEqual(['Aperçu']);
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Récurrences' })).toBeVisible();
-    await userEvent.click(screen.getByRole('link', { name: 'Retour au compte Compte courant' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Compte courant' })).toBeVisible();
+    await userEvent.click(screen.getByRole('tab', { name: 'Opérations' }));
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ view: 'operations' });
+    });
+    expect(current()).toEqual(['Aperçu']);
+    expect(router.history.length).toBe(1);
+    expect(screen.getByRole('link', { name: 'Retour aux comptes' })).toHaveAttribute(
+      'href',
+      '/accounts',
+    );
   });
 });

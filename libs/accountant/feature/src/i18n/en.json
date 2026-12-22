@@ -24,6 +24,8 @@
   },
   "account": {
     "back": "Back to the accounts",
+    "pages": "Pages of the account",
+    "overview": "Overview",
     "holder": "Holder: {{name}}",
     "balance": "Current balance",
     "balanceHelp": {
@@ -34,7 +36,7 @@
       "upcomingExpenses": "Expenses to come this month"
     },
     "menu": "Account options",
-    "menuDescription": "Edit, manage the recurrences and tags, share, export or delete this account.",
+    "menuDescription": "Edit, share, export or delete this account.",
     "edit": "Edit",
     "delete": "Delete",
     "deleteTitle": "Delete “{{name}}”?",
@@ -44,7 +46,7 @@
       "title": "Account not found",
       "description": "This account does not exist, or is not shared with you."
     },
-    "menuDescriptionGuest": "Edit, manage the recurrences and tags, export or leave this account.",
+    "menuDescriptionGuest": "Edit, export or leave this account.",
     "sharedBy": "Shared by {{name}}",
     "shared": "Shared"
   },
@@ -220,8 +222,6 @@
   },
   "recurrences": {
     "title": "Recurrences",
-    "open": "Recurrences",
-    "back": "Back to the account {{name}}",
     "add": "Add a recurrence",
     "total": {
       "EXPENSE": "Fixed expenses",
@@ -258,8 +258,6 @@
   },
   "tags": {
     "title": "Tags",
-    "open": "Tags",
-    "back": "Back to the account {{name}}",
     "add": "Add a tag",
     "empty": {
       "title": "No tags",
@@ -391,9 +389,7 @@
     "addedBy": "Added by {{name}} on {{date}}"
   },
   "history": {
-    "open": "History",
     "title": "History",
-    "back": "Back to the account {{name}}",
     "empty": {
       "title": "Nothing yet",
       "description": "What the members of the account do to it will show here: transactions added, changed or deleted, tags, recurrences and sharing."

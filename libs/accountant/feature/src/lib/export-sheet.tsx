@@ -1,5 +1,5 @@
 import { exportFailureOf, useExportAccount, useTags } from '@javel/accountant-data';
-import { getRouteApi, useRouter } from '@javel/accountant-router';
+import { getRouteApi, useRouter, useSearch } from '@javel/accountant-router';
 import {
   countLines,
   EXPORT_NAME_MAX_LENGTH,
@@ -38,9 +38,12 @@ const route = getRouteApi('/_authenticated/accounts/$accountId');
 /** An export waiting in the address of the page, for the user coming back from Google. */
 type Resumed = ExportChoices & { documentName?: string | undefined };
 
+/** The address of the main page of an account, the one Google leads back to; empty on the others. */
+const useAccountSearch = () => useSearch({ strict: false });
+
 /** Whether the user comes back from Google with an export to finish: it opens at once. */
 export function useIsExportResumed(): boolean {
-  const search = route.useSearch();
+  const search = useAccountSearch();
   return search.export !== undefined;
 }
 
@@ -52,7 +55,7 @@ export type ExportSheetProps = {
 
 /** The export of an account to Google Sheets, in a drawer. */
 export function ExportSheet({ account, open, onOpenChange }: ExportSheetProps) {
-  const search = route.useSearch();
+  const search = useAccountSearch();
   const navigate = route.useNavigate();
   const [resumed] = useState(search.export);
   const [refused] = useState(search.error !== undefined);

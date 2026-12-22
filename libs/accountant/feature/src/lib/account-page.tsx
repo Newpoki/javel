@@ -1,5 +1,5 @@
 import { useAccountantEvents, useTags } from '@javel/accountant-data';
-import { getRouteApi, Link } from '@javel/accountant-router';
+import { getRouteApi } from '@javel/accountant-router';
 import {
   matchesFilters,
   matchesSearch,
@@ -11,14 +11,12 @@ import {
   type Period,
 } from '@javel/accountant-utils';
 import { useTranslation } from '@javel/shared-i18n';
-import { Button } from '@javel/shared-ui/components/button';
 import { DateRangePicker } from '@javel/shared-ui/components/date-range-picker';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@javel/shared-ui/components/tabs';
-import { ArrowLeftIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { AccountDashboard } from './account-dashboard.tsx';
-import { AccountMenu } from './account-menu.tsx';
+import { AccountHeader } from './account-header.tsx';
 import { AddTransactionMenu } from './add-transaction-menu.tsx';
 import { CurrentBalance } from './current-balance.tsx';
 import { OperationsView } from './operations-view.tsx';
@@ -54,15 +52,7 @@ export function AccountPage() {
 
   return (
     <div className="flex flex-col gap-6 pb-24">
-      <header className="flex items-start gap-1">
-        <Button variant="ghost" size="icon-lg" className="-ml-2 shrink-0" asChild>
-          <Link to="/accounts" aria-label={t('account.back')}>
-            <ArrowLeftIcon aria-hidden />
-          </Link>
-        </Button>
-        <h1 className="min-w-0 flex-1 text-2xl font-semibold break-words">{account.name}</h1>
-        <AccountMenu account={account} />
-      </header>
+      <AccountHeader account={account} />
 
       <CurrentBalance account={account} today={today} />
 

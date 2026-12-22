@@ -120,15 +120,18 @@ describe('ExportSheet', () => {
       within(menu)
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual([
-      'Modifier',
-      'Récurrences',
-      'Tags',
-      'Historique',
-      'Partager',
-      'Exporter',
-      'Supprimer',
-    ]);
+    ).toEqual(['Modifier', 'Partager', 'Exporter', 'Supprimer']);
+  });
+
+  it('opens from the other pages of the account too', async () => {
+    const { handlers } = createAccountantMocks({ accounts: [mockAccount()] });
+    server.use(...handlers, ...authHandlers);
+    renderAccountantAt('/accounts/current/tags');
+
+    await user().click(await screen.findByRole('button', { name: 'Options du compte' }));
+    await user().click(await screen.findByRole('button', { name: 'Exporter' }));
+
+    expect(await screen.findByRole('textbox', { name: 'Nom du document' })).toBeInTheDocument();
   });
 
   it('names the document of a guest after the holder of the account', async () => {
