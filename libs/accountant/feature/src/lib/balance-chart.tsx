@@ -7,9 +7,10 @@ import {
   type TransactionFilters,
 } from '@javel/accountant-utils';
 import { useLocale, useTranslation } from '@javel/shared-i18n';
+import { AreaSeries } from '@javel/shared-ui/components/area-series';
 import { ChartContainer, ChartTooltipCard } from '@javel/shared-ui/components/chart';
 import { dateOfDay, formatDay, formatShortDay } from '@javel/shared-utils/days';
-import { CartesianGrid, Line, LineChart, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts';
+import { AreaChart, CartesianGrid, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts';
 
 /** Both lines are the same amount: only their stroke tells what is expected from what is. */
 const COLORS = { balance: 'var(--highlight)' };
@@ -32,7 +33,7 @@ export function chartView({ kind, tagIds }: TransactionFilters) {
 
 /**
  * How the balance of an account goes over a period, or what the filtered transactions add up to,
- * dashed for the days to come.
+ * dashed over stripes for the days to come.
  */
 export function BalanceChart({ account, filters, period, today }: BalanceChartProps) {
   const { t } = useTranslation('accountant');
@@ -44,14 +45,6 @@ export function BalanceChart({ account, filters, period, today }: BalanceChartPr
   const hasExpected = points.some(({ expected }) => expected !== null);
   // A line needs two points: a lone one shows as a dot.
   const dot = points.length === 1;
-  const line = {
-    type: 'linear',
-    stroke: STROKE,
-    strokeWidth: 2,
-    dot,
-    activeDot: { r: 4 },
-    isAnimationActive: false,
-  } as const;
 
   return (
     <div className="flex flex-col gap-2">
@@ -64,8 +57,8 @@ export function BalanceChart({ account, filters, period, today }: BalanceChartPr
         colors={COLORS}
         className="aspect-auto h-60 w-full"
       >
-        <LineChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-          <CartesianGrid vertical={false} />
+        <AreaChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+          <CartesianGrid vertical={false} strokeDasharray="3 3" />
           <XAxis
             dataKey="day"
             tickLine={false}
@@ -86,6 +79,7 @@ export function BalanceChart({ account, filters, period, today }: BalanceChartPr
           {Math.min(...balances) < 0 && <ReferenceLine y={0} />}
           <Tooltip
             isAnimationActive={false}
+            cursor={{ strokeDasharray: '3 3' }}
             content={({ active, label }) => {
               const point = points.find(({ day }) => day === label);
               return active && point !== undefined ? (
@@ -93,9 +87,15 @@ export function BalanceChart({ account, filters, period, today }: BalanceChartPr
               ) : null;
             }}
           />
-          <Line dataKey="actual" {...line} />
-          <Line dataKey="expected" strokeDasharray={EXPECTED_DASHES} {...line} />
-        </LineChart>
+          <AreaSeries dataKey="actual" color={STROKE} dot={dot} />
+          <AreaSeries
+            dataKey="expected"
+            color={STROKE}
+            variant="lines"
+            strokeDasharray={EXPECTED_DASHES}
+            dot={dot}
+          />
+        </AreaChart>
       </ChartContainer>
       {hasActual && hasExpected && (
         <ul className="flex justify-center gap-4 text-xs text-muted-foreground">

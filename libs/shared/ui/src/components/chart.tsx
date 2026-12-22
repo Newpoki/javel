@@ -28,7 +28,7 @@ export function ChartContainer({
     <div
       data-slot="chart"
       className={cn(
-        'flex aspect-video justify-center text-xs [&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground! [&_.recharts-cartesian-grid_line]:stroke-border [&_.recharts-reference-line_line]:stroke-muted-foreground [&_.recharts-surface]:outline-hidden [&_.recharts-tooltip-cursor]:stroke-border',
+        'flex aspect-video justify-center text-xs [&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground! [&_.recharts-cartesian-grid_line]:stroke-border [&_.recharts-reference-line_line]:stroke-muted-foreground [&_.recharts-sector]:outline-hidden [&_.recharts-surface]:outline-hidden [&_.recharts-tooltip-cursor]:stroke-border',
         className,
       )}
       style={{ ...variables, ...style }}
@@ -47,7 +47,7 @@ export type ChartTooltipCardProps = {
 /** What a chart tells about the point under the pointer. */
 export function ChartTooltipCard({ title, items }: ChartTooltipCardProps) {
   return (
-    <div className="grid min-w-32 gap-1.5 rounded-lg border bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-xl">
+    <div className="grid min-w-32 gap-1.5 rounded-lg border bg-popover/80 px-2.5 py-1.5 text-xs text-popover-foreground shadow-xl backdrop-blur-sm">
       <div className="font-medium first-letter:uppercase">{title}</div>
       {items.map(({ key, label, value, color }) => (
         <div key={key} className="flex items-center gap-2">

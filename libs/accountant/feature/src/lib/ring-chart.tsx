@@ -1,9 +1,11 @@
 import { formatCents } from '@javel/accountant-utils';
 import { useLocale } from '@javel/shared-i18n';
 import { ChartContainer, ChartTooltipCard } from '@javel/shared-ui/components/chart';
+import { PieSeries } from '@javel/shared-ui/components/pie-series';
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { cn } from '@javel/shared-utils';
-import { Cell, Pie, PieChart, Tooltip } from 'recharts';
+import { useState } from 'react';
+import { PieChart, Tooltip } from 'recharts';
 
 /** A part of a ring, the size of its amount. */
 export type RingPart = { key: string; label: string; amount: number; color: string };
@@ -24,7 +26,10 @@ export type RingChartProps = {
   empty: string;
 };
 
-/** Amounts as the parts of a ring, each with its share beside it and under the pointer. */
+/**
+ * Amounts as the parts of a ring, each with its share beside it and under the pointer. Choosing
+ * one, on the ring or in the legend, brings it out; choosing it again brings them all back.
+ */
 export function RingChart({ parts, legend, summary, footer, empty }: RingChartProps) {
   const { locale } = useLocale();
   const shown = parts.filter(({ amount }) => amount > 0);
@@ -38,6 +43,21 @@ export function RingChart({ parts, legend, summary, footer, empty }: RingChartPr
     const share = amount / sum;
     return share > 0 && share < 0.005 ? `< ${percent.format(0.01)}` : percent.format(share);
   };
+
+  const items = legend ?? parts;
+  /** The line of the legend a part is in: its own, or that of those put together. */
+  const itemOf = (partKey: string) =>
+    items.find(({ key }) => key === partKey) ?? items.find(({ color }) => color === undefined);
+  const [chosen, setChosen] = useState<string | null>(null);
+  // What was chosen may be gone with another period or other filters.
+  const selected = items.find(({ key, amount }) => key === chosen && amount > 0)?.key;
+  const toggle = (key: string | undefined) => {
+    setChosen(key === undefined || key === selected ? null : key);
+  };
+  const highlighted =
+    selected === undefined
+      ? undefined
+      : shown.map(({ key }) => key).filter((key) => itemOf(key)?.key === selected);
 
   return (
     // Side by side unless its card is as narrow as a phone, the ring smaller in a narrow card.
@@ -74,25 +94,17 @@ export function RingChart({ parts, legend, summary, footer, empty }: RingChartPr
                   }}
                 />
               )}
-              <Pie
-                data={sum > 0 ? shown : [{ key: 'none', amount: 1 }]}
-                dataKey="amount"
-                nameKey="key"
-                innerRadius="68%"
-                outerRadius="100%"
-                startAngle={90}
-                endAngle={-270}
-                // A gap of the card between the parts.
-                stroke="var(--card)"
-                strokeWidth={2}
-                isAnimationActive={false}
-              >
-                {sum > 0 ? (
-                  shown.map(({ key, color }) => <Cell key={key} fill={color} />)
-                ) : (
-                  <Cell fill="var(--muted)" />
-                )}
-              </Pie>
+              <PieSeries
+                parts={sum > 0 ? shown : [{ key: 'none', amount: 1, color: 'var(--muted)' }]}
+                highlighted={highlighted}
+                onSelect={
+                  sum > 0
+                    ? (key) => {
+                        toggle(itemOf(key)?.key);
+                      }
+                    : undefined
+                }
+              />
             </PieChart>
           </ChartContainer>
           {/* Amounts of any length would not fit in its middle: they stay beside it. */}
@@ -102,37 +114,54 @@ export function RingChart({ parts, legend, summary, footer, empty }: RingChartPr
             </p>
           )}
         </div>
-        <dl className="flex w-full max-w-xs min-w-0 flex-col gap-3 text-sm @sm:flex-1">
-          {(legend ?? parts).map(({ key, label, amount, color }) => (
-            <div key={key} className="flex items-center justify-between gap-3">
-              <dt className="flex min-w-0 items-center gap-2 text-muted-foreground">
-                <span
+        <div className="w-full max-w-xs min-w-0 text-sm @sm:flex-1">
+          <ul>
+            {items.map(({ key, label, amount, color }) => (
+              <li key={key}>
+                <button
+                  type="button"
+                  aria-pressed={key === selected}
+                  disabled={amount === 0}
+                  onClick={() => {
+                    toggle(key);
+                  }}
                   className={cn(
-                    'size-2.5 shrink-0 rounded-[3px]',
-                    color === undefined && 'border border-dashed border-muted-foreground',
+                    '-mx-2 flex w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-md px-2 py-1.5 text-left outline-none transition-opacity duration-200 focus-visible:ring-3 focus-visible:ring-ring/50 enabled:cursor-pointer motion-reduce:transition-none',
+                    selected !== undefined && key !== selected && 'opacity-40',
                   )}
-                  style={{ backgroundColor: color }}
-                  aria-hidden
-                />
-                <span className="truncate" title={label}>
-                  {label}
-                </span>
-              </dt>
-              <dd className="shrink-0 text-right font-medium tabular-nums">
-                {formatCents(amount, locale)}
-                {shareOf(amount) !== null && (
-                  <span className="ml-2 font-normal text-muted-foreground">{shareOf(amount)}</span>
-                )}
-              </dd>
-            </div>
-          ))}
+                >
+                  <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
+                    <span
+                      className={cn(
+                        'size-2.5 shrink-0 rounded-[3px]',
+                        color === undefined && 'border border-dashed border-muted-foreground',
+                      )}
+                      style={{ backgroundColor: color }}
+                      aria-hidden
+                    />
+                    <span className="truncate" title={label}>
+                      {label}
+                    </span>
+                  </span>
+                  <span className="shrink-0 font-medium tabular-nums">
+                    {formatCents(amount, locale)}
+                    {shareOf(amount) !== null && (
+                      <span className="ml-2 font-normal text-muted-foreground">
+                        {shareOf(amount)}
+                      </span>
+                    )}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
           {sum > 0 && (
-            <div className="flex items-center justify-between gap-3 border-t pt-3">
-              <dt className="truncate font-medium">{footer.label}</dt>
-              <dd className="shrink-0 text-right font-semibold tabular-nums">{footer.value}</dd>
+            <div className="mt-1.5 flex items-center justify-between gap-3 border-t pt-3">
+              <span className="truncate font-medium">{footer.label}</span>
+              <span className="shrink-0 font-semibold tabular-nums">{footer.value}</span>
             </div>
           )}
-        </dl>
+        </div>
       </div>
     </div>
   );
