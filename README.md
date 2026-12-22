@@ -347,6 +347,14 @@ did not exist yet. No message is sent.
     unlocked only while writing. Once deleted or in the trash, a new one needs a name.
   - `fake-google.ts` stands for Google in the tests.
 
+### Page transitions
+
+On touch devices, the pages of Accountant slide over one another as in native applications: in from
+the right when going deeper, back to the right when returning. `createAppRouter` starts them with
+`pageTransitions: true` (`libs/shared/router/src/page-transitions.ts`) and `globals.css` of
+`shared-ui` animates them, with the View Transitions API; browsers without its types, before Safari
+18.2, change pages at once.
+
 ### Loading states
 
 Content never loads behind a spinner or a "Loading…" text: it shows a **skeleton** reproducing

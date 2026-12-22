@@ -58,6 +58,7 @@ export function AppHeader({
       <PopoverAnchor asChild>
         <header
           ref={bar}
+          data-slot="app-header"
           className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur max-md:translate-y-[var(--app-header-offset,0px)]"
         >
           <div className="mx-auto flex h-14 max-w-5xl items-center gap-4 px-4 md:px-6">

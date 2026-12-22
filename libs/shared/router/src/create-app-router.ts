@@ -1,10 +1,13 @@
 import { Router, type AnyRoute, type RouterHistory } from '@tanstack/react-router';
 
+import { enablePageTransitions } from './page-transitions.ts';
 import type { RouterContext } from './router-context.ts';
 
 export type CreateAppRouterOptions = {
   /** Defaults to the browser history; tests pass a memory history. */
   history?: RouterHistory;
+  /** Slides pages over one another on phones and tablets, as native applications do. */
+  pageTransitions?: boolean;
 };
 
 /**
@@ -17,11 +20,11 @@ export type CreateAppRouterOptions = {
 export function createAppRouter<TRouteTree extends AnyRoute>(
   routeTree: TRouteTree,
   context: RouterContext,
-  options: CreateAppRouterOptions = {},
+  { pageTransitions = false, ...options }: CreateAppRouterOptions = {},
 ): Router<TRouteTree> {
   // `new Router` rather than `createRouter`, whose declared return type lives
   // in a package the applications do not depend on.
-  return new Router({
+  const router = new Router({
     routeTree,
     context,
     ...options,
@@ -34,4 +37,8 @@ export function createAppRouter<TRouteTree extends AnyRoute>(
     defaultPreloadStaleTime: 0,
     scrollRestoration: true,
   });
+  if (pageTransitions) {
+    enablePageTransitions(router);
+  }
+  return router;
 }
