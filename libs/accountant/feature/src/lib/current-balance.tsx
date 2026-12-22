@@ -5,11 +5,14 @@ import {
   type AccountDetail,
 } from '@javel/accountant-utils';
 import { useLocale, useTranslation } from '@javel/shared-i18n';
+import { Card } from '@javel/shared-ui/components/card';
 import { Popover, PopoverContent, PopoverTrigger } from '@javel/shared-ui/components/popover';
 import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { CircleQuestionMarkIcon } from 'lucide-react';
 
 import { BalanceAmount } from './balance-amount.tsx';
+
+const CARD_CLASS = 'w-fit max-w-full gap-1 rounded-2xl px-5 py-3 shadow-sm';
 
 /**
  * What an account holds at the end of the month, whatever the filters: what is to come by then is
@@ -20,17 +23,19 @@ export function CurrentBalance({ account, today }: { account: AccountDetail; tod
   const balance = accountBalance(account, today);
 
   return (
-    <dl>
-      <dt className="flex items-center gap-1.5 text-sm text-muted-foreground">
-        {t('account.balance')}
-        {(balance.upcomingIncomes > 0 || balance.upcomingExpenses > 0) && (
-          <BalanceHelp {...balance} />
-        )}
-      </dt>
-      <dd className="text-4xl font-semibold">
-        <BalanceAmount cents={balance.balance} />
-      </dd>
-    </dl>
+    <Card className={CARD_CLASS}>
+      <dl>
+        <dt className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          {t('account.balance')}
+          {(balance.upcomingIncomes > 0 || balance.upcomingExpenses > 0) && (
+            <BalanceHelp {...balance} />
+          )}
+        </dt>
+        <dd className="text-4xl font-semibold">
+          <BalanceAmount cents={balance.balance} rolling />
+        </dd>
+      </dl>
+    </Card>
   );
 }
 
@@ -85,9 +90,9 @@ function BalanceHelp({
 /** Placeholder of {@link CurrentBalance}. */
 export function CurrentBalanceSkeleton() {
   return (
-    <div>
+    <Card className={CARD_CLASS}>
       <Skeleton className="h-5 w-24" />
-      <Skeleton className="mt-1 h-9 w-40" />
-    </div>
+      <Skeleton className="h-9 w-40" />
+    </Card>
   );
 }
