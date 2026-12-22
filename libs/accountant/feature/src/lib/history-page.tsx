@@ -14,7 +14,6 @@ import { UserAvatar } from '@javel/auth-feature';
 import { useLocale, useTranslation } from '@javel/shared-i18n';
 import { Button } from '@javel/shared-ui/components/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
-import { Skeleton } from '@javel/shared-ui/components/skeleton';
 import { Timeline, TimelineItem } from '@javel/shared-ui/components/timeline';
 import { useOnVisible } from '@javel/shared-ui/hooks/use-on-visible';
 import { cn } from '@javel/shared-utils';
@@ -33,6 +32,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
+import { HistoryDaySkeleton } from './history-day-skeleton.tsx';
 import { monthName } from './repeat-field.tsx';
 import { useOpenAccount } from './use-open-account.ts';
 
@@ -398,14 +398,4 @@ function lineOf(change: ActivityChange, t: Translate, locale: string): Line {
     };
   }
   return { tone: 'sharing', Icon: LogOutIcon, action: t('history.member.left') };
-}
-
-/** Placeholder of a day of the history. */
-export function HistoryDaySkeleton() {
-  return (
-    <div className="flex flex-col gap-3">
-      <Skeleton className="h-6 w-44" />
-      <Skeleton className="h-32 w-full rounded-xl" />
-    </div>
-  );
 }

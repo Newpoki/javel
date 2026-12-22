@@ -8,7 +8,6 @@ import {
 } from '@javel/accountant-utils';
 import { useLocale, useTranslation } from '@javel/shared-i18n';
 import { Card } from '@javel/shared-ui/components/card';
-import { Skeleton } from '@javel/shared-ui/components/skeleton';
 
 import { TransactionIcon } from './transaction-icon.tsx';
 import { UpcomingHelp } from './upcoming-help.tsx';
@@ -56,19 +55,5 @@ export function PeriodTotals({ account, tagIds, period, today }: PeriodTotalsPro
         );
       })}
     </dl>
-  );
-}
-
-/** Placeholder of {@link PeriodTotals}. */
-export function PeriodTotalsSkeleton() {
-  return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      {KINDS.map((kind) => (
-        <Card key={kind} className="gap-1 p-3 sm:p-4">
-          <Skeleton className="h-6 w-28 max-w-full" />
-          <Skeleton className="h-7 w-24 sm:h-8" />
-        </Card>
-      ))}
-    </div>
   );
 }
