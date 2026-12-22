@@ -33,8 +33,9 @@ import { AddProductsDrawer } from './add-products-drawer.tsx';
 import { EditProductDrawer } from './edit-product-drawer.tsx';
 import { GroceryListMenu } from './grocery-list-menu.tsx';
 import { ListDone } from './list-done.tsx';
-import { ListProgressBar, PINNED_BAR_CLASS } from './list-progress-bar.tsx';
+import { ListProgressBar } from './list-progress-bar.tsx';
 import { MovingProductRow, type RowDeparture } from './moving-product-row.tsx';
+import { PINNED_BAR_CLASS } from './pinned-bar-class.ts';
 import { ShareListButton } from './share-list-button.tsx';
 import { useSettlingProducts } from './use-settling-products.ts';
 
