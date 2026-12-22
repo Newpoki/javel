@@ -73,6 +73,8 @@ export default defineConfig({
       {
         enforceBuildableLibDependency: true,
         banTransitiveDependencies: true,
+        // Plugins of the Vite configurations, which run in Node.js even for the web apps.
+        allow: ['@javel/shared-dev-server'],
         depConstraints,
       },
     ],

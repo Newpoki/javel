@@ -9,6 +9,8 @@ import {
 import { LanguageSelect } from '@javel/shared-ui/components/language-select';
 import { ThemeSwitch } from '@javel/shared-ui/components/theme-switch';
 
+import { MobileDebugging } from './mobile-debugging.tsx';
+
 /** Display preferences of the application: language and light/dark theme. */
 export function SettingsPage() {
   const { t } = useTranslation('settings');
@@ -28,6 +30,7 @@ export function SettingsPage() {
           <ThemeSwitch />
         </CardContent>
       </Card>
+      {import.meta.env.DEV && <MobileDebugging />}
     </div>
   );
 }

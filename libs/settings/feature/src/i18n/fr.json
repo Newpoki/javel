@@ -3,5 +3,12 @@
   "display": {
     "title": "Affichage",
     "description": "Choisissez la langue et le thème de l’application."
+  },
+  "mobileDebugging": {
+    "title": "Débogage mobile",
+    "description": "Essayez cette application sur votre téléphone, connecté à votre compte, avant de la déployer.",
+    "command": "Lancez les applications avec cette commande, qui les ouvre à votre réseau local :",
+    "scan": "Scannez ensuite ce code avec un téléphone sur le même Wi-Fi. Il fonctionne une seule fois et se renouvelle tout seul.",
+    "qrCode": "QR code ouvrant cette application sur un téléphone"
   }
 }

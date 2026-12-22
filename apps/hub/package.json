@@ -18,6 +18,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@javel/shared-dev-server": "workspace:*",
     "msw": "^3.0.11"
   },
   "nx": {

@@ -59,6 +59,9 @@
     },
     {
       "path": "../../libs/auth/data/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/shared/dev-server/tsconfig.lib.json"
     }
   ]
 }

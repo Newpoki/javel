@@ -10,7 +10,12 @@ import fr from '../i18n/fr.json';
 import { SettingsPage } from './settings-page.tsx';
 
 describe('SettingsPage', () => {
+  beforeEach(() => {
+    // As in production, without the section for developers.
+    vi.stubEnv('DEV', false);
+  });
   afterEach(() => {
+    vi.unstubAllEnvs();
     clearPreferences();
     applyTheme('light');
   });

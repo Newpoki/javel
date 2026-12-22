@@ -140,6 +140,9 @@
     },
     {
       "path": "./libs/tidy/admin-feature"
+    },
+    {
+      "path": "./libs/shared/dev-server"
     }
   ],
   "compilerOptions": {}
