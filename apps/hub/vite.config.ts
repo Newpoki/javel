@@ -5,6 +5,8 @@ import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
+import { phoneSession } from './dev/phone-session.ts';
+
 const routerLibrary = resolve(import.meta.dirname, '../../libs/hub/router');
 
 export default defineConfig({
@@ -27,6 +29,7 @@ export default defineConfig({
     }),
     react(),
     tailwindcss(),
+    phoneSession({ api: 'http://localhost:3000' }),
   ],
   server: {
     port: 4200,
@@ -49,7 +52,7 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/test-setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['{src,dev}/**/*.test.{ts,tsx}'],
     coverage: {
       reportsDirectory: './test-output/vitest/coverage',
       provider: 'v8',

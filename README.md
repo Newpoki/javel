@@ -61,11 +61,32 @@ account's email in `ADMIN_EMAILS`.
 Every app proxies `/api` to the API, so the browser only ever talks to the app's own origin and
 the session cookie stays first-party.
 
+### Trying a branch on a phone
+
+To check a pull request before merging it, switch to its branch, apply its migrations if it has
+any, then:
+
+1. Run `pnpm dev --host`, which opens the apps to the local network.
+2. On the computer, open <http://localhost:4200/__phone>, signed in with an account of
+   `ADMIN_EMAILS`.
+3. Scan the QR code with a phone on the same Wi-Fi: it opens the hub, signed in on every app.
+
+Google refuses to call back local addresses, so the page takes the session of the computer to the
+phone, with a code that works once, within a minute. It is a plugin of the hub's development server
+(`apps/hub/dev/phone-session.ts`), which no build contains.
+
+- Both devices share one session: signing out of one signs out of the other.
+- Sign in, sign out and export to Google Sheets from the computer: the API only accepts these
+  from the `WEB_ORIGIN_*` addresses.
+- Everyone on the network can open the apps meanwhile, and the traffic is not encrypted: use a
+  Wi-Fi you trust.
+
 ## Scripts
 
 | Command                            | Description                                        |
 | ---------------------------------- | -------------------------------------------------- |
 | `pnpm dev`                         | Every app and the API in watch mode                |
+| `pnpm dev --host`                  | The same, opened to the devices on the network     |
 | `pnpm lint`                        | OxLint on every project                            |
 | `pnpm typecheck`                   | TypeScript on every project                        |
 | `pnpm test`                        | Vitest on every project                            |
