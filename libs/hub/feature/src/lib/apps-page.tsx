@@ -1,5 +1,5 @@
 import { useTranslation } from '@javel/shared-i18n';
-import { APP_IDS, appUrl, useAppText } from '@javel/shared-navigation';
+import { APP_IDS, useAppText, useAppUrl } from '@javel/shared-navigation';
 import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
 
 import { AppIcon, type HubAppId } from './app-icon.tsx';
@@ -31,6 +31,7 @@ export function AppsPage() {
 /** An application: its icon, name and description, the whole card linking to it. */
 function AppCard({ id }: { id: HubAppId }) {
   const { name, description } = useAppText(id);
+  const appUrl = useAppUrl();
 
   return (
     <Card className="relative h-full transition-colors hover:bg-muted/50 has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50">

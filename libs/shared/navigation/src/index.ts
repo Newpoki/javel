@@ -2,6 +2,7 @@ export { AdminError } from './lib/admin-error.tsx';
 export { AdminForbidden } from './lib/admin-forbidden.tsx';
 export { AppHeader } from './lib/app-header.tsx';
 export { APP_IDS, appUrl, type AppId } from './lib/apps.ts';
+export { useAppUrl } from './lib/use-app-url.ts';
 export { AuthenticatedLayout } from './lib/authenticated-layout.tsx';
 export type { NavigationConfig, NavItem } from './lib/navigation-config.ts';
 export { PageError } from './lib/page-error.tsx';
