@@ -455,5 +455,14 @@
       "tagAdded": "Tag {{tag}} added",
       "tagRemoved": "Tag {{tag}} removed"
     }
+  },
+  "cardSkins": {
+    "black": "Black card",
+    "blue": "Blue card",
+    "gradient": "Colourful card"
+  },
+  "cards": {
+    "title": "Cards",
+    "card": "{{name}}, card ending in {{digits}}"
   }
 }

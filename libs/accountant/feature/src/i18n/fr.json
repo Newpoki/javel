@@ -455,5 +455,14 @@
       "tagAdded": "Tag {{tag}} ajouté",
       "tagRemoved": "Tag {{tag}} retiré"
     }
+  },
+  "cardSkins": {
+    "black": "Carte noire",
+    "blue": "Carte bleue",
+    "gradient": "Carte colorée"
+  },
+  "cards": {
+    "title": "Cartes",
+    "card": "{{name}}, carte finissant par {{digits}}"
   }
 }
