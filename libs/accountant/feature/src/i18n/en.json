@@ -463,6 +463,55 @@
   },
   "cards": {
     "title": "Cards",
-    "card": "{{name}}, card ending in {{digits}}"
+    "card": "{{name}}, card ending in {{digits}}",
+    "add": "Add a card",
+    "empty": {
+      "title": "No cards",
+      "description": "Add a card for each Apple Pay payment made with it to become an expense of this account."
+    },
+    "neverUsed": "No payment received",
+    "lastUsed": "Last payment received on {{day}}",
+    "menu": "Options of the card X{{digits}}",
+    "menuDescription": "Edit or delete this card.",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteTitle": "Delete the card X{{digits}}?",
+    "deleteDescription": "Its next payments will no longer be added. The expenses already added stay. Remember to delete its automation on the iPhone too.",
+    "deleteFailed": "The card could not be deleted."
+  },
+  "cardForm": {
+    "addTitle": "New card",
+    "editTitle": "Edit the card",
+    "description": "Choose what the card looks like, its holder and its last digits.",
+    "preview": "Preview",
+    "skin": "Look",
+    "otherSkins": "Others",
+    "holder": "Holder",
+    "digits": "Last 3 digits",
+    "digitsHelp": "Those of the physical card: Apple Pay uses another number. The rest of the number is never asked for.",
+    "create": "Add the card",
+    "save": "Save",
+    "failed": "The card could not be saved."
+  },
+  "cardSetup": {
+    "title": "Set up the iPhone",
+    "description": "Copy these into an automation of the Shortcuts app.",
+    "once": "The token will not be shown again: keep this page open until you are done. If it is lost, delete the card and add it again.",
+    "url": "Address",
+    "authorization": "Authorization header",
+    "copy": "Copy: {{name}}",
+    "copied": "Copied",
+    "copyFailed": "Copying failed: select the text.",
+    "steps": {
+      "trigger": "In the Shortcuts app, open “Automation”, tap + then choose “Transaction” (“Wallet” since iOS 26).",
+      "card": "Select this card only, choose “Run Immediately”, then create a blank automation.",
+      "request": "Add the action “Get Contents of URL”, with the address above and the method POST.",
+      "header": "Under “Headers”, add the key Authorization with the value above.",
+      "body": "Under “Request Body”, choose JSON and add two text fields: amount, with the amount of the shortcut input, and merchant, with its merchant.",
+      "notification": "Add the action “Show Notification” with the contents of the URL."
+    },
+    "test": "To try it, make a real payment: run by hand, the automation sends no amount.",
+    "limits": "iOS may miss a payment, or send one that the bank declined: check your expenses from time to time.",
+    "done": "I am done"
   }
 }

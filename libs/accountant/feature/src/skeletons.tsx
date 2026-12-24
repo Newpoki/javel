@@ -8,7 +8,7 @@ import { CurrentBalanceSkeleton } from './lib/current-balance-skeleton.tsx';
 import { HistoryDaySkeleton } from './lib/history-day-skeleton.tsx';
 
 const CARDS = ['first', 'second', 'third'] as const;
-const ACCOUNT_PAGES = ['overview', 'recurrences', 'tags', 'history'] as const;
+const ACCOUNT_PAGES = ['overview', 'recurrences', 'tags', 'cards', 'history'] as const;
 
 /**
  * Placeholder of {@link AccountHeader}, which it does not share a file with: placeholders load with
@@ -60,6 +60,23 @@ export function TagsPageSkeleton() {
           </div>
         ))}
       </Card>
+    </div>
+  );
+}
+
+/** Placeholder of {@link CardsPage} while it loads. */
+export function CardsPageSkeleton() {
+  return (
+    <div className="flex flex-col gap-6 pb-24" aria-busy="true">
+      <AccountHeaderSkeleton />
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+        {CARDS.slice(0, 2).map((card) => (
+          <div key={card} className="flex flex-col gap-2">
+            <Skeleton className="aspect-[85.6/54] w-full rounded-2xl" />
+            <Skeleton className="h-5 w-40" />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

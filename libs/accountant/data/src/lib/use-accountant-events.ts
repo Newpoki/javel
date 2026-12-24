@@ -17,6 +17,7 @@ function keysOf(event: unknown): readonly QueryKey[] {
     accountantKeys.account(accountId),
     accountantKeys.recurrences(accountId),
     accountantKeys.tags(accountId),
+    accountantKeys.cards(accountId),
     accountantKeys.activity(accountId),
   ];
 }

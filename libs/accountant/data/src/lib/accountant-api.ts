@@ -2,6 +2,9 @@ import {
   accountDetailSchema,
   accountListSchema,
   activityPageSchema,
+  cardListSchema,
+  cardSchema,
+  createdCardSchema,
   exportFailureSchema,
   exportRefusalSchema,
   exportResultSchema,
@@ -15,6 +18,9 @@ import {
   type AccountUpdate,
   type AccountSummary,
   type ActivityPage,
+  type Card,
+  type CardBody,
+  type CreatedCard,
   type ExportBody,
   type ExportFailure,
   type ExportRefusal,
@@ -171,6 +177,30 @@ export async function updateTag(
 
 export async function deleteTag(accountId: string, tagId: string): Promise<void> {
   await httpClient.delete(tagUrl(accountId, tagId));
+}
+
+const cardsUrl = (accountId: string) => `${accountUrl(accountId)}/cards`;
+const cardUrl = (accountId: string, cardId: string) =>
+  `${cardsUrl(accountId)}/${encodeURIComponent(cardId)}`;
+
+export async function fetchCards(accountId: string): Promise<Card[]> {
+  const response = await httpClient.get<unknown>(cardsUrl(accountId));
+  return cardListSchema.parse(response.data);
+}
+
+/** Adds a card to an account; its token is never told again. */
+export async function createCard(accountId: string, body: CardBody): Promise<CreatedCard> {
+  const response = await httpClient.post<unknown>(cardsUrl(accountId), body);
+  return createdCardSchema.parse(response.data);
+}
+
+export async function updateCard(accountId: string, cardId: string, body: CardBody): Promise<Card> {
+  const response = await httpClient.put<unknown>(cardUrl(accountId, cardId), body);
+  return cardSchema.parse(response.data);
+}
+
+export async function deleteCard(accountId: string, cardId: string): Promise<void> {
+  await httpClient.delete(cardUrl(accountId, cardId));
 }
 
 /** Why an export failed, as the API tells it; `null` for any other error. */

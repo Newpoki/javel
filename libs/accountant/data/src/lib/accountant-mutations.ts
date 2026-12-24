@@ -1,5 +1,6 @@
 import type {
   AccountUpdate,
+  CardBody,
   ExportBody,
   RecurrenceBody,
   RecurrenceUpdate,
@@ -11,9 +12,11 @@ import { mutationOptions, useMutation, useQueryClient } from '@tanstack/react-qu
 import {
   addTransaction,
   createAccount,
+  createCard,
   createRecurrence,
   createTag,
   deleteAccount,
+  deleteCard,
   deleteTag,
   deleteTransaction,
   exportAccount,
@@ -23,6 +26,7 @@ import {
   stopRecurrence,
   transfer,
   updateAccount,
+  updateCard,
   updateRecurrence,
   updateTag,
   updateTransaction,
@@ -201,6 +205,30 @@ export function useUpdateTag(accountId: string, tagId: string) {
 export function useDeleteTag(accountId: string) {
   return useMutation({
     mutationFn: (tagId: string) => deleteTag(accountId, tagId),
+    onSuccess: useRefresh(),
+  });
+}
+
+/** Adds a card to an account, whose list tells whether it has any. */
+export function useCreateCard(accountId: string) {
+  return useMutation({
+    mutationFn: (body: CardBody) => createCard(accountId, body),
+    onSuccess: useRefresh(),
+  });
+}
+
+/** Changes what a card looks like. */
+export function useUpdateCard(accountId: string, cardId: string) {
+  return useMutation({
+    mutationFn: (body: CardBody) => updateCard(accountId, cardId, body),
+    onSuccess: useRefresh(),
+  });
+}
+
+/** Deletes a card, whose payments are no longer added. */
+export function useDeleteCard(accountId: string) {
+  return useMutation({
+    mutationFn: (cardId: string) => deleteCard(accountId, cardId),
     onSuccess: useRefresh(),
   });
 }

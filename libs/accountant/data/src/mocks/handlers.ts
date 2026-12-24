@@ -1,6 +1,7 @@
 import {
   ACTIVITY_PAGE_SIZE,
   accountBodySchema,
+  cardBodySchema,
   exportBodySchema,
   latestMonth,
   recurrenceBodySchema,
@@ -131,6 +132,7 @@ export function createAccountantMocks({
   const exports: ExportBody[] = [];
   const accounts = '/api/accountant/accounts';
   const tags = '/api/accountant/accounts/:accountId/tags';
+  const cards = '/api/accountant/accounts/:accountId/cards';
 
   const catchUp = () => accountant.catchUp(mockUser, latestMonth(now()));
 
@@ -349,6 +351,39 @@ export function createAccountantMocks({
       answerDone(
         await accountant.deleteTag(mockUser, param(params['accountId']), param(params['tagId'])),
         'TAG_NOT_FOUND',
+      ),
+    ),
+    http.get(cards, async ({ params }) =>
+      answer(await accountant.listCards(mockUser, param(params['accountId'])), 'ACCOUNT_NOT_FOUND'),
+    ),
+    http.post(cards, async ({ params, request }) => {
+      const card = await accountant.createCard(
+        mockUser,
+        param(params['accountId']),
+        await read(request, cardBodySchema),
+        'hash',
+      );
+      return answer(
+        card === null ? null : { card, token: `token-of-${card.id}` },
+        'ACCOUNT_NOT_FOUND',
+        201,
+      );
+    }),
+    http.put(`${cards}/:cardId`, async ({ params, request }) =>
+      answer(
+        await accountant.updateCard(
+          mockUser,
+          param(params['accountId']),
+          param(params['cardId']),
+          await read(request, cardBodySchema),
+        ),
+        'CARD_NOT_FOUND',
+      ),
+    ),
+    http.delete(`${cards}/:cardId`, async ({ params }) =>
+      answerDone(
+        await accountant.deleteCard(mockUser, param(params['accountId']), param(params['cardId'])),
+        'CARD_NOT_FOUND',
       ),
     ),
   ];

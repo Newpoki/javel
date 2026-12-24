@@ -463,6 +463,55 @@
   },
   "cards": {
     "title": "Cartes",
-    "card": "{{name}}, carte finissant par {{digits}}"
+    "card": "{{name}}, carte finissant par {{digits}}",
+    "add": "Ajouter une carte",
+    "empty": {
+      "title": "Aucune carte",
+      "description": "Ajoutez une carte pour que chaque paiement Apple Pay fait avec elle devienne une dépense de ce compte."
+    },
+    "neverUsed": "Aucun paiement reçu",
+    "lastUsed": "Dernier paiement reçu le {{day}}",
+    "menu": "Options de la carte X{{digits}}",
+    "menuDescription": "Modifier ou supprimer cette carte.",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "deleteTitle": "Supprimer la carte X{{digits}} ?",
+    "deleteDescription": "Ses prochains paiements ne seront plus ajoutés. Les dépenses déjà ajoutées restent. Pensez à supprimer aussi son automatisation sur l’iPhone.",
+    "deleteFailed": "La carte n’a pas pu être supprimée."
+  },
+  "cardForm": {
+    "addTitle": "Nouvelle carte",
+    "editTitle": "Modifier la carte",
+    "description": "Choisissez l’aspect de la carte, son titulaire et ses derniers chiffres.",
+    "preview": "Aperçu",
+    "skin": "Aspect",
+    "otherSkins": "Autres",
+    "holder": "Titulaire",
+    "digits": "3 derniers chiffres",
+    "digitsHelp": "Ceux de la carte physique : Apple Pay utilise un autre numéro. Le reste du numéro n’est jamais demandé.",
+    "create": "Ajouter la carte",
+    "save": "Enregistrer",
+    "failed": "La carte n’a pas pu être enregistrée."
+  },
+  "cardSetup": {
+    "title": "Configurer l’iPhone",
+    "description": "Recopiez ces informations dans une automatisation de l’app Raccourcis.",
+    "once": "Le jeton ne sera plus affiché : gardez cette page ouverte jusqu’à la fin. S’il est perdu, supprimez la carte et ajoutez-la de nouveau.",
+    "url": "Adresse",
+    "authorization": "En-tête Authorization",
+    "copy": "Copier : {{name}}",
+    "copied": "Copié",
+    "copyFailed": "La copie a échoué : sélectionnez le texte.",
+    "steps": {
+      "trigger": "Dans l’app Raccourcis, ouvrez « Automatisation », touchez + puis choisissez « Transaction » (« Wallet » depuis iOS 26).",
+      "card": "Ne sélectionnez que cette carte, choisissez « Exécuter immédiatement », puis créez une automatisation vierge.",
+      "request": "Ajoutez l’action « Obtenir le contenu de l’URL », avec l’adresse ci-dessus et la méthode POST.",
+      "header": "Dans « En-têtes », ajoutez la clé Authorization avec la valeur ci-dessus.",
+      "body": "Dans « Corps de la requête », choisissez JSON et ajoutez deux champs de texte : amount, avec le montant de l’entrée du raccourci, et merchant, avec son commerçant.",
+      "notification": "Ajoutez l’action « Afficher la notification » avec le contenu de l’URL."
+    },
+    "test": "Pour essayer, faites un vrai paiement : lancée à la main, l’automatisation n’envoie aucun montant.",
+    "limits": "iOS peut manquer un paiement, ou en envoyer un que la banque a refusé : vérifiez vos dépenses de temps en temps.",
+    "done": "J’ai terminé"
   }
 }
