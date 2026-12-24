@@ -73,6 +73,7 @@ describe('HistoryPage', () => {
       label: 'Timbres',
       amount: 1599,
       date: '2026-12-19',
+      debitedAt: '2026-12-20T13:32:00.000Z',
       tags: [{ name: 'Poste', color: 'RED' }],
     });
     await accountant.deleteTransaction(ADA, 'current', stamps?.id ?? '');
@@ -93,7 +94,7 @@ describe('HistoryPage', () => {
     ]);
     expect(actions()).toEqual([
       'A supprimé la dépense Timbres · 15,99 € 14:32',
-      'A modifié la dépense Timbres 75,56 € → 15,99 € Tag Poste ajouté 14:32',
+      'A modifié la dépense Timbres 75,56 € → 15,99 € Passée en banque Tag Poste ajouté 14:32',
       'A ajouté la dépense Timbres · 75,56 € 09:05',
       'A invité Grace Hopper 09:05',
     ]);

@@ -187,7 +187,7 @@
     "deleteTitle": "Supprimer « {{label}} » ?",
     "deleteDescription": "L’opération ne comptera plus dans le solde du compte.",
     "deleteFailed": "L’opération n’a pas pu être supprimée.",
-    "transferHint": "Virement interne : le montant, la date et les tags changeront aussi dans le compte « {{name}} ».",
+    "transferHint": "Virement interne : le montant, la date, les tags et son état changeront aussi dans le compte « {{name}} ».",
     "deleteTransferDescription": "Ce virement sera aussi supprimé du compte « {{name}} ».",
     "recurrenceHint": "Cette opération vient d’une récurrence : la modifier ne change que ce mois.",
     "deleteRecurrenceDescription": "Seulement ce mois-ci : la récurrence continue les autres mois. Pour l’arrêter, passez par les récurrences du compte."
@@ -207,6 +207,21 @@
     "incomeLabel": "Virement depuis {{name}}",
     "elsewhere": "Virement enregistré, de « {{source}} » vers « {{destination}} ».",
     "failed": "Le virement n’a pas pu être enregistré."
+  },
+  "debited": {
+    "EXPENSE": {
+      "label": "Débité du compte",
+      "done": "Débitée"
+    },
+    "INCOME": {
+      "label": "Crédité sur le compte",
+      "done": "Créditée"
+    },
+    "TRANSFER": {
+      "label": "Virement effectué"
+    },
+    "firstMonth": "Pour le premier mois seulement : les suivants s’indiquent un par un.",
+    "everyMonth": "Pour tous les mois."
   },
   "repeat": {
     "label": "Répéter chaque mois",
@@ -446,6 +461,8 @@
       "incomeLabel": "Libellé de l’entrée : {{from}} → {{to}}",
       "amount": "{{from}} → {{to}}",
       "date": "Date : {{from}} → {{to}}",
+      "debited": "Passée en banque",
+      "notDebited": "Pas encore passée en banque",
       "day": "Jour du mois : {{from}} → {{to}}",
       "lastMonth": "Fin : {{from}} → {{to}}",
       "never": "aucune",

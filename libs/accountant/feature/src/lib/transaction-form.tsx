@@ -29,6 +29,7 @@ import { useId, useState } from 'react';
 import { AmountField, amountText, readAmount } from './amount-field.tsx';
 import { CardPaymentOrigin } from './card-payment-origin.tsx';
 import { DateField } from './date-field.tsx';
+import { DebitedField } from './debited-field.tsx';
 import { lastMonthOf, NO_REPEAT, RepeatField, type Repeat } from './repeat-field.tsx';
 import { TagField } from './tag-field.tsx';
 import { TransactionAuthor } from './transaction-author.tsx';
@@ -75,6 +76,7 @@ export function TransactionForm({
   const [label, setLabel] = useState(transaction?.label ?? '');
   const [amount, setAmount] = useState(amountText(transaction?.amount ?? null, locale));
   const [date, setDate] = useState(transaction?.date ?? today);
+  const [debitedAt, setDebitedAt] = useState(transaction?.debitedAt ?? null);
   const [tags, setTags] = useState<TagInput[]>(
     () => transaction?.tags.map(({ id }) => ({ id })) ?? [],
   );
@@ -85,6 +87,7 @@ export function TransactionForm({
     label,
     amount: readAmount(amount),
     date,
+    debitedAt,
     tags,
   });
   const repeats = transaction === undefined && repeat.repeats;
@@ -188,6 +191,12 @@ export function TransactionForm({
         value={date}
         onChange={setDate}
         hint={isUpcoming({ date }, today) ? t('transactionForm.upcomingHint') : undefined}
+      />
+      <DebitedField
+        label={transferAccount === null ? t(`debited.${kind}.label`) : t('debited.TRANSFER.label')}
+        value={debitedAt}
+        onChange={setDebitedAt}
+        hint={repeats ? t('debited.firstMonth') : undefined}
       />
       <TagField accountId={accountId} value={tags} onChange={setTags} />
       {transaction === undefined && (

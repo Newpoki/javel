@@ -1,4 +1,5 @@
 import {
+  isDebited,
   isUpcoming,
   isWithin,
   matchesFilters,
@@ -93,6 +94,7 @@ export function TransactionList({
                       accountId={account.id}
                       transaction={transaction}
                       period={period}
+                      today={today}
                       shared={account.shared}
                     />
                   </li>
@@ -110,20 +112,29 @@ function TransactionRow({
   accountId,
   transaction,
   period,
+  today,
   shared,
 }: {
   accountId: string;
   transaction: Transaction;
   period: Period;
+  today: string;
   /** Whether the account is shared with others: then each transaction tells who added it. */
   shared: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const author = shared ? transaction.createdBy : undefined;
+  const summary = (
+    <TransactionSummary
+      transaction={transaction}
+      debited={isDebited(transaction, today)}
+      author={author}
+    />
+  );
 
   // What the account held when created never changes.
   if (transaction.opening) {
-    return <TransactionSummary transaction={transaction} author={author} />;
+    return summary;
   }
   return (
     <>
@@ -134,7 +145,7 @@ function TransactionRow({
           setEditing(true);
         }}
       >
-        <TransactionSummary transaction={transaction} author={author} />
+        {summary}
       </button>
       <Sheet open={editing} onOpenChange={setEditing}>
         <TransactionForm

@@ -241,6 +241,11 @@ function changeLines(
     const day = (value: string) => formatShortDay(dateOfDay(value), locale);
     add('date', day(changes.date.from), day(changes.date.to));
   }
+  if ('debitedAt' in changes && changes.debitedAt !== undefined) {
+    lines.push(
+      t(changes.debitedAt.to === null ? 'history.changes.notDebited' : 'history.changes.debited'),
+    );
+  }
   if ('day' in changes && changes.day !== undefined) {
     add('day', String(changes.day.from), String(changes.day.to));
   }

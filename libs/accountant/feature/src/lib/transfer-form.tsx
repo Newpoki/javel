@@ -25,6 +25,7 @@ import { useId, useState } from 'react';
 
 import { AmountField, readAmount } from './amount-field.tsx';
 import { DateField } from './date-field.tsx';
+import { DebitedField } from './debited-field.tsx';
 import { LabelField } from './label-field.tsx';
 import { lastMonthOf, NO_REPEAT, RepeatField, type Repeat } from './repeat-field.tsx';
 import { TagField } from './tag-field.tsx';
@@ -66,6 +67,8 @@ export function TransferForm({
   );
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(today);
+  // Transfers are immediate, unless told otherwise.
+  const [debitedAt, setDebitedAt] = useState<string | null>(() => new Date().toISOString());
   const [tags, setTags] = useState<TagInput[]>([]);
   // Null until written: those proposed then follow the accounts chosen.
   const [expenseLabel, setExpenseLabel] = useState<string | null>(null);
@@ -88,6 +91,7 @@ export function TransferForm({
     date,
     expenseLabel: labels.expense,
     incomeLabel: labels.income,
+    debitedAt,
     tags,
   });
   const lastMonth = lastMonthOf(monthOfDay(date), repeat.months);
@@ -190,6 +194,12 @@ export function TransferForm({
         value={date}
         onChange={setDate}
         hint={isUpcoming({ date }, today) ? t('transferForm.upcomingHint') : undefined}
+      />
+      <DebitedField
+        label={t('debited.TRANSFER.label')}
+        value={debitedAt}
+        onChange={setDebitedAt}
+        hint={repeat.repeats ? t('debited.everyMonth') : undefined}
       />
       <TagField accountId={accountId} value={tags} onChange={setTags} />
       <RepeatField value={repeat} onChange={setRepeat} firstDate={date} />

@@ -80,7 +80,7 @@ export function mockOpening(initialBalance: number, date = '2025-01-01'): Transa
     createdBy: mockHolder,
     createdAt: `${date}T08:00:00.000Z`,
     opening: true,
-    debitedAt: null,
+    debitedAt: `${date}T00:00:00.000Z`,
     cardPayment: null,
   };
 }
