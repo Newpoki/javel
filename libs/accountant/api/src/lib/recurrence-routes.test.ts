@@ -168,6 +168,52 @@ describe('recurrences', () => {
     expect((await call('GET', `${ACCOUNTS}/${account.id}/recurrences`)).json()).toHaveLength(1);
   });
 
+  it('are debited in their first month only, even a later one', async () => {
+    const { id } = await createAccount('Current');
+    const debitedAt = '2026-12-20T09:30:00.000Z';
+    await createRecurrence(id, {
+      kind: 'EXPENSE',
+      label: 'Rent',
+      amount: 89_000,
+      firstDate: '2027-01-05',
+      lastMonth: null,
+      debitedAt,
+      tags: [],
+    });
+
+    now = new Date('2027-02-10T12:00:00Z');
+
+    expect(await transactionsOf(id)).toMatchObject([
+      { date: '2027-02-05', debitedAt: null },
+      { date: '2027-01-05', debitedAt },
+    ]);
+  });
+
+  it('are debited every month for transfers, unless told otherwise', async () => {
+    const current = await createAccount('Current');
+    const savings = await createAccount('Savings');
+    const transfer = {
+      kind: 'TRANSFER',
+      destinationAccountId: savings.id,
+      expenseLabel: 'Transfer to Savings',
+      incomeLabel: 'Transfer from Current',
+      amount: 20_000,
+      firstDate: '2026-11-02',
+      lastMonth: null,
+      tags: [],
+    };
+    await createRecurrence(current.id, transfer);
+    for (const { id } of [current, savings]) {
+      // oxlint-disable-next-line no-await-in-loop -- one account after the other.
+      const debited = (await transactionsOf(id)).map(({ debitedAt }) => debitedAt !== null);
+      expect(debited).toEqual([true, true]);
+    }
+
+    await createRecurrence(current.id, { ...transfer, amount: 100, debitedAt: null });
+    const waiting = (await transactionsOf(savings.id)).filter(({ amount }) => amount === 100);
+    expect(waiting.map(({ debitedAt }) => debitedAt)).toEqual([null, null]);
+  });
+
   it('add incomes', async () => {
     const account = await createAccount('Current');
     await createRecurrence(account.id, {

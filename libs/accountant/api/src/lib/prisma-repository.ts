@@ -8,6 +8,7 @@ import {
   monthOfDay,
   monthsDue,
   occurrenceDay,
+  occurrenceDebitedAt,
   oppositeKind,
   recurrenceChanges,
   sortTags,
@@ -53,6 +54,10 @@ const personSelect = { id: true, name: true, image: true } as const;
 const toDate = (day: string) => new Date(`${day}T00:00:00Z`);
 const toDay = (date: Date) => date.toISOString().slice(0, 10);
 
+/** A moment given by the browser; `fallback` when it gives none, not even null. */
+const toMoment = <T>(moment: string | null | undefined, fallback: T) =>
+  moment === undefined ? fallback : moment === null ? null : new Date(moment);
+
 const tagSelect = { id: true, name: true, color: true } as const;
 
 const transactionSelect = {
@@ -68,6 +73,7 @@ const transactionSelect = {
   createdBy: { select: personSelect },
   createdAt: true,
   opening: true,
+  debitedAt: true,
   card: { select: { skin: true, lastDigits: true, createdById: true } },
 } as const;
 
@@ -95,6 +101,7 @@ function toTransaction(
     counterpart,
     tags,
     createdAt,
+    debitedAt,
     card,
     ...transaction
   }: {
@@ -110,6 +117,7 @@ function toTransaction(
     createdBy: Person | null;
     createdAt: Date;
     opening: boolean;
+    debitedAt: Date | null;
     card: { skin: string; lastDigits: string; createdById: string } | null;
   },
 ): Transaction {
@@ -117,6 +125,7 @@ function toTransaction(
     ...transaction,
     date: toDay(date),
     createdAt: createdAt.toISOString(),
+    debitedAt: debitedAt?.toISOString() ?? null,
     transferAccount: counterpart?.account ?? null,
     cardPayment:
       card === null
@@ -191,6 +200,7 @@ type DueRecurrence = {
   firstMonth: string;
   lastMonth: string | null;
   generatedThrough: string | null;
+  debitedAt: Date | null;
   createdById: string | null;
   tags: { tag: TagBody }[];
 };
@@ -198,9 +208,11 @@ type DueRecurrence = {
 /** The transactions of a recurrence for months: one a month, two for a transfer. */
 function occurrencesOf(recurrence: DueRecurrence, months: readonly string[]) {
   const { id: recurrenceId, kind, accountId, label, amount, createdById } = recurrence;
+  const now = new Date();
   return months.flatMap((occurrence) => {
     const date = toDate(occurrenceDay(occurrence, recurrence.day));
-    const shared = { recurrenceId, occurrence, amount, date, createdById };
+    const debitedAt = occurrenceDebitedAt(recurrence, occurrence, now);
+    const shared = { recurrenceId, occurrence, amount, date, debitedAt, createdById };
     if (kind !== 'TRANSFER' || recurrence.destinationAccountId === null) {
       return [{ id: randomUUID(), accountId, kind: transactionKindOf(kind), label, ...shared }];
     }
@@ -376,6 +388,7 @@ const sideSelect = {
   label: true,
   amount: true,
   date: true,
+  debitedAt: true,
   counterpart: { select: { account: { select: { name: true } } } },
   tags: { select: { tag: { select: { name: true } } } },
 } as const;
@@ -387,6 +400,7 @@ type Side = {
   label: string;
   amount: number;
   date: Date;
+  debitedAt: Date | null;
   counterpart: { account: { name: string } } | null;
   tags: { tag: { name: string } }[];
 };
@@ -409,6 +423,7 @@ const snapshotOfTransaction = ({ kind, label, amount, date }: Transaction) => ({
 
 const stateOf = (side: Side) => ({
   ...snapshotOf(side),
+  debitedAt: side.debitedAt?.toISOString() ?? null,
   tags: side.tags.map(({ tag }) => tag.name),
 });
 
@@ -547,6 +562,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
               amount: Math.abs(initialBalance),
               date: toDate(today ?? toDay(new Date())),
               opening: true,
+              debitedAt: new Date(),
               createdById: user.id,
             },
           });
@@ -809,7 +825,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
       });
     },
 
-    async addTransaction(user, accountId, { date, tags, ...body }, cardId) {
+    async addTransaction(user, accountId, { date, debitedAt, tags, ...body }, cardId) {
       const account = await prisma.accountantAccount.findFirst({
         where: { id: accountId, ...accessibleBy(user) },
         select: { id: true },
@@ -829,6 +845,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
             data: {
               ...body,
               date: toDate(date),
+              debitedAt: toMoment(debitedAt, null),
               accountId,
               createdById: user.id,
               cardId: cardId ?? null,
@@ -862,6 +879,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
         return false;
       }
       const date = toDate(body.date);
+      const debitedAt = toMoment(body.debitedAt, new Date());
       const expenseId = randomUUID();
       const incomeId = randomUUID();
       await prisma.$transaction(async (database) => {
@@ -876,6 +894,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
               label: body.expenseLabel,
               amount,
               date,
+              debitedAt,
               createdById: user.id,
             },
             {
@@ -886,6 +905,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
               label: body.incomeLabel,
               amount,
               date,
+              debitedAt,
               createdById: user.id,
             },
           ],
@@ -922,23 +942,24 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
       return true;
     },
 
-    async updateTransaction(user, accountId, transactionId, { date, tags, ...body }) {
+    async updateTransaction(user, accountId, transactionId, { date, debitedAt, tags, ...body }) {
       const { kind, amount } = body;
       const day = toDate(date);
       return prisma.$transaction(async (database) => {
         const found = await database.accountantTransaction.findFirst({
           // The opening transaction never changes.
           where: { id: transactionId, accountId, opening: false, account: accessibleBy(user) },
-          select: { counterpartId: true },
+          select: { counterpartId: true, debitedAt: true },
         });
         if (found === null) {
           return null;
         }
+        const moment = toMoment(debitedAt, found.debitedAt);
         const ids = [transactionId, ...(found.counterpartId === null ? [] : [found.counterpartId])];
         const before = await readSides(database, ids);
         const [transaction] = await database.accountantTransaction.updateManyAndReturn({
           where: { id: transactionId },
-          data: { ...body, date: day },
+          data: { ...body, date: day, debitedAt: moment },
           select: { id: true, accountId: true },
         });
         if (transaction === undefined) {
@@ -948,7 +969,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
         // changes too, even in an account that the user does not reach.
         const counterparts = await database.accountantTransaction.updateManyAndReturn({
           where: { counterpartId: transactionId },
-          data: { kind: oppositeKind(kind), amount, date: day },
+          data: { kind: oppositeKind(kind), amount, date: day, debitedAt: moment },
           select: { id: true, accountId: true },
         });
         const sides = [transaction, ...counterparts];
@@ -1028,6 +1049,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
           firstMonth: true,
           lastMonth: true,
           generatedThrough: true,
+          debitedAt: true,
           createdById: true,
           tags: { select: { tag: { select: { name: true, color: true } } } },
         },
@@ -1103,6 +1125,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
             day: dayOfMonth(firstDate),
             firstMonth: monthOfDay(firstDate),
             lastMonth: body.lastMonth,
+            debitedAt: toMoment(body.debitedAt, body.kind === 'TRANSFER' ? new Date() : null),
             createdById: user.id,
             tags: { create: tagIds.map((tagId) => ({ tagId })) },
           },

@@ -20,6 +20,7 @@ const transaction = (changes: Partial<Transaction>): Transaction => ({
   recurrenceId: null,
   tags: [],
   opening: false,
+  debitedAt: null,
   cardPayment: null,
   createdBy: null,
   createdAt: '2026-12-01T10:00:00.000Z',
@@ -82,6 +83,7 @@ const account = {
       amount: 5000,
       date: '2025-12-01',
       opening: true,
+      debitedAt: null,
     }),
   ],
 };

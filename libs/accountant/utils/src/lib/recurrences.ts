@@ -4,6 +4,8 @@
  * them.
  */
 
+import type { RecurrenceKind } from './contract.ts';
+
 /** The month of a day, e.g. `2026-11` of `2026-11-05`. */
 export const monthOfDay = (day: string): string => day.slice(0, 7);
 
@@ -90,4 +92,19 @@ const LATEST_OFFSET = 14 * 60 * 60 * 1000;
  */
 export function latestMonth(now: Date): string {
   return new Date(now.getTime() + LATEST_OFFSET).toISOString().slice(0, 7);
+}
+
+/**
+ * When the transaction of a month is debited: that of the first month as told when the recurrence
+ * was created. The next ones are not yet, but for transfers, which are as soon as added, `now`.
+ */
+export function occurrenceDebitedAt<T extends string | Date>(
+  recurrence: { kind: RecurrenceKind; firstMonth: string; debitedAt: T | null },
+  month: string,
+  now: T,
+): T | null {
+  if (recurrence.debitedAt === null || month === recurrence.firstMonth) {
+    return recurrence.debitedAt;
+  }
+  return recurrence.kind === 'TRANSFER' ? now : null;
 }

@@ -40,6 +40,7 @@ import {
   monthOfDay,
   monthsDue,
   occurrenceDay,
+  occurrenceDebitedAt,
   type RecurrenceMonths,
 } from './lib/recurrences.ts';
 import { findTagByName, sortTags } from './lib/tags.ts';
@@ -71,6 +72,7 @@ type StoredRecurrence = RecurrenceMonths & {
   incomeLabel: string | null;
   amount: number;
   day: number;
+  debitedAt: string | null;
   tags: Tag[];
   createdBy: Person | null;
 };
@@ -274,6 +276,7 @@ export function createInMemoryAccountant({
   };
   const stateOf = (transaction: Transaction) => ({
     ...snapshotOf(transaction),
+    debitedAt: transaction.debitedAt,
     tags: presentTransaction(transaction).tags.map(({ name }) => name),
   });
   const recurrenceSnapshotOf = ({ kind, label, amount, day }: StoredRecurrence) => ({
@@ -336,6 +339,7 @@ export function createInMemoryAccountant({
         recurrenceId: null,
         tags: [],
         opening: true,
+        debitedAt: new Date().toISOString(),
         cardPayment: null,
         ...authored(user),
       };
@@ -530,6 +534,7 @@ export function createInMemoryAccountant({
         cardPayment: null,
         ...authored(user),
         ...body,
+        debitedAt: body.debitedAt ?? null,
         tags: resolveTags(accountId, describe([accountId], body.tags)),
       };
       account.transactions = sort([transaction, ...account.transactions]);
@@ -548,7 +553,7 @@ export function createInMemoryAccountant({
       if (source === undefined || destination === undefined) {
         return false;
       }
-      const { amount, date } = body;
+      const { amount, date, debitedAt = new Date().toISOString() } = body;
       const named = describe([source.id, destination.id], body.tags);
       const add = (account: AccountDetail, kind: TransactionKind, label: string) => {
         const id = nextId('transaction');
@@ -563,6 +568,7 @@ export function createInMemoryAccountant({
             transferAccount: null,
             recurrenceId: null,
             opening: false,
+            debitedAt,
             cardPayment: null,
             tags: resolveTags(account.id, named),
             ...authored(user),
@@ -604,7 +610,8 @@ export function createInMemoryAccountant({
       const sides = [{ account, transaction }, ...(other === undefined ? [] : [other])];
       const before = sides.map((side) => stateOf(side.transaction));
       const named = describe([account.id, other?.account.id], body.tags);
-      Object.assign(transaction, body, { tags: resolveTags(account.id, named) });
+      const { debitedAt = transaction.debitedAt } = body;
+      Object.assign(transaction, body, { debitedAt, tags: resolveTags(account.id, named) });
       account.transactions = sort(account.transactions);
       if (other !== undefined) {
         const { kind, amount, date } = body;
@@ -612,6 +619,7 @@ export function createInMemoryAccountant({
           kind: oppositeKind(kind),
           amount,
           date,
+          debitedAt,
           tags: resolveTags(other.account.id, named),
         });
         other.account.transactions = sort(other.account.transactions);
@@ -674,6 +682,7 @@ export function createInMemoryAccountant({
         }
         for (const month of months) {
           const date = occurrenceDay(month, recurrence.day);
+          const debitedAt = occurrenceDebitedAt(recurrence, month, new Date().toISOString());
           const add = (into: AccountDetail, kind: TransactionKind, label: string) => {
             const id = nextId('transaction');
             into.transactions = sort([
@@ -687,6 +696,7 @@ export function createInMemoryAccountant({
                 transferAccount: null,
                 recurrenceId: recurrence.id,
                 opening: false,
+                debitedAt,
                 cardPayment: null,
                 createdBy: recurrence.createdBy,
                 createdAt: new Date().toISOString(),
@@ -754,6 +764,10 @@ export function createInMemoryAccountant({
         firstMonth: monthOfDay(body.firstDate),
         lastMonth: body.lastMonth,
         generatedThrough: null,
+        debitedAt:
+          body.debitedAt === undefined && body.kind === 'TRANSFER'
+            ? new Date().toISOString()
+            : (body.debitedAt ?? null),
         createdBy: personOf(user),
         tags: resolveTags(
           accountId,

@@ -135,6 +135,8 @@ describe('card payments', () => {
       { kind: 'EXPENSE', label: 'Bakery', amount: 500, createdBy: { id: 'ada' }, tags: [] },
       { kind: 'EXPENSE', label: 'Monoprix', amount: 1234, createdBy: { id: 'ada' } },
     ]);
+    // The bank only debits them later.
+    expect((await transactions()).map(({ debitedAt }) => debitedAt)).toEqual([null, null]);
   });
 
   it('tell when a card was last used, and that the account has cards', async () => {

@@ -100,6 +100,9 @@ export const tagInputSchema = z.union([z.object({ id: z.string().min(1) }), tagB
 export type TagInput = z.infer<typeof tagInputSchema>;
 const tagInputsSchema = z.array(tagInputSchema).max(TRANSACTION_TAGS_MAX);
 
+/** When the bank debited a transaction, or credited it; null as long as it did not. */
+const debitedAtSchema = z.iso.datetime().nullable();
+
 export const transactionBodySchema = z.object({
   kind: transactionKindSchema,
   label: z.string().trim().min(1).max(TRANSACTION_LABEL_MAX_LENGTH),
@@ -107,6 +110,8 @@ export const transactionBodySchema = z.object({
   amount: z.number().int().min(1).max(AMOUNT_MAX),
   /** In the future, the money has not moved yet. */
   date: daySchema,
+  /** Left out, a new transaction is not debited, and one that changes keeps its own. */
+  debitedAt: debitedAtSchema.optional(),
   tags: tagInputsSchema,
 });
 export type TransactionBody = z.infer<typeof transactionBodySchema>;
@@ -121,6 +126,8 @@ export const transferBodySchema = z
     /** Labels of the expense and of the income, in the language of the user. */
     expenseLabel: transactionBodySchema.shape.label,
     incomeLabel: transactionBodySchema.shape.label,
+    /** Of both sides; left out, now: transfers are immediate. */
+    debitedAt: debitedAtSchema.optional(),
     tags: tagInputsSchema,
   })
   .refine(({ sourceAccountId, destinationAccountId }) => sourceAccountId !== destinationAccountId);
@@ -134,8 +141,8 @@ export const transactionSchema = z.object({
   currency: currencySchema,
   date: daySchema,
   /**
-   * The other account of an internal transfer: its side changes amount, date and tags, and is
-   * deleted, with this one. Null for any other transaction, and once that account is deleted.
+   * The other account of an internal transfer: its side changes amount, date, tags and whether it is
+   * debited, and is deleted, with this one. Null for any other transaction, and once that account is deleted.
    */
   transferAccount: z.object({ id: z.string(), name: z.string() }).nullable(),
   /** The recurrence that added it, both sides of a transfer alike; null for others. */
@@ -149,6 +156,7 @@ export const transactionSchema = z.object({
   createdAt: z.iso.datetime(),
   /** What the account held when created: it is never changed nor deleted. */
   opening: z.boolean(),
+  debitedAt: debitedAtSchema,
   /**
    * Set when a phone added it from a payment. The card is told to the person it belongs to only;
    * the others of a shared account know that it was a phone. It stays once the card is deleted.
@@ -213,6 +221,11 @@ const recurrenceFields = {
   firstDate: daySchema,
   /** Its last month; null to go on until it is stopped. */
   lastMonth: monthSchema.nullable(),
+  /**
+   * That of the first transaction only, the next ones being debited later; for a transfer, all of
+   * them are debited unless null. Left out, as for a single transaction or transfer.
+   */
+  debitedAt: debitedAtSchema.optional(),
   tags: tagInputsSchema,
 };
 

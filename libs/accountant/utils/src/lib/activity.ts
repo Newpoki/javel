@@ -40,6 +40,7 @@ export const transactionChangesSchema = z.object({
   label: change(z.string()).optional(),
   amount: change(z.number().int()).optional(),
   date: change(z.iso.date()).optional(),
+  debitedAt: change(z.iso.datetime().nullable()).optional(),
   ...tagChangesShape,
 });
 export type TransactionChanges = z.infer<typeof transactionChangesSchema>;
@@ -149,7 +150,10 @@ function changesOf<T extends object, K extends keyof T>(from: T, to: T, keys: re
   );
 }
 
-export type TransactionState = Omit<TransactionSnapshot, 'transferAccount'> & { tags: string[] };
+export type TransactionState = Omit<TransactionSnapshot, 'transferAccount'> & {
+  debitedAt: string | null;
+  tags: string[];
+};
 
 /** What changed in a transaction; null when nothing did. */
 export function transactionChanges(
@@ -157,7 +161,7 @@ export function transactionChanges(
   to: TransactionState,
 ): TransactionChanges | null {
   const changes = transactionChangesSchema.parse({
-    ...changesOf(from, to, ['kind', 'label', 'amount', 'date']),
+    ...changesOf(from, to, ['kind', 'label', 'amount', 'date', 'debitedAt']),
     ...tagChanges(from.tags, to.tags),
   });
   return hasChanges(changes) ? changes : null;

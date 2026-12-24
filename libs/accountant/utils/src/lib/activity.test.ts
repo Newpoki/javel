@@ -66,6 +66,7 @@ describe('transactionChanges', () => {
     label: 'Netflix',
     amount: 1399,
     date: '2026-12-05',
+    debitedAt: null,
     tags: ['Amis', 'Loisirs'],
   };
 
@@ -76,6 +77,16 @@ describe('transactionChanges', () => {
       amount: { from: 1399, to: 1599 },
       tagsAdded: ['Maison'],
       tagsRemoved: ['Amis'],
+    });
+  });
+
+  it('tells when it is debited', () => {
+    const debitedAt = '2026-12-08T09:30:00.000Z';
+
+    expect(transactionChanges(before, { ...before, debitedAt })).toEqual({
+      debitedAt: { from: null, to: debitedAt },
+      tagsAdded: [],
+      tagsRemoved: [],
     });
   });
 
