@@ -504,7 +504,7 @@
     "copyFailed": "La copie a échoué : sélectionnez le texte.",
     "steps": {
       "copy": "Copiez le jeton de la carte.",
-      "install": "Installez l’automatisation dans l’app Raccourcis.",
+      "install": "Téléchargez l’automatisation, puis ouvrez le fichier dans l’app Raccourcis.",
       "answer": "Quand l’iPhone le demande, choisissez cette carte uniquement, puis collez le jeton.",
       "run": "Vérifiez que l’automatisation est activée et réglée sur « Exécuter immédiatement »."
     },

@@ -32,13 +32,12 @@ const copyToken = () => {
 };
 
 describe('CardSetup', () => {
-  it('links to the automation to install', () => {
+  it('downloads the automation to install', () => {
     renderSetup();
 
-    expect(screen.getByRole('link', { name: 'Installer sur l’iPhone' })).toHaveAttribute(
-      'href',
-      expect.stringMatching(/^https:\/\/www\.icloud\.com\/shortcuts\/[\da-f]{32}$/u),
-    );
+    const link = screen.getByRole('link', { name: 'Installer sur l’iPhone' });
+    expect(link).toHaveAttribute('href', '/accountant-automation.shortcut');
+    expect(link).toHaveAttribute('download', 'Accountant.shortcut');
   });
 });
 

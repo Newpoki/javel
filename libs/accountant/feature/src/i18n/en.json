@@ -504,7 +504,7 @@
     "copyFailed": "Copying failed: select the text.",
     "steps": {
       "copy": "Copy the token of the card.",
-      "install": "Install the automation in the Shortcuts app.",
+      "install": "Download the automation, then open the file in the Shortcuts app.",
       "answer": "When the iPhone asks, pick this card only, then paste the token.",
       "run": "Check that the automation is on and set to “Run Immediately”."
     },

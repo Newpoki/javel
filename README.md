@@ -326,10 +326,18 @@ did not exist yet. No message is sent.
   automation of Shortcuts (iOS 27 or later) sends the amount and the merchant of each payment, which
   become an expense of the day in France. iOS gives no id of the card: each card has its own
   automation, and its own token in the `Authorization` header.
-  - The automation is installed from an iCloud link (`AUTOMATION_URL` in
-    `libs/accountant/feature/src/lib/card-setup.tsx`), whose import questions ask for the card and its
-    token. It calls the production server. Changing it takes sharing it again from an iPhone, without a real token in it,
-    and replacing the link.
+  - The automation is a file of the app, `apps/accountant/public/accountant-automation.shortcut`, which
+    asks for the card and its token when installed. It calls the production server. It does not depend
+    on the iCloud link that it came from, and the copies already installed do not depend on it.
+  - **Its signature**: iOS only installs files signed by Apple. The certificate of this one was issued on
+    2026-12-24 and **expires on 2028-01-19**. Whether iOS refuses the file from then on is unknown:
+    renew it before. Its first bytes are `AEA1`, a little-endian length at byte 8, then from byte 12 a
+    property list whose `SigningCertificateChain` starts with this certificate (DER).
+  - **Changing or renewing it**: share the automation from the Shortcuts app of an iPhone as an iCloud
+    link, with neither a card nor a real token in it. Then
+    `https://www.icloud.com/shortcuts/api/records/<id of the link>` tells, in
+    `fields.signedShortcut.value.downloadURL`, where to download the signed file. Replace the file, and
+    the dates above.
   - Its expenses show the card to its owner, and only that a phone added them to the other members of
     the account. Deleting a card only drops its token and hides it, for them to keep telling it.
   - A token is told once, when its card is added, and kept hashed. It opens this route only, until the

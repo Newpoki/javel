@@ -13,6 +13,9 @@
 	# index.html must be revalidated, so that a deploy is seen at once.
 	header /index.html Cache-Control "no-cache"
 
+	# Caddy does not know the automations of Shortcuts, which phones have to download.
+	header *.shortcut Content-Type application/octet-stream
+
 	# Unknown paths are routes of the app: serve index.html and let the router take over.
 	try_files {path} /index.html
 	file_server

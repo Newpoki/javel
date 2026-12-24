@@ -8,11 +8,11 @@ import { CopyIcon, DownloadIcon } from 'lucide-react';
 import { useId, useRef } from 'react';
 
 /**
- * The automation to install, shared from the Shortcuts app of iOS 27: it runs on the payments of
- * Wallet, sends them to the production server and shows its answer. Installing it asks for the card,
- * then for its token. Changing the automation makes another link.
+ * The automation to install, a file of the app signed by Apple: it runs on the payments of Wallet,
+ * sends them to the production server and shows its answer. Installing it asks for the card, then for
+ * its token. The README tells how to change it, and when its signature expires.
  */
-const AUTOMATION_URL = 'https://www.icloud.com/shortcuts/ba8d92d4707d4c69bd9809edd717c653';
+const AUTOMATION_URL = '/accountant-automation.shortcut';
 
 export type CardSetupProps = {
   /** What the phone proves the card with, told this once. */
@@ -47,7 +47,7 @@ export function CardSetup({ token, onDone }: CardSetupProps) {
           <div className="flex flex-col gap-2">
             <p>{t('cardSetup.steps.install')}</p>
             <Button asChild variant="outline" size="lg" className="w-full">
-              <a href={AUTOMATION_URL} target="_blank" rel="noreferrer">
+              <a href={AUTOMATION_URL} download="Accountant.shortcut">
                 <DownloadIcon aria-hidden />
                 {t('cardSetup.install')}
               </a>
