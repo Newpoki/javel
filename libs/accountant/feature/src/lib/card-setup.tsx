@@ -4,10 +4,15 @@ import { Field, FieldLabel } from '@javel/shared-ui/components/field';
 import { Input } from '@javel/shared-ui/components/input';
 import { SheetForm } from '@javel/shared-ui/components/sheet';
 import { toast } from '@javel/shared-ui/components/sonner';
-import { CopyIcon } from 'lucide-react';
+import { CopyIcon, DownloadIcon } from 'lucide-react';
 import { useId, useRef } from 'react';
 
-const STEPS = ['trigger', 'card', 'request', 'header', 'body', 'notification'] as const;
+/**
+ * The automation to install, shared from the Shortcuts app of iOS 27: it runs on the payments of
+ * Wallet and sends them to the production server. Its `JETON` text is to replace with the token of a
+ * card. Changing the automation makes another link.
+ */
+const AUTOMATION_URL = 'https://www.icloud.com/shortcuts/e752d035c46e4a59bbaaedbb038d65eb';
 
 export type CardSetupProps = {
   /** What the phone proves the card with, told this once. */
@@ -15,7 +20,7 @@ export type CardSetupProps = {
   onDone: () => void;
 };
 
-/** How to have an iPhone send the payments of a card, with the values to copy there. */
+/** How to have an iPhone send the payments of a card: an automation to install, given its token. */
 export function CardSetup({ token, onDone }: CardSetupProps) {
   const { t } = useTranslation('accountant');
 
@@ -31,15 +36,26 @@ export function CardSetup({ token, onDone }: CardSetupProps) {
       }
     >
       <p className="rounded-lg bg-muted px-3 py-2 text-sm">{t('cardSetup.once')}</p>
-      <CopyField
-        label={t('cardSetup.url')}
-        value={new URL('/api/accountant/card-payments', window.location.origin).href}
-      />
-      <CopyField label={t('cardSetup.authorization')} value={`Bearer ${token}`} />
-      <ol className="flex list-decimal flex-col gap-2 pl-5 text-sm">
-        {STEPS.map((step) => (
-          <li key={step}>{t(`cardSetup.steps.${step}`)}</li>
-        ))}
+      <ol className="flex list-decimal flex-col gap-5 pl-5 text-sm">
+        <li>
+          <div className="flex flex-col gap-2">
+            <p>{t('cardSetup.steps.copy')}</p>
+            <CopyField label={t('cardSetup.token')} value={`Bearer ${token}`} />
+          </div>
+        </li>
+        <li>
+          <div className="flex flex-col gap-2">
+            <p>{t('cardSetup.steps.install')}</p>
+            <Button asChild variant="outline" size="lg" className="w-full">
+              <a href={AUTOMATION_URL} target="_blank" rel="noreferrer">
+                <DownloadIcon aria-hidden />
+                {t('cardSetup.install')}
+              </a>
+            </Button>
+          </div>
+        </li>
+        <li>{t('cardSetup.steps.token')}</li>
+        <li>{t('cardSetup.steps.card')}</li>
       </ol>
       <p className="text-sm text-muted-foreground">{t('cardSetup.test')}</p>
       <p className="text-sm text-muted-foreground">{t('cardSetup.limits')}</p>

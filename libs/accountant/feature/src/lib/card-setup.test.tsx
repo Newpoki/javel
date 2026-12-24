@@ -28,8 +28,19 @@ function renderSetup() {
 }
 
 const copyToken = () => {
-  fireEvent.click(screen.getByRole('button', { name: /^Copier\s: En-tête Authorization$/u }));
+  fireEvent.click(screen.getByRole('button', { name: /^Copier\s: Jeton de la carte$/u }));
 };
+
+describe('CardSetup', () => {
+  it('links to the automation to install', () => {
+    renderSetup();
+
+    expect(screen.getByRole('link', { name: 'Installer sur l’iPhone' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^https:\/\/www\.icloud\.com\/shortcuts\/[\da-f]{32}$/u),
+    );
+  });
+});
 
 describe('CardSetup, without HTTPS', () => {
   // As jsdom, whose pages have no clipboard, browsers have none there.

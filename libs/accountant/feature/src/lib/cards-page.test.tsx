@@ -67,19 +67,17 @@ describe('CardsPage', () => {
     ).toHaveAccessibleName('Caisse d’Épargne Platinum, carte finissant par 012');
     await user.click(submit);
 
-    expect(await screen.findByRole('textbox', { name: 'Adresse' })).toHaveValue(
-      `${window.location.origin}/api/accountant/card-payments`,
-    );
+    expect(await screen.findByRole('link', { name: 'Installer sur l’iPhone' })).toBeInTheDocument();
     const cards = (await accountant.listCards(USER, 'current')) ?? [];
     expect(cards).toMatchObject([
       { skin: 'caisse-epargne-platinum', holderName: 'Ada Lovelace', lastDigits: '012' },
     ]);
-    await user.click(screen.getByRole('button', { name: /^Copier\s: En-tête Authorization$/u }));
+    await user.click(screen.getByRole('button', { name: /^Copier\s: Jeton de la carte$/u }));
     expect(await navigator.clipboard.readText()).toBe(`Bearer token-of-${cards[0]?.id ?? ''}`);
 
     await user.click(screen.getByRole('button', { name: 'J’ai terminé' }));
     await vi.waitFor(() => {
-      expect(screen.queryByRole('textbox', { name: 'Adresse' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('textbox', { name: 'Jeton de la carte' })).not.toBeInTheDocument();
     });
     expect(screen.getByRole('list', { name: 'Cartes' })).toBeInTheDocument();
   });

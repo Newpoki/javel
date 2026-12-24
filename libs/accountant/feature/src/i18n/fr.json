@@ -495,20 +495,18 @@
   },
   "cardSetup": {
     "title": "Configurer l’iPhone",
-    "description": "Recopiez ces informations dans une automatisation de l’app Raccourcis.",
+    "description": "Installez une automatisation qui envoie ici les paiements de cette carte. Il faut iOS 27, et ouvrir cette page sur l’iPhone.",
     "once": "Le jeton ne sera plus affiché : gardez cette page ouverte jusqu’à la fin. S’il est perdu, supprimez la carte et ajoutez-la de nouveau.",
-    "url": "Adresse",
-    "authorization": "En-tête Authorization",
+    "token": "Jeton de la carte",
+    "install": "Installer sur l’iPhone",
     "copy": "Copier : {{name}}",
     "copied": "Copié",
     "copyFailed": "La copie a échoué : sélectionnez le texte.",
     "steps": {
-      "trigger": "Dans l’app Raccourcis, ouvrez « Automatisation », touchez + puis choisissez « Transaction » (« Wallet » depuis iOS 26).",
-      "card": "Ne sélectionnez que cette carte, choisissez « Exécuter immédiatement », puis créez une automatisation vierge.",
-      "request": "Ajoutez l’action « Obtenir le contenu de l’URL », avec l’adresse ci-dessus et la méthode POST.",
-      "header": "Dans « En-têtes », ajoutez la clé Authorization avec la valeur ci-dessus.",
-      "body": "Dans « Corps de la requête », choisissez JSON et ajoutez deux champs de texte : amount, avec le montant de l’entrée du raccourci, et merchant, avec son commerçant.",
-      "notification": "Ajoutez l’action « Afficher la notification » avec le contenu de l’URL."
+      "copy": "Copiez le jeton de la carte.",
+      "install": "Installez l’automatisation dans l’app Raccourcis.",
+      "token": "Dans l’automatisation, remplacez le texte JETON par le jeton copié.",
+      "card": "Touchez son déclencheur Wallet, ne sélectionnez que cette carte, puis choisissez « Exécuter immédiatement »."
     },
     "test": "Pour essayer, faites un vrai paiement : lancée à la main, l’automatisation n’envoie aucun montant.",
     "limits": "iOS peut manquer un paiement, ou en envoyer un que la banque a refusé : vérifiez vos dépenses de temps en temps.",

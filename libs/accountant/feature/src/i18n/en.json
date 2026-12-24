@@ -495,20 +495,18 @@
   },
   "cardSetup": {
     "title": "Set up the iPhone",
-    "description": "Copy these into an automation of the Shortcuts app.",
+    "description": "Install an automation that sends the payments of this card here. It takes iOS 27, and this page open on the iPhone.",
     "once": "The token will not be shown again: keep this page open until you are done. If it is lost, delete the card and add it again.",
-    "url": "Address",
-    "authorization": "Authorization header",
+    "token": "Card token",
+    "install": "Install on the iPhone",
     "copy": "Copy: {{name}}",
     "copied": "Copied",
     "copyFailed": "Copying failed: select the text.",
     "steps": {
-      "trigger": "In the Shortcuts app, open “Automation”, tap + then choose “Transaction” (“Wallet” since iOS 26).",
-      "card": "Select this card only, choose “Run Immediately”, then create a blank automation.",
-      "request": "Add the action “Get Contents of URL”, with the address above and the method POST.",
-      "header": "Under “Headers”, add the key Authorization with the value above.",
-      "body": "Under “Request Body”, choose JSON and add two text fields: amount, with the amount of the shortcut input, and merchant, with its merchant.",
-      "notification": "Add the action “Show Notification” with the contents of the URL."
+      "copy": "Copy the token of the card.",
+      "install": "Install the automation in the Shortcuts app.",
+      "token": "In the automation, replace the text JETON with the copied token.",
+      "card": "Tap its Wallet trigger, select this card only, then choose “Run Immediately”."
     },
     "test": "To try it, make a real payment: run by hand, the automation sends no amount.",
     "limits": "iOS may miss a payment, or send one that the bank declined: check your expenses from time to time.",
