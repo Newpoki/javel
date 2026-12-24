@@ -1,6 +1,8 @@
 import { CARD_SKINS, knownCardSkin, type CardSkin } from '@javel/accountant-utils';
 import { useTranslation } from '@javel/shared-i18n';
 
+import { guilloche } from './guilloche.ts';
+
 /** What a card looks like, drawn from the colours of its bank rather than copied from its card. */
 export type CardLook = {
   /** The name of the bank and of its card, as they are written in every language; none for others. */
@@ -11,6 +13,13 @@ export type CardLook = {
   ink: string;
   /** Layers of CSS backgrounds, the first one above. */
   background: string;
+  /**
+   * The colour of the square before the name of the bank, for the cards that have one: they write
+   * the name in capitals, their tier below the network, and the contactless sign by the chip.
+   */
+  emblem?: string;
+  /** Whether its right edge has a notch, to tell by touch which way it goes. */
+  isNotched?: boolean;
 };
 
 /** A sheen across the card, over its own colours. */
@@ -46,7 +55,9 @@ export const cardLooks: Record<CardSkin, CardLook> = {
     tier: 'Platinum',
     network: VISA,
     ink: WHITE,
-    background: `radial-gradient(circle at 88% 110%, rgb(217 16 31 / 0.85) 0 34%, transparent 34.5%), ${BRUSHED}, ${SHEEN}, linear-gradient(135deg, #5d6168, #2c2f34)`,
+    background: guilloche('#7f8185', '#b4b6b9'),
+    emblem: '#a5281f',
+    isNotched: true,
   },
   'lcl-classic': {
     bank: LCL,
