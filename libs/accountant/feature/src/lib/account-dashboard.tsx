@@ -3,6 +3,7 @@ import { useTranslation } from '@javel/shared-i18n';
 import { Card, CardContent, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
 
 import { BalanceChart, chartView } from './balance-chart.tsx';
+import { DebitedExpenseChart } from './debited-expense-chart.tsx';
 import { IncomeExpenseChart } from './income-expense-chart.tsx';
 import { PeriodTotals } from './period-totals.tsx';
 import { RecurringExpenseChart } from './recurring-expense-chart.tsx';
@@ -20,8 +21,8 @@ export type AccountDashboardProps = {
 
 /**
  * The totals of an account over a period, then how its balance, incomes and expenses went, and
- * how much more came in than went out, how much of it recurrences spent and what was spent with
- * each tag.
+ * how much more came in than went out, how much of it recurrences spent, how much the bank did not
+ * debit yet and what was spent with each tag.
  */
 export function AccountDashboard({ account, tags, tagIds, period, today }: AccountDashboardProps) {
   const { t } = useTranslation('accountant');
@@ -47,24 +48,33 @@ export function AccountDashboard({ account, tags, tagIds, period, today }: Accou
             <RecurringExpenseChart account={account} tagIds={tagIds} period={period} />
           </CardContent>
         </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <h2>{t('debitedExpenses.title')}</h2>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <DebitedExpenseChart tagIds={tagIds} {...chart} />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <h2>{t('tagExpenses.title')}</h2>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <TagExpensesChart
+              account={account}
+              tags={tags}
+              tagIds={tagIds}
+              period={period}
+              today={today}
+            />
+          </CardContent>
+        </Card>
       </div>
-      {/* Its legend, of every tag, is the longest. */}
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2>{t('tagExpenses.title')}</h2>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <TagExpensesChart
-            account={account}
-            tags={tags}
-            tagIds={tagIds}
-            period={period}
-            today={today}
-          />
-        </CardContent>
-      </Card>
     </div>
   );
 }

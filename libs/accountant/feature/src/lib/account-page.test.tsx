@@ -145,7 +145,7 @@ describe('AccountPage', () => {
       'true',
     );
     expect(valueOf('Total dépensé')).toHaveTextContent(/^10,00\s€$/u);
-    expect(screen.getAllByRole('figure')).toHaveLength(6);
+    expect(screen.getAllByRole('figure')).toHaveLength(7);
     expect(screen.queryByRole('button', { name: /Timbres/u })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('tab', { name: 'Opérations' }));
@@ -313,11 +313,32 @@ describe('AccountPage', () => {
     expect(card).toHaveTextContent(/Total des dépenses100,00\s€$/u);
   });
 
+  it('compares what the bank debited with the rest, those to come included', async () => {
+    const debitedAt = '2026-12-10T10:00:00.000Z';
+    renderAccount(
+      [
+        transaction({ id: 'rent', label: 'Loyer', amount: 7500, debitedAt }),
+        transaction({}),
+        transaction({ id: 'savings', amount: 1500, date: '2026-12-28', debitedAt }),
+        transaction({ id: 'pay', kind: 'INCOME', amount: 9000 }),
+      ],
+      DASHBOARD,
+    );
+
+    const ring = await screen.findByRole('figure', { name: /^Dépenses non débitées/u });
+    expect(ring).toHaveAccessibleName(/^Dépenses non débitées : 25,00\s€, débitées : 75,00\s€$/u);
+    const card = ring.closest('[data-slot="card"]');
+    expect(card).toHaveTextContent(/Non débitées \(2\)25,00\s€25\s%/u);
+    expect(card).toHaveTextContent(/Débitées \(1\)75,00\s€75\s%/u);
+    expect(card).toHaveTextContent(/Total des dépenses100,00\s€$/u);
+  });
+
   it('tells when nothing came in nor went out', async () => {
     renderAccount([], DASHBOARD);
 
     expect(await screen.findByText('Aucune opération sur la période')).toBeInTheDocument();
-    expect(screen.getByText('Aucune dépense sur la période')).toBeInTheDocument();
+    // That of recurring expenses, and that of debited ones.
+    expect(screen.getAllByText('Aucune dépense sur la période')).toHaveLength(2);
     expect(screen.queryByText(/%/u)).not.toBeInTheDocument();
   });
 

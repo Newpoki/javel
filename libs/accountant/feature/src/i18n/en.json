@@ -112,6 +112,12 @@
     "summary": "Recurring expenses: {{recurring}}, one-off: {{oneOff}}",
     "empty": "No expenses in this period"
   },
+  "debitedExpenses": {
+    "title": "Debited expenses",
+    "waiting": "Not debited ({{number}})",
+    "debited": "Debited ({{number}})",
+    "summary": "Expenses not debited: {{waiting}}, debited: {{debited}}"
+  },
   "tagExpenses": {
     "title": "Expenses by tag",
     "none": "No tag",

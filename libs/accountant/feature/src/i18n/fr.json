@@ -112,6 +112,12 @@
     "summary": "Dépenses récurrentes : {{recurring}}, ponctuelles : {{oneOff}}",
     "empty": "Aucune dépense sur la période"
   },
+  "debitedExpenses": {
+    "title": "Dépenses débitées",
+    "waiting": "Non débitées ({{number}})",
+    "debited": "Débitées ({{number}})",
+    "summary": "Dépenses non débitées : {{waiting}}, débitées : {{debited}}"
+  },
   "tagExpenses": {
     "title": "Dépenses par tag",
     "none": "Sans tag",
