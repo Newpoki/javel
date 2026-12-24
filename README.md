@@ -240,7 +240,8 @@ did not exist yet. No message is sent.
   (`presentSharing`).
 - **Live updates**: the pages showing something shared open `GET /api/grocery-lists/events`,
   `GET /api/tidy/events` or `GET /api/accountant/events` (server-sent events), which name what
-  changed; the page then loads it again. Nothing shared, no connection. A route changing a list
+  changed; the page then loads it again. Nothing shared, no connection, but in Accountant, where
+  the payments of a card come from a phone. A route changing a list
   must call `announce`, one changing a house `announcing`; those of Accountant are told by two
   hooks, which find the accounts a change touches from its parameters and its body.
 - Connections live in the memory of the API (`createLiveEvents`): running several instances would
@@ -316,6 +317,21 @@ did not exist yet. No message is sent.
   (`libs/accountant/utils/src/lib/activity.ts`), readable once that is changed or deleted. The
   transactions recurrences add are left out. Only the holder is told the emails of the people
   invited. It loads thirty entries at a time, by date, and goes with its account.
+- **Cards** (`AccountantCard`): an account has any number of payment cards, each seen by the person
+  who added it only. A card keeps a skin, a holder and its last three digits: its number and its
+  expiry date are never asked for. A skin is an id in `libs/accountant/utils/src/lib/card-skins.ts`
+  and a look in `libs/accountant/feature/src/lib/card-skins.ts`, which recalls a bank without copying
+  its logo.
+- **Payments of the cards** (`POST /api/accountant/card-payments`): on an iPhone, a _Transaction_
+  automation of Shortcuts (_Wallet_ since iOS 26) sends the amount and the merchant of each payment,
+  which become an expense of the day in France. iOS gives no id of the card: each card has its own
+  automation, and its own token in the `Authorization` header.
+  - A token is told once, when its card is added, and kept hashed. It opens this route only, until the
+    card is deleted or its owner loses access to the account.
+  - The answer is a sentence, in the language of the phone, which the automation shows as a
+    notification. A payment without an amount in euros is refused: iOS sometimes sends none.
+  - iOS does not tell the payments that the bank declined. The same payment of a card again within
+    five minutes is added, and pointed out as a possible duplicate.
 - **Starting balance**: what an account holds when created becomes its opening transaction
   (`opening`), an income, or an expense when negative, dated on the day of creation and labelled in
   the language of the user. It counts as any other transaction, but nobody changes nor deletes it,
