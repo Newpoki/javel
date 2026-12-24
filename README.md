@@ -395,7 +395,9 @@ Content never loads behind a spinner or a "Loading…" text: it shows a **skelet
 the layout to come (same containers, sizes and number of rows), so nothing moves when the data
 arrives. Each page has one, shown by the router once a load takes over 150 ms and kept at least
 300 ms; paginated lists show placeholder items while the next page loads; components depending
-on the session show placeholders until it is known.
+on the session show placeholders until it is known. A page long to draw, as that of an account with its
+charts, also shows its skeleton first once loaded (`useDeferredValue(true, false)`): drawing it at once
+would keep the previous page on screen.
 
 ### Internationalisation
 

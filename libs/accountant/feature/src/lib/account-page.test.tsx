@@ -64,6 +64,31 @@ const DASHBOARD = '/accounts/current';
 const valueOf = (label: string) => screen.getByText(label).nextElementSibling;
 
 describe('AccountPage', () => {
+  it('opens on its placeholder, even loaded, before drawing its charts', async () => {
+    renderAccount([], '/accounts');
+    const link = await screen.findByRole('link', { name: 'Compte courant' });
+    const shown: string[] = [];
+    const observer = new MutationObserver(() => {
+      const isPlaceholder = document.querySelector('main [aria-busy="true"]') !== null;
+      const now = isPlaceholder ? 'placeholder' : (document.querySelector('h1')?.textContent ?? '');
+      if (shown.at(-1) !== now) {
+        shown.push(now);
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    // Without `act`, which would draw everything before the page is seen.
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
+    link.click();
+    await vi.waitFor(() => {
+      expect(shown.at(-1)).toBe('Compte courant');
+    });
+    observer.disconnect();
+    vi.unstubAllGlobals();
+
+    expect(shown).toEqual(['placeholder', 'Compte courant']);
+  });
+
   it('shows the balance and the transactions of the month', async () => {
     renderAccount([
       transaction({
