@@ -483,6 +483,7 @@
     "addTitle": "New card",
     "editTitle": "Edit the card",
     "description": "Choose what the card looks like, its holder and its last digits.",
+    "iphoneOnly": "iPhone only, with iOS 27 or later: payments made with an Android phone cannot be added automatically.",
     "preview": "Preview",
     "skin": "Look",
     "otherSkins": "Others",
@@ -506,6 +507,7 @@
       "copy": "Copy the token of the card.",
       "install": "Download the automation, then open the file in the Shortcuts app.",
       "answer": "When the iPhone asks, pick this card only, then paste the token.",
+      "finish": "If the button “Add Shortcut” does nothing at the end, tap “Skip Shortcut”: the automation is installed all the same.",
       "run": "Check that the automation is on and set to “Run Immediately”."
     },
     "test": "To try it, make a real payment: run by hand, the automation sends no amount.",

@@ -329,6 +329,8 @@ did not exist yet. No message is sent.
   - The automation is a file of the app, `apps/accountant/public/accountant-automation.shortcut`, which
     asks for the card and its token when installed. It calls the production server. It does not depend
     on the iCloud link that it came from, and the copies already installed do not depend on it.
+  - It is for iPhones only, which the form adding a card tells. On iOS 27, the last button of the
+    installation, _Add Shortcut_, does nothing: _Skip Shortcut_ installs it, as the steps shown say.
   - **Its signature**: iOS only installs files signed by Apple. The certificate of this one was issued on
     2026-12-24 and **expires on 2028-01-19**. Whether iOS refuses the file from then on is unknown:
     renew it before. Its first bytes are `AEA1`, a little-endian length at byte 8, then from byte 12 a

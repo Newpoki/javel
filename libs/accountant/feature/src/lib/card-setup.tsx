@@ -55,6 +55,7 @@ export function CardSetup({ token, onDone }: CardSetupProps) {
           </div>
         </li>
         <li>{t('cardSetup.steps.answer')}</li>
+        <li>{t('cardSetup.steps.finish')}</li>
         <li>{t('cardSetup.steps.run')}</li>
       </ol>
       <p className="text-sm text-muted-foreground">{t('cardSetup.test')}</p>

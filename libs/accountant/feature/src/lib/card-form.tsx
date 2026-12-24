@@ -102,6 +102,9 @@ function CardFields({ card, onSave }: CardFieldsProps) {
         </Button>
       }
     >
+      {card === undefined && (
+        <p className="rounded-lg bg-muted px-3 py-2 text-sm">{t('cardForm.iphoneOnly')}</p>
+      )}
       <figure aria-label={t('cardForm.preview')} className="mx-auto w-full max-w-72">
         <BankCard skin={skin} holderName={holderName} lastDigits={lastDigits} />
       </figure>

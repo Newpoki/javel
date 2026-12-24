@@ -483,6 +483,7 @@
     "addTitle": "Nouvelle carte",
     "editTitle": "Modifier la carte",
     "description": "Choisissez l’aspect de la carte, son titulaire et ses derniers chiffres.",
+    "iphoneOnly": "Réservé à l’iPhone, avec iOS 27 ou plus récent : les paiements faits avec un téléphone Android ne peuvent pas être ajoutés automatiquement.",
     "preview": "Aperçu",
     "skin": "Aspect",
     "otherSkins": "Autres",
@@ -506,6 +507,7 @@
       "copy": "Copiez le jeton de la carte.",
       "install": "Téléchargez l’automatisation, puis ouvrez le fichier dans l’app Raccourcis.",
       "answer": "Quand l’iPhone le demande, choisissez cette carte uniquement, puis collez le jeton.",
+      "finish": "Si le bouton « Add Shortcut » ne réagit pas à la fin, touchez « Skip Shortcut » : l’automatisation est installée quand même.",
       "run": "Vérifiez que l’automatisation est activée et réglée sur « Exécuter immédiatement »."
     },
     "test": "Pour essayer, faites un vrai paiement : lancée à la main, l’automatisation n’envoie aucun montant.",

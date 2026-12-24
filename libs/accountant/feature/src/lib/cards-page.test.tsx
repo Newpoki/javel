@@ -60,6 +60,7 @@ describe('CardsPage', () => {
     const submit = await screen.findByRole('button', { name: 'Ajouter la carte' });
     expect(screen.getByRole('textbox', { name: 'Titulaire' })).toHaveValue('Ada Lovelace');
     expect(submit).toBeDisabled();
+    expect(screen.getByText(/Réservé à l’iPhone/u)).toBeInTheDocument();
     await user.type(screen.getByRole('textbox', { name: '3 derniers chiffres' }), '0a124');
     await user.click(screen.getByRole('radio', { name: 'Caisse d’Épargne Platinum' }));
     expect(
@@ -88,6 +89,7 @@ describe('CardsPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Options de la carte X012' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Modifier' }));
     await userEvent.click(await screen.findByRole('radio', { name: 'Carte bleue' }));
+    expect(screen.queryByText(/Réservé à l’iPhone/u)).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(
       await screen.findByRole('img', { name: 'Carte bleue, carte finissant par 012' }),
