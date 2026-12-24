@@ -13,8 +13,9 @@ import {
 import { useTranslation } from '@javel/shared-i18n';
 import { DateRangePicker } from '@javel/shared-ui/components/date-range-picker';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@javel/shared-ui/components/tabs';
-import { useState } from 'react';
+import { useDeferredValue, useState } from 'react';
 
+import { AccountPageSkeleton } from '../skeletons.tsx';
 import { AccountDashboard } from './account-dashboard.tsx';
 import { AccountHeader } from './account-header.tsx';
 import { AddTransactionMenu } from './add-transaction-menu.tsx';
@@ -29,11 +30,22 @@ const route = getRouteApi('/_authenticated/accounts/$accountId');
 const VIEWS = ['dashboard', 'operations'] as const;
 
 /**
+ * The page of an account. Its charts take long to draw on a phone, which would keep the previous
+ * page on screen once the account is loaded: the placeholder shows first, at once, and the page is
+ * drawn in the background.
+ */
+export function AccountPage() {
+  const isDrawn = useDeferredValue(true, false);
+
+  return isDrawn ? <AccountOverview /> : <AccountPageSkeleton />;
+}
+
+/**
  * An account at a glance: what it holds, then over a period (the current month until another is
  * chosen) and maybe for some tags only, either its totals and charts or the detail of its
  * transactions.
  */
-export function AccountPage() {
+function AccountOverview() {
   const { t } = useTranslation('accountant');
   const { accountId } = route.useParams();
   const view = route.useSearch({ select: (search) => search.view ?? 'dashboard' });

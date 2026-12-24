@@ -10,6 +10,7 @@ const PAGES = [
   { to: '/accounts/$accountId', label: 'account.overview' },
   { to: '/accounts/$accountId/recurrences', label: 'recurrences.title' },
   { to: '/accounts/$accountId/tags', label: 'tags.title' },
+  { to: '/accounts/$accountId/cards', label: 'cards.title' },
   { to: '/accounts/$accountId/history', label: 'history.title' },
 ] as const;
 

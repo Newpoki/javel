@@ -42,6 +42,7 @@ const stamps: Transaction = {
   transferAccount: null,
   recurrenceId: null,
   opening: false,
+  cardPayment: null,
   tags: [],
   createdBy: mockGuest,
   createdAt: '2026-12-10T09:30:00.000Z',

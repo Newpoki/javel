@@ -455,5 +455,68 @@
       "tagAdded": "Tag {{tag}} added",
       "tagRemoved": "Tag {{tag}} removed"
     }
+  },
+  "cardSkins": {
+    "black": "Black card",
+    "blue": "Blue card",
+    "gradient": "Colourful card"
+  },
+  "cards": {
+    "title": "Cards",
+    "card": "{{name}}, card ending in {{digits}}",
+    "add": "Add a card",
+    "empty": {
+      "title": "No cards",
+      "description": "Add a card for each Apple Pay payment made with it to become an expense of this account."
+    },
+    "neverUsed": "No payment received",
+    "lastUsed": "Last payment received on {{day}}",
+    "menu": "Options of the card X{{digits}}",
+    "menuDescription": "Edit or delete this card.",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteTitle": "Delete the card X{{digits}}?",
+    "deleteDescription": "Its next payments will no longer be added. The expenses already added stay, and still tell where they come from. Remember to delete its automation on the iPhone too.",
+    "deleteFailed": "The card could not be deleted."
+  },
+  "cardForm": {
+    "addTitle": "New card",
+    "editTitle": "Edit the card",
+    "description": "Choose what the card looks like, its holder and its last digits.",
+    "iphoneOnly": "iPhone only, with iOS 27 or later: payments made with an Android phone cannot be added automatically.",
+    "preview": "Preview",
+    "skin": "Look",
+    "otherSkins": "Others",
+    "holder": "Holder",
+    "digits": "Last 3 digits",
+    "digitsHelp": "Those of the physical card: Apple Pay uses another number. The rest of the number is never asked for.",
+    "create": "Add the card",
+    "save": "Save",
+    "failed": "The card could not be saved."
+  },
+  "cardSetup": {
+    "title": "Set up the iPhone",
+    "description": "Install an automation that sends the payments of this card here. It takes iOS 27, and this page open on the iPhone.",
+    "once": "The token will not be shown again: keep this page open until you are done. If it is lost, delete the card and add it again.",
+    "token": "Card token",
+    "install": "Install on the iPhone",
+    "copy": "Copy: {{name}}",
+    "copied": "Copied",
+    "copyFailed": "Copying failed: select the text.",
+    "steps": {
+      "copy": "Copy the token of the card.",
+      "install": "Download the automation, then open the file in the Shortcuts app.",
+      "answer": "When the iPhone asks, pick this card only, then paste the token.",
+      "finish": "If the button “Add Shortcut” does nothing at the end, tap “Skip Shortcut”: the automation is installed all the same.",
+      "run": "Check that the automation is on and set to “Run Immediately”."
+    },
+    "test": "To try it, make a real payment: run by hand, the automation sends no amount.",
+    "limits": "iOS may miss a payment, or send one that the bank declined: check your expenses from time to time.",
+    "done": "I am done"
+  },
+  "cardPayment": {
+    "card": "Apple Pay · {{name}} X{{digits}}",
+    "someCard": "Apple Pay",
+    "hint": "Added automatically by an iPhone."
   }
 }

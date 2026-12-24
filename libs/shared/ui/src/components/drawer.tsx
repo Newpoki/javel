@@ -41,10 +41,20 @@ function DrawerOverlay({
   );
 }
 
+/** What opens the keyboard of a phone when focused. */
+const TYPED_IN = [
+  'input:not([readonly], [type=radio], [type=checkbox], [type=range], [type=file], [type=button], [type=submit])',
+  'textarea:not([readonly])',
+  '[contenteditable]:not([contenteditable=false])',
+].join(', ');
+
 /**
  * The bar at the top of a drawer. It also keeps the drawer above a phone's keyboard, in what is
  * left of the screen: it tells the drawer how far up the keyboard comes (`--keyboard-inset`) and
  * how high the part of the page still in view is (`--visible-height`).
+ *
+ * Safari may still tell the height that the keyboard left once it is closed, even to a drawer opened
+ * later: without a field being typed in, there is no keyboard to keep clear of.
  */
 function DrawerHandle() {
   const handle = React.useRef<HTMLDivElement>(null);
@@ -57,15 +67,31 @@ function DrawerHandle() {
       return undefined;
     }
     const fit = () => {
+      if (document.activeElement?.matches(TYPED_IN) !== true) {
+        drawer.style.removeProperty('--keyboard-inset');
+        drawer.style.removeProperty('--visible-height');
+        return;
+      }
       // Safari may also scroll the page up to the focused field: the view starts lower.
       const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
       drawer.style.setProperty('--keyboard-inset', `${inset}px`);
       drawer.style.setProperty('--visible-height', `${viewport.height}px`);
     };
+    // Between two fields, nothing has the focus for a moment: wait for the next one to have it.
+    let frame = 0;
+    const fitSoon = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fit);
+    };
     fit();
     viewport.addEventListener('resize', fit);
     viewport.addEventListener('scroll', fit);
+    document.addEventListener('focusin', fitSoon);
+    document.addEventListener('focusout', fitSoon);
     return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('focusin', fitSoon);
+      document.removeEventListener('focusout', fitSoon);
       viewport.removeEventListener('resize', fit);
       viewport.removeEventListener('scroll', fit);
     };

@@ -14,6 +14,7 @@ import {
   transactionChanges,
   type ActivityChange,
   type ActivityEntry,
+  type Card,
   type Currency,
   type Recurrence,
   type RecurrenceKind,
@@ -67,6 +68,7 @@ const transactionSelect = {
   createdBy: { select: personSelect },
   createdAt: true,
   opening: true,
+  card: { select: { skin: true, lastDigits: true, createdById: true } },
 } as const;
 
 /** What an account shows to `userId`, who exports it to their own document. */
@@ -85,31 +87,44 @@ const accountSelect = (userId: string) => ({
   },
 });
 
-function toTransaction({
-  date,
-  counterpart,
-  tags,
-  createdAt,
-  ...transaction
-}: {
-  id: string;
-  kind: TransactionKind;
-  label: string;
-  amount: number;
-  currency: Currency;
-  date: Date;
-  recurrenceId: string | null;
-  counterpart: { account: { id: string; name: string } } | null;
-  tags: { tag: Tag }[];
-  createdBy: Person | null;
-  createdAt: Date;
-  opening: boolean;
-}): Transaction {
+/** A transaction as `userId` sees it: the card that paid it is only told to its owner. */
+function toTransaction(
+  userId: string,
+  {
+    date,
+    counterpart,
+    tags,
+    createdAt,
+    card,
+    ...transaction
+  }: {
+    id: string;
+    kind: TransactionKind;
+    label: string;
+    amount: number;
+    currency: Currency;
+    date: Date;
+    recurrenceId: string | null;
+    counterpart: { account: { id: string; name: string } } | null;
+    tags: { tag: Tag }[];
+    createdBy: Person | null;
+    createdAt: Date;
+    opening: boolean;
+    card: { skin: string; lastDigits: string; createdById: string } | null;
+  },
+): Transaction {
   return {
     ...transaction,
     date: toDay(date),
     createdAt: createdAt.toISOString(),
     transferAccount: counterpart?.account ?? null,
+    cardPayment:
+      card === null
+        ? null
+        : {
+            card:
+              card.createdById === userId ? { skin: card.skin, lastDigits: card.lastDigits } : null,
+          },
     tags: sortTags(tags.map(({ tag }) => tag)),
   };
 }
@@ -215,6 +230,22 @@ function occurrencesOf(recurrence: DueRecurrence, months: readonly string[]) {
 /** The kind of the transactions of a recurrence that is not a transfer. */
 const transactionKindOf = (kind: RecurrenceKind): TransactionKind =>
   kind === 'INCOME' ? 'INCOME' : 'EXPENSE';
+
+const cardSelect = {
+  id: true,
+  skin: true,
+  holderName: true,
+  lastDigits: true,
+  lastUsedAt: true,
+} as const;
+
+const toCard = ({
+  lastUsedAt,
+  ...card
+}: Omit<Card, 'lastUsedAt'> & { lastUsedAt: Date | null }) => ({
+  ...card,
+  lastUsedAt: lastUsedAt?.toISOString() ?? null,
+});
 
 type TagTables = Pick<PrismaClient, 'accountantTag' | 'accountantTransactionTag'>;
 
@@ -455,7 +486,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
       ...rest,
       ...presentSharing({ user, ownerId: owner.id, shares, people }),
       holder: owner,
-      transactions: transactions.map(toTransaction),
+      transactions: transactions.map((transaction) => toTransaction(user.id, transaction)),
       hasExportDocument: exports.length > 0,
     };
   };
@@ -471,7 +502,12 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
             id: true,
             name: true,
             owner: { select: personSelect },
-            _count: { select: { shares: true } },
+            _count: {
+              select: {
+                shares: true,
+                cards: { where: { createdById: user.id, tokenHash: { not: null } } },
+              },
+            },
           },
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         }),
@@ -486,6 +522,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
         holder: owner,
         role: roleOf(user, owner.id),
         shared: count.shares > 0,
+        hasCards: count.cards > 0,
         balance: totals
           .filter(({ accountId }) => accountId === account.id)
           .reduce((balance, { kind, _sum: sum }) => {
@@ -772,7 +809,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
       });
     },
 
-    async addTransaction(user, accountId, { date, tags, ...body }) {
+    async addTransaction(user, accountId, { date, tags, ...body }, cardId) {
       const account = await prisma.accountantAccount.findFirst({
         where: { id: accountId, ...accessibleBy(user) },
         select: { id: true },
@@ -787,17 +824,25 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
           await describeTags(database, [accountId], tags),
         );
         const transaction = toTransaction(
+          user.id,
           await database.accountantTransaction.create({
             data: {
               ...body,
               date: toDate(date),
               accountId,
               createdById: user.id,
+              cardId: cardId ?? null,
               tags: { create: tagIds.map((tagId) => ({ tagId })) },
             },
             select: transactionSelect,
           }),
         );
+        if (cardId !== undefined) {
+          await database.accountantCard.update({
+            where: { id: cardId },
+            data: { lastUsedAt: new Date() },
+          });
+        }
         await record(database, accountId, user, {
           kind: 'TRANSACTION_ADDED',
           transaction: { ...snapshotOfTransaction(transaction), transferAccount: null },
@@ -930,6 +975,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
           }
         }
         return toTransaction(
+          user.id,
           await database.accountantTransaction.findUniqueOrThrow({
             where: { id: transactionId },
             select: transactionSelect,
@@ -1266,6 +1312,96 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
         await record(database, accountId, user, { kind: 'TAG_DELETED', tag });
         return true;
       });
+    },
+
+    async listCards(user, accountId) {
+      const account = await prisma.accountantAccount.findFirst({
+        where: { id: accountId, ...accessibleBy(user) },
+        select: {
+          cards: {
+            where: { createdById: user.id, tokenHash: { not: null } },
+            select: cardSelect,
+            orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+          },
+        },
+      });
+      return account?.cards.map(toCard) ?? null;
+    },
+
+    async createCard(user, accountId, body, tokenHash) {
+      const account = await prisma.accountantAccount.findFirst({
+        where: { id: accountId, ...accessibleBy(user) },
+        select: { id: true },
+      });
+      return account === null
+        ? null
+        : toCard(
+            await prisma.accountantCard.create({
+              data: { ...body, accountId, createdById: user.id, tokenHash },
+              select: cardSelect,
+            }),
+          );
+    },
+
+    async updateCard(user, accountId, cardId, body) {
+      const [card] = await prisma.accountantCard.updateManyAndReturn({
+        where: {
+          id: cardId,
+          accountId,
+          createdById: user.id,
+          tokenHash: { not: null },
+          account: accessibleBy(user),
+        },
+        data: body,
+        select: cardSelect,
+      });
+      return card === undefined ? null : toCard(card);
+    },
+
+    async deleteCard(user, accountId, cardId) {
+      const { count } = await prisma.accountantCard.updateMany({
+        where: {
+          id: cardId,
+          accountId,
+          createdById: user.id,
+          tokenHash: { not: null },
+          account: accessibleBy(user),
+        },
+        data: { tokenHash: null },
+      });
+      return count > 0;
+    },
+
+    async findCardByTokenHash(tokenHash) {
+      const card = await prisma.accountantCard.findUnique({
+        where: { tokenHash },
+        select: {
+          id: true,
+          lastDigits: true,
+          account: { select: { id: true, name: true } },
+          createdBy: { select: { id: true, email: true, emailVerified: true } },
+        },
+      });
+      if (card === null) {
+        return null;
+      }
+      const { createdBy, ...found } = card;
+      return {
+        ...found,
+        user: {
+          id: createdBy.id,
+          // As for a session: an unverified address opens no shared account.
+          email: createdBy.emailVerified ? createdBy.email.toLowerCase() : null,
+        },
+      };
+    },
+
+    async hasCardPayment(cardId, { label, amount }, since) {
+      const payment = await prisma.accountantTransaction.findFirst({
+        where: { cardId, label, amount, createdAt: { gte: since } },
+        select: { id: true },
+      });
+      return payment !== null;
     },
   };
 }

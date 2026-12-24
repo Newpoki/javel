@@ -17,15 +17,20 @@ function keysOf(event: unknown): readonly QueryKey[] {
     accountantKeys.account(accountId),
     accountantKeys.recurrences(accountId),
     accountantKeys.tags(accountId),
+    accountantKeys.cards(accountId),
     accountantKeys.activity(accountId),
   ];
 }
 
-/** Keeps the page up to date with what others do to the shared accounts, if there are any. */
+/**
+ * Keeps the page up to date with what others do to the shared accounts, and with the payments that
+ * the phone of the user adds, if there are any.
+ */
 export function useAccountantEvents(): void {
   const enabled =
-    useQuery(accountsQueryOptions(localDay(new Date()))).data?.some(({ shared }) => shared) ??
-    false;
+    useQuery(accountsQueryOptions(localDay(new Date()))).data?.some(
+      ({ shared, hasCards }) => shared || hasCards,
+    ) ?? false;
   useLiveEvents({
     url: '/api/accountant/events',
     enabled,

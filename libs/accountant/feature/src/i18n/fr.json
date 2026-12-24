@@ -455,5 +455,68 @@
       "tagAdded": "Tag {{tag}} ajouté",
       "tagRemoved": "Tag {{tag}} retiré"
     }
+  },
+  "cardSkins": {
+    "black": "Carte noire",
+    "blue": "Carte bleue",
+    "gradient": "Carte colorée"
+  },
+  "cards": {
+    "title": "Cartes",
+    "card": "{{name}}, carte finissant par {{digits}}",
+    "add": "Ajouter une carte",
+    "empty": {
+      "title": "Aucune carte",
+      "description": "Ajoutez une carte pour que chaque paiement Apple Pay fait avec elle devienne une dépense de ce compte."
+    },
+    "neverUsed": "Aucun paiement reçu",
+    "lastUsed": "Dernier paiement reçu le {{day}}",
+    "menu": "Options de la carte X{{digits}}",
+    "menuDescription": "Modifier ou supprimer cette carte.",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "deleteTitle": "Supprimer la carte X{{digits}} ?",
+    "deleteDescription": "Ses prochains paiements ne seront plus ajoutés. Les dépenses déjà ajoutées restent, avec leur origine. Pensez à supprimer aussi son automatisation sur l’iPhone.",
+    "deleteFailed": "La carte n’a pas pu être supprimée."
+  },
+  "cardForm": {
+    "addTitle": "Nouvelle carte",
+    "editTitle": "Modifier la carte",
+    "description": "Choisissez l’aspect de la carte, son titulaire et ses derniers chiffres.",
+    "iphoneOnly": "Réservé à l’iPhone, avec iOS 27 ou plus récent : les paiements faits avec un téléphone Android ne peuvent pas être ajoutés automatiquement.",
+    "preview": "Aperçu",
+    "skin": "Aspect",
+    "otherSkins": "Autres",
+    "holder": "Titulaire",
+    "digits": "3 derniers chiffres",
+    "digitsHelp": "Ceux de la carte physique : Apple Pay utilise un autre numéro. Le reste du numéro n’est jamais demandé.",
+    "create": "Ajouter la carte",
+    "save": "Enregistrer",
+    "failed": "La carte n’a pas pu être enregistrée."
+  },
+  "cardSetup": {
+    "title": "Configurer l’iPhone",
+    "description": "Installez une automatisation qui envoie ici les paiements de cette carte. Il faut iOS 27, et ouvrir cette page sur l’iPhone.",
+    "once": "Le jeton ne sera plus affiché : gardez cette page ouverte jusqu’à la fin. S’il est perdu, supprimez la carte et ajoutez-la de nouveau.",
+    "token": "Jeton de la carte",
+    "install": "Installer sur l’iPhone",
+    "copy": "Copier : {{name}}",
+    "copied": "Copié",
+    "copyFailed": "La copie a échoué : sélectionnez le texte.",
+    "steps": {
+      "copy": "Copiez le jeton de la carte.",
+      "install": "Téléchargez l’automatisation, puis ouvrez le fichier dans l’app Raccourcis.",
+      "answer": "Quand l’iPhone le demande, choisissez cette carte uniquement, puis collez le jeton.",
+      "finish": "Si le bouton « Add Shortcut » ne réagit pas à la fin, touchez « Skip Shortcut » : l’automatisation est installée quand même.",
+      "run": "Vérifiez que l’automatisation est activée et réglée sur « Exécuter immédiatement »."
+    },
+    "test": "Pour essayer, faites un vrai paiement : lancée à la main, l’automatisation n’envoie aucun montant.",
+    "limits": "iOS peut manquer un paiement, ou en envoyer un que la banque a refusé : vérifiez vos dépenses de temps en temps.",
+    "done": "J’ai terminé"
+  },
+  "cardPayment": {
+    "card": "Apple Pay · {{name}} X{{digits}}",
+    "someCard": "Apple Pay",
+    "hint": "Ajoutée automatiquement par un iPhone."
   }
 }

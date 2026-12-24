@@ -1,6 +1,7 @@
 import {
   AccountPageSkeleton,
   AccountsPageSkeleton,
+  CardsPageSkeleton,
   HistoryPageSkeleton,
   RecurrencesPageSkeleton,
   TagsPageSkeleton,
@@ -88,6 +89,11 @@ function createPages(loadNamespace: LoadNamespace): Record<PageId, PageView> {
     '/_authenticated/accounts/$accountId': {
       component: lazyRouteComponent(accountantFeature, 'AccountPage'),
       pendingComponent: AccountPageSkeleton,
+      notFoundComponent: lazyRouteComponent(accountantFeature, 'AccountNotFound'),
+    },
+    '/_authenticated/accounts/$accountId_/cards': {
+      component: lazyRouteComponent(accountantFeature, 'CardsPage'),
+      pendingComponent: CardsPageSkeleton,
       notFoundComponent: lazyRouteComponent(accountantFeature, 'AccountNotFound'),
     },
     '/_authenticated/accounts/$accountId_/history': {

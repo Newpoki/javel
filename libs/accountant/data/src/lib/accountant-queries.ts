@@ -15,6 +15,7 @@ import {
   fetchAccount,
   fetchAccounts,
   fetchActivity,
+  fetchCards,
   fetchRecurrences,
   fetchTags,
 } from './accountant-api.ts';
@@ -23,6 +24,7 @@ export const accountantKeys = {
   all: ['accountant'] as const,
   accounts: () => [...accountantKeys.all, 'accounts'] as const,
   tags: (accountId: string) => [...accountantKeys.all, 'tags', accountId] as const,
+  cards: (accountId: string) => [...accountantKeys.all, 'cards', accountId] as const,
   account: (accountId: string) => [...accountantKeys.all, 'account', accountId] as const,
   recurrences: (accountId: string) => [...accountantKeys.all, 'recurrences', accountId] as const,
   activity: (accountId: string) => [...accountantKeys.all, 'activity', accountId] as const,
@@ -72,6 +74,20 @@ export function tagsQueryOptions(accountId: string) {
 /** The tags of an account, loaded beforehand by its route. */
 export function useTags(accountId: string) {
   return useSuspenseQuery(tagsQueryOptions(accountId)).data;
+}
+
+/** The cards that the user added to an account. */
+export function cardsQueryOptions(accountId: string) {
+  return queryOptions({
+    queryKey: accountantKeys.cards(accountId),
+    queryFn: () => fetchCards(accountId),
+    retry: (failureCount, error) => !isAccountNotFound(error) && failureCount < 1,
+  });
+}
+
+/** The cards that the user added to an account, loaded beforehand by its route. */
+export function useCards(accountId: string) {
+  return useSuspenseQuery(cardsQueryOptions(accountId)).data;
 }
 
 /** The accounts of the user, loaded beforehand by their route. */

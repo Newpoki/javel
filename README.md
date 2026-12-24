@@ -240,7 +240,8 @@ did not exist yet. No message is sent.
   (`presentSharing`).
 - **Live updates**: the pages showing something shared open `GET /api/grocery-lists/events`,
   `GET /api/tidy/events` or `GET /api/accountant/events` (server-sent events), which name what
-  changed; the page then loads it again. Nothing shared, no connection. A route changing a list
+  changed; the page then loads it again. Nothing shared, no connection, but in Accountant, where
+  the payments of a card come from a phone. A route changing a list
   must call `announce`, one changing a house `announcing`; those of Accountant are told by two
   hooks, which find the accounts a change touches from its parameters and its body.
 - Connections live in the memory of the API (`createLiveEvents`): running several instances would
@@ -316,6 +317,37 @@ did not exist yet. No message is sent.
   (`libs/accountant/utils/src/lib/activity.ts`), readable once that is changed or deleted. The
   transactions recurrences add are left out. Only the holder is told the emails of the people
   invited. It loads thirty entries at a time, by date, and goes with its account.
+- **Cards** (`AccountantCard`): an account has any number of payment cards, each seen by the person
+  who added it only. A card keeps a skin, a holder and its last three digits: its number and its
+  expiry date are never asked for. A skin is an id in `libs/accountant/utils/src/lib/card-skins.ts`
+  and a look in `libs/accountant/feature/src/lib/card-skins.ts`, which recalls a bank without copying
+  its logo.
+- **Payments of the cards** (`POST /api/accountant/card-payments`): on an iPhone, a _Wallet_
+  automation of Shortcuts (iOS 27 or later) sends the amount and the merchant of each payment, which
+  become an expense of the day in France. iOS gives no id of the card: each card has its own
+  automation, and its own token in the `Authorization` header.
+  - The automation is a file of the app, `apps/accountant/public/accountant-automation.shortcut`, which
+    asks for the card and its token when installed. It calls the production server. It does not depend
+    on the iCloud link that it came from, and the copies already installed do not depend on it.
+  - It is for iPhones only, which the form adding a card tells. On iOS 27, the last button of the
+    installation, _Add Shortcut_, does nothing: _Skip Shortcut_ installs it, as the steps shown say.
+  - **Its signature**: iOS only installs files signed by Apple. The certificate of this one was issued on
+    2026-12-24 and **expires on 2028-01-19**. Whether iOS refuses the file from then on is unknown:
+    renew it before. Its first bytes are `AEA1`, a little-endian length at byte 8, then from byte 12 a
+    property list whose `SigningCertificateChain` starts with this certificate (DER).
+  - **Changing or renewing it**: share the automation from the Shortcuts app of an iPhone as an iCloud
+    link, with neither a card nor a real token in it. Then
+    `https://www.icloud.com/shortcuts/api/records/<id of the link>` tells, in
+    `fields.signedShortcut.value.downloadURL`, where to download the signed file. Replace the file, and
+    the dates above.
+  - Its expenses show the card to its owner, and only that a phone added them to the other members of
+    the account. Deleting a card only drops its token and hides it, for them to keep telling it.
+  - A token is told once, when its card is added, and kept hashed. It opens this route only, until the
+    card is deleted or its owner loses access to the account.
+  - The answer is a sentence, in the language of the phone, which the automation shows as a
+    notification. A payment without an amount in euros is refused: iOS sometimes sends none.
+  - iOS does not tell the payments that the bank declined. The same payment of a card again within
+    five minutes is added, and pointed out as a possible duplicate.
 - **Starting balance**: what an account holds when created becomes its opening transaction
   (`opening`), an income, or an expense when negative, dated on the day of creation and labelled in
   the language of the user. It counts as any other transaction, but nobody changes nor deletes it,
@@ -363,7 +395,9 @@ Content never loads behind a spinner or a "Loading…" text: it shows a **skelet
 the layout to come (same containers, sizes and number of rows), so nothing moves when the data
 arrives. Each page has one, shown by the router once a load takes over 150 ms and kept at least
 300 ms; paginated lists show placeholder items while the next page loads; components depending
-on the session show placeholders until it is known.
+on the session show placeholders until it is known. A page long to draw, as that of an account with its
+charts, also shows its skeleton first once loaded (`useDeferredValue(true, false)`): drawing it at once
+would keep the previous page on screen.
 
 ### Internationalisation
 

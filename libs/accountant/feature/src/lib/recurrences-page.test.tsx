@@ -229,6 +229,7 @@ describe('RecurrencesPage', () => {
       'Aperçu',
       'Récurrences',
       'Tags',
+      'Cartes',
       'Historique',
     ]);
     expect(screen.queryByText('Solde actuel')).not.toBeInTheDocument();

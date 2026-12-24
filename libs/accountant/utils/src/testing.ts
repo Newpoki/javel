@@ -20,6 +20,8 @@ import type {
   AccountInput,
   AccountUpdate,
   AccountSummary,
+  Card,
+  CardBody,
   Recurrence,
   RecurrenceBody,
   RecurrenceKind,
@@ -54,6 +56,9 @@ const sort = (transactions: Transaction[]) =>
 type User = { id: string; email?: string | null };
 
 type StoredTag = Tag & { accountId: string };
+
+/** The card of a user, who alone sees it. */
+type StoredCard = Card & { accountId: string; user: User; tokenHash: string | null };
 
 type StoredShare = { id: string; accountId: string; email: string };
 
@@ -117,6 +122,9 @@ export function createInMemoryAccountant({
   /** The other side of each transaction of a transfer, by id. */
   const counterparts = new Map<string, string>();
   let recurrences: StoredRecurrence[] = [];
+  let cards: StoredCard[] = [];
+  /** The card that paid each transaction added by a phone, by id. */
+  const paidWith = new Map<string, string>();
   /** The month that a recurrence added each of its transactions for, by id. */
   const occurrences = new Map<string, string>();
   /** The Google Sheets document of each account that each person exported. */
@@ -134,11 +142,21 @@ export function createInMemoryAccountant({
     }
     return undefined;
   };
-  const presentTransaction = (transaction: Transaction): Transaction => {
+  /** The card that a phone used, told to its owner only. */
+  const cardPaymentOf = (transaction: Transaction, user: User) => {
+    const card = cards.find(({ id }) => id === paidWith.get(transaction.id));
+    return card === undefined
+      ? transaction.cardPayment
+      : {
+          card: card.user.id === user.id ? { skin: card.skin, lastDigits: card.lastDigits } : null,
+        };
+  };
+  const presentTransaction = (transaction: Transaction, user?: User): Transaction => {
     const other = locate(counterparts.get(transaction.id))?.account;
     return {
       ...transaction,
       transferAccount: other === undefined ? null : { id: other.id, name: other.name },
+      cardPayment: user === undefined ? transaction.cardPayment : cardPaymentOf(transaction, user),
       // As they are now: renamed, or without those deleted.
       tags: sortTags(
         tags.filter(({ id }) => transaction.tags.some((tag) => tag.id === id)).map(toTag),
@@ -185,7 +203,9 @@ export function createInMemoryAccountant({
         shares: sharesOf(account.id),
         people: verified,
       }),
-      transactions: account.transactions.map(presentTransaction),
+      transactions: account.transactions.map((transaction) =>
+        presentTransaction(transaction, user),
+      ),
       hasExportDocument: documents.has(documentKey(account.id, user.id)),
     });
   const canAccess = (user: User, account: AccountDetail) =>
@@ -196,6 +216,21 @@ export function createInMemoryAccountant({
   /** An account that the user owns. */
   const findOwned = (user: User, accountId: string) =>
     accounts.find(({ id, holder }) => id === accountId && holder.id === user.id);
+  const presentCard = ({ id, skin, holderName, lastDigits, lastUsedAt }: StoredCard): Card => ({
+    id,
+    skin,
+    holderName,
+    lastDigits,
+    lastUsedAt,
+  });
+  /** The cards that the user added to an account they reach. */
+  const cardsOf = (user: User, accountId: string) =>
+    find(user, accountId) === undefined
+      ? []
+      : cards.filter(
+          (card) =>
+            card.accountId === accountId && card.user.id === user.id && card.tokenHash !== null,
+        );
   const findRecurrence = (user: User, recurrenceId: string) =>
     recurrences.find(
       ({ id, accountId }) => id === recurrenceId && find(user, accountId) !== undefined,
@@ -282,6 +317,7 @@ export function createInMemoryAccountant({
           role: roleOf({ id: user.id, email: user.email ?? null }, account.holder.id),
           shared: sharesOf(account.id).length > 0,
           balance: balanceOn(account, balanceDay(today)),
+          hasCards: cardsOf(user, account.id).length > 0,
         }));
     },
 
@@ -300,6 +336,7 @@ export function createInMemoryAccountant({
         recurrenceId: null,
         tags: [],
         opening: true,
+        cardPayment: null,
         ...authored(user),
       };
       const account: AccountDetail = {
@@ -347,6 +384,7 @@ export function createInMemoryAccountant({
       }
       accounts = accounts.filter((other) => other !== account);
       shares = shares.filter((share) => share.accountId !== accountId);
+      cards = cards.filter((card) => card.accountId !== accountId);
       activity = activity.filter((entry) => entry.accountId !== accountId);
       const gone = recurrences.filter(
         (recurrence) =>
@@ -477,6 +515,7 @@ export function createInMemoryAccountant({
       user: User,
       accountId: string,
       body: TransactionBody,
+      cardId?: string,
     ): Promise<Transaction | null> {
       const account = find(user, accountId);
       if (account === undefined) {
@@ -488,13 +527,19 @@ export function createInMemoryAccountant({
         transferAccount: null,
         recurrenceId: null,
         opening: false,
+        cardPayment: null,
         ...authored(user),
         ...body,
         tags: resolveTags(accountId, describe([accountId], body.tags)),
       };
       account.transactions = sort([transaction, ...account.transactions]);
+      const card = cards.find(({ id }) => id === cardId);
+      if (card !== undefined) {
+        paidWith.set(transaction.id, card.id);
+        card.lastUsedAt = transaction.createdAt;
+      }
       record(user, accountId, { kind: 'TRANSACTION_ADDED', transaction: snapshotOf(transaction) });
-      return presentTransaction(transaction);
+      return presentTransaction(transaction, user);
     },
 
     async transfer(user: User, body: TransferBody): Promise<boolean> {
@@ -518,6 +563,7 @@ export function createInMemoryAccountant({
             transferAccount: null,
             recurrenceId: null,
             opening: false,
+            cardPayment: null,
             tags: resolveTags(account.id, named),
             ...authored(user),
           },
@@ -582,7 +628,7 @@ export function createInMemoryAccountant({
           });
         }
       });
-      return presentTransaction(transaction);
+      return presentTransaction(transaction, user);
     },
 
     async deleteTransaction(
@@ -641,6 +687,7 @@ export function createInMemoryAccountant({
                 transferAccount: null,
                 recurrenceId: recurrence.id,
                 opening: false,
+                cardPayment: null,
                 createdBy: recurrence.createdBy,
                 createdAt: new Date().toISOString(),
                 // Those of the account, for the other side of a transfer.
@@ -868,6 +915,72 @@ export function createInMemoryAccountant({
       tags = tags.filter((other) => other !== tag);
       record(user, accountId, { kind: 'TAG_DELETED', tag: { name: tag.name, color: tag.color } });
       return true;
+    },
+
+    async listCards(user: User, accountId: string): Promise<Card[] | null> {
+      return find(user, accountId) === undefined ? null : cardsOf(user, accountId).map(presentCard);
+    },
+
+    async createCard(
+      user: User,
+      accountId: string,
+      body: CardBody,
+      tokenHash: string,
+    ): Promise<Card | null> {
+      if (find(user, accountId) === undefined) {
+        return null;
+      }
+      const card = { id: nextId('card'), ...body, lastUsedAt: null, accountId, user, tokenHash };
+      cards.push(card);
+      return presentCard(card);
+    },
+
+    async updateCard(
+      user: User,
+      accountId: string,
+      cardId: string,
+      body: CardBody,
+    ): Promise<Card | null> {
+      const card = cardsOf(user, accountId).find(({ id }) => id === cardId);
+      return card === undefined ? null : presentCard(Object.assign(card, body));
+    },
+
+    async deleteCard(user: User, accountId: string, cardId: string): Promise<boolean> {
+      const card = cardsOf(user, accountId).find(({ id }) => id === cardId);
+      if (card === undefined) {
+        return false;
+      }
+      card.tokenHash = null;
+      return true;
+    },
+
+    async findCardByTokenHash(tokenHash: string) {
+      const card = cards.find((other) => other.tokenHash === tokenHash);
+      const account = refer(card?.accountId ?? null);
+      return card === undefined || account === null
+        ? null
+        : {
+            id: card.id,
+            lastDigits: card.lastDigits,
+            account,
+            user: { id: card.user.id, email: card.user.email ?? null },
+          };
+    },
+
+    async hasCardPayment(
+      cardId: string,
+      { label, amount }: { label: string; amount: number },
+      since: Date,
+    ): Promise<boolean> {
+      return accounts
+        .flatMap(({ transactions }) => transactions)
+        .some(
+          (transaction) =>
+            paidWith.get(transaction.id) === cardId &&
+            transaction.label === label &&
+            transaction.amount === amount &&
+            new Date(transaction.createdAt) >= since,
+        );
     },
 
     async getAudience({

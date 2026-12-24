@@ -1,6 +1,8 @@
 import { personSchema, shareAccessSchema, shareMemberSchema } from '@javel/shared-utils/sharing';
 import { z } from 'zod';
 
+import { cardSkinSchema } from './card-skins.ts';
+
 /**
  * Contract of the Accountant API, shared by the server and the web application. Every amount is a
  * whole number of cents, so that sums are exact; days are written `2026-12-19`.
@@ -11,6 +13,9 @@ export const TRANSACTION_LABEL_MAX_LENGTH = 100;
 export const TAG_NAME_MAX_LENGTH = 20;
 export const TRANSACTION_TAGS_MAX = 20;
 export const EXPORT_NAME_MAX_LENGTH = 100;
+export const CARD_HOLDER_MAX_LENGTH = 50;
+/** How many of the last digits of a card are kept, to tell it from the others. */
+export const CARD_DIGITS = 3;
 /** Digits accepted before and after the decimal separator of an amount, in euros. */
 export const AMOUNT_DIGITS = { integer: 7, decimal: 2 } as const;
 /** The highest amount these digits make, in cents. */
@@ -144,6 +149,13 @@ export const transactionSchema = z.object({
   createdAt: z.iso.datetime(),
   /** What the account held when created: it is never changed nor deleted. */
   opening: z.boolean(),
+  /**
+   * Set when a phone added it from a payment. The card is told to the person it belongs to only;
+   * the others of a shared account know that it was a phone. It stays once the card is deleted.
+   */
+  cardPayment: z
+    .object({ card: z.object({ skin: z.string(), lastDigits: z.string() }).nullable() })
+    .nullable(),
 });
 export type Transaction = z.infer<typeof transactionSchema>;
 
@@ -157,6 +169,8 @@ export const accountSummarySchema = shareAccessSchema.extend({
   holder: personSchema,
   /** What it holds at the end of the current month, what is still to come by then included. */
   balance: z.number().int(),
+  /** Whether the phone of the user adds the payments of a card to it. */
+  hasCards: z.boolean(),
 });
 export type AccountSummary = z.infer<typeof accountSummarySchema>;
 
@@ -275,6 +289,49 @@ export const recurrenceParamsSchema = z.object({ recurrenceId: z.string().min(1)
 /** Stopping a recurrence deletes its transactions after that day. */
 export const stopRecurrenceQuerySchema = z.object({ today: daySchema });
 
+/**
+ * A payment card of the user, whose payments on their phone are added to an account. Its number and
+ * its expiry date are never asked for: only its last digits are.
+ */
+export const cardBodySchema = z.object({
+  skin: cardSkinSchema,
+  /** The name written on it. */
+  holderName: z.string().trim().min(1).max(CARD_HOLDER_MAX_LENGTH),
+  /** Text, to keep the zeros they may start with. */
+  lastDigits: z.string().regex(/^\d{3}$/u),
+});
+export type CardBody = z.infer<typeof cardBodySchema>;
+
+export const cardSchema = z.object({
+  id: z.string(),
+  /** A skin that may no longer be offered. */
+  skin: z.string(),
+  holderName: z.string(),
+  lastDigits: z.string(),
+  /** When it last added an expense; null before the first one. */
+  lastUsedAt: z.iso.datetime().nullable(),
+});
+export type Card = z.infer<typeof cardSchema>;
+export const cardListSchema = z.array(cardSchema);
+
+/** The token is told once, when the card is created: only its hash is kept. */
+export const createdCardSchema = z.object({ card: cardSchema, token: z.string() });
+export type CreatedCard = z.infer<typeof createdCardSchema>;
+
+export const cardParamsSchema = accountParamsSchema.extend({ cardId: z.string().min(1) });
+
+/**
+ * A payment as an iOS automation tells it. Nothing is refused here: a field may be missing, empty
+ * or written as the phone likes, and the answer has to be readable in a notification.
+ */
+export const cardPaymentBodySchema = z
+  .object({
+    amount: z.union([z.string(), z.number()]).catch(''),
+    merchant: z.string().trim().catch(''),
+  })
+  .catch({ amount: '', merchant: '' });
+export type CardPaymentBody = z.output<typeof cardPaymentBodySchema>;
+
 /** What users grant for exports: access to the Google files that Javel created, and no other. */
 export const GOOGLE_EXPORT_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 
@@ -389,6 +446,7 @@ export const accountantErrorSchema = z.object({
     'TAG_NOT_FOUND',
     'TAG_NAME_TAKEN',
     'RECURRENCE_NOT_FOUND',
+    'CARD_NOT_FOUND',
     'EXPORT_FAILED',
     'OWN_EMAIL',
     'TOO_MANY_MEMBERS',

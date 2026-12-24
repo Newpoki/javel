@@ -8,6 +8,12 @@ import {
   accountParamsSchema,
   accountShareParamsSchema,
   accountsQuerySchema,
+  cardBodySchema,
+  cardListSchema,
+  cardParamsSchema,
+  cardPaymentBodySchema,
+  cardSchema,
+  createdCardSchema,
   exportBodySchema,
   exportFailureSchema,
   exportRefusalSchema,
@@ -45,6 +51,16 @@ import {
 import { z } from 'zod';
 
 import {
+  bearerToken,
+  createCardToken,
+  hashCardToken,
+  localeOf,
+  parisDay,
+  paymentMessages,
+  readCardPayment,
+  REPEATED_PAYMENT_DELAY,
+} from './card-payments.ts';
+import {
   exportToGoogleSheets,
   ExportStepError,
   GooglePermissionError,
@@ -55,6 +71,7 @@ import type {
   AccountantUser,
   AccountAudience,
   AudienceTarget,
+  PayingCard,
 } from './repository.ts';
 
 export type AccountantRoutesOptions = {
@@ -101,6 +118,9 @@ function targetOf(request: FastifyRequest): AudienceTarget {
 
 const CHANGES = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
+/** Where phones add payments: the only route opened by the token of a card, not by a session. */
+const CARD_PAYMENTS_URL = '/api/accountant/card-payments';
+
 /** Room for years of transactions in a single export, in bytes. */
 const EXPORT_BODY_LIMIT = 10 * 1024 * 1024;
 
@@ -144,9 +164,12 @@ export async function accountantRoutes(
     throw error;
   });
 
-  // Every route needs a signed-in user; handlers read it from here.
+  // Every route but the one of the cards needs a signed-in user; handlers read it from here.
   const users = new WeakMap<FastifyRequest, AccountantUser>();
   app.addHook('onRequest', async (request, reply) => {
+    if (request.routeOptions.url === CARD_PAYMENTS_URL) {
+      return undefined;
+    }
     const user = await authenticate(request);
     if (user === null) {
       return fail(reply, 401, 'AUTH_REQUIRED');
@@ -584,5 +607,122 @@ export async function accountantRoutes(
       (await repository.deleteTag(userOf(request), request.params.accountId, request.params.tagId))
         ? reply.status(204).send(null)
         : fail(reply, 404, 'TAG_NOT_FOUND'),
+  );
+
+  app.get(
+    '/api/accountant/accounts/:accountId/cards',
+    { schema: { params: accountParamsSchema, response: { 200: cardListSchema, ...errors } } },
+    async (request, reply) =>
+      (await repository.listCards(userOf(request), request.params.accountId)) ??
+      fail(reply, 404, 'ACCOUNT_NOT_FOUND'),
+  );
+
+  app.post(
+    '/api/accountant/accounts/:accountId/cards',
+    {
+      schema: {
+        params: accountParamsSchema,
+        body: cardBodySchema,
+        response: { 201: createdCardSchema, ...errors },
+      },
+    },
+    async (request, reply) => {
+      const token = createCardToken();
+      const card = await repository.createCard(
+        userOf(request),
+        request.params.accountId,
+        request.body,
+        hashCardToken(token),
+      );
+      return card === null
+        ? fail(reply, 404, 'ACCOUNT_NOT_FOUND')
+        : reply.status(201).send({ card, token });
+    },
+  );
+
+  app.put(
+    '/api/accountant/accounts/:accountId/cards/:cardId',
+    {
+      schema: {
+        params: cardParamsSchema,
+        body: cardBodySchema,
+        response: { 200: cardSchema, ...errors },
+      },
+    },
+    async (request, reply) => {
+      const { accountId, cardId } = request.params;
+      return (
+        (await repository.updateCard(userOf(request), accountId, cardId, request.body)) ??
+        fail(reply, 404, 'CARD_NOT_FOUND')
+      );
+    },
+  );
+
+  app.delete(
+    '/api/accountant/accounts/:accountId/cards/:cardId',
+    { schema: { params: cardParamsSchema, response: { 204: z.null(), ...errors } } },
+    async (request, reply) =>
+      (await repository.deleteCard(
+        userOf(request),
+        request.params.accountId,
+        request.params.cardId,
+      ))
+        ? reply.status(204).send(null)
+        : fail(reply, 404, 'CARD_NOT_FOUND'),
+  );
+
+  /** The card of each payment, found by its token before reading anything else. */
+  const payingCards = new WeakMap<FastifyRequest, PayingCard>();
+  app.post(
+    CARD_PAYMENTS_URL,
+    {
+      schema: { body: cardPaymentBodySchema },
+      // Answers are sentences, which the phone shows as they are.
+      onRequest: async (request, reply) => {
+        const token = bearerToken(request.headers.authorization);
+        const card =
+          token === null ? null : await repository.findCardByTokenHash(hashCardToken(token));
+        if (card === null) {
+          return reply
+            .status(401)
+            .send(paymentMessages[localeOf(request.headers['accept-language'])].unknownCard);
+        }
+        payingCards.set(request, card);
+        return undefined;
+      },
+    },
+    async (request, reply) => {
+      const card = payingCards.get(request);
+      if (card === undefined) {
+        throw new Error('The payment went through without its card.');
+      }
+      const { account, user } = card;
+      const messages = paymentMessages[localeOf(request.headers['accept-language'])];
+      const { amount, merchant } = readCardPayment(request.body);
+      if (amount === null) {
+        return reply.status(422).send(messages.noAmount(merchant, account.name));
+      }
+      const label = merchant || messages.label(card.lastDigits);
+      const moment = now();
+      const isRepeated = await repository.hasCardPayment(
+        card.id,
+        { label, amount },
+        new Date(moment.getTime() - REPEATED_PAYMENT_DELAY),
+      );
+      const transaction = await repository.addTransaction(
+        user,
+        account.id,
+        { kind: 'EXPENSE', label, amount, date: parisDay(moment), tags: [] },
+        card.id,
+      );
+      if (transaction === null) {
+        // The user no longer reaches the account.
+        return reply.status(401).send(messages.unknownCard);
+      }
+      audiences.set(request, await repository.getAudience({ accountIds: [account.id] }));
+      return reply
+        .status(201)
+        .send((isRepeated ? messages.repeated : messages.added)(amount, merchant, account.name));
+    },
   );
 }
