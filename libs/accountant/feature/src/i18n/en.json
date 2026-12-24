@@ -505,7 +505,7 @@
     "steps": {
       "copy": "Copy the token of the card.",
       "install": "Install the automation in the Shortcuts app.",
-      "token": "In the automation, replace the text JETON with the copied token.",
+      "token": "In the automation, replace the text “Jeton” with the copied token.",
       "card": "Tap its Wallet trigger, select this card only, then choose “Run Immediately”."
     },
     "test": "To try it, make a real payment: run by hand, the automation sends no amount.",

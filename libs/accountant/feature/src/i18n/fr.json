@@ -505,7 +505,7 @@
     "steps": {
       "copy": "Copiez le jeton de la carte.",
       "install": "Installez l’automatisation dans l’app Raccourcis.",
-      "token": "Dans l’automatisation, remplacez le texte JETON par le jeton copié.",
+      "token": "Dans l’automatisation, remplacez le texte « Jeton » par le jeton copié.",
       "card": "Touchez son déclencheur Wallet, ne sélectionnez que cette carte, puis choisissez « Exécuter immédiatement »."
     },
     "test": "Pour essayer, faites un vrai paiement : lancée à la main, l’automatisation n’envoie aucun montant.",

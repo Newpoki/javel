@@ -9,10 +9,10 @@ import { useId, useRef } from 'react';
 
 /**
  * The automation to install, shared from the Shortcuts app of iOS 27: it runs on the payments of
- * Wallet and sends them to the production server. Its `JETON` text is to replace with the token of a
+ * Wallet and sends them to the production server. Its `Jeton` text is to replace with the token of a
  * card. Changing the automation makes another link.
  */
-const AUTOMATION_URL = 'https://www.icloud.com/shortcuts/e752d035c46e4a59bbaaedbb038d65eb';
+const AUTOMATION_URL = 'https://www.icloud.com/shortcuts/7a24bcfb80224beaa0e32bfbf97572a2';
 
 export type CardSetupProps = {
   /** What the phone proves the card with, told this once. */
