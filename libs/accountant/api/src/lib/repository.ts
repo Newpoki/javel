@@ -4,6 +4,8 @@ import type {
   AccountInput,
   AccountUpdate,
   AccountSummary,
+  Card,
+  CardBody,
   Recurrence,
   RecurrenceBody,
   RecurrenceUpdate,
@@ -35,7 +37,8 @@ export type AccountantUser = SharingUser;
  * Storage of the accounts. Every method only reaches those `user` created or that are shared with
  * their verified email, and answers `null` or `false` for any other, as if it did not exist. Those
  * marked "owner only" do the same for the accounts shared with them. Each change writes what it
- * did in the history of the accounts it touches, but for the transactions that recurrences add.
+ * did in the history of the accounts it touches, but for the transactions that recurrences add and
+ * the cards, which are personal.
  */
 export type AccountantRepository = {
   /** The accounts, oldest first, with what they hold at the end of `today`. */
@@ -140,6 +143,24 @@ export type AccountantRepository = {
   ): Promise<TagSummary | 'TAKEN' | null>;
   /** Deletes a tag of an account, and takes it off its transactions. */
   deleteTag(user: AccountantUser, accountId: string, tagId: string): Promise<boolean>;
+  /** The cards that the user added to an account, oldest first; those of its other members are theirs. */
+  listCards(user: AccountantUser, accountId: string): Promise<Card[] | null>;
+  /** Adds a card of the user to an account, recognized by the hash of its token. */
+  createCard(
+    user: AccountantUser,
+    accountId: string,
+    body: CardBody,
+    tokenHash: string,
+  ): Promise<Card | null>;
+  /** Changes what a card of the user looks like; its token stays the same. */
+  updateCard(
+    user: AccountantUser,
+    accountId: string,
+    cardId: string,
+    body: CardBody,
+  ): Promise<Card | null>;
+  /** Deletes a card of the user, whose token no longer works. */
+  deleteCard(user: AccountantUser, accountId: string, cardId: string): Promise<boolean>;
   /**
    * What the members did to an account, latest first; null without it. The emails of those
    * invited are only told to its holder.

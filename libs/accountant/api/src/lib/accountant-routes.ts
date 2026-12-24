@@ -8,6 +8,11 @@ import {
   accountParamsSchema,
   accountShareParamsSchema,
   accountsQuerySchema,
+  cardBodySchema,
+  cardListSchema,
+  cardParamsSchema,
+  cardSchema,
+  createdCardSchema,
   exportBodySchema,
   exportFailureSchema,
   exportRefusalSchema,
@@ -44,6 +49,7 @@ import {
 } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
+import { createCardToken, hashCardToken } from './card-payments.ts';
 import {
   exportToGoogleSheets,
   ExportStepError,
@@ -584,5 +590,67 @@ export async function accountantRoutes(
       (await repository.deleteTag(userOf(request), request.params.accountId, request.params.tagId))
         ? reply.status(204).send(null)
         : fail(reply, 404, 'TAG_NOT_FOUND'),
+  );
+
+  app.get(
+    '/api/accountant/accounts/:accountId/cards',
+    { schema: { params: accountParamsSchema, response: { 200: cardListSchema, ...errors } } },
+    async (request, reply) =>
+      (await repository.listCards(userOf(request), request.params.accountId)) ??
+      fail(reply, 404, 'ACCOUNT_NOT_FOUND'),
+  );
+
+  app.post(
+    '/api/accountant/accounts/:accountId/cards',
+    {
+      schema: {
+        params: accountParamsSchema,
+        body: cardBodySchema,
+        response: { 201: createdCardSchema, ...errors },
+      },
+    },
+    async (request, reply) => {
+      const token = createCardToken();
+      const card = await repository.createCard(
+        userOf(request),
+        request.params.accountId,
+        request.body,
+        hashCardToken(token),
+      );
+      return card === null
+        ? fail(reply, 404, 'ACCOUNT_NOT_FOUND')
+        : reply.status(201).send({ card, token });
+    },
+  );
+
+  app.put(
+    '/api/accountant/accounts/:accountId/cards/:cardId',
+    {
+      schema: {
+        params: cardParamsSchema,
+        body: cardBodySchema,
+        response: { 200: cardSchema, ...errors },
+      },
+    },
+    async (request, reply) => {
+      const { accountId, cardId } = request.params;
+      return (
+        (await repository.updateCard(userOf(request), accountId, cardId, request.body)) ??
+        fail(reply, 404, 'CARD_NOT_FOUND')
+      );
+    },
+  );
+
+  app.delete(
+    '/api/accountant/accounts/:accountId/cards/:cardId',
+    { schema: { params: cardParamsSchema, response: { 204: z.null(), ...errors } } },
+    async (request, reply) =>
+      (await repository.deleteCard(
+        userOf(request),
+        request.params.accountId,
+        request.params.cardId,
+      ))
+        ? reply.status(204).send(null)
+        : fail(reply, 404, 'CARD_NOT_FOUND'),
   );
 }

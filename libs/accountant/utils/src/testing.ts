@@ -20,6 +20,8 @@ import type {
   AccountInput,
   AccountUpdate,
   AccountSummary,
+  Card,
+  CardBody,
   Recurrence,
   RecurrenceBody,
   RecurrenceKind,
@@ -54,6 +56,9 @@ const sort = (transactions: Transaction[]) =>
 type User = { id: string; email?: string | null };
 
 type StoredTag = Tag & { accountId: string };
+
+/** The card of a user, who alone sees it. */
+type StoredCard = Card & { accountId: string; user: User; tokenHash: string };
 
 type StoredShare = { id: string; accountId: string; email: string };
 
@@ -117,6 +122,7 @@ export function createInMemoryAccountant({
   /** The other side of each transaction of a transfer, by id. */
   const counterparts = new Map<string, string>();
   let recurrences: StoredRecurrence[] = [];
+  let cards: StoredCard[] = [];
   /** The month that a recurrence added each of its transactions for, by id. */
   const occurrences = new Map<string, string>();
   /** The Google Sheets document of each account that each person exported. */
@@ -196,6 +202,18 @@ export function createInMemoryAccountant({
   /** An account that the user owns. */
   const findOwned = (user: User, accountId: string) =>
     accounts.find(({ id, holder }) => id === accountId && holder.id === user.id);
+  const presentCard = ({ id, skin, holderName, lastDigits, lastUsedAt }: StoredCard): Card => ({
+    id,
+    skin,
+    holderName,
+    lastDigits,
+    lastUsedAt,
+  });
+  /** The cards that the user added to an account they reach. */
+  const cardsOf = (user: User, accountId: string) =>
+    find(user, accountId) === undefined
+      ? []
+      : cards.filter((card) => card.accountId === accountId && card.user.id === user.id);
   const findRecurrence = (user: User, recurrenceId: string) =>
     recurrences.find(
       ({ id, accountId }) => id === recurrenceId && find(user, accountId) !== undefined,
@@ -347,6 +365,7 @@ export function createInMemoryAccountant({
       }
       accounts = accounts.filter((other) => other !== account);
       shares = shares.filter((share) => share.accountId !== accountId);
+      cards = cards.filter((card) => card.accountId !== accountId);
       activity = activity.filter((entry) => entry.accountId !== accountId);
       const gone = recurrences.filter(
         (recurrence) =>
@@ -868,6 +887,40 @@ export function createInMemoryAccountant({
       tags = tags.filter((other) => other !== tag);
       record(user, accountId, { kind: 'TAG_DELETED', tag: { name: tag.name, color: tag.color } });
       return true;
+    },
+
+    async listCards(user: User, accountId: string): Promise<Card[] | null> {
+      return find(user, accountId) === undefined ? null : cardsOf(user, accountId).map(presentCard);
+    },
+
+    async createCard(
+      user: User,
+      accountId: string,
+      body: CardBody,
+      tokenHash: string,
+    ): Promise<Card | null> {
+      if (find(user, accountId) === undefined) {
+        return null;
+      }
+      const card = { id: nextId('card'), ...body, lastUsedAt: null, accountId, user, tokenHash };
+      cards.push(card);
+      return presentCard(card);
+    },
+
+    async updateCard(
+      user: User,
+      accountId: string,
+      cardId: string,
+      body: CardBody,
+    ): Promise<Card | null> {
+      const card = cardsOf(user, accountId).find(({ id }) => id === cardId);
+      return card === undefined ? null : presentCard(Object.assign(card, body));
+    },
+
+    async deleteCard(user: User, accountId: string, cardId: string): Promise<boolean> {
+      const card = cardsOf(user, accountId).find(({ id }) => id === cardId);
+      cards = cards.filter((other) => other !== card);
+      return card !== undefined;
     },
 
     async getAudience({

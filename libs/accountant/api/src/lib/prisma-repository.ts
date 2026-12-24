@@ -14,6 +14,7 @@ import {
   transactionChanges,
   type ActivityChange,
   type ActivityEntry,
+  type Card,
   type Currency,
   type Recurrence,
   type RecurrenceKind,
@@ -215,6 +216,22 @@ function occurrencesOf(recurrence: DueRecurrence, months: readonly string[]) {
 /** The kind of the transactions of a recurrence that is not a transfer. */
 const transactionKindOf = (kind: RecurrenceKind): TransactionKind =>
   kind === 'INCOME' ? 'INCOME' : 'EXPENSE';
+
+const cardSelect = {
+  id: true,
+  skin: true,
+  holderName: true,
+  lastDigits: true,
+  lastUsedAt: true,
+} as const;
+
+const toCard = ({
+  lastUsedAt,
+  ...card
+}: Omit<Card, 'lastUsedAt'> & { lastUsedAt: Date | null }) => ({
+  ...card,
+  lastUsedAt: lastUsedAt?.toISOString() ?? null,
+});
 
 type TagTables = Pick<PrismaClient, 'accountantTag' | 'accountantTransactionTag'>;
 
@@ -1266,6 +1283,51 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
         await record(database, accountId, user, { kind: 'TAG_DELETED', tag });
         return true;
       });
+    },
+
+    async listCards(user, accountId) {
+      const account = await prisma.accountantAccount.findFirst({
+        where: { id: accountId, ...accessibleBy(user) },
+        select: {
+          cards: {
+            where: { createdById: user.id },
+            select: cardSelect,
+            orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+          },
+        },
+      });
+      return account?.cards.map(toCard) ?? null;
+    },
+
+    async createCard(user, accountId, body, tokenHash) {
+      const account = await prisma.accountantAccount.findFirst({
+        where: { id: accountId, ...accessibleBy(user) },
+        select: { id: true },
+      });
+      return account === null
+        ? null
+        : toCard(
+            await prisma.accountantCard.create({
+              data: { ...body, accountId, createdById: user.id, tokenHash },
+              select: cardSelect,
+            }),
+          );
+    },
+
+    async updateCard(user, accountId, cardId, body) {
+      const [card] = await prisma.accountantCard.updateManyAndReturn({
+        where: { id: cardId, accountId, createdById: user.id, account: accessibleBy(user) },
+        data: body,
+        select: cardSelect,
+      });
+      return card === undefined ? null : toCard(card);
+    },
+
+    async deleteCard(user, accountId, cardId) {
+      const { count } = await prisma.accountantCard.deleteMany({
+        where: { id: cardId, accountId, createdById: user.id, account: accessibleBy(user) },
+      });
+      return count > 0;
     },
   };
 }
