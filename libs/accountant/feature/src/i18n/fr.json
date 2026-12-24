@@ -505,8 +505,8 @@
     "steps": {
       "copy": "Copiez le jeton de la carte.",
       "install": "Installez l’automatisation dans l’app Raccourcis.",
-      "token": "Dans l’automatisation, remplacez le texte « Jeton » par le jeton copié.",
-      "card": "Touchez son déclencheur Wallet, ne sélectionnez que cette carte, puis choisissez « Exécuter immédiatement »."
+      "answer": "Quand l’iPhone le demande, choisissez cette carte uniquement, puis collez le jeton.",
+      "run": "Vérifiez que l’automatisation est activée et réglée sur « Exécuter immédiatement »."
     },
     "test": "Pour essayer, faites un vrai paiement : lancée à la main, l’automatisation n’envoie aucun montant.",
     "limits": "iOS peut manquer un paiement, ou en envoyer un que la banque a refusé : vérifiez vos dépenses de temps en temps.",

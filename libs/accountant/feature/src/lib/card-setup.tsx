@@ -9,10 +9,10 @@ import { useId, useRef } from 'react';
 
 /**
  * The automation to install, shared from the Shortcuts app of iOS 27: it runs on the payments of
- * Wallet and sends them to the production server. Its `Jeton` text is to replace with the token of a
- * card. Changing the automation makes another link.
+ * Wallet, sends them to the production server and shows its answer. Installing it asks for the card,
+ * then for its token. Changing the automation makes another link.
  */
-const AUTOMATION_URL = 'https://www.icloud.com/shortcuts/7a24bcfb80224beaa0e32bfbf97572a2';
+const AUTOMATION_URL = 'https://www.icloud.com/shortcuts/ba8d92d4707d4c69bd9809edd717c653';
 
 export type CardSetupProps = {
   /** What the phone proves the card with, told this once. */
@@ -54,8 +54,8 @@ export function CardSetup({ token, onDone }: CardSetupProps) {
             </Button>
           </div>
         </li>
-        <li>{t('cardSetup.steps.token')}</li>
-        <li>{t('cardSetup.steps.card')}</li>
+        <li>{t('cardSetup.steps.answer')}</li>
+        <li>{t('cardSetup.steps.run')}</li>
       </ol>
       <p className="text-sm text-muted-foreground">{t('cardSetup.test')}</p>
       <p className="text-sm text-muted-foreground">{t('cardSetup.limits')}</p>

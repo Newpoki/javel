@@ -327,15 +327,15 @@ did not exist yet. No message is sent.
   become an expense of the day in France. iOS gives no id of the card: each card has its own
   automation, and its own token in the `Authorization` header.
   - The automation is installed from an iCloud link (`AUTOMATION_URL` in
-    `libs/accountant/feature/src/lib/card-setup.tsx`), then given the token and the card. It calls the
-    production server. Changing it takes sharing it again from an iPhone, without a real token in it,
+    `libs/accountant/feature/src/lib/card-setup.tsx`), whose import questions ask for the card and its
+    token. It calls the production server. Changing it takes sharing it again from an iPhone, without a real token in it,
     and replacing the link.
   - Its expenses show the card to its owner, and only that a phone added them to the other members of
     the account. Deleting a card only drops its token and hides it, for them to keep telling it.
   - A token is told once, when its card is added, and kept hashed. It opens this route only, until the
     card is deleted or its owner loses access to the account.
-  - The answer is a sentence, in the language of the phone, for the automation to show as
-    a notification. A payment without an amount in euros is refused: iOS sometimes sends none.
+  - The answer is a sentence, in the language of the phone, which the automation shows as a
+    notification. A payment without an amount in euros is refused: iOS sometimes sends none.
   - iOS does not tell the payments that the bank declined. The same payment of a card again within
     five minutes is added, and pointed out as a possible duplicate.
 - **Starting balance**: what an account holds when created becomes its opening transaction
