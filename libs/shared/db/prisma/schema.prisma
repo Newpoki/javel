@@ -447,21 +447,23 @@ model AccountantAccount {
 /// A payment card of a person, whose phone adds its payments to an account. An account has any
 /// number of them, each seen by the person who added it only.
 model AccountantCard {
-  id          String            @id @default(uuid(7))
-  accountId   String
-  account     AccountantAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  createdById String
-  createdBy   User              @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  id           String                  @id @default(uuid(7))
+  accountId    String
+  account      AccountantAccount       @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  createdById  String
+  createdBy    User                    @relation(fields: [createdById], references: [id], onDelete: Cascade)
   /// What it looks like, one of `cardSkinSchema`.
-  skin        String
-  holderName  String
+  skin         String
+  holderName   String
   /// The last three: the number of the card and its expiry date are never asked for.
-  lastDigits  String
+  lastDigits   String
   /// SHA-256 of the token that the phone sends, which is told once and not kept.
-  tokenHash   String            @unique
-  lastUsedAt  DateTime?
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
+  tokenHash    String                  @unique
+  lastUsedAt   DateTime?
+  /// The expenses it added.
+  transactions AccountantTransaction[]
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
 
   @@index([accountId, createdById])
   @@index([createdById])
@@ -545,11 +547,15 @@ model AccountantTransaction {
   createdBy     User?                      @relation("AccountantTransactionAuthor", fields: [createdById], references: [id], onDelete: SetNull)
   createdAt     DateTime                   @default(now())
   updatedAt     DateTime                   @updatedAt
+  /// The card it was paid with, when a phone added it; null once the card is deleted.
+  cardId        String?
+  card          AccountantCard?            @relation(fields: [cardId], references: [id], onDelete: SetNull)
   tags          AccountantTransactionTag[]
 
   @@unique([recurrenceId, occurrence, accountId])
   @@index([accountId, date])
   @@index([createdById])
+  @@index([cardId, createdAt])
   @@map("accountant_transaction")
 }
 

@@ -123,6 +123,8 @@ export function createInMemoryAccountant({
   const counterparts = new Map<string, string>();
   let recurrences: StoredRecurrence[] = [];
   let cards: StoredCard[] = [];
+  /** The card that paid each transaction added by a phone, by id. */
+  const paidWith = new Map<string, string>();
   /** The month that a recurrence added each of its transactions for, by id. */
   const occurrences = new Map<string, string>();
   /** The Google Sheets document of each account that each person exported. */
@@ -300,6 +302,7 @@ export function createInMemoryAccountant({
           role: roleOf({ id: user.id, email: user.email ?? null }, account.holder.id),
           shared: sharesOf(account.id).length > 0,
           balance: balanceOn(account, balanceDay(today)),
+          hasCards: cardsOf(user, account.id).length > 0,
         }));
     },
 
@@ -496,6 +499,7 @@ export function createInMemoryAccountant({
       user: User,
       accountId: string,
       body: TransactionBody,
+      cardId?: string,
     ): Promise<Transaction | null> {
       const account = find(user, accountId);
       if (account === undefined) {
@@ -512,6 +516,11 @@ export function createInMemoryAccountant({
         tags: resolveTags(accountId, describe([accountId], body.tags)),
       };
       account.transactions = sort([transaction, ...account.transactions]);
+      const card = cards.find(({ id }) => id === cardId);
+      if (card !== undefined) {
+        paidWith.set(transaction.id, card.id);
+        card.lastUsedAt = transaction.createdAt;
+      }
       record(user, accountId, { kind: 'TRANSACTION_ADDED', transaction: snapshotOf(transaction) });
       return presentTransaction(transaction);
     },
@@ -921,6 +930,35 @@ export function createInMemoryAccountant({
       const card = cardsOf(user, accountId).find(({ id }) => id === cardId);
       cards = cards.filter((other) => other !== card);
       return card !== undefined;
+    },
+
+    async findCardByTokenHash(tokenHash: string) {
+      const card = cards.find((other) => other.tokenHash === tokenHash);
+      const account = refer(card?.accountId ?? null);
+      return card === undefined || account === null
+        ? null
+        : {
+            id: card.id,
+            lastDigits: card.lastDigits,
+            account,
+            user: { id: card.user.id, email: card.user.email ?? null },
+          };
+    },
+
+    async hasCardPayment(
+      cardId: string,
+      { label, amount }: { label: string; amount: number },
+      since: Date,
+    ): Promise<boolean> {
+      return accounts
+        .flatMap(({ transactions }) => transactions)
+        .some(
+          (transaction) =>
+            paidWith.get(transaction.id) === cardId &&
+            transaction.label === label &&
+            transaction.amount === amount &&
+            new Date(transaction.createdAt) >= since,
+        );
     },
 
     async getAudience({

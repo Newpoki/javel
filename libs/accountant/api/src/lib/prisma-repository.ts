@@ -488,7 +488,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
             id: true,
             name: true,
             owner: { select: personSelect },
-            _count: { select: { shares: true } },
+            _count: { select: { shares: true, cards: { where: { createdById: user.id } } } },
           },
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         }),
@@ -503,6 +503,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
         holder: owner,
         role: roleOf(user, owner.id),
         shared: count.shares > 0,
+        hasCards: count.cards > 0,
         balance: totals
           .filter(({ accountId }) => accountId === account.id)
           .reduce((balance, { kind, _sum: sum }) => {
@@ -789,7 +790,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
       });
     },
 
-    async addTransaction(user, accountId, { date, tags, ...body }) {
+    async addTransaction(user, accountId, { date, tags, ...body }, cardId) {
       const account = await prisma.accountantAccount.findFirst({
         where: { id: accountId, ...accessibleBy(user) },
         select: { id: true },
@@ -810,11 +811,18 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
               date: toDate(date),
               accountId,
               createdById: user.id,
+              cardId: cardId ?? null,
               tags: { create: tagIds.map((tagId) => ({ tagId })) },
             },
             select: transactionSelect,
           }),
         );
+        if (cardId !== undefined) {
+          await database.accountantCard.update({
+            where: { id: cardId },
+            data: { lastUsedAt: new Date() },
+          });
+        }
         await record(database, accountId, user, {
           kind: 'TRANSACTION_ADDED',
           transaction: { ...snapshotOfTransaction(transaction), transferAccount: null },
@@ -1328,6 +1336,38 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
         where: { id: cardId, accountId, createdById: user.id, account: accessibleBy(user) },
       });
       return count > 0;
+    },
+
+    async findCardByTokenHash(tokenHash) {
+      const card = await prisma.accountantCard.findUnique({
+        where: { tokenHash },
+        select: {
+          id: true,
+          lastDigits: true,
+          account: { select: { id: true, name: true } },
+          createdBy: { select: { id: true, email: true, emailVerified: true } },
+        },
+      });
+      if (card === null) {
+        return null;
+      }
+      const { createdBy, ...found } = card;
+      return {
+        ...found,
+        user: {
+          id: createdBy.id,
+          // As for a session: an unverified address opens no shared account.
+          email: createdBy.emailVerified ? createdBy.email.toLowerCase() : null,
+        },
+      };
+    },
+
+    async hasCardPayment(cardId, { label, amount }, since) {
+      const payment = await prisma.accountantTransaction.findFirst({
+        where: { cardId, label, amount, createdAt: { gte: since } },
+        select: { id: true },
+      });
+      return payment !== null;
     },
   };
 }

@@ -162,6 +162,8 @@ export const accountSummarySchema = shareAccessSchema.extend({
   holder: personSchema,
   /** What it holds at the end of the current month, what is still to come by then included. */
   balance: z.number().int(),
+  /** Whether the phone of the user adds the payments of a card to it. */
+  hasCards: z.boolean(),
 });
 export type AccountSummary = z.infer<typeof accountSummarySchema>;
 
@@ -310,6 +312,18 @@ export const createdCardSchema = z.object({ card: cardSchema, token: z.string() 
 export type CreatedCard = z.infer<typeof createdCardSchema>;
 
 export const cardParamsSchema = accountParamsSchema.extend({ cardId: z.string().min(1) });
+
+/**
+ * A payment as an iOS automation tells it. Nothing is refused here: a field may be missing, empty
+ * or written as the phone likes, and the answer has to be readable in a notification.
+ */
+export const cardPaymentBodySchema = z
+  .object({
+    amount: z.union([z.string(), z.number()]).catch(''),
+    merchant: z.string().trim().catch(''),
+  })
+  .catch({ amount: '', merchant: '' });
+export type CardPaymentBody = z.output<typeof cardPaymentBodySchema>;
 
 /** What users grant for exports: access to the Google files that Javel created, and no other. */
 export const GOOGLE_EXPORT_SCOPE = 'https://www.googleapis.com/auth/drive.file';

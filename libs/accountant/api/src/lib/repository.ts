@@ -33,6 +33,14 @@ export type AccountAudience = Audience & { accountId: string };
 /** The signed-in user, as far as the accounts need to know. */
 export type AccountantUser = SharingUser;
 
+/** The card that a token stands for, with the person who added it. */
+export type PayingCard = {
+  id: string;
+  lastDigits: string;
+  account: { id: string; name: string };
+  user: AccountantUser;
+};
+
 /**
  * Storage of the accounts. Every method only reaches those `user` created or that are shared with
  * their verified email, and answers `null` or `false` for any other, as if it did not exist. Those
@@ -77,10 +85,12 @@ export type AccountantRepository = {
     accountId: string,
   ): Promise<{ spreadsheetId: string | null } | null>;
   setExportDocument(user: AccountantUser, accountId: string, spreadsheetId: string): Promise<void>;
+  /** Adds a transaction, maybe paid with a card of the user, which was then last used now. */
   addTransaction(
     user: AccountantUser,
     accountId: string,
     body: TransactionBody,
+    cardId?: string,
   ): Promise<Transaction | null>;
   /** Adds the expense and the income of a transfer, or neither when an account is missing. */
   transfer(user: AccountantUser, body: TransferBody): Promise<boolean>;
@@ -161,6 +171,14 @@ export type AccountantRepository = {
   ): Promise<Card | null>;
   /** Deletes a card of the user, whose token no longer works. */
   deleteCard(user: AccountantUser, accountId: string, cardId: string): Promise<boolean>;
+  /** The card whose token has this hash, whether its user still reaches the account or not. */
+  findCardByTokenHash(tokenHash: string): Promise<PayingCard | null>;
+  /** Whether a card added an expense of this label and amount since a moment. */
+  hasCardPayment(
+    cardId: string,
+    payment: { label: string; amount: number },
+    since: Date,
+  ): Promise<boolean>;
   /**
    * What the members did to an account, latest first; null without it. The emails of those
    * invited are only told to its holder.
