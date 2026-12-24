@@ -5,7 +5,7 @@ import { Input } from '@javel/shared-ui/components/input';
 import { SheetForm } from '@javel/shared-ui/components/sheet';
 import { toast } from '@javel/shared-ui/components/sonner';
 import { CopyIcon } from 'lucide-react';
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 
 const STEPS = ['trigger', 'card', 'request', 'header', 'body', 'notification'] as const;
 
@@ -47,16 +47,33 @@ export function CardSetup({ token, onDone }: CardSetupProps) {
   );
 }
 
+/**
+ * Copies the value of a field. Browsers only have a clipboard over HTTPS and on localhost: elsewhere,
+ * as on a phone opening the development server, or when it refuses, the field is selected and copied
+ * the old way. Tells whether it worked.
+ */
+async function copyField(field: HTMLInputElement): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(field.value);
+    return true;
+  } catch {
+    field.focus();
+    field.setSelectionRange(0, field.value.length);
+    // oxlint-disable-next-line typescript/no-deprecated -- nothing else copies without HTTPS.
+    return document.execCommand('copy');
+  }
+}
+
 /** A value to copy elsewhere, and the button copying it. */
 function CopyField({ label, value }: { label: string; value: string }) {
   const { t } = useTranslation('accountant');
   const id = useId();
+  const field = useRef<HTMLInputElement>(null);
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(value);
+    if (field.current !== null && (await copyField(field.current))) {
       toast.success(t('cardSetup.copied'));
-    } catch {
+    } else {
       toast.error(t('cardSetup.copyFailed'));
     }
   };
@@ -66,6 +83,7 @@ function CopyField({ label, value }: { label: string; value: string }) {
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <div className="flex gap-2">
         <Input
+          ref={field}
           id={id}
           readOnly
           className="h-10 font-mono"
