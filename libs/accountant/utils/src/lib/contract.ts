@@ -149,6 +149,13 @@ export const transactionSchema = z.object({
   createdAt: z.iso.datetime(),
   /** What the account held when created: it is never changed nor deleted. */
   opening: z.boolean(),
+  /**
+   * Set when a phone added it from a payment. The card is told to the person it belongs to only;
+   * the others of a shared account know that it was a phone. It stays once the card is deleted.
+   */
+  cardPayment: z
+    .object({ card: z.object({ skin: z.string(), lastDigits: z.string() }).nullable() })
+    .nullable(),
 });
 export type Transaction = z.infer<typeof transactionSchema>;
 

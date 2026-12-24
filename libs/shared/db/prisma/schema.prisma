@@ -457,8 +457,9 @@ model AccountantCard {
   holderName   String
   /// The last three: the number of the card and its expiry date are never asked for.
   lastDigits   String
-  /// SHA-256 of the token that the phone sends, which is told once and not kept.
-  tokenHash    String                  @unique
+  /// SHA-256 of the token that the phone sends, which is told once and not kept. Null once the card
+  /// is deleted: it no longer shows nor works, but its expenses still tell where they come from.
+  tokenHash    String?                 @unique
   lastUsedAt   DateTime?
   /// The expenses it added.
   transactions AccountantTransaction[]
@@ -547,7 +548,7 @@ model AccountantTransaction {
   createdBy     User?                      @relation("AccountantTransactionAuthor", fields: [createdById], references: [id], onDelete: SetNull)
   createdAt     DateTime                   @default(now())
   updatedAt     DateTime                   @updatedAt
-  /// The card it was paid with, when a phone added it; null once the card is deleted.
+  /// The card it was paid with, when a phone added it.
   cardId        String?
   card          AccountantCard?            @relation(fields: [cardId], references: [id], onDelete: SetNull)
   tags          AccountantTransactionTag[]

@@ -68,6 +68,7 @@ const transactionSelect = {
   createdBy: { select: personSelect },
   createdAt: true,
   opening: true,
+  card: { select: { skin: true, lastDigits: true, createdById: true } },
 } as const;
 
 /** What an account shows to `userId`, who exports it to their own document. */
@@ -86,31 +87,44 @@ const accountSelect = (userId: string) => ({
   },
 });
 
-function toTransaction({
-  date,
-  counterpart,
-  tags,
-  createdAt,
-  ...transaction
-}: {
-  id: string;
-  kind: TransactionKind;
-  label: string;
-  amount: number;
-  currency: Currency;
-  date: Date;
-  recurrenceId: string | null;
-  counterpart: { account: { id: string; name: string } } | null;
-  tags: { tag: Tag }[];
-  createdBy: Person | null;
-  createdAt: Date;
-  opening: boolean;
-}): Transaction {
+/** A transaction as `userId` sees it: the card that paid it is only told to its owner. */
+function toTransaction(
+  userId: string,
+  {
+    date,
+    counterpart,
+    tags,
+    createdAt,
+    card,
+    ...transaction
+  }: {
+    id: string;
+    kind: TransactionKind;
+    label: string;
+    amount: number;
+    currency: Currency;
+    date: Date;
+    recurrenceId: string | null;
+    counterpart: { account: { id: string; name: string } } | null;
+    tags: { tag: Tag }[];
+    createdBy: Person | null;
+    createdAt: Date;
+    opening: boolean;
+    card: { skin: string; lastDigits: string; createdById: string } | null;
+  },
+): Transaction {
   return {
     ...transaction,
     date: toDay(date),
     createdAt: createdAt.toISOString(),
     transferAccount: counterpart?.account ?? null,
+    cardPayment:
+      card === null
+        ? null
+        : {
+            card:
+              card.createdById === userId ? { skin: card.skin, lastDigits: card.lastDigits } : null,
+          },
     tags: sortTags(tags.map(({ tag }) => tag)),
   };
 }
@@ -472,7 +486,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
       ...rest,
       ...presentSharing({ user, ownerId: owner.id, shares, people }),
       holder: owner,
-      transactions: transactions.map(toTransaction),
+      transactions: transactions.map((transaction) => toTransaction(user.id, transaction)),
       hasExportDocument: exports.length > 0,
     };
   };
@@ -488,7 +502,12 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
             id: true,
             name: true,
             owner: { select: personSelect },
-            _count: { select: { shares: true, cards: { where: { createdById: user.id } } } },
+            _count: {
+              select: {
+                shares: true,
+                cards: { where: { createdById: user.id, tokenHash: { not: null } } },
+              },
+            },
           },
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         }),
@@ -805,6 +824,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
           await describeTags(database, [accountId], tags),
         );
         const transaction = toTransaction(
+          user.id,
           await database.accountantTransaction.create({
             data: {
               ...body,
@@ -955,6 +975,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
           }
         }
         return toTransaction(
+          user.id,
           await database.accountantTransaction.findUniqueOrThrow({
             where: { id: transactionId },
             select: transactionSelect,
@@ -1298,7 +1319,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
         where: { id: accountId, ...accessibleBy(user) },
         select: {
           cards: {
-            where: { createdById: user.id },
+            where: { createdById: user.id, tokenHash: { not: null } },
             select: cardSelect,
             orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
           },
@@ -1324,7 +1345,13 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
 
     async updateCard(user, accountId, cardId, body) {
       const [card] = await prisma.accountantCard.updateManyAndReturn({
-        where: { id: cardId, accountId, createdById: user.id, account: accessibleBy(user) },
+        where: {
+          id: cardId,
+          accountId,
+          createdById: user.id,
+          tokenHash: { not: null },
+          account: accessibleBy(user),
+        },
         data: body,
         select: cardSelect,
       });
@@ -1332,8 +1359,15 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
     },
 
     async deleteCard(user, accountId, cardId) {
-      const { count } = await prisma.accountantCard.deleteMany({
-        where: { id: cardId, accountId, createdById: user.id, account: accessibleBy(user) },
+      const { count } = await prisma.accountantCard.updateMany({
+        where: {
+          id: cardId,
+          accountId,
+          createdById: user.id,
+          tokenHash: { not: null },
+          account: accessibleBy(user),
+        },
+        data: { tokenHash: null },
       });
       return count > 0;
     },

@@ -38,6 +38,7 @@ const transaction = (changes: Partial<Transaction>): Transaction => ({
   transferAccount: null,
   recurrenceId: null,
   opening: false,
+  cardPayment: null,
   tags: [],
   createdBy: mockHolder,
   createdAt: '2026-12-01T10:00:00.000Z',

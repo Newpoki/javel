@@ -169,7 +169,10 @@ export type AccountantRepository = {
     cardId: string,
     body: CardBody,
   ): Promise<Card | null>;
-  /** Deletes a card of the user, whose token no longer works. */
+  /**
+   * Deletes a card of the user: it no longer shows and its token no longer works, but its expenses
+   * still tell where they come from.
+   */
   deleteCard(user: AccountantUser, accountId: string, cardId: string): Promise<boolean>;
   /** The card whose token has this hash, whether its user still reaches the account or not. */
   findCardByTokenHash(tokenHash: string): Promise<PayingCard | null>;

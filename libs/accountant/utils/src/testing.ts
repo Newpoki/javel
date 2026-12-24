@@ -58,7 +58,7 @@ type User = { id: string; email?: string | null };
 type StoredTag = Tag & { accountId: string };
 
 /** The card of a user, who alone sees it. */
-type StoredCard = Card & { accountId: string; user: User; tokenHash: string };
+type StoredCard = Card & { accountId: string; user: User; tokenHash: string | null };
 
 type StoredShare = { id: string; accountId: string; email: string };
 
@@ -142,11 +142,21 @@ export function createInMemoryAccountant({
     }
     return undefined;
   };
-  const presentTransaction = (transaction: Transaction): Transaction => {
+  /** The card that a phone used, told to its owner only. */
+  const cardPaymentOf = (transaction: Transaction, user: User) => {
+    const card = cards.find(({ id }) => id === paidWith.get(transaction.id));
+    return card === undefined
+      ? transaction.cardPayment
+      : {
+          card: card.user.id === user.id ? { skin: card.skin, lastDigits: card.lastDigits } : null,
+        };
+  };
+  const presentTransaction = (transaction: Transaction, user?: User): Transaction => {
     const other = locate(counterparts.get(transaction.id))?.account;
     return {
       ...transaction,
       transferAccount: other === undefined ? null : { id: other.id, name: other.name },
+      cardPayment: user === undefined ? transaction.cardPayment : cardPaymentOf(transaction, user),
       // As they are now: renamed, or without those deleted.
       tags: sortTags(
         tags.filter(({ id }) => transaction.tags.some((tag) => tag.id === id)).map(toTag),
@@ -193,7 +203,9 @@ export function createInMemoryAccountant({
         shares: sharesOf(account.id),
         people: verified,
       }),
-      transactions: account.transactions.map(presentTransaction),
+      transactions: account.transactions.map((transaction) =>
+        presentTransaction(transaction, user),
+      ),
       hasExportDocument: documents.has(documentKey(account.id, user.id)),
     });
   const canAccess = (user: User, account: AccountDetail) =>
@@ -215,7 +227,10 @@ export function createInMemoryAccountant({
   const cardsOf = (user: User, accountId: string) =>
     find(user, accountId) === undefined
       ? []
-      : cards.filter((card) => card.accountId === accountId && card.user.id === user.id);
+      : cards.filter(
+          (card) =>
+            card.accountId === accountId && card.user.id === user.id && card.tokenHash !== null,
+        );
   const findRecurrence = (user: User, recurrenceId: string) =>
     recurrences.find(
       ({ id, accountId }) => id === recurrenceId && find(user, accountId) !== undefined,
@@ -321,6 +336,7 @@ export function createInMemoryAccountant({
         recurrenceId: null,
         tags: [],
         opening: true,
+        cardPayment: null,
         ...authored(user),
       };
       const account: AccountDetail = {
@@ -511,6 +527,7 @@ export function createInMemoryAccountant({
         transferAccount: null,
         recurrenceId: null,
         opening: false,
+        cardPayment: null,
         ...authored(user),
         ...body,
         tags: resolveTags(accountId, describe([accountId], body.tags)),
@@ -522,7 +539,7 @@ export function createInMemoryAccountant({
         card.lastUsedAt = transaction.createdAt;
       }
       record(user, accountId, { kind: 'TRANSACTION_ADDED', transaction: snapshotOf(transaction) });
-      return presentTransaction(transaction);
+      return presentTransaction(transaction, user);
     },
 
     async transfer(user: User, body: TransferBody): Promise<boolean> {
@@ -546,6 +563,7 @@ export function createInMemoryAccountant({
             transferAccount: null,
             recurrenceId: null,
             opening: false,
+            cardPayment: null,
             tags: resolveTags(account.id, named),
             ...authored(user),
           },
@@ -610,7 +628,7 @@ export function createInMemoryAccountant({
           });
         }
       });
-      return presentTransaction(transaction);
+      return presentTransaction(transaction, user);
     },
 
     async deleteTransaction(
@@ -669,6 +687,7 @@ export function createInMemoryAccountant({
                 transferAccount: null,
                 recurrenceId: recurrence.id,
                 opening: false,
+                cardPayment: null,
                 createdBy: recurrence.createdBy,
                 createdAt: new Date().toISOString(),
                 // Those of the account, for the other side of a transfer.
@@ -928,8 +947,11 @@ export function createInMemoryAccountant({
 
     async deleteCard(user: User, accountId: string, cardId: string): Promise<boolean> {
       const card = cardsOf(user, accountId).find(({ id }) => id === cardId);
-      cards = cards.filter((other) => other !== card);
-      return card !== undefined;
+      if (card === undefined) {
+        return false;
+      }
+      card.tokenHash = null;
+      return true;
     },
 
     async findCardByTokenHash(tokenHash: string) {

@@ -4,6 +4,7 @@ import { useLocale, useTranslation } from '@javel/shared-i18n';
 import { cn } from '@javel/shared-utils';
 import { LockIcon, RepeatIcon } from 'lucide-react';
 
+import { CardPaymentOrigin } from './card-payment-origin.tsx';
 import { TagChip } from './tag-chip.tsx';
 import { useAuthor } from './transaction-author.tsx';
 import { TransactionIcon } from './transaction-icon.tsx';
@@ -15,6 +16,8 @@ export type TransactionSummaryProps = {
     recurrenceId?: string | null;
     /** Whether it is what the account held when created, which never changes. */
     opening?: boolean;
+    /** The payment that a phone added it from. */
+    cardPayment?: Transaction['cardPayment'];
   };
   /** Who added it, shown in the accounts shared with others only. */
   author?: Transaction['createdBy'] | undefined;
@@ -22,7 +25,15 @@ export type TransactionSummaryProps = {
 
 /** A transaction on a line: its label, its tags, what it moves and maybe who added it. */
 export function TransactionSummary({
-  transaction: { kind, label, amount, tags, recurrenceId = null, opening = false },
+  transaction: {
+    kind,
+    label,
+    amount,
+    tags,
+    recurrenceId = null,
+    opening = false,
+    cardPayment = null,
+  },
   author,
 }: TransactionSummaryProps) {
   const { t } = useTranslation('accountant');
@@ -53,6 +64,7 @@ export function TransactionSummary({
             </>
           )}
         </span>
+        {cardPayment !== null && <CardPaymentOrigin cardPayment={cardPayment} />}
         {tags.length > 0 && (
           <span className="flex flex-wrap gap-1">
             {tags.map((tag) => (

@@ -326,6 +326,8 @@ did not exist yet. No message is sent.
   automation of Shortcuts (_Wallet_ since iOS 26) sends the amount and the merchant of each payment,
   which become an expense of the day in France. iOS gives no id of the card: each card has its own
   automation, and its own token in the `Authorization` header.
+  - Its expenses show the card to its owner, and only that a phone added them to the other members of
+    the account. Deleting a card only drops its token and hides it, for them to keep telling it.
   - A token is told once, when its card is added, and kept hashed. It opens this route only, until the
     card is deleted or its owner loses access to the account.
   - The answer is a sentence, in the language of the phone, which the automation shows as a

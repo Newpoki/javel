@@ -146,6 +146,27 @@ describe('card payments', () => {
     expect(accounts.json<AccountSummary[]>()).toMatchObject([{ hasCards: true }]);
   });
 
+  it('tell which card paid, to its owner only, even once it is deleted', async () => {
+    await call('POST', `${ACCOUNTS}/${accountId}/shares`, { emails: ['grace@example.com'] });
+    const { card, token } = await createCard();
+    await pay(token, COFFEE);
+    await call('POST', `${ACCOUNTS}/${accountId}/transactions`, {
+      kind: 'EXPENSE',
+      label: 'By hand',
+      amount: 100,
+      date: '2020-01-01',
+      tags: [],
+    });
+    await call('DELETE', `${cardsUrl()}/${card.id}`);
+
+    const paid = { card: { skin: 'lcl-classic', lastDigits: '012' } };
+    expect((await transactions()).map(({ cardPayment }) => cardPayment)).toEqual([paid, null]);
+    const shared = await call('GET', `${ACCOUNTS}/${accountId}`, undefined, 'grace');
+    expect(shared.json<AccountDetail>().transactions.map(({ cardPayment }) => cardPayment)).toEqual(
+      [{ card: null }, null],
+    );
+  });
+
   it('answer in the language of the phone', async () => {
     const { token } = await createCard();
 

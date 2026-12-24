@@ -27,6 +27,7 @@ import { Trash2Icon } from 'lucide-react';
 import { useId, useState } from 'react';
 
 import { AmountField, amountText, readAmount } from './amount-field.tsx';
+import { CardPaymentOrigin } from './card-payment-origin.tsx';
 import { DateField } from './date-field.tsx';
 import { lastMonthOf, NO_REPEAT, RepeatField, type Repeat } from './repeat-field.tsx';
 import { TagField } from './tag-field.tsx';
@@ -149,6 +150,12 @@ export function TransactionForm({
       }
     >
       {showAuthor && transaction !== undefined && <TransactionAuthor transaction={transaction} />}
+      {transaction !== undefined && transaction.cardPayment !== null && (
+        <div className="flex flex-col gap-1 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+          <p>{t('cardPayment.hint')}</p>
+          <CardPaymentOrigin cardPayment={transaction.cardPayment} />
+        </div>
+      )}
       <Field>
         <FieldLabel htmlFor={labelId}>{t('transactionForm.label')}</FieldLabel>
         <Input

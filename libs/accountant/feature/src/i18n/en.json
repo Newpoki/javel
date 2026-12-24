@@ -476,7 +476,7 @@
     "edit": "Edit",
     "delete": "Delete",
     "deleteTitle": "Delete the card X{{digits}}?",
-    "deleteDescription": "Its next payments will no longer be added. The expenses already added stay. Remember to delete its automation on the iPhone too.",
+    "deleteDescription": "Its next payments will no longer be added. The expenses already added stay, and still tell where they come from. Remember to delete its automation on the iPhone too.",
     "deleteFailed": "The card could not be deleted."
   },
   "cardForm": {
@@ -513,5 +513,10 @@
     "test": "To try it, make a real payment: run by hand, the automation sends no amount.",
     "limits": "iOS may miss a payment, or send one that the bank declined: check your expenses from time to time.",
     "done": "I am done"
+  },
+  "cardPayment": {
+    "card": "Apple Pay · {{name}} X{{digits}}",
+    "someCard": "Apple Pay",
+    "hint": "Added automatically by an iPhone."
   }
 }

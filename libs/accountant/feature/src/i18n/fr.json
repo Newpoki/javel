@@ -476,7 +476,7 @@
     "edit": "Modifier",
     "delete": "Supprimer",
     "deleteTitle": "Supprimer la carte X{{digits}} ?",
-    "deleteDescription": "Ses prochains paiements ne seront plus ajoutés. Les dépenses déjà ajoutées restent. Pensez à supprimer aussi son automatisation sur l’iPhone.",
+    "deleteDescription": "Ses prochains paiements ne seront plus ajoutés. Les dépenses déjà ajoutées restent, avec leur origine. Pensez à supprimer aussi son automatisation sur l’iPhone.",
     "deleteFailed": "La carte n’a pas pu être supprimée."
   },
   "cardForm": {
@@ -513,5 +513,10 @@
     "test": "Pour essayer, faites un vrai paiement : lancée à la main, l’automatisation n’envoie aucun montant.",
     "limits": "iOS peut manquer un paiement, ou en envoyer un que la banque a refusé : vérifiez vos dépenses de temps en temps.",
     "done": "J’ai terminé"
+  },
+  "cardPayment": {
+    "card": "Apple Pay · {{name}} X{{digits}}",
+    "someCard": "Apple Pay",
+    "hint": "Ajoutée automatiquement par un iPhone."
   }
 }
