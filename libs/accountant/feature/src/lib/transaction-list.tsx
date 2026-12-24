@@ -1,4 +1,5 @@
 import {
+  findAdded,
   isDebited,
   isUpcoming,
   isWithin,
@@ -8,14 +9,16 @@ import {
   type Period,
   type Transaction,
   type TransactionFilters,
+  type TransactionMatch,
 } from '@javel/accountant-utils';
 import { useLocale, useTranslation } from '@javel/shared-i18n';
 import { Badge } from '@javel/shared-ui/components/badge';
 import { Card } from '@javel/shared-ui/components/card';
 import { Sheet } from '@javel/shared-ui/components/sheet';
 import { dateOfDay, formatDay } from '@javel/shared-utils/days';
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
+import { reveal } from './reveal.ts';
 import { TransactionForm } from './transaction-form.tsx';
 import { TransactionSummary } from './transaction-summary.tsx';
 
@@ -40,6 +43,8 @@ export type TransactionListProps = {
   search?: string;
   period: Period;
   today: string;
+  /** A transaction just added: when it shows, the page scrolls to it and it stands out a moment. */
+  added?: TransactionMatch | undefined;
 };
 
 /** The transactions of an account over a period, latest first; clicking one changes it. */
@@ -49,17 +54,18 @@ export function TransactionList({
   search = '',
   period,
   today,
+  added,
 }: TransactionListProps) {
   const { t } = useTranslation('accountant');
   const { locale } = useLocale();
-  const days = groupByDay(
-    account.transactions.filter(
-      (transaction) =>
-        isWithin(transaction.date, period) &&
-        matchesFilters(transaction, filters) &&
-        matchesSearch(transaction.label, search),
-    ),
+  const shown = account.transactions.filter(
+    (transaction) =>
+      isWithin(transaction.date, period) &&
+      matchesFilters(transaction, filters) &&
+      matchesSearch(transaction.label, search),
   );
+  const days = groupByDay(shown);
+  const addedId = added === undefined ? undefined : findAdded(shown, added)?.id;
 
   return (
     <section className="flex flex-col gap-4">
@@ -89,7 +95,7 @@ export function TransactionList({
             <Card className="gap-0 py-0">
               <ul className="divide-y">
                 {transactions.map((transaction) => (
-                  <li key={transaction.id}>
+                  <TransactionItem key={transaction.id} isAdded={transaction.id === addedId}>
                     <TransactionRow
                       accountId={account.id}
                       transaction={transaction}
@@ -97,7 +103,7 @@ export function TransactionList({
                       today={today}
                       shared={account.shared}
                     />
-                  </li>
+                  </TransactionItem>
                 ))}
               </ul>
             </Card>
@@ -105,6 +111,31 @@ export function TransactionList({
         ))
       )}
     </section>
+  );
+}
+
+/** A line of the list; when just added, the page scrolls to it, then it stands out a moment. */
+function TransactionItem({ isAdded, children }: { isAdded: boolean; children: ReactNode }) {
+  const item = useRef<HTMLLIElement>(null);
+  const [isRevealed, setIsRevealed] = useState(false);
+
+  useEffect(() => {
+    if (!isAdded || item.current === null) {
+      return undefined;
+    }
+    const stop = reveal(item.current, () => {
+      setIsRevealed(true);
+    });
+    return () => {
+      stop();
+      setIsRevealed(false);
+    };
+  }, [isAdded]);
+
+  return (
+    <li ref={item} className={isRevealed ? 'animate-highlight' : undefined}>
+      {children}
+    </li>
   );
 }
 

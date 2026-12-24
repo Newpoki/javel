@@ -1,4 +1,9 @@
-import type { AccountDetail, KindFilter as Kind, Period } from '@javel/accountant-utils';
+import type {
+  AccountDetail,
+  KindFilter as Kind,
+  Period,
+  TransactionMatch,
+} from '@javel/accountant-utils';
 import { useTranslation } from '@javel/shared-i18n';
 import { Input } from '@javel/shared-ui/components/input';
 import { SearchIcon } from 'lucide-react';
@@ -17,6 +22,8 @@ export type OperationsViewProps = {
   tagIds: readonly string[];
   period: Period;
   today: string;
+  /** A transaction just added, to scroll to and bring out. */
+  added?: TransactionMatch | undefined;
 };
 
 /** The transactions of an account over a period, maybe of one kind or with some label only. */

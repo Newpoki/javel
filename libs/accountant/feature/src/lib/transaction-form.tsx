@@ -13,6 +13,7 @@ import {
   type Period,
   type TagInput,
   type Transaction,
+  type TransactionMatch,
   type TransactionKind,
 } from '@javel/accountant-utils';
 import { useLocale, useTranslation } from '@javel/shared-i18n';
@@ -38,6 +39,8 @@ import { useToday } from './use-today.ts';
 /** What tells whether the filters show a transaction. */
 export type SavedTransaction = Pick<Transaction, 'kind' | 'label'> & {
   tags: readonly { id: string }[];
+  /** What to find it by in the list. */
+  match: TransactionMatch;
 };
 
 export type TransactionFormProps = {
@@ -116,7 +119,12 @@ export function TransactionForm({
           body: { ...rest, kind, firstDate, lastMonth: lastMonth ?? null },
         });
         toast.success(t('repeat.created'));
-        onDone({ kind, label: rest.label, tags: recurrence.tags });
+        onDone({
+          kind,
+          label: rest.label,
+          tags: recurrence.tags,
+          match: { recurrenceId: recurrence.id },
+        });
       } catch {
         toast.error(t('repeat.failed'));
       }
@@ -136,7 +144,7 @@ export function TransactionForm({
         t('transactionForm.outsidePeriod', { date: formatDay(dateOfDay(date), locale) }),
       );
     }
-    onDone(saved);
+    onDone({ ...saved, match: { id: saved.id } });
   };
 
   return (

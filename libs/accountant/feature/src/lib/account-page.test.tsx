@@ -560,9 +560,12 @@ describe('AccountPage', () => {
     await userEvent.type(screen.getByRole('textbox', { name: 'Montant' }), '75,56');
     await userEvent.click(submit);
 
-    expect(
-      await screen.findByRole('button', { name: /Achat timbre.*-75,56/u }),
-    ).toBeInTheDocument();
+    const added = await screen.findByRole('button', { name: /Achat timbre.*-75,56/u });
+    // It stands out, alone, for a moment.
+    await waitFor(() => {
+      expect(added.closest('li')).toHaveClass('animate-highlight');
+    });
+    expect(document.querySelectorAll('.animate-highlight')).toHaveLength(1);
     expect(valueOf('Solde actuel')).toHaveTextContent(/^24,44\s€$/u);
   });
 
@@ -588,9 +591,10 @@ describe('AccountPage', () => {
     expect(
       await screen.findByText('Récurrence créée : l’opération reviendra chaque mois.'),
     ).toBeVisible();
-    expect(
-      await screen.findByRole('button', { name: /Crédit auto.*-250,00/u }),
-    ).toBeInTheDocument();
+    const added = await screen.findByRole('button', { name: /Crédit auto.*-250,00/u });
+    await waitFor(() => {
+      expect(added.closest('li')).toHaveClass('animate-highlight');
+    });
     expect(await accountant.listRecurrences(USER, 'current')).toMatchObject([
       { kind: 'EXPENSE', label: 'Crédit auto', amount: 25_000, day: 20, lastMonth: '2028-11' },
     ]);
@@ -690,9 +694,12 @@ describe('AccountPage', () => {
     await userEvent.click(await screen.findByRole('option', { name: 'Livret A & co' }));
     await userEvent.click(submit);
 
-    expect(
-      await screen.findByRole('button', { name: /Virement vers Livret A & co.*-25,50/u }),
-    ).toBeInTheDocument();
+    const added = await screen.findByRole('button', {
+      name: /Virement vers Livret A & co.*-25,50/u,
+    });
+    await waitFor(() => {
+      expect(added.closest('li')).toHaveClass('animate-highlight');
+    });
     expect(valueOf('Solde actuel')).toHaveTextContent(/^74,50\s€$/u);
     expect((await accountant.getAccount(USER, 'savings'))?.transactions).toMatchObject([
       { kind: 'INCOME', label: 'Virement depuis Compte courant', amount: 2550, date: '2026-12-20' },

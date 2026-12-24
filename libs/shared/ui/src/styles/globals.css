@@ -53,7 +53,16 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --animate-coin-jump: coin-jump 1.4s both;
+  --animate-highlight: highlight 3s ease-out;
   --animate-reel: reel 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  /* What was just added stands out for a moment, then fades into the page. */
+  @keyframes highlight {
+    0%,
+    60% {
+      background-color: color-mix(in oklch, var(--pastel-yellow) 55%, transparent);
+    }
+  }
 
   /* A column of digits falling from its last row to its first (see `rolling-number.tsx`). */
   @keyframes reel {

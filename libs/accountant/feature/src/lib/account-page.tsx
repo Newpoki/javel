@@ -9,11 +9,12 @@ import {
   presetPeriod,
   type KindFilter as Kind,
   type Period,
+  type TransactionMatch,
 } from '@javel/accountant-utils';
 import { useTranslation } from '@javel/shared-i18n';
 import { DateRangePicker } from '@javel/shared-ui/components/date-range-picker';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@javel/shared-ui/components/tabs';
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue, useEffect, useState } from 'react';
 
 import { AccountPageSkeleton } from '../skeletons.tsx';
 import { AccountDashboard } from './account-dashboard.tsx';
@@ -26,6 +27,12 @@ import { useOpenAccount } from './use-open-account.ts';
 import { useToday } from './use-today.ts';
 
 const route = getRouteApi('/_authenticated/accounts/$accountId');
+
+/**
+ * How long what was just added is looked for in the list, in milliseconds: enough for its form to
+ * close, the page to scroll and the transaction to stand out.
+ */
+const ADDED_DURATION = 5000;
 
 const VIEWS = ['dashboard', 'operations'] as const;
 
@@ -57,6 +64,18 @@ function AccountOverview() {
   const [kind, setKind] = useState<Kind>('ALL');
   const [search, setSearch] = useState('');
   const [chosenTagIds, setChosenTagIds] = useState<string[]>([]);
+  const [added, setAdded] = useState<TransactionMatch>();
+  useEffect(() => {
+    if (added === undefined) {
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      setAdded(undefined);
+    }, ADDED_DURATION);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [added]);
   const tags = useTags(accountId);
   // Without those deleted from another device.
   const tagIds = chosenTagIds.filter((tagId) => tags.some(({ id }) => id === tagId));
@@ -126,6 +145,7 @@ function AccountOverview() {
             tagIds={tagIds}
             period={period}
             today={today}
+            added={added}
           />
         </TabsContent>
       </Tabs>
@@ -133,16 +153,19 @@ function AccountOverview() {
       <AddTransactionMenu
         accountId={account.id}
         period={period}
-        onAdded={(added) => {
+        onAdded={(saved) => {
           // What was just added must show.
-          if (!matchesFilters(added, { kind, tagIds: [] })) {
+          if (!matchesFilters(saved, { kind, tagIds: [] })) {
             setKind('ALL');
           }
-          if (!matchesTags(added, tagIds)) {
+          if (!matchesTags(saved, tagIds)) {
             setChosenTagIds([]);
           }
-          if (!matchesSearch(added.label, search)) {
+          if (!matchesSearch(saved.label, search)) {
             setSearch('');
+          }
+          if (view === 'operations') {
+            setAdded(saved.match);
           }
         }}
       />

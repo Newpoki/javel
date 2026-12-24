@@ -1,4 +1,5 @@
 export * from './lib/activity.ts';
+export * from './lib/added-transaction.ts';
 export * from './lib/balance.ts';
 export * from './lib/card-skins.ts';
 export * from './lib/contract.ts';

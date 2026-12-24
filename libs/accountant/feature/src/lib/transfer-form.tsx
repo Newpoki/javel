@@ -105,13 +105,15 @@ export function TransferForm({
     if (!canSave) {
       return;
     }
+    let recurrenceId: string | undefined;
     try {
       if (repeat.repeats) {
         const { sourceAccountId, date: firstDate, ...rest } = body.data;
-        await createRecurrence.mutateAsync({
+        const recurrence = await createRecurrence.mutateAsync({
           accountId: sourceAccountId,
           body: { ...rest, kind: 'TRANSFER', firstDate, lastMonth: lastMonth ?? null },
         });
+        recurrenceId = recurrence.id;
         toast.success(t('repeat.created'));
       } else {
         await transfer.mutateAsync(body.data);
@@ -129,16 +131,22 @@ export function TransferForm({
         t('transactionForm.outsidePeriod', { date: formatDay(dateOfDay(date), locale) }),
       );
     }
-    onDone(
-      addedKind === null
-        ? null
-        : // New tags are not in any filter yet.
-          {
-            kind: addedKind,
-            label: addedKind === 'EXPENSE' ? body.data.expenseLabel : body.data.incomeLabel,
-            tags: tags.flatMap((tag) => ('id' in tag ? [tag] : [])),
-          },
-    );
+    if (addedKind === null) {
+      onDone(null);
+      return;
+    }
+    const label = addedKind === 'EXPENSE' ? body.data.expenseLabel : body.data.incomeLabel;
+    onDone({
+      kind: addedKind,
+      label,
+      // New tags are not in any filter yet.
+      tags: tags.flatMap((tag) => ('id' in tag ? [tag] : [])),
+      // The API does not tell the ids of a transfer.
+      match:
+        recurrenceId === undefined
+          ? { kind: addedKind, label, amount: body.data.amount, date: body.data.date }
+          : { recurrenceId },
+    });
   };
 
   return (
