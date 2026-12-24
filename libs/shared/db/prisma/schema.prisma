@@ -543,6 +543,8 @@ model AccountantTransaction {
   occurrence    String?
   /// What the account held when created: added with it, and never changed nor deleted.
   opening       Boolean                    @default(false)
+  /// When it was told that the bank debited it, or credited it; null until then.
+  debitedAt     DateTime?
   /// Who added it, or the recurrence that did; null once they deleted their Javel account.
   createdById   String?
   createdBy     User?                      @relation("AccountantTransactionAuthor", fields: [createdById], references: [id], onDelete: SetNull)
@@ -584,6 +586,8 @@ model AccountantRecurrence {
   lastMonth            String?
   /// The last month that it added transactions for: deleted ones are not added again.
   generatedThrough     String?
+  /// When its first transaction was told to be debited; for a transfer, all of them are. Null when not.
+  debitedAt            DateTime?
   /// Who created it, the author of its transactions; null once they deleted their Javel account.
   createdById          String?
   createdBy            User?                     @relation("AccountantRecurrenceAuthor", fields: [createdById], references: [id], onDelete: SetNull)

@@ -38,6 +38,7 @@ const transaction = (changes: Partial<Transaction>): Transaction => ({
   transferAccount: null,
   recurrenceId: null,
   opening: false,
+  debitedAt: null,
   cardPayment: null,
   tags: [],
   createdBy: mockHolder,
@@ -144,7 +145,7 @@ describe('AccountPage', () => {
       'true',
     );
     expect(valueOf('Total dépensé')).toHaveTextContent(/^10,00\s€$/u);
-    expect(screen.getAllByRole('figure')).toHaveLength(6);
+    expect(screen.getAllByRole('figure')).toHaveLength(7);
     expect(screen.queryByRole('button', { name: /Timbres/u })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('tab', { name: 'Opérations' }));
@@ -312,11 +313,32 @@ describe('AccountPage', () => {
     expect(card).toHaveTextContent(/Total des dépenses100,00\s€$/u);
   });
 
+  it('compares what the bank debited with the rest, those to come included', async () => {
+    const debitedAt = '2026-12-10T10:00:00.000Z';
+    renderAccount(
+      [
+        transaction({ id: 'rent', label: 'Loyer', amount: 7500, debitedAt }),
+        transaction({}),
+        transaction({ id: 'savings', amount: 1500, date: '2026-12-28', debitedAt }),
+        transaction({ id: 'pay', kind: 'INCOME', amount: 9000 }),
+      ],
+      DASHBOARD,
+    );
+
+    const ring = await screen.findByRole('figure', { name: /^Dépenses non débitées/u });
+    expect(ring).toHaveAccessibleName(/^Dépenses non débitées : 25,00\s€, débitées : 75,00\s€$/u);
+    const card = ring.closest('[data-slot="card"]');
+    expect(card).toHaveTextContent(/Non débitées \(2\)25,00\s€25\s%/u);
+    expect(card).toHaveTextContent(/Débitées \(1\)75,00\s€75\s%/u);
+    expect(card).toHaveTextContent(/Total des dépenses100,00\s€$/u);
+  });
+
   it('tells when nothing came in nor went out', async () => {
     renderAccount([], DASHBOARD);
 
     expect(await screen.findByText('Aucune opération sur la période')).toBeInTheDocument();
-    expect(screen.getByText('Aucune dépense sur la période')).toBeInTheDocument();
+    // That of recurring expenses, and that of debited ones.
+    expect(screen.getAllByText('Aucune dépense sur la période')).toHaveLength(2);
     expect(screen.queryByText(/%/u)).not.toBeInTheDocument();
   });
 
@@ -538,9 +560,12 @@ describe('AccountPage', () => {
     await userEvent.type(screen.getByRole('textbox', { name: 'Montant' }), '75,56');
     await userEvent.click(submit);
 
-    expect(
-      await screen.findByRole('button', { name: /Achat timbre.*-75,56/u }),
-    ).toBeInTheDocument();
+    const added = await screen.findByRole('button', { name: /Achat timbre.*-75,56/u });
+    // It stands out, alone, for a moment.
+    await waitFor(() => {
+      expect(added.closest('li')).toHaveClass('animate-highlight');
+    });
+    expect(document.querySelectorAll('.animate-highlight')).toHaveLength(1);
     expect(valueOf('Solde actuel')).toHaveTextContent(/^24,44\s€$/u);
   });
 
@@ -553,6 +578,9 @@ describe('AccountPage', () => {
     await userEvent.type(screen.getByRole('textbox', { name: 'Montant' }), '250');
     await userEvent.click(screen.getByRole('switch', { name: 'Répéter chaque mois' }));
     expect(screen.getByText('Le 20 de chaque mois, à partir de décembre 2026.')).toBeVisible();
+    expect(screen.getByRole('switch', { name: 'Débité du compte' })).toHaveAccessibleDescription(
+      /^Pour le premier mois seulement/u,
+    );
     expect(screen.getByText(/^Sans fin/u)).toBeVisible();
     await userEvent.type(screen.getByRole('textbox', { name: 'Nombre de mois' }), '0');
     expect(screen.getByRole('button', { name: 'Ajouter' })).toBeDisabled();
@@ -563,9 +591,10 @@ describe('AccountPage', () => {
     expect(
       await screen.findByText('Récurrence créée : l’opération reviendra chaque mois.'),
     ).toBeVisible();
-    expect(
-      await screen.findByRole('button', { name: /Crédit auto.*-250,00/u }),
-    ).toBeInTheDocument();
+    const added = await screen.findByRole('button', { name: /Crédit auto.*-250,00/u });
+    await waitFor(() => {
+      expect(added.closest('li')).toHaveClass('animate-highlight');
+    });
     expect(await accountant.listRecurrences(USER, 'current')).toMatchObject([
       { kind: 'EXPENSE', label: 'Crédit auto', amount: 25_000, day: 20, lastMonth: '2028-11' },
     ]);
@@ -582,6 +611,9 @@ describe('AccountPage', () => {
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Virement interne' }));
     await userEvent.type(await screen.findByRole('textbox', { name: 'Montant' }), '200');
     await userEvent.click(screen.getByRole('switch', { name: 'Répéter chaque mois' }));
+    const debited = screen.getByRole('switch', { name: 'Virement effectué' });
+    expect(debited).toBeChecked();
+    expect(debited).toHaveAccessibleDescription('Pour tous les mois.');
     await userEvent.click(screen.getByRole('button', { name: 'Valider le virement' }));
 
     expect(
@@ -662,9 +694,12 @@ describe('AccountPage', () => {
     await userEvent.click(await screen.findByRole('option', { name: 'Livret A & co' }));
     await userEvent.click(submit);
 
-    expect(
-      await screen.findByRole('button', { name: /Virement vers Livret A & co.*-25,50/u }),
-    ).toBeInTheDocument();
+    const added = await screen.findByRole('button', {
+      name: /Virement vers Livret A & co.*-25,50/u,
+    });
+    await waitFor(() => {
+      expect(added.closest('li')).toHaveClass('animate-highlight');
+    });
     expect(valueOf('Solde actuel')).toHaveTextContent(/^74,50\s€$/u);
     expect((await accountant.getAccount(USER, 'savings'))?.transactions).toMatchObject([
       { kind: 'INCOME', label: 'Virement depuis Compte courant', amount: 2550, date: '2026-12-20' },
@@ -771,7 +806,9 @@ describe('AccountPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Valider le virement' }));
 
     expect(
-      await screen.findByRole('button', { name: /Virement depuis Livret A\s*10,00\s€$/u }),
+      await screen.findByRole('button', {
+        name: /Virement depuis Livret A\s*\(Créditée\)\s*10,00\s€$/u,
+      }),
     ).toBeInTheDocument();
   });
 
@@ -785,6 +822,51 @@ describe('AccountPage', () => {
       await screen.findByText('Ajoutez un deuxième compte pour faire un virement.'),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Valider le virement' })).toBeDisabled();
+  });
+
+  it('tells the transactions that the bank debited, from their day only', async () => {
+    const debitedAt = '2026-12-01T10:00:00.000Z';
+    renderAccount([
+      transaction({ id: 'rent', label: 'Loyer', debitedAt }),
+      transaction({ id: 'pay', kind: 'INCOME', label: 'Paie', debitedAt }),
+      transaction({}),
+      transaction({ id: 'savings', label: 'Épargne', date: '2026-12-28', debitedAt }),
+    ]);
+
+    expect(await screen.findByRole('button', { name: /Loyer\s*\(Débitée\)/u })).toBeVisible();
+    expect(screen.getByRole('button', { name: /Paie\s*\(Créditée\)/u })).toBeVisible();
+    expect(screen.getByRole('button', { name: /Timbres/u })).not.toHaveAccessibleName(/Débitée/u);
+    expect(screen.getByRole('button', { name: /Épargne/u })).not.toHaveAccessibleName(/Débitée/u);
+  });
+
+  it('tells that a transaction is debited, between its date and its tags', async () => {
+    const { accountant } = renderAccount([transaction({})]);
+    const debitedAt = async () =>
+      (await accountant.getAccount(USER, 'current'))?.transactions.find(({ id }) => id === 'stamps')
+        ?.debitedAt;
+
+    await userEvent.click(await screen.findByRole('button', { name: /Timbres/u }));
+    const debited = await screen.findByRole('switch', { name: 'Débité du compte' });
+    expect(debited).not.toBeChecked();
+    const form = screen.getByRole('dialog');
+    const { DOCUMENT_POSITION_FOLLOWING: FOLLOWING } = Node;
+    expect(
+      within(form).getByText('Date').compareDocumentPosition(debited) & FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      debited.compareDocumentPosition(within(form).getByText('Tags')) & FOLLOWING,
+    ).toBeTruthy();
+    await userEvent.click(debited);
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    await userEvent.click(await screen.findByRole('button', { name: /Timbres\s*\(Débitée\)/u }));
+    expect(await debitedAt()).toBe(new Date().toISOString());
+    await userEvent.click(await screen.findByRole('switch', { name: 'Débité du compte' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(async () => {
+      expect(await debitedAt()).toBeNull();
+    });
   });
 
   it('changes a transaction, then deletes it once confirmed', async () => {
@@ -843,7 +925,7 @@ describe('AccountPage', () => {
 
     const opening = await screen.findByText('Solde de départ');
     expect(opening.closest('li')).toHaveTextContent(
-      'Solde de départ (Solde de départ, qui ne se modifie pas)100,00 €',
+      'Solde de départ (Créditée) (Solde de départ, qui ne se modifie pas)100,00 €',
     );
     expect(screen.queryByRole('button', { name: /Solde de départ/u })).not.toBeInTheDocument();
   });

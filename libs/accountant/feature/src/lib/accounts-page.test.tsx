@@ -50,6 +50,7 @@ describe('AccountsPage', () => {
               transferAccount: null,
               recurrenceId: null,
               opening: false,
+              debitedAt: null,
               cardPayment: null,
               tags: [],
               createdBy: null,

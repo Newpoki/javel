@@ -289,11 +289,12 @@ did not exist yet. No message is sent.
   so that sums are exact. They become euros in fields and on screen only
   (`libs/accountant/utils/src/lib/money.ts`). Euros are the only currency.
 - **Transactions** (`AccountantTransaction`) are expenses or incomes, always positive: `kind` tells
-  their direction. Dated after today, they are still to come; nothing has to be confirmed.
+  their direction. Dated after today, they are still to come. `debitedAt` tells when its user
+  said that the bank debited it, or credited it: null, it did not yet. It changes no balance.
 - **Internal transfers** (`POST /api/accountant/transfers`) add an expense to an account the user
   reaches and an income to another, together or not at all. Each points to the other (`counterpartId`): the
-  amount, the date and the tags change on both sides, and deleting one deletes the other. Only labels are
-  apart. When an account is deleted, the other side stays, as an ordinary transaction.
+  amount, the date, the tags and `debitedAt` change on both sides, and deleting one deletes the other.
+  Only labels are apart. Being immediate, they are debited unless told otherwise. When an account is deleted, the other side stays, as an ordinary transaction.
 - **Recurrences** (`AccountantRecurrence`) add an expense, an income or a transfer on the same day
   of every month, or the last day of shorter months, from a first month and maybe up to a last one
   (`libs/accountant/utils/src/lib/recurrences.ts`). Their transactions are ordinary ones, which keep
@@ -303,6 +304,8 @@ did not exist yet. No message is sent.
     transactions of their month, and a server stopped for a while catches up.
   - `generatedThrough` is the last month a recurrence went through. A month is gone through once,
     by a single request even when several come at once: deleting its transaction skips it for good.
+  - Its own `debitedAt` is that of its first transaction; the next ones are not debited yet, but
+    those of transfers, which are as soon as they are added.
   - Changing a recurrence changes its transactions after today, sent by the browser, and the months
     after; past transactions never change. Stopping one deletes its transactions to come and leaves
     the others as ordinary transactions. It goes with either account of a transfer.

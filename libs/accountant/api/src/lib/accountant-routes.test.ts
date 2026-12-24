@@ -90,6 +90,7 @@ describe('accountant routes', () => {
         createdBy: { id: 'ada' },
       },
     ]);
+    expect(funded.transactions[0]?.debitedAt).not.toBeNull();
     expect(overdrawn.transactions).toMatchObject([
       { kind: 'EXPENSE', label: 'Opening balance', amount: 500, opening: true },
     ]);
@@ -151,6 +152,24 @@ describe('accountant routes', () => {
     expect((await call('GET', `${ACCOUNTS}/${id}`)).statusCode).toBe(404);
   });
 
+  it('keep when a transaction was debited, until it is told not to be', async () => {
+    const { id } = await createAccount();
+    const debitedAt = '2026-12-22T09:30:00.000Z';
+    const waiting = await addTransaction(id);
+    const debited = await addTransaction(id, { debitedAt });
+    const url = `${ACCOUNTS}/${id}/transactions/${debited.id}`;
+    const update = async (changes: object) =>
+      (await call('PUT', url, { ...STAMP, ...changes })).json<Transaction>().debitedAt;
+
+    expect(waiting.debitedAt).toBeNull();
+    expect(debited.debitedAt).toBe(debitedAt);
+    // Left out, it stays.
+    expect(await update({ amount: 100 })).toBe(debitedAt);
+    expect(await update({ debitedAt: null })).toBeNull();
+    expect(await update({ debitedAt })).toBe(debitedAt);
+    expect((await call('PUT', url, { ...STAMP, debitedAt: true })).statusCode).toBe(400);
+  });
+
   it('transfer money between two accounts, as an expense and an income', async () => {
     const source = await createAccount({ name: 'Current' });
     const destination = await createAccount({ name: 'Savings' });
@@ -187,6 +206,16 @@ describe('accountant routes', () => {
     expect(await transactionsOf(destination)).toMatchObject([
       { ...common, kind: 'INCOME', label: 'Transfer from Current' },
     ]);
+
+    // Transfers are immediate: they are debited unless told otherwise.
+    const [expense] = await transactionsOf(source);
+    const [income] = await transactionsOf(destination);
+    expect(expense?.debitedAt).toEqual(expect.any(String));
+    expect(income?.debitedAt).toBe(expense?.debitedAt);
+
+    expect((await post({ debitedAt: null })).statusCode).toBe(204);
+    expect((await transactionsOf(source))[0]).toMatchObject({ debitedAt: null });
+    expect((await transactionsOf(destination))[0]).toMatchObject({ debitedAt: null });
   });
 
   it('change and delete both sides of a transfer', async () => {
@@ -215,6 +244,7 @@ describe('accountant routes', () => {
       label: 'Savings',
       amount: 100,
       date: '2026-12-21',
+      debitedAt: null,
       tags: [{ name: 'Holidays', color: 'BLUE' }],
     });
     expect(updated.json()).toMatchObject({
@@ -228,6 +258,7 @@ describe('accountant routes', () => {
         label: 'Transfer from Current',
         amount: 100,
         date: '2026-12-21',
+        debitedAt: null,
         transferAccount: { id: source.id, name: 'Current' },
         tags: [{ name: 'Holidays', color: 'BLUE' }],
       },

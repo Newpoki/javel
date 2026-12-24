@@ -112,6 +112,12 @@
     "summary": "Recurring expenses: {{recurring}}, one-off: {{oneOff}}",
     "empty": "No expenses in this period"
   },
+  "debitedExpenses": {
+    "title": "Debited expenses",
+    "waiting": "Not debited ({{number}})",
+    "debited": "Debited ({{number}})",
+    "summary": "Expenses not debited: {{waiting}}, debited: {{debited}}"
+  },
   "tagExpenses": {
     "title": "Expenses by tag",
     "none": "No tag",
@@ -187,7 +193,7 @@
     "deleteTitle": "Delete “{{label}}”?",
     "deleteDescription": "The transaction will no longer count in the balance of the account.",
     "deleteFailed": "The transaction could not be deleted.",
-    "transferHint": "Internal transfer: the amount, the date and the tags will also change in the account “{{name}}”.",
+    "transferHint": "Internal transfer: the amount, the date, the tags and its status will also change in the account “{{name}}”.",
     "deleteTransferDescription": "This transfer will also be deleted from the account “{{name}}”.",
     "recurrenceHint": "This transaction comes from a recurrence: changing it only changes this month.",
     "deleteRecurrenceDescription": "This month only: the recurrence goes on the other months. To stop it, go to the recurrences of the account."
@@ -207,6 +213,21 @@
     "incomeLabel": "Transfer from {{name}}",
     "elsewhere": "Transfer saved, from “{{source}}” to “{{destination}}”.",
     "failed": "The transfer could not be saved."
+  },
+  "debited": {
+    "EXPENSE": {
+      "label": "Debited from the account",
+      "done": "Debited"
+    },
+    "INCOME": {
+      "label": "Credited to the account",
+      "done": "Credited"
+    },
+    "TRANSFER": {
+      "label": "Transfer completed"
+    },
+    "firstMonth": "For the first month only: tell the next ones one by one.",
+    "everyMonth": "For every month."
   },
   "repeat": {
     "label": "Repeat every month",
@@ -446,6 +467,8 @@
       "incomeLabel": "Income label: {{from}} → {{to}}",
       "amount": "{{from}} → {{to}}",
       "date": "Date: {{from}} → {{to}}",
+      "debited": "Cleared by the bank",
+      "notDebited": "Not cleared by the bank yet",
       "day": "Day of the month: {{from}} → {{to}}",
       "lastMonth": "End: {{from}} → {{to}}",
       "never": "none",

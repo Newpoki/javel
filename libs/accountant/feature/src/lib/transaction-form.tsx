@@ -13,6 +13,7 @@ import {
   type Period,
   type TagInput,
   type Transaction,
+  type TransactionMatch,
   type TransactionKind,
 } from '@javel/accountant-utils';
 import { useLocale, useTranslation } from '@javel/shared-i18n';
@@ -29,6 +30,7 @@ import { useId, useState } from 'react';
 import { AmountField, amountText, readAmount } from './amount-field.tsx';
 import { CardPaymentOrigin } from './card-payment-origin.tsx';
 import { DateField } from './date-field.tsx';
+import { DebitedField } from './debited-field.tsx';
 import { lastMonthOf, NO_REPEAT, RepeatField, type Repeat } from './repeat-field.tsx';
 import { TagField } from './tag-field.tsx';
 import { TransactionAuthor } from './transaction-author.tsx';
@@ -37,6 +39,8 @@ import { useToday } from './use-today.ts';
 /** What tells whether the filters show a transaction. */
 export type SavedTransaction = Pick<Transaction, 'kind' | 'label'> & {
   tags: readonly { id: string }[];
+  /** What to find it by in the list. */
+  match: TransactionMatch;
 };
 
 export type TransactionFormProps = {
@@ -75,6 +79,7 @@ export function TransactionForm({
   const [label, setLabel] = useState(transaction?.label ?? '');
   const [amount, setAmount] = useState(amountText(transaction?.amount ?? null, locale));
   const [date, setDate] = useState(transaction?.date ?? today);
+  const [debitedAt, setDebitedAt] = useState(transaction?.debitedAt ?? null);
   const [tags, setTags] = useState<TagInput[]>(
     () => transaction?.tags.map(({ id }) => ({ id })) ?? [],
   );
@@ -85,6 +90,7 @@ export function TransactionForm({
     label,
     amount: readAmount(amount),
     date,
+    debitedAt,
     tags,
   });
   const repeats = transaction === undefined && repeat.repeats;
@@ -113,7 +119,12 @@ export function TransactionForm({
           body: { ...rest, kind, firstDate, lastMonth: lastMonth ?? null },
         });
         toast.success(t('repeat.created'));
-        onDone({ kind, label: rest.label, tags: recurrence.tags });
+        onDone({
+          kind,
+          label: rest.label,
+          tags: recurrence.tags,
+          match: { recurrenceId: recurrence.id },
+        });
       } catch {
         toast.error(t('repeat.failed'));
       }
@@ -133,7 +144,7 @@ export function TransactionForm({
         t('transactionForm.outsidePeriod', { date: formatDay(dateOfDay(date), locale) }),
       );
     }
-    onDone(saved);
+    onDone({ ...saved, match: { id: saved.id } });
   };
 
   return (
@@ -188,6 +199,12 @@ export function TransactionForm({
         value={date}
         onChange={setDate}
         hint={isUpcoming({ date }, today) ? t('transactionForm.upcomingHint') : undefined}
+      />
+      <DebitedField
+        label={transferAccount === null ? t(`debited.${kind}.label`) : t('debited.TRANSFER.label')}
+        value={debitedAt}
+        onChange={setDebitedAt}
+        hint={repeats ? t('debited.firstMonth') : undefined}
       />
       <TagField accountId={accountId} value={tags} onChange={setTags} />
       {transaction === undefined && (
