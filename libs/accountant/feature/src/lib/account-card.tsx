@@ -3,6 +3,7 @@ import type { AccountSummary } from '@javel/accountant-utils';
 import { UserAvatar } from '@javel/auth-feature';
 import { useTranslation } from '@javel/shared-i18n';
 import { Card, CardDescription, CardTitle } from '@javel/shared-ui/components/card';
+import { cn } from '@javel/shared-utils';
 import { UsersIcon } from 'lucide-react';
 
 import { BalanceAmount } from './balance-amount.tsx';
@@ -22,7 +23,13 @@ export function AccountCard({
   const { t } = useTranslation('accountant');
 
   return (
-    <Card className="relative min-h-18 flex-row items-center gap-4 px-4 py-3 transition-colors hover:bg-muted/50 has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50">
+    <Card
+      className={cn(
+        'relative min-h-18 flex-row items-center gap-4 px-4 py-3 has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50',
+        // See-through, it would show the accounts that a dragged one passes over.
+        !reordering && 'transition-colors hover:bg-muted/50',
+      )}
+    >
       <div className="min-w-0 flex-1">
         <CardTitle className="flex items-center gap-2">
           <h2 className="min-w-0 truncate">
