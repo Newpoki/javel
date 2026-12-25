@@ -54,6 +54,7 @@
   --radius-xl: calc(var(--radius) + 4px);
   --animate-coin-jump: coin-jump 1.4s both;
   --animate-highlight: highlight 3s ease-out;
+  --animate-wiggle: wiggle 0.28s ease-in-out infinite alternate;
   --animate-reel: reel 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 
   /* What was just added stands out for a moment, then fades into the page. */
@@ -61,6 +62,16 @@
     0%,
     60% {
       background-color: color-mix(in oklch, var(--pastel-yellow) 55%, transparent);
+    }
+  }
+
+  /* Cards that can be moved, as the icons of an iPhone. */
+  @keyframes wiggle {
+    from {
+      rotate: -0.5deg;
+    }
+    to {
+      rotate: 0.5deg;
     }
   }
 
