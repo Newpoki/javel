@@ -3,6 +3,9 @@
   "accounts": {
     "title": "Accounts",
     "add": "Add an account",
+    "saveOrder": "Save",
+    "reordering": "Move the accounts to change their order, then save. Escape cancels.",
+    "orderFailed": "The order of the accounts could not be saved.",
     "empty": {
       "title": "No accounts",
       "description": "Add a first account, such as a current or a savings account."

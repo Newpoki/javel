@@ -9,9 +9,16 @@ import { BalanceAmount } from './balance-amount.tsx';
 
 /**
  * An account in the list, leading to its page. One shared with the user tells who shares it; one
- * the user shares shows an icon.
+ * the user shares shows an icon. While the accounts are reordered, it leads nowhere: its link stays,
+ * as taking away what a finger holds would end the gesture.
  */
-export function AccountCard({ account }: { account: AccountSummary }) {
+export function AccountCard({
+  account,
+  reordering,
+}: {
+  account: AccountSummary;
+  reordering: boolean;
+}) {
   const { t } = useTranslation('accountant');
 
   return (
@@ -22,7 +29,15 @@ export function AccountCard({ account }: { account: AccountSummary }) {
             <Link
               to="/accounts/$accountId"
               params={{ accountId: account.id }}
-              className="outline-none after:absolute after:inset-0"
+              // Browsers would drag the link itself.
+              draggable={false}
+              tabIndex={reordering ? -1 : undefined}
+              onClick={(event) => {
+                if (reordering) {
+                  event.preventDefault();
+                }
+              }}
+              className="outline-none [-webkit-user-drag:none] after:absolute after:inset-0"
             >
               {account.name}
             </Link>
