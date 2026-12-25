@@ -54,7 +54,8 @@
   --radius-xl: calc(var(--radius) + 4px);
   --animate-coin-jump: coin-jump 1.4s both;
   --animate-highlight: highlight 3s ease-out;
-  --animate-wiggle: wiggle 0.28s ease-in-out infinite alternate;
+  --animate-wiggle:
+    wiggle 0.12s ease-in-out infinite alternate, wiggle-bounce 0.17s ease-in-out infinite alternate;
   --animate-reel: reel 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 
   /* What was just added stands out for a moment, then fades into the page. */
@@ -68,10 +69,20 @@
   /* Cards that can be moved, as the icons of an iPhone. */
   @keyframes wiggle {
     from {
-      rotate: -0.5deg;
+      rotate: -1.2deg;
     }
     to {
-      rotate: 0.5deg;
+      rotate: 1.2deg;
+    }
+  }
+
+  /* Not in step with the rotation, for the movement never to look the same twice in a row. */
+  @keyframes wiggle-bounce {
+    from {
+      translate: -0.5px -1px;
+    }
+    to {
+      translate: 0.5px 1px;
     }
   }
 

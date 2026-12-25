@@ -146,7 +146,7 @@ function ReorderableAccount({ account, reordering, onHold }: ReorderableAccountP
           reordering && 'motion-reduce:ring-2 motion-reduce:ring-ring',
           reordering &&
             !lifted &&
-            'animate-wiggle group-even/account:[animation-delay:-0.14s] motion-reduce:animate-none',
+            'animate-wiggle group-even/account:[animation-delay:-0.12s,-0.05s] group-even/account:[animation-duration:0.135s,0.15s] group-nth-[3n]/account:[animation-delay:-0.07s,-0.11s] group-nth-[3n]/account:[animation-duration:0.128s,0.16s] motion-reduce:animate-none',
           lifted && 'scale-103 shadow-lg',
         )}
       >
