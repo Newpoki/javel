@@ -1,4 +1,5 @@
 import { isHttpError } from '@javel/shared-data';
+import { sortByIds } from '@javel/shared-utils/order';
 import type { Sharing } from '@javel/shared-utils/sharing';
 import {
   earnsPoints,
@@ -29,6 +30,7 @@ import {
   leaveHouse,
   removeHouseShare,
   renameRoom,
+  reorderHouses,
   saveRoomType,
   saveTaskPreset,
   setHouseImage,
@@ -107,6 +109,22 @@ export function useCreateHouse() {
     mutationFn: createHouse,
     onSuccess: (house) => {
       update((houses) => [...houses, house]);
+    },
+  });
+}
+
+/** Orders the houses of the user, given all their ids; those left out go last. */
+export function useReorderHouses() {
+  const queryClient = useQueryClient();
+  const { update } = useHousesCache();
+  return useMutation({
+    mutationFn: reorderHouses,
+    onSuccess: async (_data, houseIds) => {
+      // At once, for the list not to jump back until it is loaded again.
+      const queryKey = tidyKeys.houses();
+      await queryClient.cancelQueries({ queryKey });
+      update((houses) => sortByIds(houses, houseIds));
+      await queryClient.invalidateQueries({ queryKey });
     },
   });
 }

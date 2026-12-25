@@ -13,6 +13,7 @@ export {
   useLeaveHouse,
   useRemoveHouseShare,
   useRenameRoom,
+  useReorderHouses,
   useSaveRoomType,
   useSaveTaskPreset,
   useSetHouseImage,
