@@ -91,6 +91,32 @@ describe('ReorderableAccounts', () => {
     ]);
   });
 
+  it('saves the order with a tap anywhere but on an account', async () => {
+    const { accountant, link } = await renderAccounts();
+    await hold(link);
+    await moveFirst(link);
+
+    // An account dropped out of the list is not a tap.
+    fireEvent.pointerDown(link, PRESS);
+    fireEvent.pointerUp(document.body, PRESS);
+    // Neither is scrolling.
+    fireEvent.pointerDown(document.body, PRESS);
+    fireEvent.pointerUp(document.body, { ...PRESS, clientY: 200 });
+    await pause(100);
+    expect(screen.getByRole('button', SAVE)).toBeEnabled();
+
+    const title = screen.getByRole('heading', { name: 'Comptes' });
+    fireEvent.pointerDown(title, PRESS);
+    fireEvent.pointerUp(title, PRESS);
+
+    expect(await screen.findByRole('button', ADD)).toBeInTheDocument();
+    expect(await accountant.listAccounts({ id: 'mock-user' }, '2026-12-20')).toMatchObject([
+      { id: 'savings' },
+      { id: 'current' },
+      { id: 'joint' },
+    ]);
+  });
+
   it('goes back to the previous order with Escape', async () => {
     const { link } = await renderAccounts();
     await hold(link);
@@ -124,7 +150,7 @@ describe('ReorderableAccounts', () => {
 
     fireEvent.pointerDown(link, PRESS);
     fireEvent.pointerMove(link, { ...PRESS, clientY: 80 });
-    await pause(1200);
+    await pause(700);
     fireEvent.pointerUp(link, PRESS);
     expect(vibrate).not.toHaveBeenCalled();
     expect(screen.getByRole('button', ADD)).toBeInTheDocument();

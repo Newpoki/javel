@@ -10,12 +10,13 @@ import { useEffect, useState } from 'react';
 
 import { NewAccountForm } from './account-form.tsx';
 import { ReorderableAccounts } from './reorderable-accounts.tsx';
+import { useTapOutside } from './use-tap-outside.ts';
 import { useToday } from './use-today.ts';
 
 /**
  * The accounts of the user and what they hold today; the floating button adds one. Holding an
- * account lets the user reorder them all: the floating button then saves their order, which leaving
- * the page or pressing Escape gives up.
+ * account lets the user reorder them all: the floating button then saves their order, as does a tap
+ * anywhere but on an account. Leaving the page another way or pressing Escape gives it up.
  */
 export function AccountsPage() {
   const { t } = useTranslation('accountant');
@@ -53,6 +54,17 @@ export function AccountsPage() {
     }
   };
 
+  useTapOutside({
+    enabled: reordering && !saving,
+    // Closing the message of a failure must not try again.
+    inside: '[data-reorder-control], [data-sonner-toaster]',
+    onTap: () => {
+      if (order !== undefined) {
+        void save(order);
+      }
+    },
+  });
+
   return (
     <div className="flex flex-col gap-6 pb-24">
       <h1 className="text-2xl font-semibold">{t('accounts.title')}</h1>
@@ -78,6 +90,7 @@ export function AccountsPage() {
       {reordering ? (
         <FloatingActionButton
           key="save"
+          data-reorder-control
           className="px-5"
           disabled={saving}
           onClick={() => {
