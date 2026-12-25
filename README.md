@@ -247,6 +247,13 @@ did not exist yet. No message is sent.
 - Connections live in the memory of the API (`createLiveEvents`): running several instances would
   need a relay between them, e.g. PostgreSQL's `LISTEN`/`NOTIFY`.
 
+### Order of the lists, houses and accounts
+
+Each person orders the ones they reach for themselves, after a long press on one
+(`GroceryListPosition`, `TidyHousePosition`, `AccountantAccountPosition`). Houses and accounts never
+placed come last, oldest first; grocery lists come first, newest first. The pages share
+`ReorderableList` and `useReordering` of `libs/shared/ui`.
+
 ### Tidy: houses, rooms and their tasks
 
 - **Houses** (`TidyHouse`) hold the rooms, and are seen by their owner and their guests (see above). A

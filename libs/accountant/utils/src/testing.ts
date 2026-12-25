@@ -1,3 +1,4 @@
+import { sortByIds } from '@javel/shared-utils/order';
 import {
   presentSharing,
   roleOf,
@@ -125,6 +126,8 @@ export function createInMemoryAccountant({
   const counterparts = new Map<string, string>();
   let recurrences: StoredRecurrence[] = [];
   let cards: StoredCard[] = [];
+  /** The accounts that each user placed, in their order, by user id. */
+  const orders = new Map<string, readonly string[]>();
   /** The card that paid each transaction added by a phone, by id. */
   const paidWith = new Map<string, string>();
   /** The month that a recurrence added each of its transactions for, by id. */
@@ -311,17 +314,23 @@ export function createInMemoryAccountant({
 
   return {
     async listAccounts(user: User, today: string): Promise<AccountSummary[]> {
-      return accounts
-        .filter((account) => canAccess(user, account))
-        .map((account) => ({
-          id: account.id,
-          name: account.name,
-          holder: account.holder,
-          role: roleOf({ id: user.id, email: user.email ?? null }, account.holder.id),
-          shared: sharesOf(account.id).length > 0,
-          balance: balanceOn(account, balanceDay(today)),
-          hasCards: cardsOf(user, account.id).length > 0,
-        }));
+      const reached = accounts.filter((account) => canAccess(user, account));
+      return sortByIds(reached, orders.get(user.id) ?? []).map((account) => ({
+        id: account.id,
+        name: account.name,
+        holder: account.holder,
+        role: roleOf({ id: user.id, email: user.email ?? null }, account.holder.id),
+        shared: sharesOf(account.id).length > 0,
+        balance: balanceOn(account, balanceDay(today)),
+        hasCards: cardsOf(user, account.id).length > 0,
+      }));
+    },
+
+    async reorderAccounts(user: User, accountIds: readonly string[]): Promise<void> {
+      orders.set(
+        user.id,
+        accountIds.filter((id) => find(user, id) !== undefined),
+      );
     },
 
     async createAccount(

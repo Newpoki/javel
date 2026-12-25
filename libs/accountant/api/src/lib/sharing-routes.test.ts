@@ -71,6 +71,8 @@ async function share(accountId: string, emails: string[]) {
 const accountsOf = async (user: string) =>
   (await call('GET', `${ACCOUNTS}?today=2026-12-20`, undefined, user)).json<AccountSummary[]>();
 
+const namesOf = async (user: string) => (await accountsOf(user)).map(({ name }) => name);
+
 const statusOf = async (method: Method, url: string, user: string, payload?: object) =>
   (await call(method, url, payload, user)).statusCode;
 
@@ -276,6 +278,40 @@ async function connect(user: string) {
   };
   return { response, received };
 }
+
+describe('the order of the accounts', () => {
+  const ORDER = '/api/accountant/account-order';
+
+  it('is that of each person, the accounts never placed coming last', async () => {
+    const first = await createAccount('First');
+    const second = await createAccount('Second');
+    const third = await createAccount('Third');
+    await share(first.id, ['grace@example.com']);
+    await share(second.id, ['grace@example.com']);
+
+    const accountIds = [third.id, first.id, second.id];
+    expect(await statusOf('PUT', ORDER, 'ada', { accountIds })).toBe(204);
+    expect(await namesOf('ada')).toEqual(['Third', 'First', 'Second']);
+    expect(await namesOf('grace')).toEqual(['First', 'Second']);
+
+    await createAccount('Fourth');
+    expect(await namesOf('ada')).toEqual(['Third', 'First', 'Second', 'Fourth']);
+  });
+
+  it('leaves out the accounts out of reach, and refuses one placed twice', async () => {
+    const other = await createAccount('Other', 'grace');
+    const first = await createAccount('First');
+    const second = await createAccount('Second');
+
+    const accountIds = [other.id, 'missing', second.id, first.id];
+    expect(await statusOf('PUT', ORDER, 'ada', { accountIds })).toBe(204);
+    expect(await namesOf('ada')).toEqual(['Second', 'First']);
+    expect(await statusOf('PUT', ORDER, 'ada', { accountIds: [first.id, first.id] })).toBe(400);
+    expect(
+      (await app.inject({ method: 'PUT', url: ORDER, payload: { accountIds } })).statusCode,
+    ).toBe(401);
+  });
+});
 
 describe('live updates', () => {
   it('is for signed-in users', async () => {

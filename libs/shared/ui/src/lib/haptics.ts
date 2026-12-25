@@ -9,6 +9,9 @@ declare module 'react' {
 /** A tick just strong enough to feel that a tap was taken into account, in milliseconds. */
 export const TAP_VIBRATION = 15;
 
+/** A firmer tick, telling that holding a finger down did something, in milliseconds. */
+export const LONG_PRESS_VIBRATION = 40;
+
 /** A short fanfare: two ticks, then a longer buzz (vibrations and pauses, in milliseconds). */
 export const CELEBRATION_VIBRATION = [30, 60, 30, 60, 80];
 

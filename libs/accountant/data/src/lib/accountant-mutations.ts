@@ -1,4 +1,5 @@
 import type {
+  AccountSummary,
   AccountUpdate,
   CardBody,
   ExportBody,
@@ -7,6 +8,7 @@ import type {
   TagBody,
   TransactionBody,
 } from '@javel/accountant-utils';
+import { sortByIds } from '@javel/shared-utils/order';
 import { mutationOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
@@ -22,6 +24,7 @@ import {
   exportAccount,
   leaveAccount,
   removeAccountShare,
+  reorderAccounts,
   shareAccount,
   stopRecurrence,
   transfer,
@@ -42,6 +45,24 @@ export function useCreateAccount() {
     onSuccess: async (account) => {
       queryClient.setQueryData(accountantKeys.account(account.id), account);
       await queryClient.invalidateQueries({ queryKey: accountantKeys.accounts() });
+    },
+  });
+}
+
+/** Orders the accounts of the user, given all their ids; those left out go last. */
+export function useReorderAccounts() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: reorderAccounts,
+    onSuccess: async (_data, accountIds) => {
+      // At once, for the list not to jump back until it is loaded again.
+      const queryKey = accountantKeys.accounts();
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueriesData<AccountSummary[]>({ queryKey }, (accounts) =>
+        accounts === undefined ? accounts : sortByIds(accounts, accountIds),
+      );
+      await queryClient.invalidateQueries({ queryKey });
     },
   });
 }

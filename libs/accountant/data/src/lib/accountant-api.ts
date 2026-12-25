@@ -15,6 +15,7 @@ import {
   transactionSchema,
   type AccountBody,
   type AccountDetail,
+  type AccountOrderBody,
   type AccountUpdate,
   type AccountSummary,
   type ActivityPage,
@@ -52,6 +53,13 @@ export async function fetchAccounts(today: string): Promise<AccountSummary[]> {
 export async function fetchAccount(accountId: string): Promise<AccountDetail> {
   const response = await httpClient.get<unknown>(accountUrl(accountId));
   return accountDetailSchema.parse(response.data);
+}
+
+/** Orders the accounts for the user only. */
+export async function reorderAccounts(accountIds: readonly string[]): Promise<void> {
+  await httpClient.put('/accountant/account-order', {
+    accountIds: [...accountIds],
+  } satisfies AccountOrderBody);
 }
 
 export async function createAccount(body: AccountBody): Promise<AccountDetail> {

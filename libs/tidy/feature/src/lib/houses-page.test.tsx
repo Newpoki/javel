@@ -1,6 +1,7 @@
+import commonFr from '@javel/shared-ui/i18n/fr.json';
 import { shrinkImage } from '@javel/shared-ui/lib/shrink-image';
 import { createTidyMocks, mockUser } from '@javel/tidy-data/mocks';
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
@@ -28,6 +29,9 @@ afterAll(() => {
 
 const photo = new File(['pixels'], 'house.jpg', { type: 'image/jpeg' });
 const due = (id: string) => testTask({ id, lastDoneAt: daysAgo(10) });
+
+const PRESS = { isPrimary: true, button: 0, clientX: 50, clientY: 50 };
+const SAVE = { name: commonFr.reordering.save };
 
 async function typeNewHouse(name: string): Promise<void> {
   await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une maison' }));
@@ -68,6 +72,31 @@ describe('HousesPage', () => {
     expect(screen.getByText('4 tâches')).toBeInTheDocument();
     expect(screen.getByText('Aucune tâche')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Chalet' })).toHaveAttribute('href', '/houses/cabin');
+  });
+
+  it('reorders the houses once one was held', async () => {
+    const { handlers, tidy } = createTidyMocks({
+      houses: [testHouse(), testHouse({ id: 'cabin', name: 'Chalet' })],
+    });
+    server.use(...handlers);
+    const router = renderTidyAt('/houses');
+    const link = await screen.findByRole('link', { name: 'Appartement' });
+
+    fireEvent.pointerDown(link, PRESS);
+    const save = await screen.findByRole('button', SAVE);
+    fireEvent.pointerUp(link, PRESS);
+    expect(screen.queryByRole('button', { name: 'Ajouter une maison' })).not.toBeInTheDocument();
+    await userEvent.click(link);
+    expect(router.state.location.pathname).toBe('/houses');
+
+    link.closest('li')?.focus();
+    await userEvent.keyboard(' {ArrowRight} ');
+    await userEvent.click(save);
+
+    expect(await screen.findByRole('button', { name: 'Ajouter une maison' })).toBeInTheDocument();
+    const names = screen.getAllByRole('link').map(({ textContent }) => textContent);
+    expect(names).toEqual(['Chalet', 'Appartement']);
+    expect(await tidy.listHouses(mockUser)).toMatchObject([{ id: 'cabin' }, { id: 'home' }]);
   });
 
   it('adds a house to the list', async () => {

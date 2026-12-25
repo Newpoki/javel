@@ -6,6 +6,7 @@ import {
   historyQuerySchema,
   houseBodySchema,
   houseImageQuerySchema,
+  houseOrderBodySchema,
   renameRoomBodySchema,
   roomTypeInputSchema,
   taskPresetInputSchema,
@@ -55,6 +56,11 @@ export function createTidyMocks(options: InMemoryTidyOptions = {}) {
         status: 201,
       }),
     ),
+    http.put(`${api}/house-order`, async ({ request }) => {
+      const { houseIds } = await read(request, houseOrderBodySchema);
+      await tidy.reorderHouses(mockUser, houseIds);
+      return new HttpResponse(null, { status: 204 });
+    }),
     http.patch(`${api}/houses/:id`, async ({ params, request }) =>
       answer(
         await tidy.updateHouse(

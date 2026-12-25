@@ -12,6 +12,7 @@ export {
   useExportAccount,
   useLeaveAccount,
   useRemoveAccountShare,
+  useReorderAccounts,
   useShareAccount,
   useStopRecurrence,
   useTransfer,

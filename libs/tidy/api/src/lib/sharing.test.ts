@@ -282,6 +282,28 @@ async function connect(user: string) {
   return { response, received };
 }
 
+describe('the order of the houses', () => {
+  it('is that of each person, the houses never placed coming last', async () => {
+    const namesOf = async (user: string) =>
+      (await call(user, 'GET', '/houses')).json<TidyHouse[]>().map(({ name }) => name);
+    const cabin = (await call('ada', 'POST', '/houses', { name: 'Chalet' })).json<TidyHouse>();
+    await share('grace@example.com');
+    await call('ada', 'POST', `/houses/${cabin.id}/shares`, { emails: ['grace@example.com'] });
+
+    const houseIds = [cabin.id, 'missing', house.id];
+    expect((await call('ada', 'PUT', '/house-order', { houseIds })).statusCode).toBe(204);
+    await call('ada', 'POST', '/houses', { name: 'Studio' });
+
+    expect(await namesOf('ada')).toEqual(['Chalet', 'Maison', 'Studio']);
+    expect(await namesOf('grace')).toEqual(['Maison', 'Chalet']);
+  });
+
+  it('refuses a house placed twice', async () => {
+    const houseIds = [house.id, house.id];
+    expect((await call('ada', 'PUT', '/house-order', { houseIds })).statusCode).toBe(400);
+  });
+});
+
 describe('live updates', () => {
   it('is for signed-in users', async () => {
     const response = await app.inject({ method: 'GET', url: '/api/tidy/events' });

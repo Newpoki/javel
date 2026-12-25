@@ -16,6 +16,7 @@ import {
   type HistoryDeletion,
   type HistoryPage,
   type HouseBody,
+  type HouseOrderBody,
   type ImagePosition,
   type RenameRoomBody,
   type RoomType,
@@ -42,6 +43,13 @@ export async function fetchCatalog(): Promise<Catalog> {
 export async function fetchHouses(): Promise<TidyHouse[]> {
   const response = await httpClient.get<unknown>(path('houses'));
   return z.array(tidyHouseSchema).parse(response.data);
+}
+
+/** Orders the houses for the user only. */
+export async function reorderHouses(houseIds: readonly string[]): Promise<void> {
+  await httpClient.put(path('house-order'), {
+    houseIds: [...houseIds],
+  } satisfies HouseOrderBody);
 }
 
 export async function createHouse(body: HouseBody): Promise<TidyHouse> {

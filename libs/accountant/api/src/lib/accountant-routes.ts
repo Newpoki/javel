@@ -5,6 +5,7 @@ import {
   accountBodySchema,
   accountDetailSchema,
   accountListSchema,
+  accountOrderBodySchema,
   accountParamsSchema,
   accountShareParamsSchema,
   accountsQuerySchema,
@@ -238,6 +239,16 @@ export async function accountantRoutes(
     { schema: { body: accountBodySchema, response: { 201: accountDetailSchema, ...errors } } },
     async (request, reply) =>
       reply.status(201).send(await repository.createAccount(userOf(request), request.body)),
+  );
+
+  // The order is personal: nobody else is told.
+  app.put(
+    '/api/accountant/account-order',
+    { schema: { body: accountOrderBodySchema, response: { 204: z.null(), ...errors } } },
+    async (request, reply) => {
+      await repository.reorderAccounts(userOf(request), request.body.accountIds);
+      return reply.status(204).send(null);
+    },
   );
 
   app.get(

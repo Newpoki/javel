@@ -1,3 +1,4 @@
+import { orderedIdsSchema } from '@javel/shared-utils/order';
 import {
   personSchema,
   shareAccessSchema,
@@ -63,6 +64,10 @@ export const groceryListPageSchema = z.object({
   nextCursor: z.string().nullable(),
 });
 export type GroceryListPage = z.infer<typeof groceryListPageSchema>;
+
+/** The lists of the user, in the order they want to see them; maybe the first ones only. */
+export const groceryListOrderBodySchema = z.object({ groceryListIds: orderedIdsSchema });
+export type GroceryListOrderBody = z.infer<typeof groceryListOrderBodySchema>;
 
 /** What may be told about a product besides its name; null when it is not. */
 export const groceryProductDetailsSchema = z.object({

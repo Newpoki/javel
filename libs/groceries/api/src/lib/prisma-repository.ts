@@ -6,8 +6,10 @@ import {
 } from '@javel/groceries-utils';
 import { encodeCursor } from '@javel/shared-api';
 import type { PrismaClient } from '@javel/shared-db';
+import { sortByIds } from '@javel/shared-utils/order';
 import { presentSharing, roleOf, SHARE_MAX_MEMBERS } from '@javel/shared-utils/sharing';
 
+import { listsAfter, orderLists, placeLists, type OrderedList } from './list-order.ts';
 import { planProductSave } from './plan-product-save.ts';
 import type { GroceryRepository, GroceryUser } from './repository.ts';
 
@@ -65,6 +67,28 @@ function toProduct(product: {
   };
 }
 
+/** The lists of a user, in their order: few enough to be sorted here. */
+async function orderedLists(
+  database: Pick<PrismaClient, 'groceryList'>,
+  user: GroceryUser,
+): Promise<OrderedList[]> {
+  const lists = await database.groceryList.findMany({
+    where: accessibleBy(user),
+    select: {
+      id: true,
+      createdAt: true,
+      positions: { where: { userId: user.id }, select: { position: true } },
+    },
+  });
+  return orderLists(
+    lists.map(({ id, createdAt, positions }) => ({
+      id,
+      createdAt,
+      position: positions[0]?.position ?? null,
+    })),
+  );
+}
+
 /** Grocery lists stored in PostgreSQL through Prisma. */
 export function createPrismaGroceryRepository(prisma: PrismaClient): GroceryRepository {
   const detail = async (
@@ -101,22 +125,11 @@ export function createPrismaGroceryRepository(prisma: PrismaClient): GroceryRepo
 
   return {
     async listGroceryLists(user, { cursor, limit }) {
+      const ordered = await orderedLists(prisma, user);
+      const following = cursor === undefined ? ordered : listsAfter(ordered, cursor);
+      const ids = following.slice(0, limit).map(({ id }) => id);
       const lists = await prisma.groceryList.findMany({
-        where: {
-          AND: [
-            accessibleBy(user),
-            cursor === undefined
-              ? {}
-              : {
-                  OR: [
-                    { createdAt: { lt: cursor.date } },
-                    { createdAt: cursor.date, id: { lt: cursor.id } },
-                  ],
-                },
-          ],
-        },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        take: limit + 1,
+        where: { id: { in: ids } },
         select: {
           id: true,
           name: true,
@@ -125,7 +138,7 @@ export function createPrismaGroceryRepository(prisma: PrismaClient): GroceryRepo
           _count: { select: { products: { where: { inList: true } }, shares: true } },
         },
       });
-      const page = lists.slice(0, limit);
+      const page = sortByIds(lists, ids);
       const last = page.at(-1);
       // A relation is counted once per select: the checked products need their own query.
       const checked = await prisma.groceryProduct.groupBy({
@@ -154,10 +167,26 @@ export function createPrismaGroceryRepository(prisma: PrismaClient): GroceryRepo
           shared: list._count.shares > 0,
         })),
         nextCursor:
-          lists.length > limit && last !== undefined
+          following.length > limit && last !== undefined
             ? encodeCursor({ date: last.createdAt, id: last.id })
             : null,
       };
+    },
+
+    async reorderGroceryLists(user, groceryListIds) {
+      await prisma.$transaction(async (database) => {
+        const placed = placeLists(await orderedLists(database, user), groceryListIds);
+        await database.groceryListPosition.deleteMany({ where: { userId: user.id } });
+        await database.groceryListPosition.createMany({
+          data: placed.map((groceryListId, position) => ({
+            groceryListId,
+            userId: user.id,
+            position,
+          })),
+          // The same person may be saving from another device.
+          skipDuplicates: true,
+        });
+      });
     },
 
     async createGroceryList(user, name) {

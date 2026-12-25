@@ -1,5 +1,6 @@
 import {
   createGroceryListBodySchema,
+  groceryListOrderBodySchema,
   NO_PRODUCT_DETAILS,
   productLabelKey,
   renameGroceryListBodySchema,
@@ -11,6 +12,7 @@ import {
   type GroceryPerson,
   type GroceryProduct,
 } from '@javel/groceries-utils';
+import { sortByIds } from '@javel/shared-utils/order';
 import { shareBodySchema } from '@javel/shared-utils/sharing';
 import { http, HttpResponse } from 'msw';
 
@@ -74,6 +76,12 @@ export function createGroceryMocks({
         },
         { status: 201 },
       );
+    }),
+
+    http.put('/api/grocery-lists/order', async ({ request }) => {
+      const { groceryListIds } = groceryListOrderBodySchema.parse(await request.json());
+      lists.splice(0, lists.length, ...sortByIds(lists, groceryListIds));
+      return new HttpResponse(null, { status: 204 });
     }),
 
     http.get('/api/grocery-lists/:groceryListId', ({ params }) => {

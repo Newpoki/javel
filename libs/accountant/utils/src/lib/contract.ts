@@ -1,3 +1,4 @@
+import { orderedIdsSchema } from '@javel/shared-utils/order';
 import { personSchema, shareAccessSchema, shareMemberSchema } from '@javel/shared-utils/sharing';
 import { z } from 'zod';
 
@@ -183,6 +184,12 @@ export const accountSummarySchema = shareAccessSchema.extend({
 export type AccountSummary = z.infer<typeof accountSummarySchema>;
 
 export const accountListSchema = z.array(accountSummarySchema);
+
+/** The accounts of the user, in the order they want to see them. */
+export const accountOrderBodySchema = z.object({
+  accountIds: orderedIdsSchema,
+});
+export type AccountOrderBody = z.infer<typeof accountOrderBodySchema>;
 
 export const accountDetailSchema = shareAccessSchema.extend({
   id: z.string(),

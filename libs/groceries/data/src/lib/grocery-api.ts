@@ -5,6 +5,7 @@ import {
   groceryProductSchema,
   type CreateGroceryListBody,
   type GroceryListDetail,
+  type GroceryListOrderBody,
   type GroceryListPage,
   type GroceryListSummary,
   type GroceryProduct,
@@ -28,6 +29,13 @@ export async function fetchGroceryList(groceryListId: string): Promise<GroceryLi
     `/grocery-lists/${encodeURIComponent(groceryListId)}`,
   );
   return groceryListDetailSchema.parse(response.data);
+}
+
+/** Orders the lists for the user only. */
+export async function reorderGroceryLists(groceryListIds: readonly string[]): Promise<void> {
+  await httpClient.put('/grocery-lists/order', {
+    groceryListIds: [...groceryListIds],
+  } satisfies GroceryListOrderBody);
 }
 
 export async function createGroceryList(body: CreateGroceryListBody): Promise<GroceryListSummary> {

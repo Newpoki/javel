@@ -1,5 +1,6 @@
 import { useTranslation } from '@javel/shared-i18n';
 import { Card, CardDescription, CardTitle } from '@javel/shared-ui/components/card';
+import { cn } from '@javel/shared-utils';
 import { roomCleanliness, type TidyTask } from '@javel/tidy-utils';
 import type { ReactNode } from 'react';
 
@@ -15,17 +16,32 @@ export type PlaceCardProps = {
   now: Date;
   /** Shown at the top of the card. */
   cover?: ReactNode;
+  /** Whether it is among places being reordered. */
+  reordering?: boolean;
   /** The name, leading to the place, with {@link PLACE_LINK_CLASS}. */
   children: ReactNode;
 };
 
 /** A house or a room in a list: how many tasks it has, and how clean it is. */
-export function PlaceCard({ name, tasks, now, cover, children }: PlaceCardProps) {
+export function PlaceCard({
+  name,
+  tasks,
+  now,
+  cover,
+  reordering = false,
+  children,
+}: PlaceCardProps) {
   const { t } = useTranslation('tidy');
   const cleanliness = roomCleanliness(tasks, now);
 
   return (
-    <Card className="relative gap-0 py-0 transition-colors hover:bg-muted/50 has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50">
+    <Card
+      className={cn(
+        'relative gap-0 py-0 has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50',
+        // See-through, it would show the places that a dragged one passes over.
+        !reordering && 'transition-colors hover:bg-muted/50',
+      )}
+    >
       {cover}
       <div className="flex min-h-18 items-center gap-4 px-4 py-3">
         <div className="min-w-0 flex-1">

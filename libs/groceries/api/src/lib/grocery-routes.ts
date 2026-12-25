@@ -2,6 +2,7 @@ import type { Authenticate } from '@javel/auth-api';
 import {
   createGroceryListBodySchema,
   groceryListDetailSchema,
+  groceryListOrderBodySchema,
   groceryListPageSchema,
   groceryListParamsSchema,
   groceryListShareParamsSchema,
@@ -138,6 +139,16 @@ export async function groceryRoutes(
     async (request, reply) => {
       const list = await repository.createGroceryList(userOf(request), request.body.name);
       return reply.status(201).send(list);
+    },
+  );
+
+  // The order is personal: nobody else is told.
+  app.put(
+    '/api/grocery-lists/order',
+    { schema: { body: groceryListOrderBodySchema, response: { 204: z.null(), 401: errorSchema } } },
+    async (request, reply) => {
+      await repository.reorderGroceryLists(userOf(request), request.body.groceryListIds);
+      return reply.status(204).send(null);
     },
   );
 

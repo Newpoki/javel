@@ -1,3 +1,4 @@
+import { orderedIdsSchema } from '@javel/shared-utils/order';
 import { personSchema, shareAccessSchema } from '@javel/shared-utils/sharing';
 import { z } from 'zod';
 
@@ -107,6 +108,10 @@ export type TidyHouse = z.infer<typeof tidyHouseSchema>;
 export function houseImagePath(houseId: string, imageId: string): string {
   return `/api/tidy/houses/${encodeURIComponent(houseId)}/images/${encodeURIComponent(imageId)}`;
 }
+
+/** The houses of the user, in the order they want to see them. */
+export const houseOrderBodySchema = z.object({ houseIds: orderedIdsSchema });
+export type HouseOrderBody = z.infer<typeof houseOrderBodySchema>;
 
 export const houseBodySchema = z.object({ name: tidyNameSchema });
 export type HouseBody = z.infer<typeof houseBodySchema>;

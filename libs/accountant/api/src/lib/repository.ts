@@ -49,8 +49,13 @@ export type PayingCard = {
  * the cards, which are personal.
  */
 export type AccountantRepository = {
-  /** The accounts, oldest first, with what they hold at the end of `today`. */
+  /**
+   * The accounts, with what they hold at the end of `today`: those that the user placed, in their
+   * order, then the others, oldest first.
+   */
   listAccounts(user: AccountantUser, today: string): Promise<AccountSummary[]>;
+  /** Orders the accounts for the user only, leaving out those they cannot reach. */
+  reorderAccounts(user: AccountantUser, accountIds: readonly string[]): Promise<void>;
   /** Creates an account, with its opening transaction when it holds money. */
   createAccount(user: AccountantUser, input: AccountInput): Promise<AccountDetail>;
   getAccount(user: AccountantUser, accountId: string): Promise<AccountDetail | null>;

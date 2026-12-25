@@ -48,6 +48,10 @@ function ownedBy({ id }: AccountantUser) {
   return { ownerId: id };
 }
 
+/** Where the user placed an account, those never placed coming last. */
+const placeOf = ({ positions }: { positions: { position: number }[] }) =>
+  positions[0]?.position ?? Number.MAX_SAFE_INTEGER;
+
 const personSelect = { id: true, name: true, image: true } as const;
 
 /** Days are stored without a time, which Prisma reads and writes at midnight UTC. */
@@ -517,6 +521,7 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
             id: true,
             name: true,
             owner: { select: personSelect },
+            positions: { where: { userId: user.id }, select: { position: true } },
             _count: {
               select: {
                 shares: true,
@@ -532,7 +537,9 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
           _sum: { amount: true },
         }),
       ]);
-      return accounts.map(({ owner, _count: count, ...account }) => ({
+      // Sorting is stable: accounts never placed stay from the oldest to the latest.
+      const ordered = accounts.toSorted((a, b) => placeOf(a) - placeOf(b));
+      return ordered.map(({ owner, _count: count, positions: _positions, ...account }) => ({
         ...account,
         holder: owner,
         role: roleOf(user, owner.id),
@@ -545,6 +552,24 @@ export function createPrismaAccountantRepository(prisma: PrismaClient): Accounta
             return kind === 'INCOME' ? balance + amount : balance - amount;
           }, 0),
       }));
+    },
+
+    async reorderAccounts(user, accountIds) {
+      await prisma.$transaction(async (database) => {
+        const reached = await database.accountantAccount.findMany({
+          where: { id: { in: [...accountIds] }, ...accessibleBy(user) },
+          select: { id: true },
+        });
+        const reachedIds = new Set(reached.map(({ id }) => id));
+        await database.accountantAccountPosition.deleteMany({ where: { userId: user.id } });
+        await database.accountantAccountPosition.createMany({
+          data: accountIds
+            .filter((id) => reachedIds.has(id))
+            .map((accountId, position) => ({ accountId, userId: user.id, position })),
+          // The same person may be saving from another device.
+          skipDuplicates: true,
+        });
+      });
     },
 
     async createAccount(user, { name, initialBalance, openingLabel, today }) {
