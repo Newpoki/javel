@@ -1,5 +1,5 @@
 import type { AccountSummary } from '@javel/accountant-utils';
-import { clickHiddenSwitch, LONG_PRESS_VIBRATION, vibrate } from '@javel/shared-ui/lib/haptics';
+import { LONG_PRESS_VIBRATION, vibrate } from '@javel/shared-ui/lib/haptics';
 import { cn } from '@javel/shared-utils';
 import { domMax, LazyMotion, MotionConfig, useDragControls } from 'motion/react';
 import { Reorder } from 'motion/react-m';
@@ -90,7 +90,6 @@ function ReorderableAccount({ account, reordering, onHold }: ReorderableAccountP
   const [lifted, setLifted] = useState(false);
   const { onPointerDown, onContextMenu, ...longPress } = useLongPress((event) => {
     vibrate(LONG_PRESS_VIBRATION);
-    clickHiddenSwitch();
     setLifted(true);
     onHold();
     dragControls.start(event);
@@ -113,6 +112,7 @@ function ReorderableAccount({ account, reordering, onHold }: ReorderableAccountP
 
   return (
     <Reorder.Item
+      data-reorder-control
       value={account.id}
       layout="position"
       dragControls={dragControls}

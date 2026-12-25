@@ -1,15 +1,15 @@
 import { useEffect, useRef, type MouseEvent, type PointerEvent } from 'react';
 
-/** How long to hold, in milliseconds. */
-const LONG_PRESS_DELAY = 1000;
+/** How long to hold, in milliseconds: as on an iPhone. */
+const LONG_PRESS_DELAY = 500;
 /** How far a finger may slip meanwhile, in pixels: further, it is scrolling. */
 const LONG_PRESS_TOLERANCE = 10;
 
 type Press = { timer: number; x: number; y: number; latest: globalThis.PointerEvent };
 
 /**
- * Handlers calling `onLongPress` once a finger or the mouse has held an element for a second, with
- * the latest event of the pointer, which is still down.
+ * Handlers calling `onLongPress` once a finger or the mouse has held an element for half a second,
+ * with the latest event of the pointer, which is still down.
  */
 export function useLongPress(onLongPress: (event: globalThis.PointerEvent) => void) {
   const press = useRef<Press>(undefined);
