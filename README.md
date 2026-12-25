@@ -247,6 +247,13 @@ did not exist yet. No message is sent.
 - Connections live in the memory of the API (`createLiveEvents`): running several instances would
   need a relay between them, e.g. PostgreSQL's `LISTEN`/`NOTIFY`.
 
+### Order of the lists, houses and accounts
+
+Each person orders the ones they reach for themselves, after a long press on one
+(`GroceryListPosition`, `TidyHousePosition`, `AccountantAccountPosition`). Houses and accounts never
+placed come last, oldest first; grocery lists come first, newest first. The pages share
+`ReorderableList` and `useReordering` of `libs/shared/ui`.
+
 ### Tidy: houses, rooms and their tasks
 
 - **Houses** (`TidyHouse`) hold the rooms, and are seen by their owner and their guests (see above). A
@@ -285,8 +292,6 @@ did not exist yet. No message is sent.
 - **Accounts** (`AccountantAccount`) belong to the user who created them, who may share them (see
   above). Each transaction and recurrence keeps who added it (`createdById`), shown in the accounts
   that are shared; it stays once its author deletes their Javel account.
-- **Order of the accounts** (`AccountantAccountPosition`): each person orders the accounts they
-  reach for themselves, after a long press on one. Those never placed come last, oldest first.
 - **Amounts** are whole numbers of cents everywhere, in the database, the API and the calculations,
   so that sums are exact. They become euros in fields and on screen only
   (`libs/accountant/utils/src/lib/money.ts`). Euros are the only currency.

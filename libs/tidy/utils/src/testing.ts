@@ -1,4 +1,5 @@
 import type { ImageType } from '@javel/shared-utils/images';
+import { sortByIds } from '@javel/shared-utils/order';
 import {
   presentSharing,
   roleOf,
@@ -154,6 +155,8 @@ export function createInMemoryTidy({
   const addedAt = new Map(
     rooms.flatMap(({ tasks }) => tasks.map((task) => [task.id, task.lastDoneAt] as const)),
   );
+  /** The houses that each user placed, in their order, by user id. */
+  const orders = new Map<string, readonly string[]>();
   let sequence = 0;
   const nextId = (prefix: string) => `${prefix}-${String(++sequence)}`;
 
@@ -242,7 +245,13 @@ export function createInMemoryTidy({
     },
 
     async listHouses(user: SharingUser): Promise<TidyHouse[]> {
-      return accessibleHouses(user).map((house) => presentHouse(user, house));
+      return sortByIds(accessibleHouses(user), orders.get(user.id) ?? []).map((house) =>
+        presentHouse(user, house),
+      );
+    },
+
+    async reorderHouses(user: SharingUser, houseIds: readonly string[]): Promise<void> {
+      orders.set(user.id, houseIds);
     },
 
     async createHouse(user: SharingUser, { name }: HouseBody): Promise<TidyHouse> {

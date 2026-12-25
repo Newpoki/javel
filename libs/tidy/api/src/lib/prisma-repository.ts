@@ -94,6 +94,10 @@ function toTask(
 
 const oldestFirst: { createdAt?: 'asc'; id?: 'asc' }[] = [{ createdAt: 'asc' }, { id: 'asc' }];
 
+/** Where the user placed a house, those never placed coming last. */
+const placeOf = ({ positions }: { positions: { position: number }[] }) =>
+  positions[0]?.position ?? Number.MAX_SAFE_INTEGER;
+
 const houseSelect = {
   id: true,
   ownerId: true,
@@ -302,10 +306,33 @@ export function createPrismaTidyRepository(prisma: PrismaClient): TidyRepository
     async listHouses(user) {
       const houses = await prisma.tidyHouse.findMany({
         where: accessibleBy(user),
-        select: houseSelect,
+        select: {
+          ...houseSelect,
+          positions: { where: { userId: user.id }, select: { position: true } },
+        },
         orderBy: oldestFirst,
       });
-      return houses.map((house) => toHouse(user, house));
+      return houses
+        .toSorted((a, b) => placeOf(a) - placeOf(b))
+        .map((house) => toHouse(user, house));
+    },
+
+    async reorderHouses(user, houseIds) {
+      await prisma.$transaction(async (tx) => {
+        const reached = await tx.tidyHouse.findMany({
+          where: { id: { in: [...houseIds] }, ...accessibleBy(user) },
+          select: { id: true },
+        });
+        const reachedIds = new Set(reached.map(({ id }) => id));
+        await tx.tidyHousePosition.deleteMany({ where: { userId: user.id } });
+        await tx.tidyHousePosition.createMany({
+          data: houseIds
+            .filter((id) => reachedIds.has(id))
+            .map((houseId, position) => ({ houseId, userId: user.id, position })),
+          // The same person may be saving from another device.
+          skipDuplicates: true,
+        });
+      });
     },
 
     async createHouse(user, { name }) {

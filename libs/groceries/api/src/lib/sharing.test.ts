@@ -239,6 +239,49 @@ async function connect(user: string) {
   return { response, received, hasEnded: () => ended };
 }
 
+const pageOf = async (user: string, query = '') =>
+  (await call(user, 'GET', query)).json<GroceryListPage>();
+const namesOf = async (user: string) => (await pageOf(user)).items.map(({ name }) => name);
+const create = async (name: string, user = 'ada') =>
+  (await call(user, 'POST', '', { name })).json<{ id: string }>().id;
+const reorder = async (groceryListIds: string[], user = 'ada') =>
+  (await call(user, 'PUT', '/order', { groceryListIds })).statusCode;
+
+describe('the order of the lists', () => {
+  it('is that of each person, new lists coming first', async () => {
+    const party = await create('Party');
+    const camping = await create('Camping');
+    await share('grace@example.com');
+    await call('ada', 'POST', `/${party}/shares`, { emails: ['grace@example.com'] });
+
+    expect(await reorder([listId, camping, party])).toBe(204);
+    expect(await namesOf('ada')).toEqual(['Weekend', 'Camping', 'Party']);
+    expect(await namesOf('grace')).toEqual(['Party', 'Weekend']);
+
+    await create('Birthday');
+    expect(await namesOf('ada')).toEqual(['Birthday', 'Weekend', 'Camping', 'Party']);
+  });
+
+  it('keeps the lists not loaded after the others, and pages them all', async () => {
+    const party = await create('Party');
+    const camping = await create('Camping');
+    const other = await create('Other', 'grace');
+
+    // The oldest, Weekend, was not loaded.
+    expect(await reorder([party, other, camping])).toBe(204);
+    expect(await namesOf('ada')).toEqual(['Party', 'Camping', 'Weekend']);
+
+    const first = await pageOf('ada', '?limit=2');
+    const second = await pageOf('ada', `?limit=2&cursor=${first.nextCursor ?? ''}`);
+    expect(first.items.map(({ name }) => name)).toEqual(['Party', 'Camping']);
+    expect(second).toMatchObject({ items: [{ name: 'Weekend' }], nextCursor: null });
+  });
+
+  it('refuses a list placed twice', async () => {
+    expect(await reorder([listId, listId])).toBe(400);
+  });
+});
+
 describe('live updates', () => {
   it('is for signed-in users', async () => {
     const response = await app.inject({ method: 'GET', url: '/api/grocery-lists/events' });

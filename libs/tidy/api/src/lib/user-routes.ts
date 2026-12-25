@@ -21,6 +21,7 @@ import {
   historyQuerySchema,
   houseBodySchema,
   houseImageQuerySchema,
+  houseOrderBodySchema,
   renameRoomBodySchema,
   tidyErrorSchema,
   tidyHouseSchema,
@@ -139,6 +140,16 @@ export async function userRoutes(
     { schema: { body: houseBodySchema, response: { 201: tidyHouseSchema } } },
     async (request, reply) =>
       reply.status(201).send(await repository.createHouse(userOf(request), request.body)),
+  );
+
+  // The order is personal: nobody else is told.
+  app.put(
+    '/house-order',
+    { schema: { body: houseOrderBodySchema, response: { 204: z.null() } } },
+    async (request, reply) => {
+      await repository.reorderHouses(userOf(request), request.body.houseIds);
+      return reply.status(204).send(null);
+    },
   );
 
   app.patch(

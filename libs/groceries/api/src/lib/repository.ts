@@ -13,7 +13,7 @@ import type { Audience, ShareRefusal, SharingUser } from '@javel/shared-utils/sh
 export type GroceryUser = SharingUser;
 
 export type ListGroceryListsOptions = {
-  /** The list, by its creation date, after which the page starts. */
+  /** The list after which the page starts. */
   cursor?: PageCursor | undefined;
   limit: number;
 };
@@ -24,7 +24,13 @@ export type ListGroceryListsOptions = {
  * same for the lists shared with `user`.
  */
 export type GroceryRepository = {
+  /** Those the user never placed, newest first, then the others in their order. */
   listGroceryLists(user: GroceryUser, options: ListGroceryListsOptions): Promise<GroceryListPage>;
+  /**
+   * Orders the lists for the user only. Those not in `groceryListIds`, maybe not loaded yet, stay
+   * after them; those out of reach are left out.
+   */
+  reorderGroceryLists(user: GroceryUser, groceryListIds: readonly string[]): Promise<void>;
   createGroceryList(user: GroceryUser, name: string): Promise<GroceryListSummary>;
   getGroceryList(user: GroceryUser, groceryListId: string): Promise<GroceryListDetail | null>;
   /** Owner only. */

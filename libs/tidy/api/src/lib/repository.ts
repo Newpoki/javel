@@ -60,8 +60,10 @@ export type RoomTypeRejection = 'ROOM_TYPE_NOT_FOUND' | 'ROOM_TYPE_IS_CUSTOM' | 
 export type TidyRepository = {
   getCatalog(): Promise<Catalog>;
 
-  /** Guests too. */
+  /** Guests too. Those that the user placed, in their order, then the others, oldest first. */
   listHouses(user: SharingUser): Promise<TidyHouse[]>;
+  /** Guests too. Orders the houses for the user only, leaving out those they cannot reach. */
+  reorderHouses(user: SharingUser, houseIds: readonly string[]): Promise<void>;
   createHouse(user: SharingUser, body: HouseBody): Promise<TidyHouse>;
   updateHouse(user: SharingUser, houseId: string, body: UpdateHouseBody): Promise<TidyHouse | null>;
   /** Guests too. */

@@ -9,6 +9,7 @@ import {
 import { encodeCursor } from '@javel/shared-api';
 import { presentSharing, roleOf, SHARE_MAX_MEMBERS } from '@javel/shared-utils/sharing';
 
+import { listsAfter, orderLists, placeLists } from './list-order.ts';
 import { planProductSave } from './plan-product-save.ts';
 import type { GroceryRepository, GroceryUser } from './repository.ts';
 
@@ -81,20 +82,28 @@ export function createInMemoryGroceryRepository({
       .map(toProduct),
   });
 
-  const newestFirst = (a: StoredList, b: StoredList) =>
-    b.createdAt.getTime() - a.createdAt.getTime() || b.id.localeCompare(a.id);
+  /** The lists that each user placed, in their order, by user id. */
+  const orders = new Map<string, readonly string[]>();
+  const orderedLists = (user: GroceryUser) => {
+    const order = orders.get(user.id) ?? [];
+    return orderLists(
+      lists
+        .filter((list) => canAccess(user, list))
+        .map((list) => ({
+          list,
+          id: list.id,
+          createdAt: list.createdAt,
+          position: order.includes(list.id) ? order.indexOf(list.id) : null,
+        })),
+    );
+  };
 
   return {
     async listGroceryLists(user, { cursor, limit }) {
-      const visible = lists
-        .filter((list) => canAccess(user, list))
-        .toSorted(newestFirst)
-        .filter(
-          (list) =>
-            cursor === undefined ||
-            list.createdAt < cursor.date ||
-            (list.createdAt.getTime() === cursor.date.getTime() && list.id < cursor.id),
-        );
+      const ordered = orderedLists(user);
+      const visible = (cursor === undefined ? ordered : listsAfter(ordered, cursor)).map(
+        ({ list }) => list,
+      );
       const page = visible.slice(0, limit);
       const last = page.at(-1);
       return {
@@ -116,6 +125,10 @@ export function createInMemoryGroceryRepository({
             ? encodeCursor({ date: last.createdAt, id: last.id })
             : null,
       };
+    },
+
+    async reorderGroceryLists(user, groceryListIds) {
+      orders.set(user.id, placeLists(orderedLists(user), groceryListIds));
     },
 
     async createGroceryList(user, name) {

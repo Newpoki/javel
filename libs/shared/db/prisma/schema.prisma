@@ -33,6 +33,8 @@ model User {
   accountantRepeated   AccountantRecurrence[]      @relation("AccountantRecurrenceAuthor")
   accountantActivity   AccountantActivity[]
   accountantCards      AccountantCard[]
+  groceryPositions     GroceryListPosition[]
+  tidyPositions        TidyHousePosition[]
   accountantPositions  AccountantAccountPosition[]
 
   @@map("user")
@@ -87,14 +89,16 @@ model Verification {
 
 /// A grocery list, accessible to its owner and to those it is shared with (see `accessibleBy`).
 model GroceryList {
-  id        String             @id @default(uuid(7))
+  id        String                @id @default(uuid(7))
   name      String
   ownerId   String
-  owner     User               @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner     User                  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   products  GroceryProduct[]
   shares    GroceryListShare[]
-  createdAt DateTime           @default(now())
-  updatedAt DateTime           @updatedAt
+  /// Where each person who ordered their lists placed it.
+  positions GroceryListPosition[]
+  createdAt DateTime              @default(now())
+  updatedAt DateTime              @updatedAt
 
   @@index([ownerId, createdAt(sort: Desc), id])
   @@map("grocery_list")
@@ -112,6 +116,19 @@ model GroceryListShare {
   @@unique([groceryListId, email])
   @@index([email])
   @@map("grocery_list_share")
+}
+
+/// Where a person placed a list among theirs. Those they never placed come first, newest first.
+model GroceryListPosition {
+  groceryListId String
+  groceryList   GroceryList @relation(fields: [groceryListId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  position      Int
+
+  @@id([userId, groceryListId])
+  @@index([groceryListId])
+  @@map("grocery_list_position")
 }
 
 /// A product ever added to a grocery list. Products taken out of the list stay
@@ -280,24 +297,39 @@ model TidyTaskPreset {
 
 /// A house holding rooms, accessible to its owner and to those it is shared with.
 model TidyHouse {
-  id          String           @id @default(uuid(7))
+  id          String              @id @default(uuid(7))
   ownerId     String
-  owner       User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner       User                @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   name        String
   /// Names the file of its image in UPLOADS_DIR, with the extension of `imageType`.
   imageId     String?
   imageType   String?
   /// The part of the image to show when it is cropped, in percent.
-  imageX      Int              @default(50)
-  imageY      Int              @default(50)
+  imageX      Int                 @default(50)
+  imageY      Int                 @default(50)
   rooms       TidyRoom[]
   completions TidyCompletion[]
   shares      TidyHouseShare[]
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+  /// Where each person who ordered their houses placed it.
+  positions   TidyHousePosition[]
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
 
   @@index([ownerId, createdAt])
   @@map("tidy_house")
+}
+
+/// Where a person placed a house in their list. Those they never placed come last, oldest first.
+model TidyHousePosition {
+  houseId  String
+  house    TidyHouse @relation(fields: [houseId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  position Int
+
+  @@id([userId, houseId])
+  @@index([houseId])
+  @@map("tidy_house_position")
 }
 
 /// Gives whoever signs in with `email` access to a house; the account may not exist yet.
