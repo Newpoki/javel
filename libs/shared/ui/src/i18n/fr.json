@@ -40,5 +40,10 @@
     "invalidType": "Choisissez une image PNG, JPEG ou WebP.",
     "tooBig": "Cette image dépasse {{max}} Mo.",
     "remove": "Retirer l’image"
+  },
+  "reordering": {
+    "save": "Enregistrer",
+    "help": "Déplacez les éléments pour changer leur ordre, puis enregistrez. Échap annule.",
+    "failed": "L’ordre n’a pas pu être enregistré."
   }
 }

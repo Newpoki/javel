@@ -67,7 +67,7 @@ async function moveFirst(link: HTMLElement) {
   });
 }
 
-describe('ReorderableAccounts', () => {
+describe('the order of the accounts', () => {
   it('reorders the accounts once one was held, the button saving their order', async () => {
     const { accountant, router, link } = await renderAccounts();
     expect(screen.queryByRole('button', SAVE)).not.toBeInTheDocument();
@@ -138,9 +138,7 @@ describe('ReorderableAccounts', () => {
 
     await userEvent.click(screen.getByRole('button', SAVE));
 
-    expect(
-      await screen.findByText('L’ordre des comptes n’a pas pu être enregistré.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('L’ordre n’a pas pu être enregistré.')).toBeInTheDocument();
     expect(screen.getByRole('button', SAVE)).toBeEnabled();
     expect(names()).toEqual(['Livret', 'Courant', 'Commun']);
   });

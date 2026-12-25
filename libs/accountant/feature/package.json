@@ -20,7 +20,6 @@
     "@javel/shared-ui": "workspace:*",
     "@javel/shared-utils": "workspace:*",
     "lucide-react": "^1.93.0",
-    "motion": "^15.0.3",
     "msw": "^3.0.11",
     "react": "^19.3.1",
     "recharts": "^3.11.3"

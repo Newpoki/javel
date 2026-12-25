@@ -3,67 +3,27 @@ import { useTranslation } from '@javel/shared-i18n';
 import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
 import { FloatingActionButton } from '@javel/shared-ui/components/floating-action-button';
 import { InstallDrawer } from '@javel/shared-ui/components/install-drawer';
+import { ReorderableList, SaveOrderButton } from '@javel/shared-ui/components/reorderable-list';
 import { Sheet } from '@javel/shared-ui/components/sheet';
-import { toast } from '@javel/shared-ui/components/sonner';
+import { useReordering } from '@javel/shared-ui/hooks/use-reordering';
 import { PlusIcon, WalletIcon } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
+import { AccountCard } from './account-card.tsx';
 import { NewAccountForm } from './account-form.tsx';
-import { ReorderableAccounts } from './reorderable-accounts.tsx';
-import { useTapOutside } from './use-tap-outside.ts';
 import { useToday } from './use-today.ts';
 
 /**
- * The accounts of the user and what they hold today; the floating button adds one. Holding an
- * account lets the user reorder them all: the floating button then saves their order, as does a tap
- * anywhere but on an account. Leaving the page another way or pressing Escape gives it up.
+ * The accounts of the user and what they hold today, which they can reorder; the floating button
+ * adds one.
  */
 export function AccountsPage() {
   const { t } = useTranslation('accountant');
   const accounts = useAccounts(useToday());
   useAccountantEvents();
   const [adding, setAdding] = useState(false);
-  const reorder = useReorderAccounts();
-  /** The ids of the accounts in the order being chosen, while they are reordered. */
-  const [order, setOrder] = useState<readonly string[]>();
-  const reordering = order !== undefined && accounts.length > 0;
-  const saving = reorder.isPending;
-
-  useEffect(() => {
-    if (!reordering || saving) {
-      return undefined;
-    }
-    const cancel = (event: KeyboardEvent) => {
-      // Escape first drops the account moved with the keyboard.
-      if (event.key === 'Escape' && !event.defaultPrevented) {
-        setOrder(undefined);
-      }
-    };
-    document.addEventListener('keydown', cancel);
-    return () => {
-      document.removeEventListener('keydown', cancel);
-    };
-  }, [reordering, saving]);
-
-  const save = async (accountIds: readonly string[]) => {
-    try {
-      await reorder.mutateAsync(accountIds);
-      setOrder(undefined);
-    } catch {
-      toast.error(t('accounts.orderFailed'));
-    }
-  };
-
-  useTapOutside({
-    enabled: reordering && !saving,
-    // Closing the message of a failure must not try again.
-    inside: '[data-reorder-control], [data-sonner-toaster]',
-    onTap: () => {
-      if (order !== undefined) {
-        void save(order);
-      }
-    },
-  });
+  const { mutateAsync: reorderAccounts } = useReorderAccounts();
+  const reordering = useReordering({ enabled: accounts.length > 0, onSave: reorderAccounts });
 
   return (
     <div className="flex flex-col gap-6 pb-24">
@@ -80,28 +40,19 @@ export function AccountsPage() {
           </CardHeader>
         </Card>
       ) : (
-        <ReorderableAccounts accounts={accounts} order={order} onOrderChange={setOrder} />
+        <ReorderableList
+          className="grid grid-cols-1 gap-3 md:grid-cols-2"
+          items={accounts}
+          reordering={reordering}
+          renderItem={(account, active) => <AccountCard account={account} reordering={active} />}
+        />
       )}
-      <p role="status" className="sr-only">
-        {reordering && t('accounts.reordering')}
-      </p>
 
       <InstallDrawer app="accountant" name={t('appName')} />
-      {reordering ? (
-        <FloatingActionButton
-          key="save"
-          data-reorder-control
-          className="px-5"
-          disabled={saving}
-          onClick={() => {
-            void save(order);
-          }}
-        >
-          {t('accounts.saveOrder')}
-        </FloatingActionButton>
+      {reordering.order !== undefined ? (
+        <SaveOrderButton reordering={reordering} />
       ) : (
         <FloatingActionButton
-          key="add"
           aria-label={t('accounts.add')}
           onClick={() => {
             setAdding(true);

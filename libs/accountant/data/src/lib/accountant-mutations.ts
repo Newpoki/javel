@@ -8,6 +8,7 @@ import type {
   TagBody,
   TransactionBody,
 } from '@javel/accountant-utils';
+import { sortByIds } from '@javel/shared-utils/order';
 import { mutationOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
@@ -56,12 +57,10 @@ export function useReorderAccounts() {
     mutationFn: reorderAccounts,
     onSuccess: async (_data, accountIds) => {
       // At once, for the list not to jump back until it is loaded again.
-      const placeOf = ({ id }: AccountSummary) =>
-        accountIds.includes(id) ? accountIds.indexOf(id) : accountIds.length;
       const queryKey = accountantKeys.accounts();
       await queryClient.cancelQueries({ queryKey });
       queryClient.setQueriesData<AccountSummary[]>({ queryKey }, (accounts) =>
-        accounts?.toSorted((a, b) => placeOf(a) - placeOf(b)),
+        accounts === undefined ? accounts : sortByIds(accounts, accountIds),
       );
       await queryClient.invalidateQueries({ queryKey });
     },

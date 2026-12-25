@@ -1,3 +1,4 @@
+import { sortByIds } from '@javel/shared-utils/order';
 import {
   presentSharing,
   roleOf,
@@ -313,21 +314,16 @@ export function createInMemoryAccountant({
 
   return {
     async listAccounts(user: User, today: string): Promise<AccountSummary[]> {
-      const order = orders.get(user.id) ?? [];
-      const placeOf = ({ id }: AccountDetail) =>
-        order.includes(id) ? order.indexOf(id) : order.length;
-      return accounts
-        .filter((account) => canAccess(user, account))
-        .toSorted((a, b) => placeOf(a) - placeOf(b))
-        .map((account) => ({
-          id: account.id,
-          name: account.name,
-          holder: account.holder,
-          role: roleOf({ id: user.id, email: user.email ?? null }, account.holder.id),
-          shared: sharesOf(account.id).length > 0,
-          balance: balanceOn(account, balanceDay(today)),
-          hasCards: cardsOf(user, account.id).length > 0,
-        }));
+      const reached = accounts.filter((account) => canAccess(user, account));
+      return sortByIds(reached, orders.get(user.id) ?? []).map((account) => ({
+        id: account.id,
+        name: account.name,
+        holder: account.holder,
+        role: roleOf({ id: user.id, email: user.email ?? null }, account.holder.id),
+        shared: sharesOf(account.id).length > 0,
+        balance: balanceOn(account, balanceDay(today)),
+        hasCards: cardsOf(user, account.id).length > 0,
+      }));
     },
 
     async reorderAccounts(user: User, accountIds: readonly string[]): Promise<void> {

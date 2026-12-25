@@ -3,9 +3,6 @@
   "accounts": {
     "title": "Comptes",
     "add": "Ajouter un compte",
-    "saveOrder": "Enregistrer",
-    "reordering": "Déplacez les comptes pour changer leur ordre, puis enregistrez. Échap annule.",
-    "orderFailed": "L’ordre des comptes n’a pas pu être enregistré.",
     "empty": {
       "title": "Aucun compte",
       "description": "Ajoutez un premier compte, par exemple un compte courant ou un livret."
