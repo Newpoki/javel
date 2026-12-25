@@ -9,6 +9,7 @@ import {
   useAddTransaction,
   useCreateRecurrence,
   useDeleteTransaction,
+  useReorderAccounts,
   useStopRecurrence,
   useUpdateRecurrence,
 } from './accountant-mutations.ts';
@@ -76,6 +77,30 @@ describe('the data of Accountant', () => {
     await waitFor(() => {
       expect(result.current.account.transactions).toEqual([mockOpening(10_000)]);
     });
+  });
+
+  it('orders the accounts at once, for good', async () => {
+    const queryClient = createQueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>
+        <Suspense>{children}</Suspense>
+      </QueryClientProvider>
+    );
+    const { result } = renderHook(
+      () => ({ accounts: useAccounts(TODAY), reorder: useReorderAccounts() }),
+      { wrapper },
+    );
+    const ids = () => result.current.accounts.map(({ id }) => id);
+    await waitFor(() => {
+      expect(ids()).toEqual(['current', 'savings']);
+    });
+
+    await act(() => result.current.reorder.mutateAsync(['savings', 'current']));
+    expect(ids()).toEqual(['savings', 'current']);
+    await act(() => queryClient.refetchQueries());
+    expect(ids()).toEqual(['savings', 'current']);
+    // The other tests expect the first order.
+    await act(() => result.current.reorder.mutateAsync(['current', 'savings']));
   });
 
   it('follows recurrences, created, changed and stopped', async () => {

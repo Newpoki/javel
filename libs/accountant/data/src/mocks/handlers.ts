@@ -1,6 +1,7 @@
 import {
   ACTIVITY_PAGE_SIZE,
   accountBodySchema,
+  accountOrderBodySchema,
   cardBodySchema,
   exportBodySchema,
   latestMonth,
@@ -149,6 +150,11 @@ export function createAccountantMocks({
         { status: 201 },
       ),
     ),
+    http.put('/api/accountant/account-order', async ({ request }) => {
+      const { accountIds } = await read(request, accountOrderBodySchema);
+      await accountant.reorderAccounts(mockUser, accountIds);
+      return new HttpResponse(null, { status: 204 });
+    }),
     http.get(`${accounts}/:accountId`, async ({ params }) => {
       await catchUp();
       return answer(

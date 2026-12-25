@@ -1,4 +1,5 @@
 import type {
+  AccountSummary,
   AccountUpdate,
   CardBody,
   ExportBody,
@@ -22,6 +23,7 @@ import {
   exportAccount,
   leaveAccount,
   removeAccountShare,
+  reorderAccounts,
   shareAccount,
   stopRecurrence,
   transfer,
@@ -42,6 +44,26 @@ export function useCreateAccount() {
     onSuccess: async (account) => {
       queryClient.setQueryData(accountantKeys.account(account.id), account);
       await queryClient.invalidateQueries({ queryKey: accountantKeys.accounts() });
+    },
+  });
+}
+
+/** Orders the accounts of the user, given all their ids; those left out go last. */
+export function useReorderAccounts() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: reorderAccounts,
+    onSuccess: async (_data, accountIds) => {
+      // At once, for the list not to jump back until it is loaded again.
+      const placeOf = ({ id }: AccountSummary) =>
+        accountIds.includes(id) ? accountIds.indexOf(id) : accountIds.length;
+      const queryKey = accountantKeys.accounts();
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueriesData<AccountSummary[]>({ queryKey }, (accounts) =>
+        accounts?.toSorted((a, b) => placeOf(a) - placeOf(b)),
+      );
+      await queryClient.invalidateQueries({ queryKey });
     },
   });
 }
