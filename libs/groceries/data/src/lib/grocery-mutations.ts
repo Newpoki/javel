@@ -5,6 +5,7 @@ import type {
   UpdateGroceryProductBody,
 } from '@javel/groceries-utils';
 import { isHttpError } from '@javel/shared-data';
+import { sortByIds } from '@javel/shared-utils/order';
 import {
   mutationOptions,
   useMutation,
@@ -19,6 +20,7 @@ import {
   leaveGroceryList,
   removeGroceryListShare,
   renameGroceryList,
+  reorderGroceryLists,
   saveGroceryProducts,
   setAllProductsChecked,
   setProductChecked,
@@ -35,6 +37,37 @@ export function useCreateGroceryList() {
     mutationFn: createGroceryList,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: groceryKeys.lists() });
+    },
+  });
+}
+
+/** Orders the lists of the user, given the ids of those loaded; the others stay after them. */
+export function useReorderGroceryLists() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: reorderGroceryLists,
+    onSuccess: async (_data, groceryListIds) => {
+      // At once, for the lists not to jump back until they are loaded again.
+      const queryKey = groceryKeys.lists();
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<InfiniteData<GroceryListPage>>(queryKey, (lists) => {
+        if (lists === undefined) {
+          return lists;
+        }
+        const rest = sortByIds(
+          lists.pages.flatMap((page) => page.items),
+          groceryListIds,
+        );
+        return {
+          ...lists,
+          pages: lists.pages.map((page) => ({
+            ...page,
+            items: rest.splice(0, page.items.length),
+          })),
+        };
+      });
+      await queryClient.invalidateQueries({ queryKey });
     },
   });
 }

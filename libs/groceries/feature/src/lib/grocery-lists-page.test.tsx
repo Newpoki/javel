@@ -4,7 +4,7 @@ import {
   mockGroceryProduct,
 } from '@javel/groceries-data/mocks';
 import commonFr from '@javel/shared-ui/i18n/fr.json';
-import { act, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
@@ -23,6 +23,9 @@ afterEach(() => {
 afterAll(() => {
   server.close();
 });
+
+const PRESS = { isPrimary: true, button: 0, clientX: 50, clientY: 50 };
+const SAVE = { name: commonFr.reordering.save };
 
 function lists(count: number) {
   return Array.from({ length: count }, (_, index) =>
@@ -137,6 +140,50 @@ describe('GroceryListsPage', () => {
     const empty = screen.getByRole('link', { name: /Weekend/u });
     expect(within(empty).getByText('0 / 0')).toBeInTheDocument();
     expect(within(empty).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
+  });
+
+  it('reorders the lists once one was held, a tap elsewhere saving their order', async () => {
+    const mocks = createGroceryMocks({ lists: lists(3), pageSize: 2 });
+    server.use(...mocks.handlers);
+    const { router } = await renderGroceriesAt('/');
+    const link = await screen.findByRole('link', { name: /List 1/u });
+
+    fireEvent.pointerDown(link, PRESS);
+    expect(await screen.findByRole('button', SAVE)).toBeInTheDocument();
+    fireEvent.pointerUp(link, PRESS);
+    expect(screen.queryByRole('link', { name: fr.lists.create })).not.toBeInTheDocument();
+    // Neither the list nor its menu opens meanwhile.
+    await userEvent.click(link);
+    await userEvent.click(screen.getByRole('button', { name: 'Options de « List 1 »' }));
+    expect(router.state.location.pathname).toBe('/');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    link.closest('li')?.focus();
+    await userEvent.keyboard(' {ArrowRight} ');
+    const title = screen.getByRole('heading', { level: 1 });
+    fireEvent.pointerDown(title, PRESS);
+    fireEvent.pointerUp(title, PRESS);
+
+    expect(await screen.findByRole('link', { name: fr.lists.create })).toBeInTheDocument();
+    expect(mocks.lists.map(({ id }) => id)).toEqual(['list-2', 'list-1', 'list-3']);
+    const names = screen.getAllByRole('heading', { level: 2 }).map((name) => name.textContent);
+    expect(names).toEqual(['List 2', 'List 1']);
+  });
+
+  it('does not reorder the lists when a finger stays on the menu of one', async () => {
+    server.use(...createGroceryMocks({ lists: lists(2) }).handlers);
+    await renderGroceriesAt('/');
+    const menu = await openCardMenu('List 1');
+
+    fireEvent.pointerDown(menu, PRESS);
+    await expect(
+      waitFor(
+        () => document.querySelector('.animate-wiggle') ?? Promise.reject(new Error('still')),
+        {
+          timeout: 800,
+        },
+      ),
+    ).rejects.toThrow('still');
   });
 
   it('renames a list from its menu', async () => {

@@ -1,10 +1,16 @@
-import { useGroceryListEvents, useGroceryLists } from '@javel/groceries-data';
+import {
+  useGroceryListEvents,
+  useGroceryLists,
+  useReorderGroceryLists,
+} from '@javel/groceries-data';
 import { Link } from '@javel/groceries-router';
 import { useTranslation } from '@javel/shared-i18n';
 import { Card, CardDescription, CardHeader, CardTitle } from '@javel/shared-ui/components/card';
 import { FloatingActionButton } from '@javel/shared-ui/components/floating-action-button';
 import { InstallDrawer } from '@javel/shared-ui/components/install-drawer';
+import { ReorderableList, SaveOrderButton } from '@javel/shared-ui/components/reorderable-list';
 import { useOnVisible } from '@javel/shared-ui/hooks/use-on-visible';
+import { useReordering } from '@javel/shared-ui/hooks/use-reordering';
 import { PlusIcon, ShoppingBasketIcon } from 'lucide-react';
 
 import { GroceryListCardSkeleton } from './grocery-list-card-skeleton.tsx';
@@ -13,13 +19,18 @@ import { GroceryListCard } from './grocery-list-card.tsx';
 /** Placeholders shown at the end of the lists while the next page loads. */
 const NEXT_PAGE_PLACEHOLDERS = ['first', 'second'] as const;
 
-/** The grocery lists the user can access, newest first, loaded as the user scrolls. */
+/**
+ * The grocery lists the user can access, newest first until they reorder them, loaded as the user
+ * scrolls.
+ */
 export function GroceryListsPage() {
   const { t } = useTranslation('groceries');
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage } = useGroceryLists();
   const lists = data.pages.flatMap((page) => page.items);
   // The counts of the shared lists follow what others check.
   useGroceryListEvents(lists.some((list) => list.shared));
+  const { mutateAsync: reorderLists } = useReorderGroceryLists();
+  const reordering = useReordering({ enabled: lists.length > 0, onSave: reorderLists });
   const endOfList = useOnVisible(
     () => {
       void fetchNextPage();
@@ -42,28 +53,32 @@ export function GroceryListsPage() {
           </CardHeader>
         </Card>
       ) : (
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {lists.map((list) => (
-            <li key={list.id}>
-              <GroceryListCard list={list} />
-            </li>
-          ))}
+        <ReorderableList
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+          items={lists}
+          reordering={reordering}
+          renderItem={(list, active) => <GroceryListCard list={list} reordering={active} />}
+        >
           {isFetchingNextPage &&
             NEXT_PAGE_PLACEHOLDERS.map((key) => (
               <li key={key} aria-hidden>
                 <GroceryListCardSkeleton />
               </li>
             ))}
-        </ul>
+        </ReorderableList>
       )}
       <div ref={endOfList} aria-hidden />
 
       <InstallDrawer app="groceries" name={t('appName')} />
-      <FloatingActionButton asChild>
-        <Link to="/new" aria-label={t('lists.create')}>
-          <PlusIcon aria-hidden />
-        </Link>
-      </FloatingActionButton>
+      {reordering.order !== undefined ? (
+        <SaveOrderButton reordering={reordering} />
+      ) : (
+        <FloatingActionButton asChild>
+          <Link to="/new" aria-label={t('lists.create')}>
+            <PlusIcon aria-hidden />
+          </Link>
+        </FloatingActionButton>
+      )}
     </div>
   );
 }

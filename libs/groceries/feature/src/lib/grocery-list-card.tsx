@@ -24,15 +24,24 @@ import { ShareListDrawer } from './share-list-drawer.tsx';
 /**
  * A grocery list in the lists page, opening the list: its name, how many of its
  * products are checked, and a menu renaming, sharing or deleting it. Those shared with the
- * user say so instead: only their owner manages them.
+ * user say so instead: only their owner manages them. Nothing in it takes the focus while the
+ * lists are reordered.
  */
-export function GroceryListCard({ list }: { list: GroceryListSummary }) {
+export function GroceryListCard({
+  list,
+  reordering,
+}: {
+  list: GroceryListSummary;
+  reordering: boolean;
+}) {
   const isGuest = list.role === 'guest';
 
   return (
     <Card
       className={cn(
-        'relative flex-row items-start gap-2 transition-colors hover:bg-muted/50 has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50',
+        'relative flex-row items-start gap-2 has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50',
+        // See-through, it would show the lists that a dragged one passes over.
+        !reordering && 'transition-colors hover:bg-muted/50',
         // Without a menu, the progress goes up to the right edge.
         !isGuest && 'pr-(--card-spacing)',
       )}
@@ -41,6 +50,7 @@ export function GroceryListCard({ list }: { list: GroceryListSummary }) {
       <Link
         to="/$groceryListId"
         params={{ groceryListId: list.id }}
+        tabIndex={reordering ? -1 : undefined}
         className="min-w-0 flex-1 outline-none after:absolute after:inset-0"
       >
         {/* An explicit column: an automatic one would grow with a long name, over the menu. */}
@@ -54,7 +64,7 @@ export function GroceryListCard({ list }: { list: GroceryListSummary }) {
           <ListProgress list={list} />
         </CardHeader>
       </Link>
-      {!isGuest && <GroceryListCardMenu list={list} />}
+      {!isGuest && <GroceryListCardMenu list={list} reordering={reordering} />}
     </Card>
   );
 }
@@ -91,7 +101,13 @@ function SharedWithYou() {
  * Button opening, from the bottom of the screen, the options of a list: rename, share or
  * delete it, and see who it is shared with.
  */
-function GroceryListCardMenu({ list }: { list: GroceryListSummary }) {
+function GroceryListCardMenu({
+  list,
+  reordering,
+}: {
+  list: GroceryListSummary;
+  reordering: boolean;
+}) {
   const { t } = useTranslation('groceries');
   const [open, setOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
@@ -114,6 +130,7 @@ function GroceryListCardMenu({ list }: { list: GroceryListSummary }) {
         size="icon"
         className="relative z-10 -my-1.5 shrink-0"
         aria-label={t('lists.menu.open', { name: list.name })}
+        tabIndex={reordering ? -1 : undefined}
         onClick={() => {
           setOpen(true);
         }}
