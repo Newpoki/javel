@@ -285,6 +285,8 @@ did not exist yet. No message is sent.
 - **Accounts** (`AccountantAccount`) belong to the user who created them, who may share them (see
   above). Each transaction and recurrence keeps who added it (`createdById`), shown in the accounts
   that are shared; it stays once its author deletes their Javel account.
+- **Order of the accounts** (`AccountantAccountPosition`): each person orders the accounts they
+  reach for themselves, after a long press on one. Those never placed come last, oldest first.
 - **Amounts** are whole numbers of cents everywhere, in the database, the API and the calculations,
   so that sums are exact. They become euros in fields and on screen only
   (`libs/accountant/utils/src/lib/money.ts`). Euros are the only currency.

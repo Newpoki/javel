@@ -184,6 +184,15 @@ export type AccountSummary = z.infer<typeof accountSummarySchema>;
 
 export const accountListSchema = z.array(accountSummarySchema);
 
+/** The accounts of the user, in the order they want to see them. */
+export const accountOrderBodySchema = z.object({
+  accountIds: z
+    .array(z.string().min(1))
+    .max(1000)
+    .refine((ids) => new Set(ids).size === ids.length),
+});
+export type AccountOrderBody = z.infer<typeof accountOrderBodySchema>;
+
 export const accountDetailSchema = shareAccessSchema.extend({
   id: z.string(),
   name: z.string(),

@@ -125,6 +125,8 @@ export function createInMemoryAccountant({
   const counterparts = new Map<string, string>();
   let recurrences: StoredRecurrence[] = [];
   let cards: StoredCard[] = [];
+  /** The accounts that each user placed, in their order, by user id. */
+  const orders = new Map<string, readonly string[]>();
   /** The card that paid each transaction added by a phone, by id. */
   const paidWith = new Map<string, string>();
   /** The month that a recurrence added each of its transactions for, by id. */
@@ -311,8 +313,12 @@ export function createInMemoryAccountant({
 
   return {
     async listAccounts(user: User, today: string): Promise<AccountSummary[]> {
+      const order = orders.get(user.id) ?? [];
+      const placeOf = ({ id }: AccountDetail) =>
+        order.includes(id) ? order.indexOf(id) : order.length;
       return accounts
         .filter((account) => canAccess(user, account))
+        .toSorted((a, b) => placeOf(a) - placeOf(b))
         .map((account) => ({
           id: account.id,
           name: account.name,
@@ -322,6 +328,13 @@ export function createInMemoryAccountant({
           balance: balanceOn(account, balanceDay(today)),
           hasCards: cardsOf(user, account.id).length > 0,
         }));
+    },
+
+    async reorderAccounts(user: User, accountIds: readonly string[]): Promise<void> {
+      orders.set(
+        user.id,
+        accountIds.filter((id) => find(user, id) !== undefined),
+      );
     },
 
     async createAccount(

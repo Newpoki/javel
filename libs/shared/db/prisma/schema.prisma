@@ -12,27 +12,28 @@ datasource db {
 }
 
 model User {
-  id                   String                     @id
+  id                   String                      @id
   name                 String
-  email                String                     @unique
-  emailVerified        Boolean                    @default(false)
+  email                String                      @unique
+  emailVerified        Boolean                     @default(false)
   image                String?
-  createdAt            DateTime                   @default(now())
-  updatedAt            DateTime                   @updatedAt
+  createdAt            DateTime                    @default(now())
+  updatedAt            DateTime                    @updatedAt
   sessions             Session[]
   accounts             Account[]
   groceryLists         GroceryList[]
   groceryProductsAdded GroceryProduct[]
   tidyHouses           TidyHouse[]
   tidyRooms            TidyRoom[]
-  tidyHistory          TidyCompletion[]           @relation("TidyCompletionOwner")
-  tidyCompletions      TidyCompletion[]           @relation("TidyCompletionAuthor")
+  tidyHistory          TidyCompletion[]            @relation("TidyCompletionOwner")
+  tidyCompletions      TidyCompletion[]            @relation("TidyCompletionAuthor")
   accountantAccounts   AccountantAccount[]
   accountantExports    AccountantExportDocument[]
-  accountantAdded      AccountantTransaction[]    @relation("AccountantTransactionAuthor")
-  accountantRepeated   AccountantRecurrence[]     @relation("AccountantRecurrenceAuthor")
+  accountantAdded      AccountantTransaction[]     @relation("AccountantTransactionAuthor")
+  accountantRepeated   AccountantRecurrence[]      @relation("AccountantRecurrenceAuthor")
   accountantActivity   AccountantActivity[]
   accountantCards      AccountantCard[]
+  accountantPositions  AccountantAccountPosition[]
 
   @@map("user")
 }
@@ -420,9 +421,9 @@ enum AccountantCurrency {
 
 /// A bank account of the user who created it, its holder, who may share it.
 model AccountantAccount {
-  id            String                     @id @default(uuid(7))
+  id            String                      @id @default(uuid(7))
   ownerId       String
-  owner         User                       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner         User                        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   name          String
   /// The people it is shared with, who do anything with it but delete it and share it.
   shares        AccountantAccountShare[]
@@ -431,14 +432,16 @@ model AccountantAccount {
   /// Where each person exported it, in their own Google Drive.
   exports       AccountantExportDocument[]
   transactions  AccountantTransaction[]
-  recurrences   AccountantRecurrence[]     @relation("AccountantRecurrenceAccount")
+  recurrences   AccountantRecurrence[]      @relation("AccountantRecurrenceAccount")
   /// Recurring transfers coming in from other accounts.
-  recurrencesIn AccountantRecurrence[]     @relation("AccountantRecurrenceDestination")
+  recurrencesIn AccountantRecurrence[]      @relation("AccountantRecurrenceDestination")
   tags          AccountantTag[]
   /// The payment cards of its members, whose payments are added to it.
   cards         AccountantCard[]
-  createdAt     DateTime                   @default(now())
-  updatedAt     DateTime                   @updatedAt
+  /// Where each person who ordered their accounts placed it.
+  positions     AccountantAccountPosition[]
+  createdAt     DateTime                    @default(now())
+  updatedAt     DateTime                    @updatedAt
 
   @@index([ownerId, createdAt])
   @@map("accountant_account")
@@ -502,6 +505,19 @@ model AccountantAccountShare {
   @@unique([accountId, email])
   @@index([email])
   @@map("accountant_account_share")
+}
+
+/// Where a person placed an account in their list. Those they never placed come last, oldest first.
+model AccountantAccountPosition {
+  accountId String
+  account   AccountantAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  position  Int
+
+  @@id([userId, accountId])
+  @@index([accountId])
+  @@map("accountant_account_position")
 }
 
 /// The Google Sheets document that a person exports an account to, from their first export. It is
